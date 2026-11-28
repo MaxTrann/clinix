@@ -17,6 +17,7 @@ function fixture() {
   const provider = {
     configured: true,
     prefix: 'clinix/test/specialties',
+    articlePrefix: 'clinix/test/articles',
     upload: vi.fn().mockResolvedValue('https://example.test/anh.webp'),
     delete: vi.fn(),
   };
@@ -44,6 +45,42 @@ describe('CK-11/SE-A7 — điều phối upload', () => {
       Date.parse(result.expiresAt) -
         f.repository.createPending.mock.calls[0]![3].getTime(),
     ).toBe(86_400_000);
+  });
+  // article B4 (ABI-02): mục đích do route quyết định; ảnh bài viết đi thư mục Cloudinary riêng và mang mục đích BaiViet trong sổ cái
+  it('ABI-02: không truyền mục đích ⇒ thư mục chuyên khoa và mục đích ChuyenKhoa (hành vi cũ giữ nguyên)', async () => {
+    const f = fixture();
+    await f.service.upload('1', Buffer.from('anh'), 'anh.png');
+    const publicId = f.provider.upload.mock.calls[0]![1] as string;
+    expect(publicId.startsWith('clinix/test/specialties/')).toBe(true);
+    expect(publicId.startsWith('clinix/test/articles/')).toBe(false);
+    expect(f.repository.createPending.mock.calls[0]![5]).toBe('ChuyenKhoa');
+  });
+  it('ABI-02: mục đích BaiViet ⇒ thư mục riêng articlePrefix, public_id khớp dòng sổ cái, mục đích BaiViet; vẫn tạo sổ cái trước provider', async () => {
+    const f = fixture();
+    const result = await f.service.upload(
+      '1',
+      Buffer.from('anh'),
+      'anh.png',
+      'BaiViet',
+    );
+    const publicId = f.provider.upload.mock.calls[0]![1] as string;
+    expect(publicId).toBe(`clinix/test/articles/${result.uploadId}`);
+    expect(f.repository.createPending.mock.calls[0]![0]).toBe(result.uploadId);
+    expect(f.repository.createPending.mock.calls[0]![1]).toBe(publicId);
+    expect(f.repository.createPending.mock.calls[0]![5]).toBe('BaiViet');
+    expect(f.repository.createPending.mock.invocationCallOrder[0]).toBeLessThan(
+      f.provider.upload.mock.invocationCallOrder[0]!,
+    );
+  });
+  it('ABI-02: ảnh bài viết cũng kiểm Toàn hệ thống trước (sai phạm vi ⇒ 403, không giải mã, không ghi DB, không gọi provider)', async () => {
+    const f = fixture();
+    f.repository.isSystemAdmin.mockResolvedValue(false);
+    await expect(
+      f.service.upload('1', Buffer.alloc(0), 'anh', 'BaiViet'),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(f.processor.process).not.toHaveBeenCalled();
+    expect(f.repository.createPending).not.toHaveBeenCalled();
+    expect(f.provider.upload).not.toHaveBeenCalled();
   });
   it('sai phạm vi không giải mã, không ghi DB, không gọi provider', async () => {
     const f = fixture();

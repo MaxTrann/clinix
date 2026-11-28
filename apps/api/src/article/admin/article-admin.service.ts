@@ -3,6 +3,7 @@ import type { EntityManager } from 'typeorm';
 import type { AdminScope } from '../../rbac/admin-scope.js';
 import { BranchAccessPolicy } from '../../rbac/branch-access.policy.js';
 import { nowVN, toSecond } from '../../common/time/time.js';
+import { UploadRepository } from '../../common/upload/upload.repository.js';
 import {
   isBlankContent,
   normalizeContent,
@@ -49,6 +50,7 @@ import { HashtagRepository } from './hashtag.repository.js';
 
 // Nghiệp vụ quản trị bài viết (article B1; PLAN article 5.3 đến 5.7). CHỈ Quản trị viên Toàn hệ thống (Q4, T2): mọi hàm gọi lại `assertToanHeThong` (guard ở controller là lớp thứ nhất).
 // Mọi ghi bài và thẻ nằm trong MỘT giao dịch (T5): hoàn tác trọn khi có lỗi (409 thẻ, lỗi giữa chừng), không để lại bài hay thẻ mới nửa vời.
+// article B4: gắn / thay / gỡ ảnh đại diện (`imageUploadId`) cũng nằm trong CÙNG giao dịch, ở tầng khoá CUỐI (bài, rồi thẻ, rồi ảnh): ảnh sai (người khác, hết hạn, đã gắn, sai mục đích) ⇒ 400 và cả bài lẫn thẻ không đổi.
 
 /** Một dòng danh sách hay chi tiết gửi ra (thời điểm là chuỗi ISO UTC; `noiDung` chỉ có ở chi tiết). */
 export interface ArticleView {
@@ -94,6 +96,7 @@ export class ArticleAdminService {
     private readonly articles: ArticleAdminRepository,
     @Inject(HashtagRepository) private readonly hashtags: HashtagRepository,
     @Inject(BranchAccessPolicy) private readonly policy: BranchAccessPolicy,
+    @Inject(UploadRepository) private readonly images: UploadRepository,
   ) {}
 
   async list(
@@ -157,6 +160,13 @@ export class ArticleAdminService {
         stamp,
       });
       await this.syncTags(manager, id, names);
+      await this.images.assignArticle(
+        manager,
+        id,
+        accountId,
+        input.imageUploadId,
+        stamp,
+      );
       return this.readOrThrow(id, manager);
     });
   }
@@ -167,6 +177,7 @@ export class ArticleAdminService {
    */
   async update(
     scope: AdminScope,
+    accountId: string,
     id: string,
     input: UpdateArticleDto,
   ): Promise<ArticleDetailView> {
@@ -176,7 +187,8 @@ export class ArticleAdminService {
       input.moTaNgan === undefined &&
       input.noiDung === undefined &&
       input.hashtag === undefined &&
-      input.trangThai === undefined
+      input.trangThai === undefined &&
+      input.imageUploadId === undefined
     )
       throw emptyPatch();
     const names =
@@ -217,6 +229,14 @@ export class ArticleAdminService {
 
       const tagsChanged =
         names === undefined ? false : await this.syncTags(manager, id, names);
+      // Ảnh đứng SAU thẻ (thứ tự khoá bài → thẻ → ảnh); `undefined` = giữ nguyên, cùng ảnh đang gắn = không ghi gì.
+      await this.images.assignArticle(
+        manager,
+        id,
+        accountId,
+        input.imageUploadId,
+        stamp,
+      );
       if (Object.keys(patch).length > 0 || tagsChanged)
         await this.articles.update(manager, id, patch, stamp);
       return this.readOrThrow(id, manager);

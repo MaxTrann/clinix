@@ -312,7 +312,8 @@ describe('CK-11/SE-A7 — MySQL thật, DB mới không reset DB cũ', () => {
         referencedTables(sql).every((table) => names.includes(table)),
       ))
         await reference.query(sql);
-      for (const name of ['anh_tai_len', 'chuyen_khoa']) {
+      // article B4: thêm `bai_viet` (cột anh_tai_len_id, UNIQUE, khóa ngoại RESTRICT và CHECK mục đích mở rộng của anh_tai_len phải giống hệt DB dựng từ file SQL chính thức)
+      for (const name of ['anh_tai_len', 'chuyen_khoa', 'bai_viet']) {
         const actual = (await db.query(`SHOW CREATE TABLE \`${name}\``))[0][
           'Create Table'
         ].replace(/ AUTO_INCREMENT=\d+/, '');

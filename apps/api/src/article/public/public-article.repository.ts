@@ -53,13 +53,16 @@ const COND_TITLE = "b.tieu_de LIKE ? ESCAPE '!'";
 const COND_TAG =
   'EXISTS (SELECT 1 FROM bai_viet_hashtag bh JOIN hashtag h ON h.hashtag_id = bh.hashtag_id WHERE bh.bai_viet_id = b.bai_viet_id AND h.ten = ? AND h.trang_thai_hoat_dong = 1)';
 
-const COLUMNS = `CAST(b.bai_viet_id AS CHAR) AS baiVietId, b.tieu_de AS tieuDe, b.mo_ta_ngan AS moTaNgan, b.anh_dai_dien AS anhDaiDien, b.thoi_diem_xuat_ban AS thoiDiemXuatBan`;
+const COLUMNS = `CAST(b.bai_viet_id AS CHAR) AS baiVietId, b.tieu_de AS tieuDe, b.mo_ta_ngan AS moTaNgan, COALESCE(a.secure_url, b.anh_dai_dien) AS anhDaiDien, b.thoi_diem_xuat_ban AS thoiDiemXuatBan`;
+// article B4: ảnh đại diện từ `anh_tai_len` (LEFT JOIN theo khoá chính, UNIQUE nên không đổi số dòng; `COUNT_SQL` không cần JOIN), rơi về cột cũ khi chưa có ảnh mới.
+const FROM_ARTICLE =
+  'FROM bai_viet b LEFT JOIN anh_tai_len a ON a.anh_tai_len_id = b.anh_tai_len_id';
 // Danh sách: KHÔNG có `b.noi_dung`. NULL của `thoi_diem_xuat_ban` đứng CUỐI với DESC (MySQL), hoà thì id giảm (ABP-12).
-const LIST_SQL = `SELECT ${COLUMNS} FROM bai_viet b`;
+const LIST_SQL = `SELECT ${COLUMNS} ${FROM_ARTICLE}`;
 const ORDER_PAGE =
   'ORDER BY b.thoi_diem_xuat_ban DESC, b.bai_viet_id DESC LIMIT ? OFFSET ?';
 const COUNT_SQL = 'SELECT COUNT(*) AS total FROM bai_viet b';
-const DETAIL_SQL = `SELECT ${COLUMNS}, b.noi_dung AS noiDung FROM bai_viet b WHERE b.bai_viet_id = ? AND ${PUBLISHED}`;
+const DETAIL_SQL = `SELECT ${COLUMNS}, b.noi_dung AS noiDung ${FROM_ARTICLE} WHERE b.bai_viet_id = ? AND ${PUBLISHED}`;
 const TAGS_OF_ARTICLES_SQL =
   'SELECT CAST(bh.bai_viet_id AS CHAR) AS baiVietId, h.ten AS ten FROM bai_viet_hashtag bh JOIN hashtag h ON h.hashtag_id = bh.hashtag_id WHERE bh.bai_viet_id IN (?) AND h.trang_thai_hoat_dong = 1 ORDER BY h.ten, h.hashtag_id';
 // Thẻ phổ biến: chỉ đếm bài đã xuất bản; thẻ tắt và thẻ hết bài không hiện. `soBai` giảm dần rồi tên (theo collation của cột).

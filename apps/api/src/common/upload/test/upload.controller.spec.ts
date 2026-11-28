@@ -114,6 +114,91 @@ describe('CK-11/SE-A7 — HTTP multipart với JwtAuthGuard/RolesGuard thật', 
     expect(response.body.maLoi).toBe('LOI_HE_THONG');
     expect(response.body.requestId).toEqual(expect.any(String));
   });
+  // article B4 (ABI-02): route ảnh đại diện bài viết cùng guard, cùng giới hạn; chỉ khác mục đích truyền xuống service
+  describe('POST admin/uploads/article-image', () => {
+    const articlePath = '/admin/uploads/article-image';
+    const articleUpload = (withToken = true) => {
+      const req = request(app.getHttpServer()).post(articlePath);
+      return withToken ? req.set('Authorization', 'Bearer test') : req;
+    };
+    it('chưa đăng nhập 401; sai role 403; Admin Chi nhánh 403 trước khi xử lý file (service không được gọi)', async () => {
+      await articleUpload(false).expect(401);
+      sessions.resolveActive.mockResolvedValue({
+        accountId: '1',
+        sessionId: 's',
+        role: 'LeTan',
+      });
+      await articleUpload()
+        .attach('file', Buffer.from('anh'), 'anh.png')
+        .expect(403);
+      sessions.resolveActive.mockResolvedValue({
+        accountId: '1',
+        sessionId: 's',
+        role: 'QuanTriVien',
+      });
+      resolveScope.mockResolvedValue({ kind: 'ChiNhanh', chiNhanhId: '2' });
+      await articleUpload()
+        .attach('file', Buffer.from('anh'), 'anh.png')
+        .expect(403);
+      expect(upload).not.toHaveBeenCalled();
+    });
+    it('Toàn hệ thống: 201 và service nhận đúng mục đích BaiViet; route chuyên khoa vẫn gọi service với ba đối số', async () => {
+      const response = await articleUpload()
+        .attach('file', Buffer.from('anh'), 'anh.png')
+        .expect(201);
+      expect(response.body.uploadId).toBe('id');
+      expect(upload).toHaveBeenCalledWith(
+        '1',
+        Buffer.from('anh'),
+        'anh.png',
+        'BaiViet',
+      );
+      await authenticated()
+        .attach('file', Buffer.from('anh'), 'anh.png')
+        .expect(201);
+      expect(upload).toHaveBeenLastCalledWith(
+        '1',
+        Buffer.from('anh'),
+        'anh.png',
+      );
+    });
+    it('thiếu file hay sai tên trường ⇒ 400 và service không được gọi; quá 10 MB ⇒ 413', async () => {
+      await articleUpload().expect(400);
+      await articleUpload()
+        .attach('other', Buffer.from('anh'), 'anh.png')
+        .expect(400);
+      await articleUpload()
+        .attach('file', Buffer.alloc(P.inputBytes + 1), 'lon.png')
+        .expect(413);
+      expect(upload).not.toHaveBeenCalled();
+    });
+    it('hai route chia sẻ MỘT bộ đếm đồng thời: hai ảnh chuyên khoa đang chạy thì ảnh bài viết nhận 503', async () => {
+      let release!: () => void;
+      const waiting = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      upload.mockImplementation(async () => {
+        await waiting;
+        return { uploadId: 'id' };
+      });
+      const first = authenticated()
+        .attach('file', Buffer.from('a'), 'a.png')
+        .then((response) => response);
+      const second = authenticated()
+        .attach('file', Buffer.from('b'), 'b.png')
+        .then((response) => response);
+      await vi.waitFor(() => expect(upload).toHaveBeenCalledTimes(2));
+      try {
+        await articleUpload()
+          .attach('file', Buffer.from('c'), 'c.png')
+          .expect(503);
+      } finally {
+        release();
+        await Promise.all([first, second]);
+      }
+    });
+  });
+
   it('chỉ hai request hoạt động; khi hoàn tất trả lại slot', async () => {
     let release!: () => void;
     const waiting = new Promise<void>((resolve) => {

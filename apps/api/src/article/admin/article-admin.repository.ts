@@ -74,10 +74,11 @@ export interface ArticlePatch {
 }
 
 const BASE_COLUMNS = `CAST(b.bai_viet_id AS CHAR) AS baiVietId, b.tieu_de AS tieuDe, b.mo_ta_ngan AS moTaNgan, b.trang_thai AS trangThai,
-  b.thoi_diem_xuat_ban AS thoiDiemXuatBan, b.thoi_diem_tao AS thoiDiemTao, b.cap_nhat_lan_cuoi AS capNhatLanCuoi, b.anh_dai_dien AS anhDaiDien,
+  b.thoi_diem_xuat_ban AS thoiDiemXuatBan, b.thoi_diem_tao AS thoiDiemTao, b.cap_nhat_lan_cuoi AS capNhatLanCuoi, COALESCE(a.secure_url, b.anh_dai_dien) AS anhDaiDien,
   CAST(b.tac_gia_id AS CHAR) AS tacGiaId, t.ho_ten AS tacGiaHoTen`;
+// article B4: ảnh đại diện lấy từ `anh_tai_len` (LEFT JOIN theo khoá chính; khoá UNIQUE nên không đổi số dòng), rơi về cột cũ `anh_dai_dien` khi bài chưa có ảnh mới.
 const FROM_ARTICLE =
-  'FROM bai_viet b JOIN tai_khoan t ON t.tai_khoan_id = b.tac_gia_id';
+  'FROM bai_viet b JOIN tai_khoan t ON t.tai_khoan_id = b.tac_gia_id LEFT JOIN anh_tai_len a ON a.anh_tai_len_id = b.anh_tai_len_id';
 // Danh sách: KHÔNG có `b.noi_dung`
 const LIST_SQL = `SELECT ${BASE_COLUMNS} ${FROM_ARTICLE}`;
 const DETAIL_SQL = `SELECT ${BASE_COLUMNS}, b.noi_dung AS noiDung ${FROM_ARTICLE} WHERE b.bai_viet_id = ?`;

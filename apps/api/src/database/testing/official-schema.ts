@@ -240,3 +240,31 @@ export function maskThongBaoLichHen(statements: readonly string[]): string[] {
         : statement,
     );
 }
+
+// article B4: năm câu ALTER ở CUỐI file chính thức (bai_viet: cột `anh_tai_len_id`, UNIQUE `uq_bai_viet_anh`, khóa ngoại `fk_bai_viet_anh`; anh_tai_len: DROP CHECK rồi ADD CONSTRAINT `chk_anh_muc_dich`).
+// Mỗi regex neo đầu câu VÀ đúng tên bảng, nên câu `ALTER TABLE `chuyen_khoa` ADD COLUMN `anh_tai_len_id` …` của P7 (cùng hình dạng, khác bảng) KHÔNG bị che.
+const ANH_DAI_DIEN_BAI_VIET_PATTERNS: readonly RegExp[] = [
+  /^ALTER TABLE `bai_viet` ADD COLUMN `anh_tai_len_id` /,
+  /^ALTER TABLE `bai_viet` ADD UNIQUE KEY `uq_bai_viet_anh` /,
+  /^ALTER TABLE `bai_viet` ADD CONSTRAINT `fk_bai_viet_anh` /,
+  /^ALTER TABLE `anh_tai_len` DROP CHECK `chk_anh_muc_dich`$/,
+  /^ALTER TABLE `anh_tai_len` ADD CONSTRAINT `chk_anh_muc_dich` /,
+];
+
+/** `true` nếu câu là một trong năm câu ALTER của article B4 (nhận câu đã `trim`). */
+export function isAnhDaiDienBaiVietStatement(statement: string): boolean {
+  return ANH_DAI_DIEN_BAI_VIET_PATTERNS.some((pattern) =>
+    pattern.test(statement),
+  );
+}
+
+/**
+ * Che phần article B4 khỏi các câu CHÍNH THỨC của `bai_viet` và `anh_tai_len`. Migration bài viết (B1) và migration ảnh (P7) tạo bảng TRƯỚC khi cột `anh_tai_len_id` của `bai_viet` và CHECK
+ * `chk_anh_muc_dich` mở cho 'BaiViet' có; migration B4 thêm bằng ALTER (cùng nếp P7 với chuyen_khoa: ALTER ở cuối file chính thức) nên năm câu đó không thể trùng chữ với hai bản sao cũ.
+ * Bỏ đúng NĂM câu trên, không đụng câu nào khác. Trạng thái cuối được so bằng SHOW CREATE TABLE (schema-parity.int-spec.ts) và bằng ca ABI-01 của migration-source.spec.ts.
+ */
+export function maskAnhDaiDienBaiViet(statements: readonly string[]): string[] {
+  return statements.filter(
+    (statement) => !isAnhDaiDienBaiVietStatement(statement.trim()),
+  );
+}

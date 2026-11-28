@@ -2,7 +2,7 @@ import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import { TRANG_THAI_BAI_VIET, type TrangThaiBaiViet } from './enums.js';
 
 // Một bài viết / cẩm nang sức khỏe (article B1; PLAN article 5.2, 5.3). Khoá ngoại `tac_gia_id` là cột thuần (khoá ngoại thật nằm ở DB, do migration tạo; synchronize: false).
-// `bai_viet` KHÔNG có chỉ mục nào ngoài khoá chính và khoá ngoại (5.10: đo ở X1 rồi mới hỏi Đại có thêm không).
+// `bai_viet` KHÔNG có chỉ mục nào ngoài khoá chính, khoá ngoại và UNIQUE ảnh (5.10: đo ở X1 rồi mới hỏi Đại có thêm không).
 // Nội dung là chữ thuần, lưu nguyên văn (không lọc HTML): mọi nơi dùng phải tự coi là chữ thuần.
 @Entity({ name: 'bai_viet' })
 export class BaiViet {
@@ -22,7 +22,7 @@ export class BaiViet {
   @Column({ name: 'noi_dung', type: 'text' })
   noiDung!: string;
 
-  /** Luôn NULL ở article B1 (ảnh đại diện làm ở B4, đọc qua `anh_tai_len`). */
+  /** Cột CŨ (URL chữ): luôn NULL với bài mới; ảnh đại diện nay đi qua `anh_tai_len_id` (article B4) và được đọc bằng COALESCE(a.secure_url, b.anh_dai_dien). */
   @Column({
     name: 'anh_dai_dien',
     type: 'varchar',
@@ -30,6 +30,18 @@ export class BaiViet {
     nullable: true,
   })
   anhDaiDien!: string | null;
+
+  /** article B4: ảnh đại diện trong `anh_tai_len` (mục đích `BaiViet`). UNIQUE `uq_bai_viet_anh` (một ảnh tối đa một bài), khoá ngoại `fk_bai_viet_anh` ON DELETE RESTRICT do migration tạo. */
+  @Column({
+    name: 'anh_tai_len_id',
+    type: 'char',
+    length: 36,
+    charset: 'ascii',
+    collation: 'ascii_bin',
+    nullable: true,
+    unique: true,
+  })
+  anhTaiLenId!: string | null;
 
   @Column({
     name: 'trang_thai',

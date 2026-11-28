@@ -3,6 +3,7 @@ import {
   type MiddlewareConsumer,
   type NestModule,
 } from '@nestjs/common';
+import { UploadModule } from '../common/upload/upload.module.js';
 import { noStore } from '../notification/center/notification-center.module.js';
 import { RbacModule } from '../rbac/rbac.module.js';
 import { ArticleAdminController } from './admin/article-admin.controller.js';
@@ -24,7 +25,8 @@ import { PatientRatingService } from './rating/patient-rating.service.js';
 // article B2 thêm route công khai `public/articles`, `public/articles/:id` và `public/article-tags` (thư mục `public/`); B3 thêm API đánh giá (`patient/articles/:id/rating`, thư mục `rating/`), B4 thêm ảnh: cùng module này, mỗi phần một thư mục riêng.
 // `RbacModule` cho `AdminScopeGuard` và `BranchAccessPolicy` (phạm vi Quản trị viên đọc từ DB mỗi yêu cầu). `DataSource` có sẵn toàn cục từ `DatabaseModule`.
 @Module({
-  imports: [RbacModule],
+  // `UploadModule` (đã export `UploadRepository`) cho gắn / gỡ ảnh đại diện trong giao dịch lưu bài (article B4).
+  imports: [RbacModule, UploadModule],
   controllers: [
     ArticleAdminController,
     HashtagAdminController,

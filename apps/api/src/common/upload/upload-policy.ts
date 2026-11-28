@@ -1,4 +1,4 @@
-// P7: policy riêng cho ảnh chuyên khoa; avatar/bài viết chưa có consumer.
+// P7: policy của ảnh chuyên khoa; article B4 dùng chung cho ảnh đại diện bài viết (cùng giới hạn); avatar chưa có consumer.
 export const SPECIALTY_IMAGE_POLICY = Object.freeze({
   inputBytes: 10 * 1024 * 1024,
   outputBytes: 2 * 1024 * 1024,

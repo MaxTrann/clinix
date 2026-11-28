@@ -60,9 +60,10 @@ export class ArticleAdminController {
   @Patch(':id')
   update(
     @AdminScopeCtx() scope: AdminScope,
+    @CurrentUser() user: AuthenticatedUser,
     @Param() params: ArticleIdDto,
     @Body() input: UpdateArticleDto,
   ) {
-    return this.service.update(scope, params.id, input);
+    return this.service.update(scope, user.accountId, params.id, input);
   }
 }

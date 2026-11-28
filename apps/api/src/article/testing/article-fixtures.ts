@@ -1,6 +1,11 @@
+import { randomUUID } from 'node:crypto';
 import { onTestFinished } from 'vitest';
 import { EntityManager, QueryFailedError, type DataSource } from 'typeorm';
 import type { AppException } from '../../common/errors/app.exception.js';
+import type {
+  UploadPurpose,
+  UploadState,
+} from '../../common/upload/anh-tai-len.entity.js';
 import { ARTICLE_TABLES } from '../article.constants.js';
 import type {
   LoaiDanhGiaBaiViet,
@@ -27,6 +32,36 @@ export interface PublishedSeed extends ArticleSeed {
   hashtags?: readonly string[];
 }
 
+/** Hạt giống của `image` (article B4): một dòng `anh_tai_len` dựng bằng SQL thuần. */
+export interface ImageSeed {
+  /** Tài khoản tải lên (`nguoi_tai_len_id`). */
+  uploaderId: string;
+  /** Mặc định `BaiViet`. */
+  purpose?: UploadPurpose;
+  /** Mặc định `ChuaGan`. */
+  trangThai?: UploadState;
+  /** `false` = chưa xác nhận upload (URL và mốc xác nhận cùng NULL). Mặc định `true`. */
+  confirmed?: boolean;
+  /** Hạn gắn; mặc định 24 giờ sau 08:00 ngày 02/11/2026 giờ Việt Nam (đồng hồ giả của test int là đúng mốc đó). */
+  hetHanGanLuc?: Date;
+}
+
+/** Dòng thô của một ảnh (thời điểm đã định dạng ở phía MySQL). */
+export interface RawImageRow {
+  trangThai: UploadState;
+  mucDich: string;
+  secureUrl: string | null;
+  thuXoaLaiLuc: string | null;
+  khoaDonToken: string | null;
+}
+
+/** Phần ảnh của một bài: tham chiếu, cột URL cũ và mốc cập nhật. */
+export interface RawArticleImage {
+  anhTaiLenId: string | null;
+  anhDaiDien: string | null;
+  capNhatLanCuoi: string;
+}
+
 export interface RawArticleRow {
   baiVietId: string;
   tacGiaId: string;
@@ -41,6 +76,7 @@ export interface RawArticleRow {
 }
 
 const DEFAULT_AT = new Date('2026-11-02T01:00:00.000Z');
+const DAY_MS = 86_400_000;
 const FORMAT = (column: string): string =>
   `DATE_FORMAT(${column}, '%Y-%m-%d %H:%i:%s')`;
 
@@ -170,6 +206,102 @@ export class ArticleFixtures {
         }),
       );
     return ids;
+  }
+
+  // --- article B4: ảnh đại diện (đọc và dựng thẳng bảng `anh_tai_len`, độc lập với mã đang kiểm) ---
+
+  /** URL mà `image` đặt cho ảnh đã xác nhận. */
+  static imageUrl(imageId: string): string {
+    return `https://example.test/${imageId}.webp`;
+  }
+
+  /** Chèn một dòng `anh_tai_len`; trả mã (UUID). Mặc định: mục đích `BaiViet`, `ChuaGan`, đã xác nhận upload, còn hạn 24 giờ. */
+  async image(seed: ImageSeed): Promise<string> {
+    const id = randomUUID();
+    const confirmed = seed.confirmed ?? true;
+    await this.db.query(
+      `INSERT INTO anh_tai_len (anh_tai_len_id, public_id, secure_url, nguoi_tai_len_id, muc_dich, trang_thai, tao_luc, het_han_gan_luc, upload_xac_nhan_luc)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        id,
+        `test/b4/${id}`,
+        confirmed ? ArticleFixtures.imageUrl(id) : null,
+        seed.uploaderId,
+        seed.purpose ?? 'BaiViet',
+        seed.trangThai ?? 'ChuaGan',
+        DEFAULT_AT,
+        seed.hetHanGanLuc ?? new Date(DEFAULT_AT.getTime() + DAY_MS),
+        confirmed ? DEFAULT_AT : null,
+      ],
+    );
+    return id;
+  }
+
+  /** Dòng thô của một ảnh; `undefined` nếu không có. */
+  async imageRow(id: string): Promise<RawImageRow | undefined> {
+    const rows: RawImageRow[] = await this.db.query(
+      `SELECT trang_thai AS trangThai, muc_dich AS mucDich, secure_url AS secureUrl, ${FORMAT('thu_xoa_lai_luc')} AS thuXoaLaiLuc, khoa_don_token AS khoaDonToken
+         FROM anh_tai_len WHERE anh_tai_len_id = ?`,
+      [id],
+    );
+    return rows[0];
+  }
+
+  /** Phần ảnh của một bài (tham chiếu `anh_tai_len_id`, cột cũ `anh_dai_dien`, mốc cập nhật). */
+  async articleImage(id: string): Promise<RawArticleImage> {
+    const rows: RawArticleImage[] = await this.db.query(
+      `SELECT anh_tai_len_id AS anhTaiLenId, anh_dai_dien AS anhDaiDien, ${FORMAT('cap_nhat_lan_cuoi')} AS capNhatLanCuoi FROM bai_viet WHERE bai_viet_id = ?`,
+      [id],
+    );
+    if (!rows[0]) throw new Error(`Không có bài ${id}`);
+    return rows[0];
+  }
+
+  /** Ép tham chiếu ảnh của bài bằng SQL (dựng trạng thái mà luồng thường không tới được, ví dụ ảnh `ChoXoa` còn bài trỏ: ABI-06). */
+  async pointArticleAt(id: string, imageId: string | null): Promise<void> {
+    await this.db.query(
+      'UPDATE bai_viet SET anh_tai_len_id = ? WHERE bai_viet_id = ?',
+      [imageId, id],
+    );
+  }
+
+  /** Chèn một chuyên khoa, tuỳ chọn trỏ sẵn tới một ảnh; trả mã. Để chứng minh chuyên khoa vẫn chặn dọn ảnh và mục đích ảnh bị tách (ABI-05, ABI-06). */
+  async specialty(imageId: string | null = null): Promise<string> {
+    const result: { insertId: number | string } = await this.db.query(
+      'INSERT INTO chuyen_khoa (ten, anh_tai_len_id) VALUES (?, ?)',
+      [`Khoa ${randomUUID()}`, imageId],
+    );
+    return String(result.insertId);
+  }
+
+  /** Đặt cột URL cũ `anh_dai_dien` (dữ liệu trước B4). */
+  async setLegacyImage(id: string, url: string | null): Promise<void> {
+    await this.db.query(
+      'UPDATE bai_viet SET anh_dai_dien = ? WHERE bai_viet_id = ?',
+      [url, id],
+    );
+  }
+
+  /**
+   * Ảnh chụp mọi thứ liên quan một bài: dòng bài, phần ảnh, thẻ, các dòng ảnh đã cho và số dòng bốn bảng. So TRƯỚC và SAU một lần bị từ chối để chứng minh "bài không đổi" (ABI-03).
+   */
+  async articleState(
+    id: string,
+    imageIds: readonly string[],
+  ): Promise<{
+    article: RawArticleRow | undefined;
+    image: RawArticleImage;
+    tags: string[];
+    images: (RawImageRow | undefined)[];
+    counts: Record<string, number>;
+  }> {
+    return {
+      article: await this.articleRow(id),
+      image: await this.articleImage(id),
+      tags: await this.tagNamesOf(id),
+      images: await Promise.all(imageIds.map((one) => this.imageRow(one))),
+      counts: await this.rowCounts(),
+    };
   }
 
   /** Số dòng của từng bảng trong bốn bảng của article. */

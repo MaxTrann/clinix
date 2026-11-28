@@ -4,6 +4,7 @@ import {
   IsInt,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -95,6 +96,9 @@ export class ArticleIdDto {
   id!: string;
 }
 
+/** Mã ảnh đại diện (article B4; PLAN 5.7): UUID do `POST admin/uploads/article-image` trả về; `null` = gỡ ảnh; vắng = giữ nguyên. Nếp `SpecialtyFieldsDto.imageUploadId`. */
+const IMAGE_UPLOAD_ERROR = 'ANH_TAI_LEN_KHONG_HOP_LE';
+
 export class CreateArticleDto {
   @Transform(toTitle)
   @rule('isArticleTitle', FIELD.INVALID_TITLE, validTitle)
@@ -120,6 +124,10 @@ export class CreateArticleDto {
   /** Tạo thẳng `LuuTruAn` bị service từ chối bằng 400 `TRANG_THAI_KHONG_HOP_LE` (MH1). */
   @rule('isArticleStatus', FIELD.INVALID_STATUS, validStatus)
   trangThai!: TrangThaiBaiViet;
+
+  @IsOptional()
+  @IsUUID('all', { message: IMAGE_UPLOAD_ERROR })
+  imageUploadId?: string | null;
 }
 
 /** `PATCH`: khoá vắng = giữ nguyên; `hashtag` có mặt = thay toàn bộ; `moTaNgan` rỗng hay `null` = xoá mô tả. Thân rỗng bị service từ chối. */
@@ -150,6 +158,10 @@ export class UpdateArticleDto {
   @ValidateIf(present)
   @rule('isArticleStatus', FIELD.INVALID_STATUS, validStatus)
   trangThai?: TrangThaiBaiViet;
+
+  @IsOptional()
+  @IsUUID('all', { message: IMAGE_UPLOAD_ERROR })
+  imageUploadId?: string | null;
 }
 
 const trimQuery = ({ value }: { value: unknown }): unknown =>

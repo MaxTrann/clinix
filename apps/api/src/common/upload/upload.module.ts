@@ -37,6 +37,9 @@ import { UploadService } from './upload.service.js';
             CLOUDINARY_UPLOAD_PREFIX: config.get<string>(
               'CLOUDINARY_UPLOAD_PREFIX',
             ),
+            CLOUDINARY_UPLOAD_PREFIX_ARTICLES: config.get<string>(
+              'CLOUDINARY_UPLOAD_PREFIX_ARTICLES',
+            ),
           }),
         ),
     },

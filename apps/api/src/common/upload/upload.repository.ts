@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { DataSource, type EntityManager } from 'typeorm';
 import { AppException } from '../errors/app.exception.js';
 import { toSecond } from '../time/time.js';
+import type { UploadPurpose } from './anh-tai-len.entity.js';
 import { SPECIALTY_IMAGE_POLICY as P } from './upload-policy.js';
 
 export interface CleanupItem {
@@ -20,6 +21,27 @@ interface UploadRow {
   upload_xac_nhan_luc: Date | null;
   het_han_gan_luc: Date;
 }
+
+// Bảng giữ khóa ngoại `anh_tai_len_id` (chủ sở hữu của ảnh) và mục đích ảnh tương ứng. CHỈ hằng dưới đây được ghép vào SQL (tên bảng, tên cột), không bao giờ giá trị từ client.
+interface ImageOwner {
+  readonly table: 'chuyen_khoa' | 'bai_viet';
+  readonly idColumn: 'chuyen_khoa_id' | 'bai_viet_id';
+  readonly purpose: UploadPurpose;
+  /** `true` thì khi đổi ảnh ghi luôn `cap_nhat_lan_cuoi` bằng đồng hồ ứng dụng (bài viết; chuyên khoa không có cột này). */
+  readonly touchUpdatedAt: boolean;
+}
+const SPECIALTY_OWNER: ImageOwner = {
+  table: 'chuyen_khoa',
+  idColumn: 'chuyen_khoa_id',
+  purpose: 'ChuyenKhoa',
+  touchUpdatedAt: false,
+};
+const ARTICLE_OWNER: ImageOwner = {
+  table: 'bai_viet',
+  idColumn: 'bai_viet_id',
+  purpose: 'BaiViet',
+  touchUpdatedAt: true,
+};
 
 @Injectable()
 export class UploadRepository {
@@ -40,10 +62,11 @@ export class UploadRepository {
     accountId: string,
     now: Date,
     expires: Date,
+    purpose: UploadPurpose = 'ChuyenKhoa',
   ): Promise<void> {
     await this.db.query(
-      `INSERT INTO anh_tai_len (anh_tai_len_id,public_id,nguoi_tai_len_id,tao_luc,het_han_gan_luc) VALUES (?,?,?,?,?)`,
-      [id, publicId, accountId, toSecond(now), toSecond(expires)],
+      `INSERT INTO anh_tai_len (anh_tai_len_id,public_id,nguoi_tai_len_id,muc_dich,tao_luc,het_han_gan_luc) VALUES (?,?,?,?,?,?)`,
+      [id, publicId, accountId, purpose, toSecond(now), toSecond(expires)],
     );
   }
 
@@ -70,12 +93,49 @@ export class UploadRepository {
     imageId: string | null | undefined,
     now: Date,
   ): Promise<void> {
+    await this.assignImage(
+      SPECIALTY_OWNER,
+      manager,
+      specialtyId,
+      accountId,
+      imageId,
+      now,
+    );
+  }
+
+  // article B4: gắn / thay / gỡ ảnh đại diện bài viết, gọi TRONG giao dịch lưu bài (cùng manager). Cùng luật với chuyên khoa, khác mục đích ('BaiViet').
+  async assignArticle(
+    manager: EntityManager,
+    articleId: string,
+    accountId: string,
+    imageId: string | null | undefined,
+    now: Date,
+  ): Promise<void> {
+    await this.assignImage(
+      ARTICLE_OWNER,
+      manager,
+      articleId,
+      accountId,
+      imageId,
+      now,
+    );
+  }
+
+  // Lõi dùng chung của assignSpecialty và assignArticle. `imageId`: undefined = giữ nguyên, null = gỡ, chuỗi = gắn ảnh đó.
+  private async assignImage(
+    owner: ImageOwner,
+    manager: EntityManager,
+    ownerId: string,
+    accountId: string,
+    imageId: string | null | undefined,
+    now: Date,
+  ): Promise<void> {
     if (imageId === undefined) return;
     if (!manager.queryRunner?.isTransactionActive)
       throw new Error('UPLOAD_ASSIGN_REQUIRES_TRANSACTION');
     const rows: { anh_tai_len_id: string | null }[] = await manager.query(
-      `SELECT anh_tai_len_id FROM chuyen_khoa WHERE chuyen_khoa_id=? FOR UPDATE`,
-      [specialtyId],
+      `SELECT anh_tai_len_id FROM ${owner.table} WHERE ${owner.idColumn}=? FOR UPDATE`,
+      [ownerId],
     );
     const current = rows[0];
     if (!current) throw new AppException(404, 'KHONG_TIM_THAY');
@@ -102,7 +162,7 @@ export class UploadRepository {
       if (
         !image ||
         String(image.nguoi_tai_len_id) !== accountId ||
-        image.muc_dich !== 'ChuyenKhoa' ||
+        image.muc_dich !== owner.purpose ||
         image.trang_thai !== 'ChuaGan' ||
         !image.upload_xac_nhan_luc ||
         !image.secure_url ||
@@ -117,8 +177,10 @@ export class UploadRepository {
     }
     // Bỏ đường dẫn cũ khi chủ động thay/gỡ, tránh fallback làm ảnh đã gỡ xuất hiện lại.
     await manager.query(
-      'UPDATE chuyen_khoa SET anh_tai_len_id=?,anh_dai_dien=NULL WHERE chuyen_khoa_id=?',
-      [imageId, specialtyId],
+      `UPDATE ${owner.table} SET anh_tai_len_id=?,anh_dai_dien=NULL${owner.touchUpdatedAt ? ',cap_nhat_lan_cuoi=?' : ''} WHERE ${owner.idColumn}=?`,
+      owner.touchUpdatedAt
+        ? [imageId, toSecond(now), ownerId]
+        : [imageId, ownerId],
     );
     if (current.anh_tai_len_id)
       await manager.query(
@@ -141,9 +203,10 @@ export class UploadRepository {
         );
       const claimed: CleanupItem[] = [];
       for (const row of rows) {
-        const refs: { chuyen_khoa_id: string }[] = await manager.query(
-          'SELECT chuyen_khoa_id FROM chuyen_khoa WHERE anh_tai_len_id=?',
-          [row.anh_tai_len_id],
+        // Ảnh còn được chuyên khoa HOẶC bài viết tham chiếu thì KHÔNG nhận việc (hàng rào thứ nhất; hàng rào thứ hai ở `cleanupOwned`).
+        const refs: { used: number }[] = await manager.query(
+          'SELECT 1 AS used FROM chuyen_khoa WHERE anh_tai_len_id=? UNION ALL SELECT 1 FROM bai_viet WHERE anh_tai_len_id=?',
+          [row.anh_tai_len_id, row.anh_tai_len_id],
         );
         if (refs.length) continue;
         const token = randomUUID();
@@ -167,7 +230,7 @@ export class UploadRepository {
 
   async cleanupOwned(item: CleanupItem, now: Date): Promise<boolean> {
     const rows: { anh_tai_len_id: string }[] = await this.db.query(
-      `SELECT a.anh_tai_len_id FROM anh_tai_len a WHERE a.anh_tai_len_id=? AND a.khoa_don_token=? AND a.khoa_don_den_luc>? AND a.trang_thai='ChoXoa' AND NOT EXISTS (SELECT 1 FROM chuyen_khoa c WHERE c.anh_tai_len_id=a.anh_tai_len_id)`,
+      `SELECT a.anh_tai_len_id FROM anh_tai_len a WHERE a.anh_tai_len_id=? AND a.khoa_don_token=? AND a.khoa_don_den_luc>? AND a.trang_thai='ChoXoa' AND NOT EXISTS (SELECT 1 FROM chuyen_khoa c WHERE c.anh_tai_len_id=a.anh_tai_len_id) AND NOT EXISTS (SELECT 1 FROM bai_viet b WHERE b.anh_tai_len_id=a.anh_tai_len_id)`,
       [item.id, item.token, now],
     );
     return rows.length === 1;

@@ -200,3 +200,48 @@ describe('clinix.dbml khớp clinix_mysql.sql ở chỉ mục chat P2', () => {
     expect(dbmlNamedIndex(dbmlWithout(NAME), 'tin_nhan', NAME)).toEqual([]);
   });
 });
+
+// article B4 (#801) — ABI-01 phần dbml: cột bai_viet.anh_tai_len_id ở dbml (unique, ref tới anh_tai_len, cuối bảng như cột ADD COLUMN thật) khớp năm câu ALTER của clinix_mysql.sql;
+// Note của anh_tai_len nêu CHECK nhận cả ChuyenKhoa và BaiViet; cột cũ anh_dai_dien còn. (Cố ý hẹp như các ca trên: không so kiểu hay ghi chú dài.)
+describe('clinix.dbml khớp clinix_mysql.sql ở ảnh đại diện bài viết (article B4)', () => {
+  const COLUMN = 'anh_tai_len_id';
+  const articleColumnLine = (source: string): string | undefined =>
+    dbmlBlock(source, 'Table bai_viet').find((line) =>
+      line.startsWith(`  ${COLUMN} `),
+    );
+
+  it('ABI-01: dbml khai bai_viet.anh_tai_len_id unique và ref tới anh_tai_len.anh_tai_len_id, đứng CUỐI bảng; SQL có đúng ADD COLUMN, UNIQUE, khóa ngoại tương ứng; ca âm: bỏ dòng khỏi dbml thì không còn thấy', () => {
+    const line = articleColumnLine(dbml);
+    expect(line).toBeDefined();
+    expect(line).toContain('char(36)');
+    expect(line).toContain('unique');
+    expect(line).toContain('ref: > anh_tai_len.anh_tai_len_id');
+    const columns = dbmlColumns(dbml, 'bai_viet');
+    expect(columns.at(-1)).toBe(COLUMN);
+    expect(columns).toContain('anh_dai_dien');
+    const alters = officialStatementsFor(['bai_viet']).map(normalizeStatement);
+    expect(
+      alters.filter((sql) => sql.startsWith('ALTER TABLE `bai_viet` ADD ')),
+    ).toEqual(
+      expect.arrayContaining([
+        'ALTER TABLE `bai_viet` ADD COLUMN `anh_tai_len_id` char(36) CHARACTER SET ascii COLLATE ascii_bin NULL',
+        'ALTER TABLE `bai_viet` ADD UNIQUE KEY `uq_bai_viet_anh` (`anh_tai_len_id`)',
+      ]),
+    );
+    const withoutLine = dbml.replace(`${line}\n`, '');
+    expect(withoutLine).not.toBe(dbml);
+    expect(articleColumnLine(withoutLine)).toBeUndefined();
+  });
+
+  it('ABI-01: Note của anh_tai_len nêu CHECK muc_dich nhận ChuyenKhoa và BaiViet, khớp CHECK của câu ALTER cuối ở SQL', () => {
+    const note = dbmlBlock(dbml, 'Table anh_tai_len').find((line) =>
+      line.startsWith('  Note:'),
+    );
+    expect(note).toContain('CHECK muc_dich IN (ChuyenKhoa, BaiViet');
+    expect(note).not.toContain('muc_dich=ChuyenKhoa');
+    const check = officialStatementsFor(['anh_tai_len'])
+      .map(normalizeStatement)
+      .find((sql) => sql.includes('ADD CONSTRAINT `chk_anh_muc_dich`'));
+    expect(check).toContain("IN ('ChuyenKhoa','BaiViet')");
+  });
+});

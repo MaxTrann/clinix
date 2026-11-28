@@ -5,6 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import type { UploadPurpose } from './anh-tai-len.entity.js';
 import { ImageProvider } from './image-provider.js';
 import { ImageProcessor } from './image-processor.js';
 import { UploadRepository } from './upload.repository.js';
@@ -23,16 +24,22 @@ export class UploadService {
       throw new ForbiddenException('KHONG_DU_QUYEN');
   }
 
+  // `purpose` do route quyết định (không bao giờ từ client): mặc định ảnh chuyên khoa; ảnh bài viết đi thư mục riêng.
   async upload(
     accountId: string,
     data: Buffer,
     filename: string,
+    purpose: UploadPurpose = 'ChuyenKhoa',
   ): Promise<{ uploadId: string; url: string; expiresAt: string }> {
     await this.assertSystemAdmin(accountId);
     if (!this.provider.configured) throw new ServiceUnavailableException();
     const processed = await this.processor.process(data, filename);
     const uploadId = randomUUID();
-    const publicId = `${this.provider.prefix}/${uploadId}`;
+    const folder =
+      purpose === 'BaiViet'
+        ? this.provider.articlePrefix
+        : this.provider.prefix;
+    const publicId = `${folder}/${uploadId}`;
     const now = new Date(Math.floor(Date.now() / 1000) * 1000);
     const expires = new Date(now.getTime() + P.pendingMs);
     await this.images.createPending(
@@ -41,6 +48,7 @@ export class UploadService {
       accountId,
       now,
       expires,
+      purpose,
     );
     let url: string;
     try {

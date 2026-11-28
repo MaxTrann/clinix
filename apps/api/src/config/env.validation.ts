@@ -201,6 +201,11 @@ export class EnvironmentVariables {
   @IsOptional()
   @IsString()
   CLOUDINARY_UPLOAD_PREFIX?: string;
+  // article B4: thư mục riêng của ảnh đại diện bài viết; trống = clinix/<NODE_ENV>/articles (hình thức kiểm ở readUploadConfig).
+  @Transform(emptyToUndefined)
+  @IsOptional()
+  @IsString()
+  CLOUDINARY_UPLOAD_PREFIX_ARTICLES?: string;
 
   // --- Liên kết kích hoạt nhân sự (task B14 của module admin; PLAN admin 5.1; quyết định Q22, Q23). Giá trị sai (không phải số nguyên,
   // ngoài miền, hay để trống) thì API KHÔNG khởi động; thông báo chỉ nêu tên biến. Miền [đề xuất].
