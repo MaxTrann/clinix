@@ -1,6 +1,8 @@
 import { Column, Entity, Index, PrimaryColumn } from 'typeorm';
 
 export type UploadState = 'ChuaGan' | 'DaGan' | 'ChoXoa';
+// Mục đích ảnh = giá trị cột `muc_dich` (CHECK `chk_anh_muc_dich`): ảnh chuyên khoa (P7) và ảnh đại diện bài viết (article B4).
+export type UploadPurpose = 'ChuyenKhoa' | 'BaiViet';
 
 @Entity({ name: 'anh_tai_len' })
 @Index('uq_anh_public_id', ['publicId'], { unique: true })

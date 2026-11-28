@@ -18,6 +18,7 @@ describe('SE-A7 — dọn ảnh sau commit, không xóa nhầm khi lease đã đ
     const provider = {
       configured: true,
       prefix: 'clinix/test/specialties',
+      articlePrefix: 'clinix/test/articles',
       upload: vi.fn(),
       delete: vi.fn(),
     };

@@ -16,6 +16,7 @@ import { ChiMucThongBaoTaiKhoan1794139200000 } from './migrations/1794139200000-
 import { TaoBangChat1794225600000 } from './migrations/1794225600000-tao-bang-chat.js';
 import { ChiMucTinNhanNguoiGui1794312000000 } from './migrations/1794312000000-chi-muc-tin-nhan-nguoi-gui.js';
 import { TaoBangBaiViet1794398400000 } from './migrations/1794398400000-tao-bang-bai-viet.js';
+import { AnhDaiDienBaiViet1794484800000 } from './migrations/1794484800000-anh-dai-dien-bai-viet.js';
 import { TaoBangMocHoanTien1793534400000 } from './migrations/1793534400000-tao-bang-moc-hoan-tien.js';
 import { TaoBangNghiPhep1793275200000 } from './migrations/1793275200000-tao-bang-nghi-phep.js';
 import { NhatKyPhanCongNghiPhep1793361600000 } from './migrations/1793361600000-nhat-ky-phan-cong-nghi-phep.js';
@@ -141,6 +142,7 @@ const CHI_MUC_THONG_BAO_NAME = ChiMucThongBaoTaiKhoan1794139200000.name;
 const CHAT_NAME = TaoBangChat1794225600000.name;
 const CHI_MUC_TIN_NHAN_NAME = ChiMucTinNhanNguoiGui1794312000000.name;
 const ARTICLE_NAME = TaoBangBaiViet1794398400000.name;
+const ANH_DAI_DIEN_NAME = AnhDaiDienBaiViet1794484800000.name;
 const settings = readTestDbSettings(process.env, 'clinix_migration_test');
 let dataSource: DataSource;
 
@@ -185,6 +187,27 @@ async function readThongBaoLichHen(): Promise<{
     indexColumns: indexes.map((row) => row.name),
     foreignKeys: foreignKeys.length,
   };
+}
+
+/** article B1, B4: số dòng của một bảng. */
+async function countRows(table: string): Promise<number> {
+  const [{ total }] = (await dataSource.query(
+    `SELECT COUNT(*) AS total FROM \`${table}\``,
+  )) as [{ total: string | number }];
+  return Number(total);
+}
+
+/** article B1, B4: chèn một dòng mà không cần tài khoản thật: tắt kiểm khóa ngoại trên MỘT kết nối (nếp MCH-02). */
+async function insertWithoutForeignKeys(sql: string): Promise<void> {
+  const queryRunner = dataSource.createQueryRunner();
+  await queryRunner.connect();
+  try {
+    await queryRunner.query('SET FOREIGN_KEY_CHECKS = 0');
+    await queryRunner.query(sql);
+  } finally {
+    await queryRunner.query('SET FOREIGN_KEY_CHECKS = 1');
+    await queryRunner.release();
+  }
 }
 
 beforeAll(async () => {
@@ -715,7 +738,8 @@ describe('vòng đời migration', () => {
     // notification P1, P2 (đổi): migration bảng nhắc lịch hẹn và chỉ mục thông báo đứng sau, cũng được hoàn tác trước (down của chúng không chặn).
     // chat P1 (đổi): migration ba bảng chat đứng sau cùng, cũng được hoàn tác trước (down chỉ chặn khi tin_nhan còn dòng; ở đây rỗng).
     // chat P2 (đổi): migration chỉ mục tin_nhan đứng sau, cũng được hoàn tác trước (down chỉ xoá chỉ mục).
-    // article B1 (đổi): migration bốn bảng bài viết đứng sau cùng, cũng được hoàn tác trước (down chỉ chặn khi bai_viet hay hashtag còn dòng; ở đây rỗng).
+    // article B1 (đổi): migration bốn bảng bài viết đứng sau, cũng được hoàn tác trước (down chỉ chặn khi bai_viet hay hashtag còn dòng; ở đây rỗng).
+    // article B4 (đổi): migration ảnh đại diện bài viết đứng sau cùng, cũng được hoàn tác trước (down chỉ chặn khi anh_tai_len còn ảnh mục đích BaiViet; ở đây rỗng).
     expect(later).toEqual([
       NTC_NAME,
       DOI_LICH_NAME,
@@ -724,6 +748,7 @@ describe('vòng đời migration', () => {
       CHAT_NAME,
       CHI_MUC_TIN_NHAN_NAME,
       ARTICLE_NAME,
+      ANH_DAI_DIEN_NAME,
     ]);
     const MOC_COLUMNS = [
       'thoi_diem_xac_nhan',
@@ -1628,8 +1653,9 @@ describe('vòng đời migration', () => {
     it('MCH-12: up, down, up trên DB có tin nhắn: down chỉ xoá chỉ mục (UNIQUE theo người gửi còn nguyên), dữ liệu không đổi; up lại giống hệt', async () => {
       await runPendingMigrations(dataSource);
       // article B1 (đổi): trước là `expect(later).toEqual([])` vì chat P2 là migration cuối; nay migration bài viết đứng sau và được hoàn tác trước
+      // article B4 (đổi): migration ảnh đại diện bài viết đứng sau nữa, cũng được hoàn tác trước
       const later = await revertAfter(CHI_MUC_TIN_NHAN_NAME);
-      expect(later).toEqual([ARTICLE_NAME]);
+      expect(later).toEqual([ARTICLE_NAME, ANH_DAI_DIEN_NAME]);
       expect(await indexColumns()).toEqual(['nguoi_gui_id', 'thoi_diem_gui']);
       const upState = await showTinNhan();
       const queryRunner = dataSource.createQueryRunner();
@@ -1677,24 +1703,6 @@ describe('vòng đời migration', () => {
         );
       return result;
     };
-    const countRows = async (table: string): Promise<number> => {
-      const [{ total }] = (await dataSource.query(
-        `SELECT COUNT(*) AS total FROM \`${table}\``,
-      )) as [{ total: string | number }];
-      return Number(total);
-    };
-    /** Chèn một dòng mà không cần tài khoản thật: tắt kiểm khóa ngoại trên MỘT kết nối (nếp MCH-02). */
-    const insertWithoutForeignKeys = async (sql: string): Promise<void> => {
-      const queryRunner = dataSource.createQueryRunner();
-      await queryRunner.connect();
-      try {
-        await queryRunner.query('SET FOREIGN_KEY_CHECKS = 0');
-        await queryRunner.query(sql);
-      } finally {
-        await queryRunner.query('SET FOREIGN_KEY_CHECKS = 1');
-        await queryRunner.release();
-      }
-    };
 
     it('ABD-03: up, down, up khi bốn bảng rỗng: down xoá đúng bốn bảng, bảng khác còn nguyên; up lại giống hệt', async () => {
       await runPendingMigrations(dataSource);
@@ -1705,15 +1713,23 @@ describe('vòng đời migration', () => {
         (table) => !ARTICLE_TABLES.includes(table),
       );
 
+      // article B4 (đổi): migration ảnh đại diện đứng sau B1 nên được hoàn tác trước (down của nó không chặn: không có ảnh BaiViet)
+      const later = await revertAfter(ARTICLE_NAME);
+      expect(later).toEqual([ANH_DAI_DIEN_NAME]);
       expect(await revertLastMigration(dataSource)).toBe(ARTICLE_NAME);
       expect(await listTables(dataSource)).toEqual(otherTables);
 
-      expect(await runPendingMigrations(dataSource)).toEqual([ARTICLE_NAME]);
+      expect(await runPendingMigrations(dataSource)).toEqual([
+        ARTICLE_NAME,
+        ...later,
+      ]);
       expect(await showArticle()).toEqual(upState);
     });
 
     it('ABD-03: down khi còn một bài viết: TỪ CHỐI, bốn bảng và dòng còn nguyên, migration vẫn được ghi là đã chạy', async () => {
       await runPendingMigrations(dataSource);
+      // article B4 (đổi): hạ migration ảnh đại diện trước để B1 thành migration cuối đã áp dụng
+      const later = await revertAfter(ARTICLE_NAME);
       await insertWithoutForeignKeys(
         "INSERT INTO bai_viet (tac_gia_id, tieu_de, noi_dung) VALUES (900001, 'ABD03', '')",
       );
@@ -1724,13 +1740,19 @@ describe('vòng đời migration', () => {
       for (const table of ARTICLE_TABLES)
         expect(await listTables(dataSource)).toContain(table);
       expect(await countRows('bai_viet')).toBe(1);
-      expect((await listMigrations(dataSource)).at(-1)?.executed).toBe(true);
+      expect(
+        (await listMigrations(dataSource)).find(
+          (item) => item.name === ARTICLE_NAME,
+        )?.executed,
+      ).toBe(true);
 
       await dataSource.query("DELETE FROM bai_viet WHERE tieu_de = 'ABD03'");
+      expect(await runPendingMigrations(dataSource)).toEqual(later);
     });
 
     it('ABD-03: down khi chỉ còn một thẻ (không bài, thẻ mồ côi theo MH8) cũng TỪ CHỐI; xoá thẻ rồi down thì được', async () => {
       await runPendingMigrations(dataSource);
+      const later = await revertAfter(ARTICLE_NAME);
       await dataSource.query("INSERT INTO hashtag (ten) VALUES ('abd03')");
 
       await expect(revertLastMigration(dataSource)).rejects.toThrow(
@@ -1740,7 +1762,233 @@ describe('vòng đời migration', () => {
 
       await dataSource.query("DELETE FROM hashtag WHERE ten = 'abd03'");
       expect(await revertLastMigration(dataSource)).toBe(ARTICLE_NAME);
-      expect(await runPendingMigrations(dataSource)).toEqual([ARTICLE_NAME]);
+      expect(await runPendingMigrations(dataSource)).toEqual([
+        ARTICLE_NAME,
+        ...later,
+      ]);
+    });
+  });
+
+  // article B4 (#801): ABI-01 phần vòng đời trên DB thật (up, down, up; down TỪ CHỐI khi còn ảnh BaiViet; up và down trên DB ĐÃ CÓ dữ liệu ảnh chuyên khoa).
+  // Chữ DDL (ABI-01) ở migration-source.spec.ts, SHOW CREATE TABLE ở schema-parity.int-spec.ts, ràng buộc thật ở article-image.int-spec.ts.
+  describe('article B4: cột bai_viet.anh_tai_len_id và chk_anh_muc_dich', () => {
+    const CHECK_NAMES = [
+      'chk_anh_da_gan',
+      'chk_anh_khoa',
+      'chk_anh_muc_dich',
+      'chk_anh_so_lan',
+      'chk_anh_xac_nhan',
+    ];
+    // Bỏ `AUTO_INCREMENT=n` (các ca chèn dòng) để chỉ so cấu trúc
+    const showTable = async (table: string): Promise<string> =>
+      (
+        (
+          (await dataSource.query(`SHOW CREATE TABLE \`${table}\``)) as Record<
+            string,
+            string
+          >[]
+        )[0]?.['Create Table'] ?? ''
+      ).replace(/ AUTO_INCREMENT=\d+/, '');
+    /** Các CHECK của anh_tai_len: tên và mệnh đề (đọc từ information_schema, không phụ thuộc thứ tự liệt kê của SHOW CREATE TABLE). Mệnh đề thật có dấu nháy thoát (`\'ChuyenKhoa\'`) nên test chỉ tìm TÊN giá trị, không tìm kèm dấu nháy (đo ở article B4, 28/11/2026). */
+    const checks = async (): Promise<Record<string, string>> =>
+      Object.fromEntries(
+        (
+          (await dataSource.query(
+            `SELECT cc.CONSTRAINT_NAME AS name, cc.CHECK_CLAUSE AS clause FROM information_schema.CHECK_CONSTRAINTS cc
+               JOIN information_schema.TABLE_CONSTRAINTS tc ON tc.CONSTRAINT_SCHEMA = cc.CONSTRAINT_SCHEMA AND tc.CONSTRAINT_NAME = cc.CONSTRAINT_NAME
+              WHERE tc.TABLE_SCHEMA = DATABASE() AND tc.TABLE_NAME = 'anh_tai_len' AND tc.CONSTRAINT_TYPE = 'CHECK'`,
+          )) as { name: string; clause: string }[]
+        ).map((row) => [row.name, row.clause]),
+      );
+    /** Cột, UNIQUE và khóa ngoại ảnh của bai_viet có mặt không. */
+    const shape = async (): Promise<{
+      column: boolean;
+      unique: boolean;
+      foreignKey: boolean;
+    }> => {
+      const [column, unique, foreignKey] = await Promise.all([
+        dataSource.query(
+          "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bai_viet' AND COLUMN_NAME = 'anh_tai_len_id'",
+        ) as Promise<unknown[]>,
+        dataSource.query(
+          "SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'bai_viet' AND INDEX_NAME = 'uq_bai_viet_anh'",
+        ) as Promise<unknown[]>,
+        dataSource.query(
+          "SELECT 1 FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'bai_viet' AND CONSTRAINT_NAME = 'fk_bai_viet_anh'",
+        ) as Promise<unknown[]>,
+      ]);
+      return {
+        column: column.length > 0,
+        unique: unique.length > 0,
+        foreignKey: foreignKey.length > 0,
+      };
+    };
+    const checksum = async (table: string): Promise<string> =>
+      String(
+        (
+          (await dataSource.query(`CHECKSUM TABLE \`${table}\``)) as {
+            Checksum: string | number;
+          }[]
+        )[0]?.Checksum,
+      );
+    /** Câu chèn một dòng anh_tai_len (người tải 900001 không có thật: chèn bằng `insertWithoutForeignKeys`). ChuaGan = chưa xác nhận upload (URL và mốc xác nhận cùng NULL). */
+    const imageInsert = (id: string, purpose: string, state = 'ChuaGan') => {
+      const confirmed = state !== 'ChuaGan';
+      return `INSERT INTO anh_tai_len (anh_tai_len_id, public_id, secure_url, nguoi_tai_len_id, muc_dich, trang_thai, tao_luc, het_han_gan_luc, upload_xac_nhan_luc)
+              VALUES ('${id}', 'abi01/${id}', ${confirmed ? `'https://example.test/${id}.webp'` : 'NULL'}, 900001, '${purpose}', '${state}', '2026-11-02 08:00:00', '2026-11-03 08:00:00', ${confirmed ? "'2026-11-02 08:00:00'" : 'NULL'})`;
+    };
+    // Dọn dữ liệu và dựng lại mọi migration SAU MỖI ca (kể cả ca đỏ giữa chừng): ca dựng ảnh BaiViet mà dừng giữa chừng sẽ làm down của B4 từ chối (đúng thiết kế) và kéo đỏ
+    // dây chuyền ca "hoàn tác hết rồi hoàn tác tiếp" ở dưới (đo ở article B4, 28/11/2026: lần đỏ đầu của khối này).
+    afterEach(async () => {
+      await runPendingMigrations(dataSource);
+      await dataSource.query('DELETE FROM bai_viet');
+      await dataSource.query('DELETE FROM chuyen_khoa');
+      await dataSource.query('DELETE FROM anh_tai_len');
+    });
+    const ABSENT = { column: false, unique: false, foreignKey: false };
+    const PRESENT = { column: true, unique: true, foreignKey: true };
+
+    it('ABI-01: up, down, up khi bảng rỗng: down gỡ cột, UNIQUE, khóa ngoại và đưa CHECK về chỉ ChuyenKhoa (bốn CHECK khác nguyên văn), cột cũ anh_dai_dien còn; up lại giống hệt', async () => {
+      await runPendingMigrations(dataSource);
+      const upArticle = await showTable('bai_viet');
+      const upImage = await showTable('anh_tai_len');
+      const upChecks = await checks();
+      expect(await shape()).toEqual(PRESENT);
+      expect(Object.keys(upChecks).sort()).toEqual(CHECK_NAMES);
+      expect(upChecks.chk_anh_muc_dich).toContain('ChuyenKhoa');
+      expect(upChecks.chk_anh_muc_dich).toContain('BaiViet');
+
+      expect(await revertLastMigration(dataSource)).toBe(ANH_DAI_DIEN_NAME);
+      expect(await shape()).toEqual(ABSENT);
+      const downChecks = await checks();
+      expect(Object.keys(downChecks).sort()).toEqual(CHECK_NAMES);
+      expect(downChecks.chk_anh_muc_dich).toContain('ChuyenKhoa');
+      expect(downChecks.chk_anh_muc_dich).not.toContain('BaiViet');
+      for (const name of CHECK_NAMES.filter((n) => n !== 'chk_anh_muc_dich'))
+        expect(downChecks[name], name).toBe(upChecks[name]);
+      const downArticle = await showTable('bai_viet');
+      expect(downArticle).not.toContain('anh_tai_len_id');
+      expect(downArticle).toContain('`anh_dai_dien` varchar(255)');
+
+      expect(await runPendingMigrations(dataSource)).toEqual([
+        ANH_DAI_DIEN_NAME,
+      ]);
+      expect(await showTable('bai_viet')).toBe(upArticle);
+      expect(await showTable('anh_tai_len')).toBe(upImage);
+    });
+
+    it('ABI-01: down TỪ CHỐI khi còn ảnh mục đích BaiViet (kể cả ảnh chưa gắn): không đổi gì, migration vẫn được ghi là đã chạy; ảnh ChuyenKhoa thì KHÔNG cản down', async () => {
+      await runPendingMigrations(dataSource);
+      const imageId = '2f5d8c1a-6b0e-4a3f-9d21-7c4e8b1a0f33';
+      await insertWithoutForeignKeys(imageInsert(imageId, 'BaiViet'));
+
+      await expect(revertLastMigration(dataSource)).rejects.toThrow(
+        /còn ảnh mục đích BaiViet/,
+      );
+      expect(await shape()).toEqual(PRESENT);
+      expect((await checks()).chk_anh_muc_dich).toContain('BaiViet');
+      expect((await listMigrations(dataSource)).at(-1)).toEqual({
+        name: ANH_DAI_DIEN_NAME,
+        executed: true,
+      });
+      expect(await countRows('anh_tai_len')).toBe(1);
+
+      await dataSource.query(
+        'DELETE FROM anh_tai_len WHERE anh_tai_len_id = ?',
+        [imageId],
+      );
+      const specialtyImage = '9b1e7d44-0c35-4f8a-8a62-5d3f1c2e9a10';
+      await insertWithoutForeignKeys(imageInsert(specialtyImage, 'ChuyenKhoa'));
+      expect(await revertLastMigration(dataSource)).toBe(ANH_DAI_DIEN_NAME);
+      expect(await shape()).toEqual(ABSENT);
+      expect(await countRows('anh_tai_len')).toBe(1);
+
+      expect(await runPendingMigrations(dataSource)).toEqual([
+        ANH_DAI_DIEN_NAME,
+      ]);
+      await dataSource.query(
+        'DELETE FROM anh_tai_len WHERE anh_tai_len_id = ?',
+        [specialtyImage],
+      );
+    });
+
+    it('ABI-01: up trên DB ĐÃ CÓ dữ liệu (ba ảnh chuyên khoa ChuaGan, DaGan, ChoXoa; một chuyên khoa trỏ ảnh; một bài viết cũ có URL ở anh_dai_dien): dữ liệu nguyên vẹn, khóa ngoại cũ còn chặn, rồi down và up lại vẫn nguyên', async () => {
+      await runPendingMigrations(dataSource);
+      expect(await revertLastMigration(dataSource)).toBe(ANH_DAI_DIEN_NAME);
+      const [pending, assigned, waiting] = [
+        '11111111-aaaa-4aaa-8aaa-000000000001',
+        '11111111-aaaa-4aaa-8aaa-000000000002',
+        '11111111-aaaa-4aaa-8aaa-000000000003',
+      ] as const;
+      await insertWithoutForeignKeys(imageInsert(pending, 'ChuyenKhoa'));
+      await insertWithoutForeignKeys(
+        imageInsert(assigned, 'ChuyenKhoa', 'DaGan'),
+      );
+      await insertWithoutForeignKeys(
+        imageInsert(waiting, 'ChuyenKhoa', 'ChoXoa'),
+      );
+      await dataSource.query(
+        'INSERT INTO chuyen_khoa (ten, anh_tai_len_id) VALUES (?, ?)',
+        ['ABI01 Khoa', assigned],
+      );
+      await insertWithoutForeignKeys(
+        "INSERT INTO bai_viet (tac_gia_id, tieu_de, noi_dung, anh_dai_dien) VALUES (900001, 'ABI01 cũ', '', 'https://cu.example.test/a.png')",
+      );
+      const before = {
+        image: await checksum('anh_tai_len'),
+        specialty: await checksum('chuyen_khoa'),
+      };
+
+      expect(await runPendingMigrations(dataSource)).toEqual([
+        ANH_DAI_DIEN_NAME,
+      ]);
+      expect(await shape()).toEqual(PRESENT);
+      expect(await checksum('anh_tai_len')).toBe(before.image);
+      expect(await checksum('chuyen_khoa')).toBe(before.specialty);
+      expect(
+        await dataSource.query(
+          'SELECT tieu_de, anh_dai_dien, anh_tai_len_id FROM bai_viet',
+        ),
+      ).toEqual([
+        {
+          tieu_de: 'ABI01 cũ',
+          anh_dai_dien: 'https://cu.example.test/a.png',
+          anh_tai_len_id: null,
+        },
+      ]);
+      // Khóa ngoại cũ của chuyên khoa vẫn chặn xóa ảnh đang gắn; CHECK mới nhận BaiViet và vẫn từ chối mục đích lạ
+      await expect(
+        dataSource.query('DELETE FROM anh_tai_len WHERE anh_tai_len_id = ?', [
+          assigned,
+        ]),
+      ).rejects.toThrow();
+      await expect(
+        insertWithoutForeignKeys(
+          imageInsert('11111111-aaaa-4aaa-8aaa-000000000009', 'Khac'),
+        ),
+      ).rejects.toThrow();
+      const articleImage = '11111111-aaaa-4aaa-8aaa-000000000004';
+      await insertWithoutForeignKeys(imageInsert(articleImage, 'BaiViet'));
+
+      // Down trên DB có dữ liệu: bị từ chối khi còn ảnh BaiViet, qua được khi đã gỡ; dữ liệu cũ không đổi
+      await expect(revertLastMigration(dataSource)).rejects.toThrow(
+        /còn ảnh mục đích BaiViet/,
+      );
+      await dataSource.query(
+        'DELETE FROM anh_tai_len WHERE anh_tai_len_id = ?',
+        [articleImage],
+      );
+      expect(await revertLastMigration(dataSource)).toBe(ANH_DAI_DIEN_NAME);
+      expect(await checksum('anh_tai_len')).toBe(before.image);
+      expect(await checksum('chuyen_khoa')).toBe(before.specialty);
+      expect(await runPendingMigrations(dataSource)).toEqual([
+        ANH_DAI_DIEN_NAME,
+      ]);
+      expect(await checksum('anh_tai_len')).toBe(before.image);
+
+      await dataSource.query('DELETE FROM bai_viet');
+      await dataSource.query('DELETE FROM chuyen_khoa');
+      await dataSource.query('DELETE FROM anh_tai_len');
     });
   });
 

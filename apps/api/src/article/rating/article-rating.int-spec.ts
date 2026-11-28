@@ -2,6 +2,7 @@ import type { DataSource } from 'typeorm';
 import { AdminFixtures } from '../../admin/testing/admin-fixtures.js';
 import { useIntegrationHooks } from '../../auth/testing/int-hooks.js';
 import type { AppException } from '../../common/errors/app.exception.js';
+import { UploadRepository } from '../../common/upload/upload.repository.js';
 import type { AdminScope } from '../../rbac/admin-scope.js';
 import { BranchAccessPolicy } from '../../rbac/branch-access.policy.js';
 import { UpdateArticleDto } from '../admin/article-admin.dto.js';
@@ -44,6 +45,7 @@ useIntegrationHooks((d) => {
     new ArticleAdminRepository(d),
     new HashtagRepository(d),
     new BranchAccessPolicy(),
+    new UploadRepository(d),
   );
   publicArticles = new PublicArticleService(new PublicArticleRepository(d));
 });
@@ -64,6 +66,7 @@ const newArticle = (tieuDe = 'Sốt xuất huyết'): Promise<string> =>
 const setStatus = (id: string, trangThai: TrangThaiBaiViet) =>
   articles.update(
     SYSTEM,
+    adminId,
     id,
     Object.assign(new UpdateArticleDto(), { trangThai }),
   );

@@ -84,6 +84,11 @@
 -- 26/11/2026 (scope #11 "Nhắn tin", task chat P2 phần (b), issue #707): tin_nhan thêm chỉ mục tin_nhan_index_nguoi_gui_thoi_diem (nguoi_gui_id, thoi_diem_gui) cho câu đếm
 -- giới hạn tốc độ gửi (20 tin trong 60 giây theo người gửi): số đo X1 M4 cho thấy UNIQUE (nguoi_gui_id, ma_gui) buộc đọc từng tin của người gửi. Không đổi bảng, cột, enum,
 -- constraint; phần (a) (hoi_thoai.tin_nhan_cuoi_id) không làm vì X1 M1, M2 đạt. Chuyển đổi từ DB cũ: mục "chat P2" ở cuối clinix_quy_tac_nghiep_vu.md.
+-- 28/11/2026 (scope article, task B4, issue #801): bai_viet thêm anh_tai_len_id (char(36) ascii_bin, nullable) kèm UNIQUE uq_bai_viet_anh (một ảnh tối đa một bài) và khóa ngoại
+-- fk_bai_viet_anh tới anh_tai_len ON DELETE RESTRICT; CHECK chk_anh_muc_dich của anh_tai_len mở từ chỉ 'ChuyenKhoa' thành ('ChuyenKhoa','BaiViet') (DROP CHECK rồi ADD CONSTRAINT cùng tên).
+-- Cột cũ bai_viet.anh_dai_dien giữ nguyên (luôn NULL với bài mới). Năm câu ALTER nằm ở CUỐI file (khóa ngoại phải đứng sau CREATE TABLE anh_tai_len; cùng nếp P7 với chuyen_khoa) nên hai câu
+-- CREATE TABLE bai_viet và CREATE TABLE anh_tai_len ở trên KHÔNG đổi chữ nào; migration AnhDaiDienBaiViet1794484800000 chép nguyên văn năm câu đó. Không đổi số bảng, enum, CHECK.
+-- Chuyển đổi từ DB cũ: mục "article B4" ở cuối clinix_quy_tac_nghiep_vu.md.
 -- Cần MySQL >= 8.0.17: CHECK thật sự được thực thi từ 8.0.16 (bản cũ chỉ phân tích cú pháp); hàm JSON_SCHEMA_VALID của chk_cau_hinh_nhac_lich cần 8.0.17. Đã nạp thử trên MySQL 8.4.
 -- ============================================================================
 -- QUY TẮC DO DATABASE BẢO VỆ (CHECK / UNIQUE / cột sinh)
@@ -125,6 +130,7 @@
 --   * Phụ phí bác sĩ: mỗi (chuc_danh, so_nam_kinh_nghiem_tu) tối đa 1 dòng kể cả dòng đã tắt; phu_phi >= 0, mốc năm >= 0; số năm kinh nghiệm của bác sĩ >= 0 [đề xuất]  [phu_phi_bac_si_index_2 UNIQUE, chk_phu_phi_bac_si_gia_tri, chk_bac_si_kinh_nghiem]
 --   * Chức danh (7 mức) và học vị (5 mức) của bác sĩ phải tương thích: BS, BS_CKI, BS_CKII <-> BS (BS_CKI/BS_CKII là [đề xuất]); ThS_BS <-> ThS; TS_BS <-> TS; PGS_TS_BS <-> PGS; GS_TS_BS <-> GS  [chk_bac_si_chuc_danh_hoc_vi]
 --   * Nhật ký CapNhatCauHinh: đối tượng cau_hinh_he_thong mã 1, chi_tiet_thay_doi có truoc/sau cùng tập khóa và ly_do không rỗng [đề xuất]  [chk_nhat_ky_cap_nhat_cau_hinh]
+--   * Mỗi ảnh tải lên gắn tối đa một bài viết (và tối đa một chuyên khoa); xóa dòng ảnh còn bài viết tham chiếu bị chặn; mục đích ảnh chỉ nhận 'ChuyenKhoa' hoặc 'BaiViet'  [bai_viet.uq_bai_viet_anh, fk_bai_viet_anh ON DELETE RESTRICT, anh_tai_len.chk_anh_muc_dich]
 --
 -- QUY TẮC DO TẦNG ỨNG DỤNG (SERVICE) BẢO VỆ - database không tự kiểm tra
 --   * Cặp (chi nhánh, dịch vụ) của bác sĩ và của lịch hẹn phải có trong chi_nhanh_dich_vu_kham
@@ -175,6 +181,7 @@
 --   * Hoàn tiền đặc biệt (quy tắc 60): chỉ Toàn hệ thống; trần dùng chung với hoàn tự động (IVT-06); mỗi khoản tối đa một dòng DacBiet ThanhCong; lý do 10 đến 255; nhật ký HoanTienDacBiet cùng giao dịch
 --   * Thứ tự khoá tiền (quy tắc 61): 7a hàng đã có của giao_dich_thanh_toan / yeu_cau_rut_tien → 7b vi_noi_bo → 7c hàng mới của lich_su_hoan_tien, giao_dich_vi, lan_doi_soat_nap_vi
 --   * Thông báo của tiền (quy tắc 62): cùng giao dịch với luồng tiền; chỉ NapViThatBai, HoanCocThanhCong, HoanTienDacBiet, RutTienDuocDuyet, RutTienBiTuChoi có thêm email_thong_bao
+--   * Ảnh đại diện bài viết (quy tắc 70, article B4): gắn, thay, gỡ trong CÙNG giao dịch lưu bài, sau khóa bài và thẻ; ảnh phải do chính người lưu tải lên, ChuaGan, đã xác nhận, còn hạn, mục đích BaiViet; ảnh cũ sang ChoXoa; dọn ảnh KHÔNG xóa ảnh còn chuyên khoa hoặc bài viết tham chiếu (kiểm ở hai chỗ: lúc nhận việc và ngay trước khi xóa trên Cloudinary)
 -- ============================================================================
 
 SET NAMES utf8mb4;
@@ -1547,3 +1554,10 @@ CREATE TABLE `anh_tai_len` (
 ALTER TABLE `chuyen_khoa` ADD COLUMN `anh_tai_len_id` char(36) CHARACTER SET ascii COLLATE ascii_bin NULL;
 ALTER TABLE `chuyen_khoa` ADD UNIQUE KEY `uq_chuyen_khoa_anh` (`anh_tai_len_id`);
 ALTER TABLE `chuyen_khoa` ADD CONSTRAINT `fk_chuyen_khoa_anh` FOREIGN KEY (`anh_tai_len_id`) REFERENCES `anh_tai_len` (`anh_tai_len_id`) ON DELETE RESTRICT;
+
+-- article B4 (28/11/2026, issue #801): ảnh đại diện bài viết qua anh_tai_len (mục đích BaiViet). Đứng SAU khối P7 vì khóa ngoại cần bảng anh_tai_len đã có.
+ALTER TABLE `bai_viet` ADD COLUMN `anh_tai_len_id` char(36) CHARACTER SET ascii COLLATE ascii_bin NULL;
+ALTER TABLE `bai_viet` ADD UNIQUE KEY `uq_bai_viet_anh` (`anh_tai_len_id`);
+ALTER TABLE `bai_viet` ADD CONSTRAINT `fk_bai_viet_anh` FOREIGN KEY (`anh_tai_len_id`) REFERENCES `anh_tai_len` (`anh_tai_len_id`) ON DELETE RESTRICT;
+ALTER TABLE `anh_tai_len` DROP CHECK `chk_anh_muc_dich`;
+ALTER TABLE `anh_tai_len` ADD CONSTRAINT `chk_anh_muc_dich` CHECK (`muc_dich` IN ('ChuyenKhoa','BaiViet'));

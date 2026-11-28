@@ -54,7 +54,8 @@ describe('article — bốn entity khớp DDL (ABD-07)', () => {
     expect(tableOf(BenhNhanDanhGiaBaiViet)).toBe('benh_nhan_danh_gia_bai_viet');
   });
 
-  it('ABD-07: BaiViet có đủ 10 cột, thuộc tính camelCase của cột, khóa riêng (baiVietId, không `id` chung)', () => {
+  // article B4 (đổi): từ 10 lên 11 cột (thêm `anhTaiLenId` ↔ `anh_tai_len_id`); UNIQUE `uq_bai_viet_anh` khai ở tuỳ chọn cột (`unique: true`, nếp ChuyenKhoa) nên `indicesOf` vẫn rỗng
+  it('ABD-07: BaiViet có đủ 11 cột, thuộc tính camelCase của cột, khóa riêng (baiVietId, không `id` chung)', () => {
     expect(columnsOf(BaiViet)).toEqual({
       baiVietId: 'bai_viet_id',
       tacGiaId: 'tac_gia_id',
@@ -62,6 +63,7 @@ describe('article — bốn entity khớp DDL (ABD-07)', () => {
       moTaNgan: 'mo_ta_ngan',
       noiDung: 'noi_dung',
       anhDaiDien: 'anh_dai_dien',
+      anhTaiLenId: 'anh_tai_len_id',
       trangThai: 'trang_thai',
       thoiDiemXuatBan: 'thoi_diem_xuat_ban',
       thoiDiemTao: 'thoi_diem_tao',
@@ -69,6 +71,25 @@ describe('article — bốn entity khớp DDL (ABD-07)', () => {
     });
     expect(primaryOf(BaiViet)).toEqual(['bai_viet_id']);
     expect(indicesOf(BaiViet)).toEqual([]);
+  });
+
+  it('ABI-01: BaiViet.anhTaiLenId là char(36) ascii_bin, NULL được, UNIQUE (cùng kiểu với anh_tai_len.anh_tai_len_id để khóa ngoại và JOIN dùng được chỉ mục)', () => {
+    const column = storage.columns.find(
+      (item) => item.target === BaiViet && item.propertyName === 'anhTaiLenId',
+    );
+    expect(column?.options).toMatchObject({
+      name: 'anh_tai_len_id',
+      type: 'char',
+      length: 36,
+      charset: 'ascii',
+      collation: 'ascii_bin',
+      nullable: true,
+      unique: true,
+    });
+    const image = storage.columns.find(
+      (item) => item.propertyName === 'anhTaiLenId' && item.target !== BaiViet,
+    );
+    expect(image?.options.collation).toBe(column?.options.collation);
   });
 
   it('ABD-07: BaiViet.trangThai là ENUM ba giá trị, mặc định BanNhap; cap_nhat_lan_cuoi có ON UPDATE', () => {

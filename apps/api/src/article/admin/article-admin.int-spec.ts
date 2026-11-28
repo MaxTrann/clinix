@@ -3,6 +3,7 @@ import { EntityManager, type DataSource } from 'typeorm';
 import { AdminFixtures } from '../../admin/testing/admin-fixtures.js';
 import { useIntegrationHooks } from '../../auth/testing/int-hooks.js';
 import type { AppException } from '../../common/errors/app.exception.js';
+import { UploadRepository } from '../../common/upload/upload.repository.js';
 import type { AdminScope } from '../../rbac/admin-scope.js';
 import { BranchAccessPolicy } from '../../rbac/branch-access.policy.js';
 import {
@@ -42,6 +43,7 @@ useIntegrationHooks((d) => {
     new ArticleAdminRepository(d),
     hashtags,
     policy,
+    new UploadRepository(d),
   );
   suggestions = new HashtagAdminService(hashtags, policy);
 });
@@ -105,7 +107,7 @@ describe('phạm vi hỏng vào service (ABQ-02)', () => {
         ],
         [
           'update',
-          () => service.update(scope, id, patch({ tieuDe: 'Bị đổi' })),
+          () => service.update(scope, adminId, id, patch({ tieuDe: 'Bị đổi' })),
         ],
         [
           'suggest',
@@ -310,7 +312,12 @@ describe('thẻ khi lưu bài (ABT-04, ABT-05, ABT-06, ABT-07, ABT-11)', () => {
       create({ tieuDe: 'B', hashtag: ['ho'] }),
     );
     const error = await rejection(
-      service.update(SYSTEM, b.baiVietId, patch({ hashtag: ['ho', 'mặt'] })),
+      service.update(
+        SYSTEM,
+        adminId,
+        b.baiVietId,
+        patch({ hashtag: ['ho', 'mặt'] }),
+      ),
     );
     expect(error.maLoi).toBe('THE_TRUNG_KHONG_DAU');
     expect(await af.tagNamesOf(b.baiVietId)).toEqual(['ho']);
@@ -344,13 +351,14 @@ describe('thẻ khi lưu bài (ABT-04, ABT-05, ABT-06, ABT-07, ABT-11)', () => {
     );
 
     const blocked = await rejection(
-      service.update(SYSTEM, noTag, patch({ hashtag: ['da-tat'] })),
+      service.update(SYSTEM, adminId, noTag, patch({ hashtag: ['da-tat'] })),
     );
     expect(blocked.maLoi).toBe('THE_DA_TAT');
     expect(await af.tagNamesOf(noTag)).toEqual([]);
 
     const kept = await service.update(
       SYSTEM,
+      adminId,
       withTag,
       patch({ tieuDe: 'Đã sửa', hashtag: ['da-tat'] }),
     );
@@ -383,9 +391,19 @@ describe('đổi trạng thái đồng thời và hoàn tác trọn (ABV-09, ABV
         return row;
       },
     );
-    const a = service.update(SYSTEM, id, patch({ trangThai: 'DaXuatBan' }));
+    const a = service.update(
+      SYSTEM,
+      adminId,
+      id,
+      patch({ trangThai: 'DaXuatBan' }),
+    );
     await waitUntilReached(gate, a);
-    const b = service.update(SYSTEM, id, patch({ trangThai: 'LuuTruAn' }));
+    const b = service.update(
+      SYSTEM,
+      adminId,
+      id,
+      patch({ trangThai: 'LuuTruAn' }),
+    );
     await waitForBlockedStatement(
       db,
       '%FROM bai_viet WHERE bai_viet_id =%FOR UPDATE',
@@ -427,6 +445,7 @@ describe('đổi trạng thái đồng thời và hoàn tác trọn (ABV-09, ABV
     await expect(
       service.update(
         SYSTEM,
+        adminId,
         id,
         patch({
           tieuDe: 'Mới',
@@ -479,12 +498,14 @@ describe('đồng hồ giả và múi giờ (ABV-03, ABV-05)', () => {
     vi.setSystemTime(new Date('2026-11-09T02:00:00.000Z'));
     await service.update(
       SYSTEM,
+      adminId,
       view.baiVietId,
       patch({ trangThai: 'LuuTruAn' }),
     );
     vi.setSystemTime(new Date('2026-11-12T03:00:00.000Z'));
     const again = await service.update(
       SYSTEM,
+      adminId,
       view.baiVietId,
       patch({ trangThai: 'DaXuatBan' }),
     );

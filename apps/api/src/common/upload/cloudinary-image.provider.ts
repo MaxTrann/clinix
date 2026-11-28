@@ -12,10 +12,12 @@ import { SPECIALTY_IMAGE_POLICY as P } from './upload-policy.js';
 export class CloudinaryImageProvider extends ImageProvider {
   readonly configured: boolean;
   readonly prefix: string;
+  readonly articlePrefix: string;
   constructor(private readonly settings: UploadConfig | null) {
     super();
     this.configured = settings !== null;
     this.prefix = settings?.prefix ?? '';
+    this.articlePrefix = settings?.articlePrefix ?? '';
   }
 
   private options() {

@@ -164,13 +164,14 @@ describe('article — DTO tạo bài', () => {
     ).toEqual([]);
   });
 
-  it('ABQ-06: khoá lạ (tacGiaId, thoiDiemXuatBan, baiVietId, anhDaiDien, imageUploadId) bị từ chối từng khoá, kèm TRUONG_KHONG_DUOC_PHEP', async () => {
+  // article B4 (đổi): `imageUploadId` không còn là khoá lạ (B4 nhận mã ảnh, ca bên dưới); `anhDaiDien` (URL do máy chủ đặt) và `anhTaiLenId` (tên cột) vẫn bị từ chối.
+  it('ABQ-06: khoá lạ (tacGiaId, thoiDiemXuatBan, baiVietId, anhDaiDien, anhTaiLenId) bị từ chối từng khoá, kèm TRUONG_KHONG_DUOC_PHEP', async () => {
     for (const key of [
       'tacGiaId',
       'thoiDiemXuatBan',
       'baiVietId',
       'anhDaiDien',
-      'imageUploadId',
+      'anhTaiLenId',
       'capNhatLanCuoi',
     ]) {
       expect(
@@ -181,6 +182,31 @@ describe('article — DTO tạo bài', () => {
         await errorsOf(UpdateArticleDto, { tieuDe: 'a', [key]: 'x' }),
         key,
       ).toEqual([{ truong: key, ma: 'TRUONG_KHONG_DUOC_PHEP' }]);
+    }
+  });
+
+  it('ABI-03 (DTO): imageUploadId nhận UUID, null (gỡ ảnh) và vắng (giữ); chuỗi rác, rỗng, số, mảng, đối tượng bị từ chối bằng ANH_TAI_LEN_KHONG_HOP_LE', async () => {
+    const id = '3f0c1c0e-9f1d-4d3e-8a55-1f6a0b1e7c11';
+    for (const ok of [id, null, undefined]) {
+      expect(
+        await errorsOf(CreateArticleDto, { ...valid, imageUploadId: ok }),
+      ).toEqual([]);
+      expect(await errorsOf(UpdateArticleDto, { imageUploadId: ok })).toEqual(
+        [],
+      );
+    }
+    const expected = [
+      { truong: 'imageUploadId', ma: 'ANH_TAI_LEN_KHONG_HOP_LE' },
+    ];
+    for (const bad of ['abc', '', 12, true, {}, [id]]) {
+      expect(
+        await errorsOf(CreateArticleDto, { ...valid, imageUploadId: bad }),
+        JSON.stringify(bad),
+      ).toEqual(expected);
+      expect(
+        await errorsOf(UpdateArticleDto, { imageUploadId: bad }),
+        JSON.stringify(bad),
+      ).toEqual(expected);
     }
   });
 

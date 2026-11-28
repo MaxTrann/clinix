@@ -2,7 +2,10 @@ export interface UploadConfig {
   cloudName: string;
   apiKey: string;
   apiSecret: string;
+  /** Thư mục ảnh chuyên khoa (`CLOUDINARY_UPLOAD_PREFIX`). */
   prefix: string;
+  /** Thư mục RIÊNG của ảnh đại diện bài viết (`CLOUDINARY_UPLOAD_PREFIX_ARTICLES`; article B4). */
+  articlePrefix: string;
 }
 
 type Env = Record<string, unknown>;
@@ -11,6 +14,18 @@ const credentialNames = [
   'CLOUDINARY_API_KEY',
   'CLOUDINARY_API_SECRET',
 ] as const;
+
+const PREFIX_PATTERN = /^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/;
+
+// Đọc một thư mục ảnh: trống = mặc định theo môi trường; sai hình thức thì lỗi chỉ nêu TÊN biến (không in giá trị).
+function readPrefix(env: Env, name: string, fallback: string): string {
+  const value = env[name];
+  const prefix = typeof value === 'string' && value !== '' ? value : fallback;
+  if (!PREFIX_PATTERN.test(prefix) || prefix.length > 180) {
+    throw new Error(`${name} không hợp lệ`);
+  }
+  return prefix;
+}
 
 // Không bao giờ đưa giá trị cấu hình vào lỗi; ConfigModule gọi cả khi chưa có consumer.
 export function readUploadConfig(env: Env): UploadConfig | null {
@@ -26,17 +41,16 @@ export function readUploadConfig(env: Env): UploadConfig | null {
     throw new Error(`Thiếu cấu hình upload: ${missing.join(', ')}`);
   }
   const stage = typeof env.NODE_ENV === 'string' ? env.NODE_ENV : 'development';
-  const prefix =
-    typeof env.CLOUDINARY_UPLOAD_PREFIX === 'string' &&
-    env.CLOUDINARY_UPLOAD_PREFIX !== ''
-      ? env.CLOUDINARY_UPLOAD_PREFIX
-      : `clinix/${stage}/specialties`;
-  if (
-    !/^[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*$/.test(prefix) ||
-    prefix.length > 180
-  ) {
-    throw new Error('CLOUDINARY_UPLOAD_PREFIX không hợp lệ');
-  }
+  const prefix = readPrefix(
+    env,
+    'CLOUDINARY_UPLOAD_PREFIX',
+    `clinix/${stage}/specialties`,
+  );
+  const articlePrefix = readPrefix(
+    env,
+    'CLOUDINARY_UPLOAD_PREFIX_ARTICLES',
+    `clinix/${stage}/articles`,
+  );
   if (missing.length) return null;
   if (
     !/^[a-zA-Z0-9_-]+$/.test(values[0] ?? '') ||
@@ -51,5 +65,6 @@ export function readUploadConfig(env: Env): UploadConfig | null {
     apiKey: values[1]!,
     apiSecret: values[2]!,
     prefix,
+    articlePrefix,
   };
 }

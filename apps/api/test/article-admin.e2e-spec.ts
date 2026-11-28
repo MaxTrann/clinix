@@ -147,7 +147,8 @@ describe('article B1 — API quản trị bài viết (HTTP)', () => {
         expect(response.headers['cache-control']).toBe(NO_STORE);
     });
 
-    it('ABQ-06: thân có tacGiaId, thoiDiemXuatBan, baiVietId, anhDaiDien, imageUploadId: 400 TRUONG_KHONG_DUOC_PHEP, không ghi gì', async () => {
+    // article B4 (đổi): `imageUploadId` nay hợp lệ (xem test/article-image.e2e-spec.ts); `anhTaiLenId` (tên cột) và `anhDaiDien` (URL do máy chủ đặt) vẫn là khoá lạ
+    it('ABQ-06: thân có tacGiaId, thoiDiemXuatBan, baiVietId, anhDaiDien, anhTaiLenId: 400 TRUONG_KHONG_DUOC_PHEP, không ghi gì', async () => {
       const id = (await create({ tieuDe: 'Có sẵn' })).baiVietId;
       const before = await af.articleRow(id);
       for (const key of [
@@ -155,7 +156,7 @@ describe('article B1 — API quản trị bài viết (HTTP)', () => {
         'thoiDiemXuatBan',
         'baiVietId',
         'anhDaiDien',
-        'imageUploadId',
+        'anhTaiLenId',
       ]) {
         const value = key === 'tacGiaId' ? systemId : 'x';
         const created = await send('post', '/admin/articles', tokens.system, {

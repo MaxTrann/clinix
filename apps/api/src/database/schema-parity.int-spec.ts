@@ -6,6 +6,7 @@ import { TAO_BANG_NGHI_PHEP_SQL } from './migrations/1793275200000-tao-bang-nghi
 import { TAO_BANG_NHAN_SU_SQL } from './migrations/1793080000000-tao-bang-nhan-su.js';
 import { TAO_BANG_VAN_HANH_SQL } from './migrations/1793090000000-tao-bang-van-hanh.js';
 import {
+  maskAnhDaiDienBaiViet,
   maskAuditEnums,
   maskLichHenDoiLich,
   maskLichHenMoc,
@@ -253,8 +254,25 @@ describe('migration khớp schema chính thức (docs/database/clinix_mysql.sql)
     ]) {
       expect(baiViet, part).toContain(part);
     }
-    // `bai_viet` không có chỉ mục nào ngoài khóa chính và khóa ngoại (PLAN article 5.10: chỉ mục chỉ thêm khi X1 đo không đạt và Đại đồng ý)
-    expect(baiViet).not.toMatch(/\n\s+(?:UNIQUE )?KEY `(?!tac_gia_id`)/);
+    // `bai_viet` không có chỉ mục nào ngoài khóa chính, khóa ngoại tác giả và UNIQUE ảnh `uq_bai_viet_anh` của article B4 (PLAN article 5.10: chỉ mục theo trạng thái và thời điểm chỉ thêm khi X1 đo không đạt và Đại đồng ý)
+    expect(baiViet).not.toMatch(
+      /\n\s+(?:UNIQUE )?KEY `(?!tac_gia_id`|uq_bai_viet_anh`)/,
+    );
+    // ABI-01 (article B4): cột ảnh, UNIQUE, khóa ngoại RESTRICT có mặt thật; cột cũ anh_dai_dien còn; CHECK mục đích của anh_tai_len nhận cả hai giá trị (đã so giống hệt DB tham chiếu ở trên)
+    for (const part of [
+      '`anh_dai_dien` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL',
+      '`anh_tai_len_id` char(36) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL',
+      'UNIQUE KEY `uq_bai_viet_anh` (`anh_tai_len_id`)',
+      'CONSTRAINT `fk_bai_viet_anh` FOREIGN KEY (`anh_tai_len_id`) REFERENCES `anh_tai_len` (`anh_tai_len_id`) ON DELETE RESTRICT',
+    ]) {
+      expect(baiViet, part).toContain(part);
+    }
+    // Mệnh đề thật in ra dấu nháy thoát nên chỉ tìm TÊN giá trị (đo ở article B4, 28/11/2026)
+    const anhMucDich = (await showCreateTable(migrated, 'anh_tai_len')).match(
+      /CONSTRAINT `chk_anh_muc_dich` CHECK \([^\n]*\)/,
+    );
+    expect(anhMucDich?.[0]).toContain('ChuyenKhoa');
+    expect(anhMucDich?.[0]).toContain('BaiViet');
     const hashtag = await showCreateTable(migrated, 'hashtag');
     for (const part of [
       '`ten` varchar(50) COLLATE utf8mb4_unicode_ci NOT NULL',
@@ -372,12 +390,13 @@ describe('doctor P1 — bảng nghỉ phép', () => {
 
 describe('P7 — canonical SQL ảnh Cloudinary', () => {
   it('CK-11/SE-A7: migration ảnh khớp canonical SQL và ALTER chuyên khoa bổ sung', () => {
-    const expected = officialStatementsFor([
-      'anh_tai_len',
-      'chuyen_khoa',
-    ]).filter(
-      (sql) =>
-        targetTable(sql) === 'anh_tai_len' || sql.includes('`anh_tai_len_id`'),
+    // article B4: hai câu ALTER của anh_tai_len (mở chk_anh_muc_dich cho 'BaiViet') thêm ở migration B4 sau migration này: được che (ABI-01)
+    const expected = maskAnhDaiDienBaiViet(
+      officialStatementsFor(['anh_tai_len', 'chuyen_khoa']).filter(
+        (sql) =>
+          targetTable(sql) === 'anh_tai_len' ||
+          sql.includes('`anh_tai_len_id`'),
+      ),
     );
     expect(TAO_BANG_ANH_SQL.map(normalizeStatement)).toEqual(
       expected.map(normalizeStatement),

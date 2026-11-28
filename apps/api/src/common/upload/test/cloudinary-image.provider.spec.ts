@@ -29,6 +29,7 @@ const settings = {
   apiKey: 'test-key',
   apiSecret: fakeSecretValue('cloudinary'),
   prefix: 'clinix/test/specialties',
+  articlePrefix: 'clinix/test/articles',
 };
 
 describe('CK-11/SE-A7 — adapter Cloudinary không network thật', () => {
