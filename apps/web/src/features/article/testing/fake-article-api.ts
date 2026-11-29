@@ -8,6 +8,7 @@ import {
   RATING_CHOICES,
   TAG_SUGGESTION_LIMIT,
   type ArticleDetail,
+  type ArticleImageUpload,
   type ArticleListPage,
   type ArticlePatch,
   type ArticleRatingResult,
@@ -62,6 +63,22 @@ export interface FakeArticleApi extends ArticleApi {
   // Phiếu hiện có của một tài khoản; số dòng phiếu của một bài (khoá chính `(tài khoản, bài)`: tối đa một dòng mỗi tài khoản)
   ratingOf(articleId: string, accountId: string): RatingChoice | null;
   ratingRows(articleId: string): number;
+  // ----- Ảnh đại diện (article F4) -----
+  // Quản trị viên CHI NHÁNH (`signInAs('QuanTriVien')` là Toàn hệ thống): bị 403 ở mọi việc có ảnh
+  signInAsBranchAdmin(accountId?: string): void;
+  // Sổ ảnh đã tải lên (bản sao): trạng thái như bảng `anh_tai_len` của máy chủ
+  images(): FakeImage[];
+  // Làm ảnh quá hạn gắn 24 giờ (máy chủ coi là không hợp lệ)
+  expireImage(uploadId: string): void;
+}
+
+export interface FakeImage {
+  uploadId: string;
+  ownerId: string;
+  url: string;
+  state: 'ChuaGan' | 'DaGan' | 'ChoXoa';
+  // Bài đang giữ ảnh (khi `DaGan`)
+  articleId: string | null;
 }
 
 const MAX_TITLE = 255;
@@ -75,10 +92,22 @@ const MAX_POPULAR_TAGS = 20;
 // Đánh giá (B3): khách 401 `CHUA_DANG_NHAP`; `loai` lạ ⇒ 400 `DU_LIEU_KHONG_HOP_LE` kèm `loi[{ loai, LOAI_DANH_GIA_KHONG_HOP_LE }]`
 const NOT_LOGGED_IN = 'CHUA_DANG_NHAP';
 const INVALID_RATING = 'LOAI_DANH_GIA_KHONG_HOP_LE';
+// Ảnh (B4; khai lại số của MÁY CHỦ, không import hằng của web để đổi hằng ở web không làm bản giả đổi theo): 10 MiB, ba loại, mã lỗi đã đo ở e2e của B4
+const SERVER_IMAGE_MAX_BYTES = 10 * 1024 * 1024;
+const SERVER_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FORBIDDEN_IMAGE_KEYS = ['anhDaiDien', 'anhTaiLenId'];
 
 interface Caller {
   vaiTro: VaiTro;
   accountId: string;
+  // Quản trị viên Chi nhánh (không phải Toàn hệ thống)
+  branchScoped: boolean;
+}
+
+interface ImageRecord extends FakeImage {
+  expired: boolean;
 }
 
 // Ký tự điều khiển bị cấm, trừ xuống dòng và tab (PLAN article T7). Duyệt mã ký tự thay vì regex để khỏi vướng luật `no-control-regex`.
@@ -237,6 +266,80 @@ export function createFakeArticleApi(
     }
   }
 
+  // ----- Ảnh đại diện (article F4; làm đúng hợp đồng B4 đã merge `9a918dd`, kể cả những chỗ máy chủ TỪ CHỐI) -----
+  const imageStore = new Map<string, ImageRecord>();
+
+  // Guard của route quản trị có ảnh: khách 401; không phải Quản trị viên TOÀN HỆ THỐNG (Bệnh nhân, Bác sĩ, Lễ tân, Chi nhánh) 403
+  function requireSystemAdmin(who: Caller | null): string {
+    if (who === null) throw apiError(401, NOT_LOGGED_IN);
+    if (who.vaiTro !== 'QuanTriVien' || who.branchScoped) {
+      throw apiError(403, ARTICLE_ERROR.forbidden);
+    }
+    return who.accountId;
+  }
+
+  // Phần ảnh của thân tạo hay sửa (guard, rồi ValidationPipe): chỉ KIỂM QUYỀN khi thân có khoá ảnh (để test cũ của biểu mẫu không phải đăng nhập);
+  // khoá lạ `anhDaiDien` hay `anhTaiLenId` ⇒ 400; `imageUploadId` không phải UUID ⇒ 400 kèm `loi[]`. Trả khoá ảnh (`undefined` = vắng).
+  function readImageKey(
+    who: Caller | null,
+    body: object,
+  ): string | null | undefined {
+    const key = (body as { imageUploadId?: unknown }).imageUploadId;
+    const forbidden = FORBIDDEN_IMAGE_KEYS.some((name) => name in body);
+    if (key === undefined && !forbidden) return undefined;
+    requireSystemAdmin(who);
+    if (forbidden) throw apiError(400, ARTICLE_ERROR.fieldNotAllowed);
+    if (key === null) return null;
+    if (typeof key !== 'string' || !UUID_PATTERN.test(key)) {
+      throw fieldError('imageUploadId', ARTICLE_ERROR.imageInvalid);
+    }
+    return key;
+  }
+
+  // Service: ảnh phải do CHÍNH người gọi tải, còn `ChuaGan`, chưa quá hạn 24 giờ; gửi lại đúng ảnh ĐANG GẮN bài này thì không đổi gì.
+  // Mọi lý do khác (không có, của người khác, đã gắn bài khác, hết hạn) cùng một 400 `ANH_TAI_LEN_KHONG_HOP_LE` ở GỐC. Chỉ KIỂM, chưa ghi gì (bài còn có thể hỏng ở bước lưu).
+  function claimImage(
+    key: string,
+    accountId: string,
+    articleId: string | null,
+  ): ImageRecord {
+    const image = imageStore.get(key);
+    if (
+      image !== undefined &&
+      articleId !== null &&
+      image.state === 'DaGan' &&
+      image.articleId === articleId
+    ) {
+      return image;
+    }
+    if (
+      image === undefined ||
+      image.ownerId !== accountId ||
+      image.state !== 'ChuaGan' ||
+      image.expired
+    ) {
+      throw apiError(400, ARTICLE_ERROR.imageInvalid);
+    }
+    return image;
+  }
+
+  // Sau khi bài đã lưu: ảnh cũ của bài thành `ChoXoa`, ảnh mới (nếu có) thành `DaGan` trỏ về bài
+  function applyImage(articleId: string, image: ImageRecord | null) {
+    for (const old of imageStore.values()) {
+      if (
+        old !== image &&
+        old.state === 'DaGan' &&
+        old.articleId === articleId
+      ) {
+        old.state = 'ChoXoa';
+      }
+    }
+    if (image !== null) {
+      image.state = 'DaGan';
+      image.articleId = articleId;
+    }
+  }
+
   // Ghi thêm: bài đã sửa rồi kiểm luật nghiệp vụ (xuất bản cần nội dung); `thoiDiemXuatBan` đặt MỘT lần ở lần đầu xuất bản
   function save(article: ArticleDetail): ArticleDetail {
     if (article.trangThai === 'DaXuatBan' && article.noiDung.trim() === '') {
@@ -269,10 +372,27 @@ export function createFakeArticleApi(
     },
 
     signInAs(vaiTro, accountId = 'bn-1') {
-      caller = { vaiTro, accountId };
+      caller = { vaiTro, accountId, branchScoped: false };
+    },
+    signInAsBranchAdmin(accountId = 'cn-1') {
+      caller = { vaiTro: 'QuanTriVien', accountId, branchScoped: true };
     },
     signOut() {
       caller = null;
+    },
+    images: () =>
+      [...imageStore.values()].map(
+        ({ uploadId, ownerId, url, state, articleId }) => ({
+          uploadId,
+          ownerId,
+          url,
+          state,
+          articleId,
+        }),
+      ),
+    expireImage(uploadId) {
+      const image = imageStore.get(uploadId);
+      if (image !== undefined) image.expired = true;
     },
     seedRating(articleId, accountId, loai) {
       votesOf(articleId).set(accountId, loai);
@@ -326,14 +446,21 @@ export function createFakeArticleApi(
       return copy(find(id));
     },
 
+    // Thứ tự của máy chủ khi có ảnh: guard (401, 403) ⇒ pipe (400 khoá lạ, sai UUID, lỗi ô) ⇒ service (400 ảnh không hợp lệ). Ảnh chỉ đổi sau khi bài lưu xong.
     async create(input) {
+      const who = caller;
       await enter('create', [input]);
+      const key = readImageKey(who, input);
       if ((input.trangThai as ArticleStatus) === 'LuuTruAn') {
         throw apiError(400, ARTICLE_ERROR.statusInvalid);
       }
       const data = clean(input);
+      const image =
+        typeof key === 'string'
+          ? claimImage(key, who?.accountId ?? '', null)
+          : null;
       lastId += 1;
-      return save({
+      const saved = save({
         baiVietId: String(lastId),
         tieuDe: data.tieuDe ?? '',
         moTaNgan: data.moTaNgan ? data.moTaNgan : null,
@@ -343,16 +470,24 @@ export function createFakeArticleApi(
         capNhatLanCuoi: null,
         tacGia: { taiKhoanId: '1', hoTen: 'Quản trị viên mẫu' },
         hashtag: data.hashtag ?? [],
-        anhDaiDien: null,
+        anhDaiDien: image?.url ?? null,
         noiDung: data.noiDung ?? '',
       });
+      applyImage(saved.baiVietId, image);
+      return saved;
     },
 
     async update(id, patch) {
+      const who = caller;
       await enter('update', [id, patch]);
+      const key = readImageKey(who, patch);
       const current = find(id);
       const data = clean(patch);
-      return save({
+      const image =
+        typeof key === 'string'
+          ? claimImage(key, who?.accountId ?? '', id)
+          : null;
+      const saved = save({
         ...current,
         tieuDe: data.tieuDe ?? current.tieuDe,
         moTaNgan:
@@ -362,7 +497,40 @@ export function createFakeArticleApi(
         noiDung: data.noiDung ?? current.noiDung,
         hashtag: data.hashtag ?? current.hashtag,
         trangThai: patch.trangThai ?? current.trangThai,
+        // vắng khoá = giữ ảnh; `null` = gỡ; mã = ảnh mới
+        anhDaiDien:
+          key === undefined ? current.anhDaiDien : (image?.url ?? null),
       });
+      if (key !== undefined) applyImage(id, image);
+      return saved;
+    },
+
+    async uploadArticleImage(file, signal) {
+      const who = caller;
+      await enter('uploadArticleImage', [file], signal);
+      const accountId = requireSystemAdmin(who);
+      // multer chặn dung lượng TRƯỚC bộ xử lý ảnh: quá 10 MiB là 413 `DU_LIEU_QUA_LON` dù tệp có là ảnh hay không (KHÔNG phải ANH_QUA_DUNG_LUONG)
+      if (file.size > SERVER_IMAGE_MAX_BYTES) {
+        throw apiError(413, ARTICLE_ERROR.payloadTooLarge);
+      }
+      // Thay cho kiểm NỘI DUNG của máy chủ (không đọc được byte thật ở đây): tệp rỗng hay khai loại không phải ảnh ⇒ 400
+      if (file.size === 0 || !SERVER_IMAGE_TYPES.has(file.type)) {
+        throw apiError(400, 'ANH_KHONG_HOP_LE');
+      }
+      const uploadId = crypto.randomUUID();
+      const upload: ArticleImageUpload = {
+        uploadId,
+        url: `https://anh.example.test/articles/${uploadId}.jpg`,
+      };
+      imageStore.set(uploadId, {
+        uploadId,
+        ownerId: accountId,
+        url: upload.url,
+        state: 'ChuaGan',
+        articleId: null,
+        expired: false,
+      });
+      return upload;
     },
 
     async suggestTags(prefix, signal) {

@@ -7,6 +7,7 @@ import { useArticleApi } from '../api/article-api-context';
 import { ARTICLE_ERROR, collectErrorCodes } from '../common/article-errors';
 import { ARTICLE_LIST_PATH } from '../common/article-paths';
 import { ArticleContent } from '../common/article-content';
+import { ArticleImage } from '../common/article-image';
 import {
   ARTICLE_DATE_NONE,
   formatArticleDate,
@@ -111,6 +112,11 @@ function ArticleDetailContent({ id, idSlug }: { id: string; idSlug: string }) {
                 </ul>
               )}
             </div>
+            {/* article F4: ảnh đại diện 16:9 rộng bằng cột bài; chưa có ảnh vẫn hiện khung biểu tượng (PLAN 5.14) */}
+            <ArticleImage
+              src={article.anhDaiDien}
+              className="mt-6 rounded-2xl"
+            />
             <div className="mt-6 text-base">
               <ArticleContent text={article.noiDung} />
             </div>

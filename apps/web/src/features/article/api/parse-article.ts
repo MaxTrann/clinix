@@ -3,6 +3,7 @@ import {
   isArticleStatus,
   isRatingChoice,
   type ArticleDetail,
+  type ArticleImageUpload,
   type ArticleListItem,
   type ArticleListPage,
   type ArticleRatingResult,
@@ -170,6 +171,14 @@ export function parseRatingChoice(raw: unknown): RatingChoice | null {
 export function parseRatingResult(raw: unknown): ArticleRatingResult {
   if (!isRecord(raw)) return bad();
   return { loai: parseLoai(raw.loai), ...parseRatingTotals(raw) };
+}
+
+// `POST admin/uploads/article-image` trả `{ uploadId, url, expiresAt }` (article F4): web CẦN mã và URL (không rỗng); `expiresAt` và khoá thừa bị bỏ
+export function parseArticleImageUpload(raw: unknown): ArticleImageUpload {
+  if (!isRecord(raw)) return bad();
+  const uploadId = requireString(raw.uploadId);
+  const url = requireString(raw.url);
+  return uploadId === '' || url === '' ? bad() : { uploadId, url };
 }
 
 // `GET public/article-tags` trả `{ items: [{ ten, soBai }] }`

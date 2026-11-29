@@ -22,6 +22,7 @@ import {
 } from './article-form-rules';
 import { describeSaveFailure } from './article-save-failure';
 import { FORM_TEXT } from './article-text';
+import { useArticleImage } from './use-article-image';
 
 export interface FormNotice {
   kind: 'saved' | 'info';
@@ -63,6 +64,10 @@ export function useArticleForm(
   // Chặn bấm "Lưu" hai lần TRƯỚC khi React kịp vẽ lại nút tắt (hai sự kiện trong cùng một khung hình)
   const inFlight = useRef(false);
   useFocusFirstInvalid(formRef, focusTick);
+  // article F4: ảnh tải xong thì mã và URL vào bản nháp (như người dùng vừa sửa một ô); `setField` cũng xoá lỗi cũ của ô ảnh
+  const image = useArticleImage((upload) =>
+    setField('anh', { url: upload.url, uploadId: upload.uploadId }),
+  );
 
   const dirty = changedKeys(baseline, draft).length > 0;
 
@@ -102,6 +107,12 @@ export function useArticleForm(
     setBanner(null);
   }
 
+  // "Gỡ ảnh": `uploadId` null nghĩa là người dùng đã gỡ (gửi `null` nếu bài đang có ảnh, xem `imageUploadIdToSend`)
+  function removeImage() {
+    image.clearError();
+    setField('anh', { url: null, uploadId: null });
+  }
+
   async function save() {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -136,7 +147,8 @@ export function useArticleForm(
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (inFlight.current) return;
+    // Đang tải ảnh (kể cả bấm Enter ở ô tiêu đề): không lưu, kẻo bản nháp chưa có mã ảnh vừa chọn
+    if (inFlight.current || image.uploading) return;
     setNotice(null);
     setBanner(null);
     const found = validateDraft(draft);
@@ -179,6 +191,8 @@ export function useArticleForm(
     dirty,
     blocker,
     archiveOpen,
+    image,
+    removeImage,
     setField,
     submit,
     confirmArchive,
