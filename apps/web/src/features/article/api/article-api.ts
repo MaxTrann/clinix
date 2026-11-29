@@ -1,8 +1,9 @@
-import { request } from '../../../shared/api/client';
+import { LONG_TIMEOUT_MS, request } from '../../../shared/api/client';
 import {
   ARTICLE_LIST_PAGE_SIZE,
   TAG_SUGGESTION_LIMIT,
   type ArticleDetail,
+  type ArticleImageUpload,
   type ArticleInput,
   type ArticleListPage,
   type ArticleListQuery,
@@ -17,6 +18,7 @@ import {
 } from './article-types';
 import {
   parseArticleDetail,
+  parseArticleImageUpload,
   parseArticleListPage,
   parsePublicArticleDetail,
   parsePublicArticlePage,
@@ -37,6 +39,11 @@ export interface ArticleApi {
   update(id: string, patch: ArticlePatch): Promise<ArticleDetail>;
   // Gợi ý thẻ đã có theo tiền tố (đã chuẩn hoá); chỉ thẻ đang bật
   suggestTags(prefix: string, signal: AbortSignal): Promise<string[]>;
+  // article F4: tải MỘT ảnh đại diện lên (multipart); ảnh `ChuaGan` rồi gắn vào bài bằng `imageUploadId` ở `create`/`update`. Route của Toàn hệ thống nên KHÔNG `skipAuthToken`
+  uploadArticleImage(
+    file: File,
+    signal?: AbortSignal,
+  ): Promise<ArticleImageUpload>;
   // ----- Công khai (article F2): chỉ bài đã xuất bản; không bao giờ gửi `chiNhanhId` -----
   listPublic(
     query: PublicArticleListQuery,
@@ -103,6 +110,19 @@ export const httpArticleApi: ArticleApi = {
       await request<unknown>('admin/hashtags', {
         query: { q: prefix, limit: TAG_SUGGESTION_LIMIT },
         signal,
+      }),
+    );
+  },
+
+  async uploadArticleImage(file, signal) {
+    const body = new FormData();
+    body.append('file', file);
+    return parseArticleImageUpload(
+      await request<unknown>('admin/uploads/article-image', {
+        method: 'POST',
+        body,
+        signal,
+        timeoutMs: LONG_TIMEOUT_MS,
       }),
     );
   },

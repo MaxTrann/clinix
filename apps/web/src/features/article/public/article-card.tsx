@@ -1,6 +1,6 @@
-import { Newspaper } from 'lucide-react';
 import { Link } from 'react-router';
 import type { PublicArticleItem } from '../api/article-types';
+import { ArticleImage } from '../common/article-image';
 import {
   ARTICLE_DATE_NONE,
   formatArticleDate,
@@ -11,8 +11,8 @@ import { tagLabel } from './article-public-text';
 // Số thẻ tối đa ở thẻ bài (PLAN article 5.12)
 export const CARD_MAX_TAGS = 3;
 
-// Thẻ bài ở danh sách và ở khối trang chủ (PLAN article 5.12, ABG-02): khung dự phòng, tiêu đề, mô tả ngắn, ngày `dd/MM/yyyy`, tối đa 3 thẻ.
-// Ảnh đại diện là việc của F4 (`anhDaiDien` hiện luôn null) nên F2 chỉ vẽ khung dự phòng, không có mã ảnh. Cả thẻ là MỘT liên kết (liên kết "kéo giãn" phủ cả thẻ, vùng bấm
+// Thẻ bài ở danh sách và ở khối trang chủ (PLAN article 5.12, ABG-02, ABI-09): ảnh đại diện (hay khung biểu tượng dự phòng khi chưa có ảnh, ảnh lỗi tải hay URL không `https://`),
+// tiêu đề, mô tả ngắn, ngày `dd/MM/yyyy`, tối đa 3 thẻ. Ảnh vẽ bằng `ArticleImage` (`lazy`, `alt=""`, khung 16:9). Cả thẻ là MỘT liên kết (liên kết "kéo giãn" phủ cả thẻ, vùng bấm
 // lớn hơn 44 px); thẻ (hashtag) ở đây chỉ là chữ, không phải liên kết, để không lồng liên kết trong liên kết. Bài thiếu ngày (dữ liệu lệch) không vẽ dòng ngày.
 export function ArticleCard({
   item,
@@ -26,12 +26,7 @@ export function ArticleCard({
   const tags = item.hashtag.slice(0, CARD_MAX_TAGS);
   return (
     <li className="relative flex flex-col overflow-hidden rounded-[15px] border border-gray-200 bg-white">
-      <div
-        aria-hidden="true"
-        className="flex aspect-video items-center justify-center bg-brand-soft text-brand-strong"
-      >
-        <Newspaper className="size-10" />
-      </div>
+      <ArticleImage src={item.anhDaiDien} />
       <div className="flex flex-1 flex-col gap-2 p-5">
         <Title className="text-lg leading-snug font-semibold text-gray-900">
           <Link

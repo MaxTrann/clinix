@@ -18,6 +18,8 @@ export const ARTICLE_ERROR = {
   forbidden: 'KHONG_DU_QUYEN',
   notFound: 'KHONG_TIM_THAY',
   payloadTooLarge: 'DU_LIEU_QUA_LON',
+  // B4 (article F4): ảnh gắn vào bài không dùng được (của người khác, hết hạn 24 giờ, đã gắn bài khác, chưa xác nhận…); ở `maLoi` gốc hay `loi[].ma` của `imageUploadId`
+  imageInvalid: 'ANH_TAI_LEN_KHONG_HOP_LE',
   // B1 (đã xong) cộng thêm bốn mã dưới; web chuẩn hoá và kiểm trước khi gọi nên hầu như không gặp. Không có chữ riêng và không gắn ô nào:
   // rơi vào nhánh "mã lạ" (dải báo cạnh nút Lưu hay ErrorState). `TRUONG_KHONG_DUOC_PHEP` là khoá lạ trong thân (kể cả `imageUploadId`).
   invalidArticleId: 'MA_BAI_VIET_KHONG_HOP_LE',
@@ -31,7 +33,7 @@ export type ArticleErrorCode =
 
 // Ô của biểu mẫu nhận lỗi
 export type ArticleField =
-  'tieuDe' | 'moTaNgan' | 'noiDung' | 'hashtag' | 'trangThai';
+  'tieuDe' | 'moTaNgan' | 'noiDung' | 'hashtag' | 'trangThai' | 'anh';
 
 export const ARTICLE_ERROR_FIELD: Partial<Record<string, ArticleField>> = {
   [ARTICLE_ERROR.title]: 'tieuDe',
@@ -45,6 +47,7 @@ export const ARTICLE_ERROR_FIELD: Partial<Record<string, ArticleField>> = {
   [ARTICLE_ERROR.tooManyTags]: 'hashtag',
   [ARTICLE_ERROR.tagAccentConflict]: 'hashtag',
   [ARTICLE_ERROR.tagDisabled]: 'hashtag',
+  [ARTICLE_ERROR.imageInvalid]: 'anh',
 };
 
 // Chữ của bảng 5.8 (nguyên văn). Hai câu về thẻ có chỗ điền tên thẻ đã có: `{theDaCo}`.
@@ -64,6 +67,9 @@ const ARTICLE_ERROR_TEXT: Partial<Record<string, string>> = {
   [ARTICLE_ERROR.tagAccentConflict]:
     'Đã có thẻ “{theDaCo}” (khác dấu). Hãy dùng thẻ này.',
   [ARTICLE_ERROR.tagDisabled]: 'Thẻ “{theDaCo}” đã bị tắt, chưa dùng lại được.',
+  // Chữ mới do Đại duyệt 29/11/2026 (PLAN 5.8 chỉ dẫn "như chuyên khoa" nhưng chuyên khoa không có chữ riêng cho mã này)
+  [ARTICLE_ERROR.imageInvalid]:
+    'Ảnh đã tải lên không còn dùng được. Hãy chọn lại ảnh.',
 };
 
 // Chữ theo mã, hoặc undefined khi mã không có chữ riêng (nơi gọi dùng chữ chung). `theDaCo` điền vào hai câu về thẻ;

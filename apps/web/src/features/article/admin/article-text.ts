@@ -93,6 +93,32 @@ export const FORM_TEXT = {
     'Chưa rõ bài viết đã được lưu hay chưa. Hãy kiểm tra danh sách bài viết trước khi lưu lại.',
 } as const;
 
+// Ô "Ảnh đại diện" (article F4; PLAN 5.14). Bảng chữ do Đại duyệt 29/11/2026; chữ lỗi tải ảnh lấy theo `specialty-dialog.tsx` (đổi "chuyên khoa" thành "bài viết").
+// Mã `ANH_TAI_LEN_KHONG_HOP_LE` (lỗi LÚC LƯU) nằm ở `common/article-errors.ts` cùng các mã lưu bài khác.
+export const IMAGE_TEXT = {
+  label: 'Ảnh đại diện',
+  hint: 'JPG, PNG hoặc WebP, tối đa 10 MB. Không bắt buộc.',
+  choose: 'Chọn ảnh',
+  change: 'Đổi ảnh',
+  remove: 'Gỡ ảnh',
+  uploading: 'Đang tải ảnh lên…',
+  fileInputLabel: 'Chọn tệp ảnh đại diện',
+  previewAlt: 'Xem trước ảnh đại diện',
+  // kiểm tại chỗ; câu "quá 10 MB" cũng là chữ của 413 `DU_LIEU_QUA_LON` và `ANH_QUA_DUNG_LUONG`
+  wrongType: 'Chỉ nhận ảnh JPG, PNG hoặc WebP.',
+  tooBig: 'Ảnh không được vượt quá 10 MB.',
+  // theo mã của máy chủ
+  invalid:
+    'Ảnh phải là JPEG, PNG hoặc WebP tĩnh, tối đa 10 MB và 25 megapixel.',
+  cannotOptimize:
+    'Không thể tối ưu ảnh xuống 2 MB trong giới hạn chất lượng. Hãy chọn ảnh khác.',
+  processingTimeout: 'Xử lý ảnh quá lâu. Hãy chọn ảnh nhỏ hơn.',
+  unavailable:
+    'Tính năng tải ảnh hiện chưa sẵn sàng. Vui lòng thử lại sau hoặc lưu bài viết không kèm ảnh.',
+  forbidden: 'Bạn không có quyền tải ảnh lên.',
+  failed: 'Không tải được ảnh lên. Vui lòng thử lại.',
+} as const;
+
 // Câu thay thế khi lỗi 409 về thẻ thiếu `chiTiet.theDaCo` (không điền được tên thẻ)
 export const TAG_FALLBACK_TEXT: Partial<Record<string, string>> = {
   [ARTICLE_ERROR.tagAccentConflict]:

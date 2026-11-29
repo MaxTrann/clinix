@@ -12,6 +12,7 @@ import {
   SUMMARY_MAX,
 } from './article-form-rules';
 import { StatusField, TextField } from './article-form-fields';
+import { ArticleImageField } from './article-image-field';
 import { ArticlePreview } from './article-preview';
 import { BUTTON_PRIMARY_CLASS, BUTTON_SECONDARY_CLASS } from './article-styles';
 import {
@@ -71,6 +72,13 @@ export function ArticleFormView({
           counter={formatCounter(summaryCount, SUMMARY_MAX)}
           counterOver={summaryCount > SUMMARY_MAX}
           onChange={(value) => form.setField('moTaNgan', value)}
+        />
+        <ArticleImageField
+          url={draft.anh.url}
+          image={form.image}
+          error={errors.anh}
+          disabled={form.saving}
+          onRemove={form.removeImage}
         />
         <TextField
           label={FORM_TEXT.contentLabel}
@@ -138,7 +146,7 @@ export function ArticleFormView({
             </button>
             <button
               type="submit"
-              disabled={form.saving}
+              disabled={form.saving || form.image.uploading}
               className={BUTTON_PRIMARY_CLASS}
             >
               {form.saving ? FORM_TEXT.saving : FORM_TEXT.save}

@@ -18,6 +18,13 @@ export const CONTENT_MAX_BYTES = 60_000;
 
 export type FieldErrors = Partial<Record<ArticleField, string>>;
 
+// Ảnh đại diện trong bản nháp (article F4): `url` là ảnh đang hiện ở ô (ảnh hiện có hay ảnh vừa tải), `uploadId` là điều người dùng ĐÃ LÀM so với mốc:
+// `undefined` = chưa đụng; chuỗi = vừa tải ảnh mới (mã để gắn); `null` = đã bấm "Gỡ ảnh".
+export interface ArticleImageDraft {
+  url: string | null;
+  uploadId: string | null | undefined;
+}
+
 // Bản nháp trong ô (chuỗi thô như người dùng gõ)
 export interface ArticleDraft {
   tieuDe: string;
@@ -25,6 +32,7 @@ export interface ArticleDraft {
   noiDung: string;
   hashtag: string[];
   trangThai: ArticleStatus;
+  anh: ArticleImageDraft;
 }
 
 export const EMPTY_DRAFT: ArticleDraft = {
@@ -33,6 +41,7 @@ export const EMPTY_DRAFT: ArticleDraft = {
   noiDung: '',
   hashtag: [],
   trangThai: 'BanNhap',
+  anh: { url: null, uploadId: undefined },
 };
 
 export function draftFromArticle(article: ArticleDetail): ArticleDraft {
@@ -42,6 +51,7 @@ export function draftFromArticle(article: ArticleDetail): ArticleDraft {
     noiDung: article.noiDung,
     hashtag: [...article.hashtag],
     trangThai: article.trangThai,
+    anh: { url: article.anhDaiDien, uploadId: undefined },
   };
 }
 
@@ -85,6 +95,18 @@ const sameTags = (a: string[], b: string[]) =>
   a.length === b.length &&
   [...a].sort().join('\n') === [...b].sort().join('\n');
 
+// Giá trị khoá `imageUploadId` cần gửi (PLAN 5.7), so với mốc `initial`: chuỗi = gắn hay thay ảnh; `null` = gỡ ảnh ĐANG CÓ; `undefined` = KHÔNG gửi khoá
+// (không đụng, hay chọn rồi gỡ ở bài vốn chưa có ảnh: cuối cùng vẫn không ảnh nên không có gì để báo máy chủ).
+export function imageUploadIdToSend(
+  initial: ArticleDraft,
+  draft: ArticleDraft,
+): string | null | undefined {
+  const { uploadId } = draft.anh;
+  if (typeof uploadId === 'string') return uploadId;
+  if (uploadId === null && initial.anh.url !== null) return null;
+  return undefined;
+}
+
 // Các ô khác nhau giữa hai bản nháp (so theo cách máy chủ chuẩn hoá, thứ tự thẻ không tính)
 export function changedKeys(initial: ArticleDraft, draft: ArticleDraft) {
   const keys: DraftKey[] = [];
@@ -95,18 +117,22 @@ export function changedKeys(initial: ArticleDraft, draft: ArticleDraft) {
     keys.push('noiDung');
   if (!sameTags(initial.hashtag, draft.hashtag)) keys.push('hashtag');
   if (initial.trangThai !== draft.trangThai) keys.push('trangThai');
+  if (imageUploadIdToSend(initial, draft) !== undefined) keys.push('anh');
   return keys;
 }
 
 // Thân tạo: luôn gửi `noiDung` và `hashtag` (rỗng cũng được); mô tả để trống thì bỏ khoá
 export function buildCreateBody(draft: ArticleDraft): ArticleInput {
   const summary = draft.moTaNgan.trim();
+  // Bài mới vốn chưa có ảnh nên chỉ có hai khả năng: có mã vừa tải, hay không gửi khoá
+  const imageUploadId = imageUploadIdToSend(EMPTY_DRAFT, draft);
   return {
     tieuDe: normalizeTitle(draft.tieuDe),
     ...(summary === '' ? {} : { moTaNgan: summary }),
     noiDung: draft.noiDung,
     hashtag: draft.hashtag,
     trangThai: draft.trangThai === 'DaXuatBan' ? 'DaXuatBan' : 'BanNhap',
+    ...(typeof imageUploadId === 'string' ? { imageUploadId } : {}),
   };
 }
 
@@ -121,7 +147,12 @@ export function buildPatch(
     else if (key === 'moTaNgan') patch.moTaNgan = draft.moTaNgan.trim();
     else if (key === 'noiDung') patch.noiDung = draft.noiDung;
     else if (key === 'hashtag') patch.hashtag = draft.hashtag;
-    else patch.trangThai = draft.trangThai;
+    else if (key === 'trangThai') patch.trangThai = draft.trangThai;
+    // Nhánh tường minh cho từng khoá (không `else` chung): đổi riêng ảnh không được kéo theo `trangThai`
+    else if (key === 'anh') {
+      const image = imageUploadIdToSend(initial, draft);
+      if (image !== undefined) patch.imageUploadId = image;
+    }
   }
   return patch;
 }
