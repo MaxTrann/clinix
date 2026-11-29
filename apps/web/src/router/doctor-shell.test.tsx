@@ -63,24 +63,45 @@ const menuLabels = (container: HTMLElement) =>
 beforeEach(() => {
   resetAuthForTest();
   api = createFakeAuthApi();
-  // Trang Lịch làm việc gọi GET /api/doctor/schedule: trả tuần trống để trang tải xong, mọi đường dẫn khác chuyển cho fake auth
+  // Trang Lịch làm việc gọi GET /api/doctor/schedule: trả tuần trống để trang tải xong, mọi đường dẫn khác chuyển cho fake auth.
+  // dashboard F4: trang Tổng quan (`/bac-si-portal`) gọi thêm GET /api/doctor/appointments: trả hôm nay trống, đủ sáu khoá đếm
   vi.stubGlobal(
     'fetch',
     vi.fn(
       withEmptyLeaveHistory((input: RequestInfo | URL, init?: RequestInit) =>
-        String(input).startsWith('/api/doctor/schedule')
+        String(input).startsWith('/api/doctor/appointments')
           ? Promise.resolve(
               new Response(
                 JSON.stringify({
-                  tuNgay: '',
-                  denNgay: '',
-                  ca: [],
-                  chiNhanhLoc: [],
+                  items: [],
+                  total: 0,
+                  page: 1,
+                  pageSize: 100,
+                  demTheoTrangThai: {
+                    ChoThanhToan: 0,
+                    DaXacNhan: 0,
+                    DaTiepDon: 0,
+                    HoanThanh: 0,
+                    DaHuy: 0,
+                    VangMat: 0,
+                  },
                 }),
                 { headers: { 'Content-Type': 'application/json' } },
               ),
             )
-          : api.fetch(input, init),
+          : String(input).startsWith('/api/doctor/schedule')
+            ? Promise.resolve(
+                new Response(
+                  JSON.stringify({
+                    tuNgay: '',
+                    denNgay: '',
+                    ca: [],
+                    chiNhanhLoc: [],
+                  }),
+                  { headers: { 'Content-Type': 'application/json' } },
+                ),
+              )
+            : api.fetch(input, init),
       ),
     ),
   );
@@ -96,22 +117,26 @@ afterEach(() => {
 });
 
 describe('khung Bác sĩ', () => {
-  it('WK-01 WK-03 BS vào /bac-si-portal: chuyển tới Lịch làm việc bằng replace, menu đúng thứ tự Figma, họ tên + "Bác sĩ", không có "Về trang chủ"', async () => {
+  // Đổi ở dashboard F4 (DNV-02): `/bac-si-portal` là trang Tổng quan, không còn chuyển hướng tới Lịch làm việc; "Tổng quan" là liên kết đang chọn
+  it('WK-01 WK-03 DNV-02 BS vào /bac-si-portal: ở lại trang Tổng quan (không replace), menu đúng thứ tự Figma, họ tên + "Bác sĩ", không có "Về trang chủ"', async () => {
     signedInAs('BacSi');
     const router = renderAt(ROLE_HOME_PATHS.BacSi);
 
     expect(
-      await screen.findByRole('heading', { name: 'Lịch làm việc' }),
+      await screen.findByRole('heading', { level: 1, name: 'Tổng quan' }),
     ).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(DOCTOR_PATHS.schedule);
-    expect(router.state.historyAction).toBe('REPLACE');
+    expect(router.state.location.pathname).toBe(ROLE_HOME_PATHS.BacSi);
+    expect(router.state.historyAction).toBe('POP');
 
     const aside = await shell();
     expect(within(aside).getByText('Họ tên BacSi')).toBeInTheDocument();
     expect(within(aside).getByText(ROLE_LABELS.BacSi)).toBeInTheDocument();
     expect(menuLabels(aside)).toEqual(DOCTOR_MENU);
+    const overview = within(aside).getByRole('link', { name: 'Tổng quan' });
+    expect(overview).toHaveAttribute('aria-current', 'page');
+    expect(overview).toHaveAttribute('href', ROLE_HOME_PATHS.BacSi);
     const link = within(aside).getByRole('link', { name: 'Lịch làm việc' });
-    expect(link).toHaveAttribute('aria-current', 'page');
+    expect(link).not.toHaveAttribute('aria-current');
     expect(link).toHaveAttribute('href', DOCTOR_PATHS.schedule);
     expect(
       within(aside).queryByRole('link', { name: 'Về trang chủ' }),
@@ -127,9 +152,10 @@ describe('khung Bác sĩ', () => {
     renderAt(DOCTOR_PATHS.schedule);
     const aside = await shell();
     const menu = within(aside).getByRole('navigation', { name: 'Menu chính' });
-    expect(within(menu).getAllByRole('link')).toHaveLength(4);
+    // dashboard F4 (29/11/2026): "Tổng quan" có trang ⇒ năm liên kết, một nút vô hiệu ("Thông tin cá nhân")
+    expect(within(menu).getAllByRole('link')).toHaveLength(5);
     const buttons = within(menu).getAllByRole('button');
-    expect(buttons).toHaveLength(2);
+    expect(buttons).toHaveLength(1);
     for (const button of buttons) expect(button).toBeDisabled();
   });
 

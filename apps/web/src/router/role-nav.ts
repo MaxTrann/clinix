@@ -131,7 +131,13 @@ export const RECEPTION_NAV: { items: RoleNavItem[] } = {
 // doctor F1 (Figma `466:2`). "Lịch hẹn" do `booking` F11 đặt `to` (doctor F10 gắn route); "Thông báo" do notification F1; "Tin nhắn" do chat F1; "Tổng quan", "Thông tin cá nhân" chưa có trang (nút vô hiệu).
 export const DOCTOR_NAV: { items: RoleNavItem[] } = {
   items: [
-    { label: 'Tổng quan', icon: LayoutDashboard },
+    // dashboard F4 (T18): `end` để "Tổng quan" chỉ sáng ở đúng `/bac-si-portal`
+    {
+      label: 'Tổng quan',
+      icon: LayoutDashboard,
+      to: ROLE_HOME_PATHS.BacSi,
+      end: true,
+    },
     { label: 'Lịch hẹn', icon: Calendar, to: DOCTOR_APPOINTMENTS_PATH },
     { label: 'Lịch làm việc', icon: ClipboardList, to: DOCTOR_PATHS.schedule },
     // chat F1: trang Tin nhắn, số hội thoại chưa đọc
