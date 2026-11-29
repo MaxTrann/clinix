@@ -1,0 +1,101 @@
+import { request } from '../../../shared/api/client';
+import {
+  isCount,
+  isIsoDateTime,
+  isRecord,
+  unexpectedShape as fail,
+} from './read-helpers';
+
+// Hai nguồn của trang Tổng quan BỆNH NHÂN (dashboard F5; PLAN 5.15 dòng 12 đến 14, 5.18; T15, Q19): chỉ GHÉP API đã có, không route mới.
+// Không gửi `benhNhanId` (chủ sở hữu lấy từ token ở máy chủ, W5). Chỉ đọc khoá cần và chỉ GIỮ trường trang hiện (không giá, tiền cọc, `choPhepHuy`).
+
+// ── Lịch hẹn sắp tới: `GET /patient/appointments?nhom=SapToi&pageSize=3` ──
+
+/** Số mục hiện tối đa (Q17). */
+export const UPCOMING_LIMIT = 3;
+
+export interface UpcomingAppointment {
+  maLichHen: string;
+  trangThai: string;
+  /** ISO 8601 UTC */
+  thoiGian: string;
+  bacSi: string;
+  chuyenKhoa: string;
+  nguoiKham: { hoTen: string; laBanThan: boolean };
+  /** ISO 8601 UTC; chỉ lịch `ChoThanhToan` có */
+  hanThanhToan: string | null;
+}
+
+export interface UpcomingPage {
+  /** Tổng số lịch sắp tới (nhóm `SapToi`: chờ thanh toán, đã xác nhận, đã tiếp đón; gồm lịch người thân, MH12) */
+  total: number;
+  items: UpcomingAppointment[];
+}
+
+function parseUpcoming(value: unknown): UpcomingAppointment {
+  if (!isRecord(value) || !isRecord(value.nguoiKham)) fail();
+  const { maLichHen, trangThai, thoiGian, bacSi, chuyenKhoa, nguoiKham } =
+    value;
+  const hanThanhToan = value.hanThanhToan ?? null;
+  if (
+    typeof maLichHen !== 'string' ||
+    typeof trangThai !== 'string' ||
+    !isIsoDateTime(thoiGian) ||
+    typeof bacSi !== 'string' ||
+    typeof chuyenKhoa !== 'string' ||
+    typeof nguoiKham.hoTen !== 'string' ||
+    typeof nguoiKham.laBanThan !== 'boolean' ||
+    !(hanThanhToan === null || isIsoDateTime(hanThanhToan))
+  )
+    fail();
+  return {
+    maLichHen,
+    trangThai,
+    thoiGian,
+    bacSi,
+    chuyenKhoa,
+    nguoiKham: { hoTen: nguoiKham.hoTen, laBanThan: nguoiKham.laBanThan },
+    hanThanhToan,
+  };
+}
+
+export async function getUpcomingAppointments(
+  signal: AbortSignal,
+): Promise<UpcomingPage> {
+  const body = await request<unknown>('/patient/appointments', {
+    query: { nhom: 'SapToi', pageSize: UPCOMING_LIMIT },
+    signal,
+  });
+  if (!isRecord(body) || !isCount(body.total) || !Array.isArray(body.items))
+    fail();
+  // Máy chủ đã sắp theo `thoiGian` tăng; cắt thêm ở đây phòng khi trả nhiều hơn trang yêu cầu
+  return {
+    total: body.total,
+    items: body.items.slice(0, UPCOMING_LIMIT).map(parseUpcoming),
+  };
+}
+
+// ── Ví của tôi: `GET /patient/wallet` ──
+
+export interface WalletBalance {
+  /** Chuỗi decimal của API: giữ nguyên chuỗi tới `formatVnd`, không đổi qua `number` (không lệch chữ số với số rất lớn) */
+  soDuKhaDung: string;
+  soTienDangGiu: string;
+}
+
+const DECIMAL = /^-?\d+(?:\.\d+)?$/;
+const isDecimal = (value: unknown): value is string =>
+  typeof value === 'string' && DECIMAL.test(value);
+
+export async function getWalletBalance(
+  signal: AbortSignal,
+): Promise<WalletBalance> {
+  const body = await request<unknown>('/patient/wallet', { signal });
+  if (
+    !isRecord(body) ||
+    !isDecimal(body.soDuKhaDung) ||
+    !isDecimal(body.soTienDangGiu)
+  )
+    fail();
+  return { soDuKhaDung: body.soDuKhaDung, soTienDangGiu: body.soTienDangGiu };
+}

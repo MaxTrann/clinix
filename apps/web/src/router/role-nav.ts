@@ -44,7 +44,13 @@ import type { RoleNavItem } from '../shared/ui/role-shell';
 export const PATIENT_NAV: { items: RoleNavItem[]; footerItems: RoleNavItem[] } =
   {
     items: [
-      { label: 'Tổng quan', icon: LayoutDashboard },
+      // dashboard F5 (T18): `end` để "Tổng quan" chỉ sáng ở đúng `/benh-nhan`
+      {
+        label: 'Tổng quan',
+        icon: LayoutDashboard,
+        to: ROLE_HOME_PATHS.BenhNhan,
+        end: true,
+      },
       // booking F1: không `end`, để trang con của F2 (chi tiết lịch hẹn) vẫn làm sáng mục này
       {
         label: 'Lịch hẹn của tôi',

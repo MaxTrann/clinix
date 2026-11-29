@@ -1,5 +1,6 @@
 import { request } from '../../../shared/api/client';
 import { UnexpectedResponseError } from '../../../shared/api/errors';
+import { isCount, isRecord } from './read-helpers';
 
 // Lời gọi `GET /reception/dashboard` (dashboard F3; hợp đồng PLAN 5.7, máy chủ là B3). Route KHÔNG nhận tham số: web không gửi chi nhánh hay ngày,
 // máy chủ tự lấy chi nhánh của Lễ tân và "hôm nay" theo giờ Việt Nam. Mọi số là của máy chủ: web không tự cộng lại tổng (W1).
@@ -26,9 +27,6 @@ const COUNT_KEYS = [
   'yeuCauDoiLichChoDuyet',
 ] as const;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-
 /**
  * Chỉ ĐỌC đúng các khoá trang cần (T15): thiếu hay sai kiểu một khoá cần ⇒ lỗi của khối (không vẽ số sai); khoá thừa bị bỏ qua (máy chủ thêm khoá
  * cũng không làm vỡ trang). Trả đối tượng MỚI chỉ gồm các khoá cần, nên khoá thừa không đi tiếp vào giao diện.
@@ -43,8 +41,7 @@ function parseReceptionDashboard(value: unknown): ReceptionDashboard | null {
   const counts: Partial<Record<(typeof COUNT_KEYS)[number], number>> = {};
   for (const key of COUNT_KEYS) {
     const count = value[key];
-    if (typeof count !== 'number' || !Number.isInteger(count) || count < 0)
-      return null;
+    if (!isCount(count)) return null;
     counts[key] = count;
   }
   return {

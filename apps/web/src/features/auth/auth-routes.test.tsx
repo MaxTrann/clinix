@@ -9,12 +9,12 @@ import {
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { createAppRoutes } from '../../router/routes';
-import { PATIENT_PATHS } from '../patient';
 import { createFakeProfileApi } from '../patient/testing/fake-profile-api';
 import { apiError, createFakeAuthApi } from '../../test/fake-auth-api';
 import { resetAuthForTest, restoreSession } from './auth-session';
 import { getAuthState, setAuthState, type AuthUser } from './auth-store';
 import { ROLE_HOME_PATHS, ROLE_LABELS, type VaiTro } from './roles';
+import { findEmptyPatientOverview } from '../../test/empty-patient-overview';
 
 // Task F1. Mã ca AU-nn là [đề xuất]; ca nào phủ test case của PLAN thì ghi kèm mã đó.
 const ROLES = Object.keys(ROLE_HOME_PATHS) as VaiTro[];
@@ -129,12 +129,10 @@ describe('trang giữ chỗ và cổng vai trò', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     // Đổi có duyệt ở patient F1: thử lại thành công thì vào khung Bệnh nhân và trang mặc định
+    // dashboard F5: trang mặc định là Tổng quan tại `/benh-nhan` (không còn chuyển tới Hồ sơ người khám); đợi hai nguồn tải xong khi fetch giả còn gắn
     await patientShell();
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe(PATIENT_PATHS.profile),
-    );
-    // Đổi có duyệt ở patient F3: đợi trang hồ sơ tải xong để GET chạy khi fetch giả còn gắn
-    await screen.findByRole('button', { name: 'Chỉnh sửa' });
+    await findEmptyPatientOverview();
+    expect(router.state.location.pathname).toBe(ROLE_HOME_PATHS.BenhNhan);
     expect(api.refreshCalls).toBe(1);
   });
 
@@ -345,12 +343,10 @@ describe('trang công khai', () => {
       </StrictMode>,
     );
     // Đổi có duyệt ở patient F1: vào khung Bệnh nhân thay cho heading của trang giữ chỗ
+    // dashboard F5: trang mặc định là Tổng quan tại `/benh-nhan`; đợi hai nguồn tải xong khi fetch giả còn gắn
     await patientShell();
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe(PATIENT_PATHS.profile),
-    );
-    // Đổi có duyệt ở patient F3: đợi trang hồ sơ tải xong để GET chạy khi fetch giả còn gắn
-    await screen.findByRole('button', { name: 'Chỉnh sửa' });
+    await findEmptyPatientOverview();
+    expect(router.state.location.pathname).toBe(ROLE_HOME_PATHS.BenhNhan);
     expect(api.refreshCalls).toBe(1);
     expect(getAuthState().status).toBe('authenticated');
   });

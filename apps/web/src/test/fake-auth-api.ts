@@ -1,4 +1,8 @@
 import { EMPTY_ADMIN_DASHBOARD } from './empty-admin-dashboard';
+import {
+  EMPTY_PATIENT_UPCOMING,
+  EMPTY_PATIENT_WALLET,
+} from './empty-patient-overview';
 import { EMPTY_RECEPTION_DASHBOARD } from './empty-reception-dashboard';
 
 // API xác thực giả cho test của F1. Mô phỏng đúng hai điều dễ sai nhất: cookie đổi sau mỗi lần xoay, và hai làm mới cùng cookie
@@ -206,6 +210,10 @@ export function createFakeAuthApi(
       // dashboard F3: mở `/le-tan` là mở trang Tổng quan của Lễ tân (cùng lý do)
       if (path === '/reception/dashboard')
         return json(200, EMPTY_RECEPTION_DASHBOARD);
+      // dashboard F5: mở `/benh-nhan` là mở trang Tổng quan của Bệnh nhân (cùng lý do): lịch sắp tới và ví rỗng
+      if (path === '/patient/appointments')
+        return json(200, EMPTY_PATIENT_UPCOMING);
+      if (path === '/patient/wallet') return json(200, EMPTY_PATIENT_WALLET);
       // Đổi mật khẩu (A13): xoay cookie của phiên hiện tại, access token giữ nguyên. Refresh mang cookie cũ về sau thì bị coi là dùng lại.
       if (path === '/auth/change-password') {
         api.cookie = (api.cookie ?? 0) + 1;

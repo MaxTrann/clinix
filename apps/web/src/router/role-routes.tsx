@@ -1,4 +1,4 @@
-import { Navigate, type RouteObject } from 'react-router';
+import type { RouteObject } from 'react-router';
 import { ADMIN_ROUTES } from '../features/admin/admin-routes';
 import { ARTICLE_ADMIN_ROUTES } from '../features/article';
 import { RequireAuth, ROLE_HOME_PATHS, type VaiTro } from '../features/auth';
@@ -14,7 +14,6 @@ import {
 } from '../features/doctor';
 import {
   ADMIN_PROFILE_ROUTES,
-  PATIENT_PATHS,
   PATIENT_ROUTES,
   RECEPTION_ROUTES,
 } from '../features/patient';
@@ -28,6 +27,7 @@ import {
 import {
   ADMIN_OVERVIEW_ROUTES,
   DOCTOR_OVERVIEW_ROUTES,
+  PATIENT_OVERVIEW_ROUTES,
   RECEPTION_OVERVIEW_ROUTES,
 } from '../features/dashboard';
 import { NOTIFICATION_ROUTES } from '../features/notification';
@@ -57,11 +57,8 @@ const ROLE_ROUTES: Record<VaiTro, RouteObject> = {
         // Lỗi của trang con hiện trong vùng nội dung, khung vẫn còn (F1-F)
         errorElement: <ShellContentError />,
         children: [
-          // Chưa có "Tổng quan": chuyển tới Hồ sơ người khám (Q21e). Dùng phần tử chứ không dùng loader để chạy SAU cổng RequireAuth
-          {
-            index: true,
-            element: <Navigate to={PATIENT_PATHS.profile} replace />,
-          },
+          // dashboard F5: trang Tổng quan là route `index` của `/benh-nhan` (thay chuyển hướng tạm tới Hồ sơ người khám, Q21e)
+          ...PATIENT_OVERVIEW_ROUTES,
           ...PATIENT_ROUTES,
           // booking F1: Lịch hẹn của tôi
           ...PATIENT_APPOINTMENT_ROUTES,

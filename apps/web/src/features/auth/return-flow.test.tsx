@@ -12,9 +12,10 @@ import { createAppRoutes } from '../../router/routes';
 import { createFakeAuthApi } from '../../test/fake-auth-api';
 import { createFakeBookingApi } from '../booking/testing/fake-booking-api';
 import { createFakeProfileApi } from '../patient/testing/fake-profile-api';
-import { resetAuthForTest } from './auth-session';
+import { resetAuthForTest, restoreSession } from './auth-session';
 import { setAuthState } from './auth-store';
 import { LOGIN_PATH, type VaiTro } from './roles';
+import { findEmptyPatientOverview } from '../../test/empty-patient-overview';
 
 // booking F3 (`[ĐỤNG auth]`, Q39, M10): đăng nhập rồi quay lại đúng URL. Mã ca BRT-06…BRT-10 là [đề xuất] (PLAN booking mục 7.27).
 // Đi qua cả ứng dụng (`createAppRoutes`) với API giả; test auth cũ của các trang không đổi.
@@ -60,8 +61,9 @@ async function findRoleHome(vaiTro: 'BenhNhan' | 'LeTan') {
   await screen.findByRole('complementary', {
     name: vaiTro === 'BenhNhan' ? 'Điều hướng Bệnh nhân' : 'Điều hướng Lễ tân',
   });
+  // dashboard F5: trang chủ của Bệnh nhân là Tổng quan (lịch sắp tới và ví), không còn Hồ sơ người khám
   if (vaiTro === 'BenhNhan') {
-    await screen.findByRole('button', { name: 'Chỉnh sửa' });
+    await findEmptyPatientOverview();
   }
 }
 
@@ -202,10 +204,11 @@ describe('booking F3 — quay lại đúng URL sau đăng nhập', () => {
   });
 
   it('BRT-10 đã đăng nhập mà mở đăng ký, xác minh hay quên mật khẩu ⇒ trang chủ của vai như trước; quên mật khẩu không chuyển tiếp from', async () => {
-    setAuthState({
-      status: 'authenticated',
-      user: { vaiTro: 'BenhNhan', hoTen: 'Người mẫu', daXacMinhEmail: true },
-    });
+    // dashboard F5: trang chủ Bệnh nhân (Tổng quan) gọi API nên cần phiên THẬT qua API giả, không chỉ đặt trạng thái đăng nhập
+    // `beforeEach` đã đặt "chưa đăng nhập": đặt lại về "đang kiểm" để `restoreSession` chạy
+    resetAuthForTest();
+    auth.startSession();
+    await restoreSession();
     for (const path of ['/dang-ky', '/dang-ky/xac-minh', '/quen-mat-khau']) {
       const state = { from: BOOKING_URL };
       const router = renderAt({ initialEntries: [{ pathname: path, state }] });
