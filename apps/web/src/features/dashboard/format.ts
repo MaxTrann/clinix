@@ -37,3 +37,16 @@ export function formatLongDate(isoDate: string): string {
 export function formatRange(tuNgay: string, denNgay: string): string {
   return `${formatDate(tuNgay)} – ${formatDate(denNgay)}`;
 }
+
+// `hourCycle: 'h23'` (không dùng `hour12: false`: một số bản ICU ra "24:30" lúc nửa đêm). Giờ Việt Nam cố định, không theo múi giờ máy.
+const VN_TIME = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** Mốc ISO 8601 UTC của API ⇒ "08:30" theo giờ Việt Nam. Nơi gọi kiểm chuỗi là ngày giờ hợp lệ trước (`Intl` ném lỗi với ngày sai). */
+export function formatVnTime(iso: string): string {
+  return VN_TIME.format(new Date(iso));
+}

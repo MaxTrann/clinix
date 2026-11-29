@@ -8,7 +8,6 @@ import {
   createAdminApprovalsRoutes,
   ADMIN_REVIEWS_ROUTES,
   ADMIN_SCHEDULE_ROUTES,
-  DOCTOR_PATHS,
   DOCTOR_ROUTES,
   PATIENT_EXAM_ROUTES,
   RECEPTION_SCHEDULE_ROUTES,
@@ -28,6 +27,7 @@ import {
 } from '../features/booking';
 import {
   ADMIN_OVERVIEW_ROUTES,
+  DOCTOR_OVERVIEW_ROUTES,
   RECEPTION_OVERVIEW_ROUTES,
 } from '../features/dashboard';
 import { NOTIFICATION_ROUTES } from '../features/notification';
@@ -85,11 +85,8 @@ const ROLE_ROUTES: Record<VaiTro, RouteObject> = {
       {
         errorElement: <ShellContentError />,
         children: [
-          // Chưa có "Tổng quan": chuyển tới Lịch làm việc (như patient Q21e)
-          {
-            index: true,
-            element: <Navigate to={DOCTOR_PATHS.schedule} replace />,
-          },
+          // dashboard F4: trang Tổng quan là route `index` của `/bac-si-portal` (thay chuyển hướng tạm tới Lịch làm việc)
+          ...DOCTOR_OVERVIEW_ROUTES,
           ...DOCTOR_ROUTES,
           // booking F11: Lịch hẹn của Bác sĩ
           ...DOCTOR_APPOINTMENT_ROUTES,

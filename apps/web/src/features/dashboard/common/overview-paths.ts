@@ -1,0 +1,7 @@
+// Đường dẫn trang của module khác mà các trang Tổng quan liên kết tới nhưng KHÔNG có hằng ở `shared/routes/` (PLAN dashboard T17).
+// Viết bằng chữ vì `features/dashboard` không import `features/doctor`; ca DNV-08 ở `router/doctor-overview-paths.test.ts` khoá chúng bằng `DOCTOR_PATHS`.
+
+/** Lịch làm việc của Bác sĩ (doctor F2). */
+export const DOCTOR_SCHEDULE_PATH = '/bac-si-portal/lich-lam-viec';
+/** Nghỉ phép của Bác sĩ (doctor F4). */
+export const DOCTOR_LEAVE_PATH = '/bac-si-portal/lich-lam-viec/nghi-phep';

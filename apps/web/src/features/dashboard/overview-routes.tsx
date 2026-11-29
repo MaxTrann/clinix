@@ -33,3 +33,16 @@ export const RECEPTION_OVERVIEW_ROUTES: RouteObject[] = [
       })),
   },
 ];
+
+// Route `index` của khung Bác sĩ (`/bac-si-portal`, dashboard F4; T19): thay chuyển hướng tạm tới Lịch làm việc. Cổng vai trò do `RequireAuth roles={['BacSi']}`
+// của `createRoleRoutes` bọc cả khối; mọi số là của chính bác sĩ do API cưỡng bức theo token, web không gửi gì về chủ sở hữu.
+export const DOCTOR_OVERVIEW_ROUTES: RouteObject[] = [
+  {
+    index: true,
+    hydrateFallbackElement: <LoadingState message={LOADING_TEXT} />,
+    lazy: () =>
+      import('./doctor/overview-page').then((module) => ({
+        Component: module.DoctorOverviewPage,
+      })),
+  },
+];

@@ -224,6 +224,28 @@ describe('đăng xuất trên trang giữ chỗ', () => {
           headers: { 'Content-Type': 'application/json' },
         }),
     );
+    // dashboard F4: trang Tổng quan (route chỉ mục) gọi GET /doctor/appointments: trả hôm nay trống, đủ sáu khoá đếm, để không có hộp lỗi thứ hai
+    api.failNext(
+      '/doctor/appointments',
+      () =>
+        new Response(
+          JSON.stringify({
+            items: [],
+            total: 0,
+            page: 1,
+            pageSize: 100,
+            demTheoTrangThai: {
+              ChoThanhToan: 0,
+              DaXacNhan: 0,
+              DaTiepDon: 0,
+              HoanThanh: 0,
+              DaHuy: 0,
+              VangMat: 0,
+            },
+          }),
+          { headers: { 'Content-Type': 'application/json' } },
+        ),
+    );
     // Cùng lý do: lịch sử yêu cầu nghỉ (doctor F4) trả danh sách rỗng
     api.failNext(
       '/doctor/leave-requests',
@@ -241,8 +263,8 @@ describe('đăng xuất trên trang giữ chỗ', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Không đăng xuất được, vui lòng thử lại',
     );
-    // Route chỉ mục của khung Bác sĩ đã chuyển tới Lịch làm việc
-    expect(router.state.location.pathname).toBe('/bac-si-portal/lich-lam-viec');
+    // dashboard F4: route chỉ mục của khung Bác sĩ là trang Tổng quan, không còn chuyển tới Lịch làm việc
+    expect(router.state.location.pathname).toBe('/bac-si-portal');
 
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     await waitFor(() =>

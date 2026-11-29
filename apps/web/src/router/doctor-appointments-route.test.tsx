@@ -214,9 +214,16 @@ describe('route "Lịch hẹn" của Bác sĩ (F11)', () => {
         .getAllByRole('link')
         .map((link) => link.textContent),
       // Đổi ở notification F1: "Thông báo" có trang. Đổi ở chat F1 (27/11/2026): "Tin nhắn" có trang (bốn liên kết, hai nút vô hiệu)
-    ).toEqual(['Lịch hẹn', 'Lịch làm việc', 'Tin nhắn', 'Thông báo']);
+      // Đổi ở dashboard F4 (29/11/2026): "Tổng quan" có trang (năm liên kết, một nút vô hiệu)
+    ).toEqual([
+      'Tổng quan',
+      'Lịch hẹn',
+      'Lịch làm việc',
+      'Tin nhắn',
+      'Thông báo',
+    ]);
     const buttons = within(menu).getAllByRole('button');
-    expect(buttons).toHaveLength(2);
+    expect(buttons).toHaveLength(1);
     for (const button of buttons) expect(button).toBeDisabled();
   });
 });
