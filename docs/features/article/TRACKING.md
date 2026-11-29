@@ -676,23 +676,23 @@ SHA-256 (12 ký tự đầu) sau khôi phục trùng trước ở cả bảy l�
 
 **`[ĐỒNG BỘ TL]` còn mở: việc Word cho Đại (nhóm tự sửa; X1 không sửa file Word).** 2.4.55: MT và b2 (văn bản tối giản `##`, `-`; ô "Mô tả ngắn"; ảnh tải riêng, `imageUploadId`, 10 MB, hết hạn 24 giờ, khung dự phòng), ô thẻ (Enter hay dấu phẩy, tối đa 10, gợi ý, chuẩn hoá, 409 khi khác dấu thanh, mũ, móc), TĐK chỉ Toàn hệ thống, A2 hộp xác nhận ở danh sách và biểu mẫu, b5 thông báo cạnh nút Lưu, không xoá bài và không màn quản lý thẻ. 2.4.6: bỏ "liên quan" và "nổi bật" (Q9), tìm theo tiêu đề, MỘT thẻ, `đ` khác `d`, chi tiết `id-slug`, A1 và A2 (chữ nguyên văn). 2.4.22: `PUT`/`DELETE` tách, web quyết định thu hồi, `GET …/rating` sau khi biết là Bệnh nhân, bài ẩn thì 404 cả khi thu hồi. Cộng 1.2.1 (hàng 6, 22, 24 và đoạn dữ liệu), 1.3.12, Phân loại M16 (dòng quản lý hashtag mâu thuẫn), **Class Diagram thêm `bai_viet.anh_tai_len_id`**, văn bản Phạm vi dòng F-6 (thêm đánh giá và ảnh). Hạn nộp SRS/SDD nếu F-6 vào hồ sơ: 01/12/2026 (PLAN 4.6). Bảng 16 hàng nằm ở danh sách riêng gửi Đại.
 
-**Nháp AI log, AI-BUG, nợ:** mục 4.4 (hàng AI log 235, `AI-BUG-191`, `AI-BUG-192`, nợ 396 đến 398); **nháp gom của CẢ scope** (nợ 367 đến 398 và bảy AI-BUG, kèm nguồn từng hàng, đã gộp trùng) gửi Đại ở một tệp riêng để duyệt từng hàng. Ba ca CI chập chờn đã biết (`DWB-02`, `LTA-16`, `WXD-12` ở web; `CTB-01` ở `api-int`) không thuộc article: chỉ đối chứng, không sửa.
+**AI log, AI-BUG, nợ: ĐÃ GHI ở PR nhật ký (29/11/2026, sau PR X1)**: `AI_USAGE_LOG.md` hàng 226 đến 235 (cả scope) và `AI-BUG-170`, `175`, `176`, `181`, `186`, `191`, `192`, `193`; `docs/TECH_DEBT.md` nợ 367 đến 375, 387, 396 đến 402 (399 đến 402 là F-1 đến F-5 của kiểm tay, mục 4). Không ghi nợ 380 và 381, không ghi `AI-BUG-150`. F-6 và phần vỏ dùng chung của F-5 chỉ nhắc "báo Trung" ở cột kế hoạch của nợ 402. Ba ca CI chập chờn đã biết (`DWB-02`, `LTA-16`, `WXD-12` ở web; `CTB-01` ở `api-int`) không thuộc article: chỉ đối chứng, không sửa.
 
 **DB tạm chờ Đại xoá** (X1 chỉ liệt kê, không xoá): của X1 `clinix_article_x1_test` (DB đo, giữ đến khi Đại xem số) và `clinix_article_x1_mut_test` (đột biến, xoá được ngay sau pha P5); của task trước `clinix_article_b1_test`, `clinix_article_b2_test`, `clinix_article_b3_test`, `clinix_article_b4_test` và bốn DB `clinix_p7_1795876307804_ref_test`, `clinix_p7_1795876382479_ref_test`, `clinix_p7_1795881528244_ref_test`, `clinix_p7_1795881554334_ref_test`. Môi trường kiểm tay riêng (khi dựng): project `clinixqa-article` và thư mục `--out`; dọn bằng `down -v` sau khi hỏi Đại.
 
-**Việc chờ.** Đại xem số mục 6 rồi ghi chữ "ĐÃ CHỐT" (X1 chưa ghi); Đại quyết các phát hiện F-1 đến F-12 của kiểm tay (sửa, ghi nợ hay chấp nhận); Đại sửa Word và quyết ghi nợ, AI-BUG, AI log; Epic #794 đóng sau khi PR X1 merge và mục 10 của PLAN đạt (gợi ý: đóng khi PR X1 merge, vì ABK-01…08 đã có kết quả thật).
+**Việc chờ.** Đại xem số mục 6 rồi ghi chữ "ĐÃ CHỐT" (X1 chưa ghi); các phát hiện F-1 đến F-5 của kiểm tay đã ghi nợ 399 đến 402 (không sửa mã web), F-6 báo Trung, F-7 đến F-12 là thông tin hay đã sửa ở `KIEM_TAY.md`; Đại sửa Word; Epic #794 đóng sau khi PR X1 merge và mục 10 của PLAN đạt (gợi ý: đóng khi PR X1 merge, vì ABK-01…08 đã có kết quả thật).
 
 ## 4. Ghi chú AI
 
-**Phiên lập kế hoạch KHÔNG sửa `AI_USAGE_LOG.md` và `docs/TECH_DEBT.md`.** Dưới đây là **bản nháp**; kiểm lại số lớn nhất trên `main` lúc ghi. Kiểm ở `origin/main` `187c4bd` (28/11/2026): AI log có đến hàng 224, TECH_DEBT đến dòng 356, `AI-BUG` đến 141 (các số 222, 223, 225 đến 366 có thể do cửa sổ khác giữ). Số Đại đã cấp cho task này: **AI log hàng 226, nợ kỹ thuật từ 367, `AI-BUG` từ 150**; Đại quyết số khi ghi.
+**ĐÃ GHI ở PR nhật ký (29/11/2026, sau PR X1):** các hàng dưới đây (và nháp B3, B4, F2, F3, F4, B1, F1, B2 của từng task) đã vào `AI_USAGE_LOG.md` (hàng 226 đến 235; các hàng 227 đến 229 dựng từ mục 1 và mục 3.4 đến 3.6 vì chưa có nháp riêng), `docs/TECH_DEBT.md` (nợ 367 đến 375, 387, 396 đến 402) và bảng 2 của `AI_USAGE_LOG.md` (`AI-BUG-170`, `175`, `176`, `181`, `186`, `191`, `192`, `193`). Kiểm ở `origin/main` `321854c`: AI log đến hàng 224, TECH_DEBT đến 357, `AI-BUG` đến 141. Các bảng nháp giữ làm nguồn; chữ cuối cùng nằm ở hai file đó (nợ 370, 372, 373 đã gộp trùng và cập nhật bằng số đo X1; nợ 374 giữ "`đ` khác `d`, chỉ sửa Word 2.4.6"). **Không ghi:** nợ 380 và 381, `AI-BUG-150` (chưa được duyệt).
 
-### 4.1 Nháp dòng AI log (bảng 1, mười cột)
+### 4.1 Dòng AI log của article PLAN (hàng 226; ĐÃ GHI ở PR nhật ký, 29/11/2026; mười cột)
 
 | # | Ngày | Người dùng | Công cụ / model | Phạm vi (module/file) | Prompt chính | Phần AI sinh | Phần tự sửa/viết | Cách kiểm chứng | Commit/PR |
 |---|------|-----------|-----------------|-----------------------|--------------|--------------|------------------|-----------------|-----------|
 | 226 | 28/11/2026 | MaxTrann | Claude Code (Claude Sonnet 5.5) | `docs/features/article/PLAN.md`, `docs/features/article/TRACKING.md` (MỚI; chỉ hai file này; kế hoạch scope bài viết và cẩm nang sức khỏe) | Lập kế hoạch (chỉ tài liệu, không viết mã) cho scope "Bài viết và cẩm nang sức khỏe" (nhóm F-6): ba use case Quản lý, Tra cứu, Đánh giá bài viết; vòng đời bài, quyền và phạm vi, định dạng nội dung và an toàn XSS, thẻ, ảnh Cloudinary, hiệu năng, migration và đồng bộ tài liệu, phương án tối thiểu 15 đến 21 giờ và tối đa 6 đến 7 task, danh sách issue đề xuất; hỏi Đại các quyết định sản phẩm và schema | Toàn bộ PLAN (mục 0 đến 10; 120 mã test case; 9 task) và TRACKING; Phụ lục A và B sao chép bằng script; bản nháp commit, PR, AI log, nợ kỹ thuật | Đại trả lời trực tiếp ba hộp câu hỏi (Q1 đến Q10; bảy theo đề xuất, ba chọn khác: đánh giá TRONG, ảnh TRONG, Iteration 10); phiên kiểm độc lập xác nhận người làm dashboard và duyệt kỹ thuật T1 đến T22 kèm bốn chỗ sửa (28/11/2026); PLAN chờ Trung review | Đọc nguyên văn 2.4 bằng `python-docx` (chỉ đọc), so hai bản; đối chiếu DDL, migration, route, tên lớp, test sẽ đỏ với mã trên `origin/main` `187c4bd` (`git grep`, `git show`, `git ls-tree`; hai agent Explore khảo sát chỉ đọc rồi đối chiếu lại); `gh issue view 750`; script ngoài repo kiểm số cột bảng, số mã test và mỗi mã đúng một task, độ dài tiêu đề issue và PR, kiểu xuống dòng; không chạy `npm`, test, build, Docker, MySQL; không đọc `.env`; không lệnh git ghi | `[cần điền]` (PR tài liệu của Đại) |
 
-### 4.2 Nháp dòng nợ kỹ thuật (từ 367; chỉ ghi khi lối tắt có thật trong mã; cột đúng bảng của `docs/TECH_DEBT.md`)
+### 4.2 Nợ kỹ thuật (nháp B1, B2, F1, B4, số 367 đến 373; ĐÃ GHI ở PR nhật ký; chữ cuối cùng ở `docs/TECH_DEBT.md`, cột đúng bảng của file đó)
 
 | # | Ngày | Mô tả nợ | Vì sao chấp nhận | Rủi ro | Kế hoạch xử lý (khi nào) | Trạng thái |
 |---|---|---|---|---|---|---|
@@ -704,17 +704,17 @@ SHA-256 (12 ký tự đầu) sau khôi phục trùng trước ở cả bảy l�
 | 372 | `[ngày merge article F4]` | **Hằng ảnh (loại tệp, 10 MB) và hàm tải lên lặp** ở `features/article/admin/` so với `features/admin/specialties/` | Web không import chéo `features/`; không đưa vào `shared/` để khỏi đụng module khác | Đổi giới hạn ở một nơi mà quên nơi kia | Đưa vào `shared/` khi có consumer thứ ba | Mở |
 | 373 | `[ngày merge article B4]` | **Cột `bai_viet.anh_dai_dien varchar(255)` còn lại nhưng luôn NULL** (ảnh đọc qua `anh_tai_len_id`) | Tương thích với DDL và nếp chuyên khoa | Hiểu nhầm có hai nguồn ảnh | Bỏ cột khi chắc không dùng (migration và ba file) | Mở |
 
-### 4.3 Nháp lỗi AI (`AI-BUG-150`, `[đề xuất]`; chỉ ghi nếu Đại muốn, vì lỗi do AI tự phát hiện và sửa trước khi giao, chưa vào commit nào)
+### 4.3 Nháp lỗi AI (`AI-BUG-150`, `[đề xuất]`; **KHÔNG ghi ở PR nhật ký**: chưa được duyệt)
 
 | Mã | Ngày | Mô tả lỗi | Nguyên nhân (phân tích) | Cách phát hiện | Commit sửa |
 |---|---|---|---|---|---|
 | `AI-BUG-150` | 28/11/2026 | Ở article (lập kế hoạch, MaxTrann, Claude Code Claude Sonnet 5.5): các sai sót trong bản nháp PLAN, sửa trước khi giao: (1) PLAN ghi `useFocusFirstInvalid` dùng được "qua `features/admin/index.ts`", trong khi `index.ts` **không xuất** hook này (chỉ `AdminConfirmationDialog`, `AdminDetailPanel`, `AdminSearchInput`, `AdminTable`, `AdminScopeGuard`, `useAdminScope`); (2) PLAN ghi trang công khai dùng `Breadcrumb` và `PUBLIC_CONTAINER` của search, trong khi `features/search/index.ts` **không xuất** hai thứ này và web cấm import chéo `features/`; (3) khi chọn tiền tố mã test, định dùng họ `BV…`, đã bị `BVR-01…07` của booking dùng (bắt trước khi viết, đổi sang `AB…`); (4) đếm số migration hiện có là 17, đúng là 18 (đếm lại bằng `git ls-tree`) | (1), (2) tin báo cáo agent khảo sát "đã có sẵn" mà chưa đối chiếu **bề mặt công khai** (`index.ts`) của module chứa nó; (3) chọn tên theo thói quen đặt tên mà chưa quét; (4) đếm bằng mắt từ danh sách dài | (1), (2) đối chiếu cuối phiên bằng `cat apps/web/src/features/admin/index.ts` và `features/search/index.ts` sau khi ghép PLAN; (3) quét `git grep` tiền tố trước khi viết; (4) đếm lại bằng lệnh | `[cần điền]` (chưa vào commit) |
 
-Nếu review phát hiện thêm lỗi thì ghi tiếp từ **151**. Đại quyết có ghi `AI-BUG-150` hay không (lỗi do AI tự phát hiện và sửa trước khi giao).
+`AI-BUG-150` KHÔNG ghi ở PR nhật ký (chưa được duyệt): chỉ liệt kê, hỏi Đại sau. Nếu review phát hiện thêm lỗi thì ghi tiếp từ **151**.
 
-### 4.4 Nháp của article X1 (AI log 235; `AI-BUG-191` đến `AI-BUG-193`; nợ 396 đến 398)
+### 4.4 Nháp của article X1 (AI log 235; `AI-BUG-191` đến `AI-BUG-193`; nợ 396 đến 398; ĐÃ GHI ở PR nhật ký, 29/11/2026)
 
-**Không sửa `AI_USAGE_LOG.md` và `docs/TECH_DEBT.md`** khi chưa hỏi Đại. Số do phiên kiểm cấp (230 đến 234 AI log, 170 đến 190 AI-BUG, 375 đến 395 nợ là của F2 đến F4, chưa vào `main`); kiểm lại `Grep` ở `origin/main` lúc ghi. Nháp gom của cả scope (kèm nguồn từng hàng) gửi Đại ở tệp riêng.
+**Đã ghi ở PR nhật ký (29/11/2026).** Số do phiên kiểm cấp (230 đến 234 AI log, 170 đến 190 AI-BUG, 375 đến 395 nợ là của F2 đến F4; nay đã ghi cùng nhau ở PR nhật ký). Nháp gom của cả scope (kèm nguồn từng hàng) là nguồn của PR nhật ký.
 
 | # | Ngày | Người dùng | Công cụ / model | Phạm vi | Prompt chính | Phần AI sinh | Phần tự sửa/viết | Cách kiểm chứng | Commit/PR |
 |---|------|-----------|-----------------|---------|--------------|--------------|------------------|-----------------|-----------|
@@ -732,7 +732,7 @@ Nếu review phát hiện thêm lỗi thì ghi tiếp từ **151**. Đại quy�
 | 397 | `[ngày merge article X1]` | **Bộ bài mẫu và script dựng môi trường (`bai-mau/*.mjs`) không có test tự động**: chỉ thử bằng API giả ngoài repo và lượt kiểm tay; không nằm trong CI | Công cụ thao tác, chạy tay trên DB trắng | Hợp đồng API đổi thì script hỏng im lặng đến lần kiểm tay sau | Chạy lại ở mỗi lần kiểm tay; thêm test hợp đồng nếu thành công cụ dùng lâu | Mở |
 | 398 | `[ngày merge article X1]` | **Môi trường kiểm tay riêng chỉ có MỘT Bệnh nhân** (đăng ký thêm cần OTP qua SMTP, SMTP để trống): số đếm lớn chỉ được chứng minh ở int (ABR-08) và đo M4b | Không gửi email thật trong kiểm tay | ABK-06 chỉ thấy tối đa 1 phiếu thật | Tạo thêm Bệnh nhân bằng API khác khi có | Mở |
 
-Nợ 370 (B2) cần đổi chữ "kết quả đo X1 cần điền" thành số đo của mục 6 (đã có trong tệp gom).
+Nợ 370 (B2) đã ghi với chữ cập nhật bằng số đo của mục 6.
 
 ## 5. Phối hợp với module khác
 
@@ -778,4 +778,4 @@ Ngoài số đo: ABD-04 (collation của `hashtag.ten`) và ABN-04 (giới hạn
 - **Việc của Đại sau khi PR tài liệu merge:** tạo nhãn `module:article` và milestone `article` (chưa có), Epic và chín issue (PLAN 6.6); gán Iteration 10, 11.
 - **`[CHỜ Đại]`:** bài mẫu cho kiểm tay và bảo vệ; khoá Cloudinary dev (nếu còn B4); cho phép chạy X1 (lane nặng).
 - **Chưa kiểm bằng cách chạy:** (đã đo ở B1: collation "mắt" ≡ "mặt" và giới hạn thân JSON; đã đo ở X1: mọi cỡ thời gian M1 đến M7). Đã chạy ở X1: kiểm tay trình duyệt ABK-01 đến ABK-08 (mục 3.12). Đã quan sát: tác vụ dọn ảnh ở phút 0 (13:00) đã xoá hai dòng `anh_tai_len` `ChoXoa` (mục 3.12); chỗ nào ghi "suy ra" trong PLAN mà chưa có số đo ở mục 3.12 vẫn là chưa chạy thử.
-- **Việc chờ sau article X1 (29/11/2026):** Đại xem số mục 6 rồi ghi "ĐÃ CHỐT"; Đại quyết 12 phát hiện của kiểm tay (F-1 đến F-12, mục 3.12); Đại sửa Word (danh sách ở mục 3.12), quyết ghi nợ, AI-BUG, AI log (mục 4.4 và tệp gom); dọn môi trường kiểm tay riêng `clinixqa-article` (`down -v`, hỏi Đại) và xoá DB tạm (mục 3.12); đóng Epic #794 khi PR X1 merge và mục 10 của PLAN đạt.
+- **Việc chờ sau article X1 (29/11/2026):** Đại xem số mục 6 rồi ghi "ĐÃ CHỐT"; F-1 đến F-5 của kiểm tay đã ghi nợ 399 đến 402 (F-6 báo Trung); Đại sửa Word (danh sách ở mục 3.12); AI log 226 đến 235, `AI-BUG` và nợ đã ghi ở PR nhật ký (còn ô `[cần điền]` ở cột "Phần tự sửa/viết" và "Commit sửa" của Đại); dọn môi trường kiểm tay riêng `clinixqa-article` (`down -v`, hỏi Đại) và xoá DB tạm (mục 3.12); đóng Epic #794 khi mục 10 của PLAN đạt (PR X1 đã merge).
