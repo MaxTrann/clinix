@@ -1,7 +1,7 @@
 import type { RouteObject } from 'react-router';
 import { LoadingState } from '../../shared/ui/loading-state';
 import { AdminScopeGuard } from '../admin';
-import { LOADING_TEXT } from './admin/loading-text';
+import { LOADING_TEXT } from './common/loading-text';
 
 // Route `index` của khung Admin (`/admin`, dashboard F1; ADR 0002: `lazy`). Bọc `AdminScopeGuard policy="Any"`: cả hai phạm vi vào được; phạm vi do API
 // cưỡng bức. Cổng vai trò do `RequireAuth roles={['QuanTriVien']}` của `createRoleRoutes` bọc cả khối.
@@ -18,5 +18,18 @@ export const ADMIN_OVERVIEW_ROUTES: RouteObject[] = [
           })),
       },
     ],
+  },
+];
+
+// Route `index` của khung Lễ tân (`/le-tan`, dashboard F3; T19): thay chuyển hướng tạm tới Tra cứu bệnh nhân. Cổng vai trò do `RequireAuth roles={['LeTan']}`
+// của `createRoleRoutes` bọc cả khối; chi nhánh do API cưỡng bức (B3), web không gửi gì.
+export const RECEPTION_OVERVIEW_ROUTES: RouteObject[] = [
+  {
+    index: true,
+    hydrateFallbackElement: <LoadingState message={LOADING_TEXT} />,
+    lazy: () =>
+      import('./reception/overview-page').then((module) => ({
+        Component: module.ReceptionOverviewPage,
+      })),
   },
 ];

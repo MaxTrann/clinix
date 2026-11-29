@@ -10,7 +10,7 @@ import { RouterProvider } from 'react-router/dom';
 import { createAppRoutes } from '../../../router/routes';
 import { apiError, createFakeAuthApi } from '../../../test/fake-auth-api';
 import { DOCTOR_PATHS } from '../../doctor';
-import { PATIENT_PATHS, RECEPTION_PATHS } from '../../patient';
+import { PATIENT_PATHS } from '../../patient';
 import { createFakeProfileApi } from '../../patient/testing/fake-profile-api';
 import { resetAuthForTest } from '../auth-session';
 import { getAuthState, setAuthState } from '../auth-store';
@@ -79,11 +79,10 @@ async function findRoleHome(vaiTro: VaiTro) {
   return home;
 }
 
-// Bệnh nhân vào `/benh-nhan`, Lễ tân vào `/le-tan` rồi được chuyển ngay tới trang mặc định của khung (Q21e của patient).
-// Đổi có duyệt ở patient F1 (Bệnh nhân) và patient F2 (Lễ tân).
+// Bệnh nhân vào `/benh-nhan`, Bác sĩ vào `/bac-si-portal` rồi được chuyển ngay tới trang mặc định của khung (Q21e của patient).
+// Đổi có duyệt ở patient F1 (Bệnh nhân) và patient F2 (Lễ tân). dashboard F3: Lễ tân ở lại `/le-tan` (trang Tổng quan) nên bỏ dòng Lễ tân.
 const LANDING_PATHS: Partial<Record<VaiTro, string>> = {
   BenhNhan: PATIENT_PATHS.profile,
-  LeTan: RECEPTION_PATHS.lookup,
   BacSi: DOCTOR_PATHS.schedule,
 };
 

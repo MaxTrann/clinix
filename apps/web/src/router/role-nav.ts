@@ -12,6 +12,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import { ROLE_HOME_PATHS } from '../features/auth';
 import {
   DOCTOR_PATHS,
   PATIENT_EXAM_RECORDS_PATH,
@@ -83,7 +84,13 @@ export const PATIENT_NAV: { items: RoleNavItem[]; footerItems: RoleNavItem[] } =
 // "Thông tin cá nhân" có trang từ patient F4 (không đặt `end`: trang không có trang con); "Lịch làm việc bác sĩ" do `doctor`, "Quản lý lịch hẹn", "Yêu cầu đổi lịch", "Danh sách chờ" do `booking`.
 export const RECEPTION_NAV: { items: RoleNavItem[] } = {
   items: [
-    { label: 'Tổng quan', icon: LayoutDashboard },
+    // dashboard F3 (T18): `end` để "Tổng quan" chỉ sáng ở đúng `/le-tan`, không sáng ở mọi trang con
+    {
+      label: 'Tổng quan',
+      icon: LayoutDashboard,
+      to: ROLE_HOME_PATHS.LeTan,
+      end: true,
+    },
     // booking F8: không `end` (nếp mục menu khác). F12b: chi tiết một lịch là TRANG con (`/le-tan/quan-ly-lich-hen/:maLichHen`) nên mục này vẫn sáng ở đó nhờ không có `end` (UIF-18)
     {
       label: 'Quản lý lịch hẹn',
