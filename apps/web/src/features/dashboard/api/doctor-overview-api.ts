@@ -1,28 +1,19 @@
 import { request } from '../../../shared/api/client';
-import { UnexpectedResponseError } from '../../../shared/api/errors';
 import type {
   LeaveStateCode,
   ShiftCode,
 } from '../../../shared/schedule/shift-labels';
+import {
+  isCount,
+  isIsoDateTime,
+  isRecord,
+  unexpectedShape as fail,
+} from './read-helpers';
 
 // Ba nguồn của trang Tổng quan BÁC SĨ (dashboard F4; PLAN 5.15 dòng 7 đến 10, 5.17; T15, Q19): chỉ GHÉP API đã có, không route mới.
 // Mỗi hàm gọi qua client chung `request`, chỉ gửi bộ lọc của chính trang (KHÔNG `bacSiId`, `chiNhanhId`: chủ sở hữu lấy từ token ở máy chủ, W5),
 // chỉ đọc đúng các khoá cần (thiếu hay sai kiểu ⇒ lỗi của khối đó; khoá thừa bỏ qua) và chỉ GIỮ các trường trang hiện, nên SĐT, ngày sinh, lý do khám
 // của người khám không đi vào giao diện (5.20).
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-const isCount = (value: unknown): value is number =>
-  typeof value === 'number' && Number.isInteger(value) && value >= 0;
-const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
-const isIsoDateTime = (value: unknown): value is string =>
-  typeof value === 'string' &&
-  ISO_DATE_TIME.test(value) &&
-  !Number.isNaN(Date.parse(value));
-
-function fail(): never {
-  throw new UnexpectedResponseError(200);
-}
 
 // ── Lịch hôm nay và ca kế tiếp: `GET /doctor/appointments` ──
 

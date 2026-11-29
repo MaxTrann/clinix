@@ -9,7 +9,6 @@ import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { createAppRoutes } from '../../../router/routes';
 import { apiError, createFakeAuthApi } from '../../../test/fake-auth-api';
-import { PATIENT_PATHS } from '../../patient';
 import { createFakeProfileApi } from '../../patient/testing/fake-profile-api';
 import { resetAuthForTest } from '../auth-session';
 import { getAuthState, setAuthState } from '../auth-store';
@@ -21,6 +20,7 @@ import {
   VERIFY_EMAIL_PATH,
   type VaiTro,
 } from '../roles';
+import { findEmptyPatientOverview } from '../../../test/empty-patient-overview';
 
 // Task F3. Mã ca LP-nn là [đề xuất]; ca nào phủ test case của PLAN thì ghi kèm mã đó.
 const ROLES = Object.keys(ROLE_HOME_PATHS) as VaiTro[];
@@ -70,22 +70,19 @@ async function findRoleHome(vaiTro: VaiTro) {
   const home = shellLabel
     ? await screen.findByRole('complementary', { name: shellLabel })
     : await screen.findByRole('heading', { name: ROLE_LABELS[vaiTro] });
-  // Đổi có duyệt ở patient F3: trang mặc định của Bệnh nhân là route lazy và tự gọi GET /api/profile. Đợi nó tải xong để GET chạy
-  // khi fetch giả còn gắn; nếu không, test kết thúc, gỡ fetch giả, rồi GET đi ra localhost:80 thật (dòng log 401 ở LP-78, LP-108).
+  // Đổi có duyệt ở patient F3: trang mặc định của Bệnh nhân là route lazy và tự gọi API. Đợi nó tải xong để lời gọi chạy
+  // khi fetch giả còn gắn; nếu không, test kết thúc, gỡ fetch giả, rồi lời gọi đi ra localhost:80 thật (dòng log 401 ở LP-78, LP-108).
+  // dashboard F5: trang mặc định là Tổng quan (lịch sắp tới và ví), không còn Hồ sơ người khám
   if (vaiTro === 'BenhNhan') {
-    await screen.findByRole('button', { name: 'Chỉnh sửa' });
+    await findEmptyPatientOverview();
   }
   return home;
 }
 
-// Bệnh nhân vào `/benh-nhan` rồi được chuyển ngay tới trang mặc định của khung (Q21e của patient).
-// Đổi có duyệt ở patient F1 (Bệnh nhân) và patient F2 (Lễ tân). dashboard F3, F4: Lễ tân, Bác sĩ ở lại trang Tổng quan nên bỏ hai dòng đó.
-const LANDING_PATHS: Partial<Record<VaiTro, string>> = {
-  BenhNhan: PATIENT_PATHS.profile,
-};
-
+// Trước đây Bệnh nhân, Lễ tân, Bác sĩ vào gốc khung rồi bị chuyển tới một trang mặc định (Q21e của patient; bảng `LANDING_PATHS`).
+// dashboard F3, F4, F5: cả ba ở lại trang Tổng quan tại gốc khung, nên trang đến sau đăng nhập là `ROLE_HOME_PATHS` của vai.
 function landingPathFor(vaiTro: VaiTro) {
-  return LANDING_PATHS[vaiTro] ?? ROLE_HOME_PATHS[vaiTro];
+  return ROLE_HOME_PATHS[vaiTro];
 }
 
 async function renderLogin() {
@@ -604,10 +601,9 @@ describe('giữ hành vi của F1', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     // Đổi có duyệt ở patient F1: khung Bệnh nhân và trang mặc định thay cho trang giữ chỗ
+    // dashboard F5: trang mặc định là Tổng quan tại `/benh-nhan`
     await findRoleHome('BenhNhan');
-    await waitFor(() =>
-      expect(router.state.location.pathname).toBe(PATIENT_PATHS.profile),
-    );
+    expect(router.state.location.pathname).toBe(ROLE_HOME_PATHS.BenhNhan);
     expect(loginBodies).toHaveLength(1);
     expect(api.refreshCalls).toBe(0);
     expect(api.meCalls).toBe(2);

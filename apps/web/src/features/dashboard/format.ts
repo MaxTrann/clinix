@@ -39,14 +39,39 @@ export function formatRange(tuNgay: string, denNgay: string): string {
 }
 
 // `hourCycle: 'h23'` (không dùng `hour12: false`: một số bản ICU ra "24:30" lúc nửa đêm). Giờ Việt Nam cố định, không theo múi giờ máy.
-const VN_TIME = new Intl.DateTimeFormat('en-GB', {
+const VN_PARTS = new Intl.DateTimeFormat('en-US', {
   timeZone: 'Asia/Ho_Chi_Minh',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
 });
 
-/** Mốc ISO 8601 UTC của API ⇒ "08:30" theo giờ Việt Nam. Nơi gọi kiểm chuỗi là ngày giờ hợp lệ trước (`Intl` ném lỗi với ngày sai). */
+/** Tách mốc ISO thành ngày, tháng, năm, giờ, phút theo giờ Việt Nam. Nơi gọi kiểm chuỗi là ngày giờ hợp lệ trước (`Intl` ném lỗi với ngày sai). */
+function vnParts(iso: string): Record<string, string> {
+  const parts: Record<string, string> = {};
+  for (const part of VN_PARTS.formatToParts(new Date(iso))) {
+    parts[part.type] = part.value;
+  }
+  return parts;
+}
+
+/** Mốc ISO 8601 UTC của API ⇒ "08:30" theo giờ Việt Nam. */
 export function formatVnTime(iso: string): string {
-  return VN_TIME.format(new Date(iso));
+  const { hour, minute } = vnParts(iso);
+  return `${hour}:${minute}`;
+}
+
+/** ⇒ "04/12/2026 08:30" theo giờ Việt Nam (dashboard F5, lịch sắp tới). */
+export function formatVnDateTime(iso: string): string {
+  const { day, month, year, hour, minute } = vnParts(iso);
+  return `${day}/${month}/${year} ${hour}:${minute}`;
+}
+
+/** ⇒ "08:30 04/12" theo giờ Việt Nam (dashboard F5, hạn thanh toán; không năm). */
+export function formatVnTimeDayMonth(iso: string): string {
+  const { day, month, hour, minute } = vnParts(iso);
+  return `${hour}:${minute} ${day}/${month}`;
 }

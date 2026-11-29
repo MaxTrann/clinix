@@ -46,3 +46,16 @@ export const DOCTOR_OVERVIEW_ROUTES: RouteObject[] = [
       })),
   },
 ];
+
+// Route `index` của khung Bệnh nhân (`/benh-nhan`, dashboard F5; T19): thay chuyển hướng tạm tới Hồ sơ người khám (Q21e của patient). Cổng vai trò do
+// `RequireAuth roles={['BenhNhan']}` của `createRoleRoutes` bọc cả khối; lịch và ví là của chính bệnh nhân do API cưỡng bức theo token.
+export const PATIENT_OVERVIEW_ROUTES: RouteObject[] = [
+  {
+    index: true,
+    hydrateFallbackElement: <LoadingState message={LOADING_TEXT} />,
+    lazy: () =>
+      import('./patient/overview-page').then((module) => ({
+        Component: module.PatientOverviewPage,
+      })),
+  },
+];

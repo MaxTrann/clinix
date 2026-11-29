@@ -582,7 +582,7 @@ Ba nguồn độc lập: một nguồn lỗi thì chỉ khối của nó hiện 
 Hai nguồn, `useRemote` riêng. Một `<h1>` "Tổng quan", dòng "Hôm nay, {thứ}, {dd/MM/yyyy}", nút chính **"Đặt lịch khám"** (liên kết tới `BOOKING_PATH`).
 
 1. **"Lịch hẹn sắp tới"** (nguồn: `GET /patient/appointments?nhom=SapToi&pageSize=3`): "N lịch sắp tới" và tối đa 3 mục (ngày giờ `dd/MM/yyyy HH:mm` giờ Việt Nam, "Bác sĩ {tên} · {chuyên khoa}", người khám ("Bản thân" hay họ tên), nhãn trạng thái theo MH13; mỗi mục là liên kết tới chi tiết lịch bằng `patientAppointmentDetailPath`). Lịch `ChoThanhToan` có `hanThanhToan`: dòng "Chờ thanh toán trước {HH:mm dd/MM}" (**không đếm ngược**, không `setInterval`). `total` lớn hơn 3: liên kết "Xem tất cả" tới Lịch hẹn của tôi. Rỗng: "Bạn chưa có lịch hẹn sắp tới." kèm nút "Đặt lịch khám".
-2. **"Ví của tôi"** (nguồn: `GET /patient/wallet`): "Số dư khả dụng" và "Đang giữ cho lịch chờ thanh toán" bằng `formatVnd`; liên kết "Mở ví". Ví chưa có tiền hiện `0 ₫`.
+2. **"Ví của tôi"** (nguồn: `GET /patient/wallet`): "Số dư khả dụng" và "Đang giữ cho lịch chờ thanh toán" bằng `formatVnd`; liên kết "Mở ví". Ví chưa có tiền hiện `0đ` (chữ của `formatVnd`; F5 29/11/2026).
 
 Lỗi từng khối riêng như 5.17 (lỗi ví không làm mất danh sách lịch và ngược lại).
 
@@ -600,7 +600,7 @@ Lỗi từng khối riêng như 5.17 (lỗi ví không làm mất danh sách l�
 
 | Trường hợp | Lễ tân | Bác sĩ | Bệnh nhân |
 |---|---|---|---|
-| **Chưa có dữ liệu** | năm thẻ `0` và câu "Hôm nay chưa có lịch khám nào tại chi nhánh." | "Hôm nay bạn chưa có lịch hẹn nào.", "Hôm nay không còn ca nào.", "Hôm nay bạn không có ca làm việc." | "Bạn chưa có lịch hẹn sắp tới." và nút "Đặt lịch khám"; ví `0 ₫` |
+| **Chưa có dữ liệu** | năm thẻ `0` và câu "Hôm nay chưa có lịch khám nào tại chi nhánh." | "Hôm nay bạn chưa có lịch hẹn nào.", "Hôm nay không còn ca nào.", "Hôm nay bạn không có ca làm việc." | "Bạn chưa có lịch hẹn sắp tới." và nút "Đặt lịch khám"; ví `0đ` |
 | **Bị khoá, chưa xác minh** | chưa xác minh không đăng nhập được (OTP) nên không tới trang; khoá hay ngưng **giữa phiên**: máy chủ kiểm trạng thái tài khoản ở **mỗi request** (`jwt-auth.guard`) ⇒ 401 ở mọi nguồn ⇒ client chung phục hồi phiên một lần rồi đưa về đăng nhập, **trang không tự xử lý riêng**; 403 `KHONG_DU_QUYEN` (Lễ tân không còn chi nhánh hiệu lực) ⇒ khối hiện lỗi cục bộ, **không lộ số** | như Lễ tân; Bác sĩ đổi chi nhánh vẫn xem được ca cũ (use case 2.4.24) | như Lễ tân; **khoá quyền tự đặt lịch** (vắng mặt vượt ngưỡng) **không** là khoá tài khoản: Tổng quan vẫn hiện, nút "Đặt lịch khám" dẫn tới luồng đặt lịch nơi quy tắc khoá có sẵn chặn; Tổng quan **không tự kiểm** |
 | **Mất mạng, API lỗi, quá giờ** | `OfflineBanner`; khối số hiện `ErrorState` kèm "Thử lại"; khung trang còn | từng khối: lỗi và "Thử lại" riêng; khối khác vẫn hiện | như Bác sĩ |
 
@@ -985,8 +985,8 @@ DKT-01 Toàn hệ thống: đối chiếu ba số (lịch khám hôm nay, nghỉ
 |---|---|---|---|
 | DBN-01 | W | Lịch sắp tới với `total` là 0, 2, 3, 7 | lời gọi `nhom=SapToi&pageSize=3`, không `benhNhanId`; hiện `total` và tối đa 3 mục (giờ Việt Nam, bác sĩ, chuyên khoa, người khám, nhãn trạng thái); `total` lớn hơn 3: liên kết "Xem tất cả"; mỗi mục là liên kết tới chi tiết đúng mã lịch |
 | DBN-02 | W | lịch `ChoThanhToan` có và không có `hanThanhToan` | có: "Chờ thanh toán trước hh:mm dd/MM", **không** `setInterval`; không có: không dòng đó |
-| DBN-03 | W | ví: `soDuKhaDung`, `soTienDangGiu` nhỏ, `0.00`, rất lớn | `formatVnd`; `0 ₫`; đủ chữ số, không đổi qua `number` làm lệch |
-| DBN-04 | W | không lịch sắp tới; ví 0 | "Bạn chưa có lịch hẹn sắp tới." và nút "Đặt lịch khám"; ví `0 ₫` |
+| DBN-03 | W | ví: `soDuKhaDung`, `soTienDangGiu` nhỏ, `0.00`, rất lớn | `formatVnd`; `0đ` (chữ của `formatVnd` dùng chung, F5 29/11/2026; bản trước ghi ký hiệu ₫); đủ chữ số, không đổi qua `number` làm lệch |
+| DBN-04 | W | không lịch sắp tới; ví 0 | "Bạn chưa có lịch hẹn sắp tới." và nút "Đặt lịch khám"; ví `0đ` |
 | DBN-05 | W | các liên kết | "Đặt lịch khám" tới `BOOKING_PATH`; "Xem tất cả" tới Lịch hẹn của tôi; "Mở ví" tới Ví của tôi (so với hằng `shared/routes`) |
 | DBN-06 | W | một nguồn lỗi (lịch hay ví); "Thử lại"; "Tải lại" liên tiếp | như DBS-05 |
 | DBN-07 | W | quét các lời gọi và kho trình duyệt | không `benhNhanId`; không lưu; không còn số cũ sau đăng xuất |

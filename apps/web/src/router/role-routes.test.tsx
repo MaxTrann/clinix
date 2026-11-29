@@ -22,6 +22,7 @@ import { createFakeProfileApi } from '../features/patient/testing/fake-profile-a
 import { apiError, createFakeAuthApi } from '../test/fake-auth-api';
 import { fakeMatchMedia } from '../test/fake-match-media';
 import { createAppRoutes } from './routes';
+import { findEmptyPatientOverview } from '../test/empty-patient-overview';
 
 // patient F1 (TRACKING F1-H): khung Bệnh nhân ghép vào router thật. Mã ca PL-nn là [đề xuất]; mỗi ca ghi mã KG của PLAN mục 7.5.
 const PATIENT_MENU = [
@@ -77,18 +78,22 @@ afterEach(() => {
 });
 
 describe('khung Bệnh nhân', () => {
-  it('PL-01 KG-01 Q21e BN vào /benh-nhan: chuyển tới Hồ sơ người khám bằng replace, menu đúng thứ tự Figma, họ tên + "Bệnh nhân"', async () => {
-    signedInAs('BenhNhan');
+  // Đổi ở dashboard F5 (DNV-03): `/benh-nhan` là trang Tổng quan, không còn chuyển hướng tới Hồ sơ người khám; "Tổng quan" là liên kết đang chọn
+  it('PL-01 DNV-03 KG-01 BN vào /benh-nhan: ở lại trang Tổng quan (không replace), menu đúng thứ tự Figma, họ tên + "Bệnh nhân"', async () => {
+    // Trang Tổng quan gọi lịch sắp tới và ví nên cần phiên THẬT qua API giả (chỉ `signedInAs` thì không có token, API trả 401)
+    api.startSession();
+    await restoreSession();
     const router = renderAt(ROLE_HOME_PATHS.BenhNhan);
 
     expect(
-      await screen.findByRole('heading', { name: 'Hồ sơ người khám' }),
+      await screen.findByRole('heading', { level: 1, name: 'Tổng quan' }),
     ).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(PATIENT_PATHS.profile);
-    expect(router.state.historyAction).toBe('REPLACE');
+    await findEmptyPatientOverview();
+    expect(router.state.location.pathname).toBe(ROLE_HOME_PATHS.BenhNhan);
+    expect(router.state.historyAction).toBe('POP');
 
     const aside = await shell();
-    expect(within(aside).getByText('Họ tên BenhNhan')).toBeInTheDocument();
+    expect(within(aside).getByText('Bệnh nhân mẫu')).toBeInTheDocument();
     expect(within(aside).getByText(ROLE_LABELS.BenhNhan)).toBeInTheDocument();
     const menu = within(aside).getByRole('navigation', { name: 'Menu chính' });
     const labels = within(menu)
@@ -96,8 +101,14 @@ describe('khung Bệnh nhân', () => {
       .map((item) => item.textContent?.replace(' (chưa được triển khai)', ''));
     expect(labels).toEqual(PATIENT_MENU);
     expect(
-      within(menu).getByRole('link', { name: 'Hồ sơ người khám' }),
+      within(menu).getByRole('link', { name: 'Tổng quan' }),
     ).toHaveAttribute('aria-current', 'page');
+    expect(
+      within(menu).getByRole('link', { name: 'Tổng quan' }),
+    ).toHaveAttribute('href', ROLE_HOME_PATHS.BenhNhan);
+    expect(
+      within(menu).getByRole('link', { name: 'Hồ sơ người khám' }),
+    ).not.toHaveAttribute('aria-current');
     // `to` của mục trong role-nav.ts phải trỏ đúng trang, không phải gốc khung (vẫn sáng ở trang con nếu trỏ gốc)
     expect(
       within(menu).getByRole('link', { name: 'Hồ sơ người khám' }),
@@ -105,7 +116,8 @@ describe('khung Bệnh nhân', () => {
     // "Hồ sơ người khám" (patient F1), "Lịch hẹn của tôi" (booking F1), "Hồ sơ khám bệnh" (doctor-exam F5, WXH-01) và "Ví của tôi" (payment F1, WVI-03) có trang;
     // bốn mục còn lại vô hiệu (KG-04). Đổi có duyệt ở booking F1 và doctor-exam F5 (Đại, 16/11/2026); payment F1 đổi 3 ⇒ 4 liên kết, 5 ⇒ 4 nút vô hiệu;
     // notification F1 đổi 4 ⇒ 5 liên kết ("Thông báo", WTB-05), 4 ⇒ 3 nút vô hiệu; chat F1 (27/11/2026) đổi 5 ⇒ 6 liên kết ("Tin nhắn", WCH-01), 3 ⇒ 2 nút vô hiệu.
-    expect(within(menu).getAllByRole('link')).toHaveLength(6);
+    // dashboard F5 (29/11/2026) mở "Tổng quan": 7 liên kết, 1 nút vô hiệu ("Danh sách chờ")
+    expect(within(menu).getAllByRole('link')).toHaveLength(7);
     expect(
       within(menu).getByRole('link', { name: 'Lịch hẹn của tôi' }),
     ).toHaveAttribute('href', PATIENT_APPOINTMENTS_PATH);
@@ -116,14 +128,14 @@ describe('khung Bệnh nhân', () => {
       within(menu).getByRole('link', { name: 'Ví của tôi' }),
     ).toHaveAttribute('href', PATIENT_WALLET_PATH);
     const disabledItems = within(menu).getAllByRole('button');
-    expect(disabledItems).toHaveLength(2);
+    expect(disabledItems).toHaveLength(1);
     for (const button of disabledItems) expect(button).toBeDisabled();
     expect(
       within(aside).getByRole('link', { name: 'Về trang chủ' }),
     ).toHaveAttribute('href', '/');
     expect(logoutButtons()).toHaveLength(2);
 
-    // replace: Back về trang trước (`/`), không quay lại /benh-nhan để bị chuyển tiếp lần nữa
+    // Không chuyển hướng nên Back về đúng trang trước (`/`)
     await act(() => router.navigate(-1));
     expect(router.state.location.pathname).toBe('/');
   });
