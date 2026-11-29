@@ -17,7 +17,6 @@ import {
   ADMIN_PROFILE_ROUTES,
   PATIENT_PATHS,
   PATIENT_ROUTES,
-  RECEPTION_PATHS,
   RECEPTION_ROUTES,
 } from '../features/patient';
 import {
@@ -27,7 +26,10 @@ import {
   PATIENT_APPOINTMENT_ROUTES,
   RECEPTION_APPOINTMENT_ROUTES,
 } from '../features/booking';
-import { ADMIN_OVERVIEW_ROUTES } from '../features/dashboard';
+import {
+  ADMIN_OVERVIEW_ROUTES,
+  RECEPTION_OVERVIEW_ROUTES,
+} from '../features/dashboard';
 import { NOTIFICATION_ROUTES } from '../features/notification';
 import { ADMIN_DEPOSIT_POLICY_ROUTES } from '../features/payment';
 import {
@@ -107,11 +109,8 @@ const ROLE_ROUTES: Record<VaiTro, RouteObject> = {
       {
         errorElement: <ShellContentError />,
         children: [
-          // Chưa có "Tổng quan": chuyển tới Tra cứu bệnh nhân (Q21e)
-          {
-            index: true,
-            element: <Navigate to={RECEPTION_PATHS.lookup} replace />,
-          },
+          // dashboard F3: trang Tổng quan là route `index` của `/le-tan` (thay chuyển hướng tạm tới Tra cứu bệnh nhân, Q21e của patient)
+          ...RECEPTION_OVERVIEW_ROUTES,
           ...RECEPTION_ROUTES,
           // booking F8: Quản lý lịch hẹn
           ...RECEPTION_APPOINTMENT_ROUTES,

@@ -37,8 +37,8 @@ import {
   type DashboardFilter,
 } from './filter';
 import { FilterBar } from './filter-bar';
-import { LOADING_TEXT } from './loading-text';
-import { MetricCard } from './metric-card';
+import { MetricCard } from '../common/metric-card';
+import { LOADING_TEXT } from '../common/loading-text';
 import { PendingList } from './pending-list';
 import { VisitResultCard } from './visit-result-card';
 

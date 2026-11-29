@@ -63,17 +63,17 @@ describe('Lễ tân vào "Thông tin cá nhân" (KG-04, KG-06, HS-21)', () => {
     expect(RECEPTION_PATHS.profile).toBe('/le-tan/thong-tin-ca-nhan');
   });
 
-  it('TT-62 KG-06 /le-tan vẫn chuyển tới "Tra cứu bệnh nhân" (không gọi /api/profile); bấm menu sang "Thông tin cá nhân" rồi quay lại: mục đang chọn đổi theo', async () => {
+  // Đổi ở dashboard F3 (DNV-01): `/le-tan` là trang Tổng quan, không còn chuyển hướng tới "Tra cứu bệnh nhân"
+  it('TT-62 KG-06 /le-tan là trang Tổng quan (không gọi /api/profile); bấm menu sang "Thông tin cá nhân" rồi sang "Tra cứu bệnh nhân": mục đang chọn đổi theo', async () => {
     const { profile } = await setUpApi({ ...SAMPLE_RECEPTIONIST }, [], 'LeTan');
     const router = renderAt(RECEPTION_PATHS.root);
 
-    await screen.findByRole('heading', { name: 'Tra cứu bệnh nhân' });
-    expect(router.state.location.pathname).toBe(RECEPTION_PATHS.lookup);
-    expect(router.state.historyAction).toBe('REPLACE');
+    await screen.findByRole('heading', { level: 1, name: 'Tổng quan' });
+    expect(router.state.location.pathname).toBe(RECEPTION_PATHS.root);
     expect(profile.count('GET')).toBe(0);
     const menu = menuOf(await aside());
     expect(
-      within(menu).getByRole('link', { name: 'Tra cứu bệnh nhân' }),
+      within(menu).getByRole('link', { name: 'Tổng quan' }),
     ).toHaveAttribute('aria-current', 'page');
     expect(
       within(menu).getByRole('link', { name: 'Thông tin cá nhân' }),
@@ -117,9 +117,9 @@ describe('Lễ tân vào "Thông tin cá nhân" (KG-04, KG-06, HS-21)', () => {
     ).toBeInTheDocument();
     // Cạnh menu chỉ còn 2 mục vô hiệu (F2 có 8, F4 mở thêm 1, doctor F5 mở thêm 1, booking F8 mở thêm 1: "Quản lý lịch hẹn" nay có trang;
     // notification F1 mở thêm 1: "Thông báo"; reschedule F4 mở thêm 1: "Yêu cầu đổi lịch", Đại cho phép sửa số đếm 25/11/2026;
-    // chat F1 (27/11/2026) mở thêm 1: "Tin nhắn", còn 2)
+    // chat F1 (27/11/2026) mở thêm 1: "Tin nhắn", còn 2; dashboard F3 (29/11/2026) mở "Tổng quan", còn 1)
     const disabled = within(menuOf(await aside())).getAllByRole('button');
-    expect(disabled).toHaveLength(2);
+    expect(disabled).toHaveLength(1);
     for (const button of disabled) expect(button).toBeDisabled();
   });
 });

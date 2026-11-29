@@ -332,34 +332,41 @@ describe('khung Lễ tân', () => {
     vi.stubGlobal('fetch', vi.fn(api.fetch));
   });
 
-  it('PL-09 KG-02 KG-04 KG-06 Q21e LT vào /le-tan: chuyển tới Tra cứu bệnh nhân bằng replace, 9 mục đúng thứ tự Figma, họ tên + "Lễ tân", không có "Về trang chủ"', async () => {
-    signedInAs('LeTan');
+  // Đổi ở dashboard F3 (DNV-01): `/le-tan` là trang Tổng quan, không còn chuyển hướng tới Tra cứu bệnh nhân; "Tổng quan" là liên kết đang chọn
+  it('PL-09 DNV-01 KG-02 KG-04 KG-06 LT vào /le-tan: ở lại trang Tổng quan (không replace), 9 mục đúng thứ tự Figma, họ tên + "Lễ tân", không có "Về trang chủ"', async () => {
+    // Trang Tổng quan gọi GET /api/reception/dashboard nên cần phiên THẬT qua API giả (chỉ `signedInAs` thì không có token, API trả 401)
+    api.startSession();
+    await restoreSession();
     const router = renderAt(ROLE_HOME_PATHS.LeTan);
 
     expect(
-      await screen.findByRole('heading', { name: 'Tra cứu bệnh nhân' }),
+      await screen.findByRole('heading', { level: 1, name: 'Tổng quan' }),
     ).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe(RECEPTION_PATHS.lookup);
-    expect(router.state.historyAction).toBe('REPLACE');
+    expect(router.state.location.pathname).toBe(ROLE_HOME_PATHS.LeTan);
+    expect(router.state.historyAction).toBe('POP');
 
     const aside = await receptionShell();
-    expect(within(aside).getByText('Họ tên LeTan')).toBeInTheDocument();
+    expect(within(aside).getByText('Lễ tân mẫu')).toBeInTheDocument();
     expect(within(aside).getByText(ROLE_LABELS.LeTan)).toBeInTheDocument();
     const menu = within(aside).getByRole('navigation', { name: 'Menu chính' });
     const labels = within(menu)
       .getAllByRole('listitem')
       .map((item) => item.textContent?.replace(' (chưa được triển khai)', ''));
     expect(labels).toEqual(RECEPTION_MENU);
+    const overview = within(menu).getByRole('link', { name: 'Tổng quan' });
+    expect(overview).toHaveAttribute('aria-current', 'page');
+    expect(overview).toHaveAttribute('href', ROLE_HOME_PATHS.LeTan);
     const lookup = within(menu).getByRole('link', {
       name: 'Tra cứu bệnh nhân',
     });
-    expect(lookup).toHaveAttribute('aria-current', 'page');
+    expect(lookup).not.toHaveAttribute('aria-current');
     expect(lookup).toHaveAttribute('href', RECEPTION_PATHS.lookup);
     // "Tra cứu bệnh nhân" (F2), "Thông tin cá nhân" (F4), "Lịch làm việc bác sĩ" (doctor F5) và "Quản lý lịch hẹn" (booking F8) có trang; năm mục còn lại vô hiệu (KG-04).
     // Đổi có duyệt ở patient F4, doctor F5, booking F8; notification F1 mở thêm "Thông báo" (5 liên kết, 4 nút vô hiệu).
     // reschedule F4 (WXD-01, Đại và phiên kiểm duyệt 25/11/2026) mở thêm "Yêu cầu đổi lịch": 6 liên kết, 3 nút vô hiệu.
     // chat F1 (27/11/2026) (WCH-01) mở thêm "Tin nhắn": 7 liên kết, 2 nút vô hiệu.
-    expect(within(menu).getAllByRole('link')).toHaveLength(7);
+    // dashboard F3 (29/11/2026) mở "Tổng quan": 8 liên kết, 1 nút vô hiệu ("Danh sách chờ").
+    expect(within(menu).getAllByRole('link')).toHaveLength(8);
     const appointments = within(menu).getByRole('link', {
       name: 'Quản lý lịch hẹn',
     });
@@ -371,7 +378,7 @@ describe('khung Lễ tân', () => {
     expect(profile).toHaveAttribute('href', RECEPTION_PATHS.profile);
     expect(profile).not.toHaveAttribute('aria-current');
     const disabled = within(menu).getAllByRole('button');
-    expect(disabled).toHaveLength(2);
+    expect(disabled).toHaveLength(1);
     for (const button of disabled) expect(button).toBeDisabled();
     // Figma `483:2`: cuối thanh bên chỉ có nút Đăng xuất
     expect(screen.queryByRole('link', { name: 'Về trang chủ' })).toBeNull();
@@ -382,7 +389,7 @@ describe('khung Lễ tân', () => {
     ).toHaveLength(1);
     expect(within(aside).queryByText(/\d/)).toBeNull();
 
-    // replace: Back về trang trước (`/`), không quay lại /le-tan để bị chuyển tiếp lần nữa
+    // Không chuyển hướng nên Back về đúng trang trước (`/`)
     await act(() => router.navigate(-1));
     expect(router.state.location.pathname).toBe('/');
   });
@@ -557,6 +564,8 @@ describe('khung Lễ tân', () => {
     // Đổi có duyệt ở patient F4: "Thông tin cá nhân" nay là liên kết nhận focus, đứng sau "Tra cứu bệnh nhân" như thứ tự menu Figma
     expect(focusable).toEqual([
       'CLINIX',
+      // Đổi ở dashboard F3: "Tổng quan" có trang, là mục đầu của menu
+      'Tổng quan',
       // Đổi có duyệt ở booking F8: "Quản lý lịch hẹn" có trang, đứng đầu danh sách mục theo thứ tự menu Figma
       'Quản lý lịch hẹn',
       'Tra cứu bệnh nhân',

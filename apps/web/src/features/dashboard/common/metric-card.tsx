@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 
-// Thẻ số của trang Tổng quan (Figma `507:338` KpiCard): ô biểu tượng màu nhạt, nhãn nhỏ, số đậm, dòng giải thích. Là một mục `<li>` có tiêu đề để
+// Thẻ số dùng chung cho các trang Tổng quan (dashboard F1 dựng; F3 chuyển vào `common/` để Lễ tân, Bác sĩ, Bệnh nhân dùng lại, PLAN 5.19 (c); Figma `507:338` KpiCard): ô biểu tượng màu nhạt, nhãn nhỏ, số đậm, dòng giải thích. Là một mục `<li>` có tiêu đề để
 // trình đọc màn hình đọc theo cặp "nhãn: số" (PLAN 5.11). Kích thước Figma (13,125; 11,25; 18,75 px) là bản thu 0,9375 lần nên dùng thang Tailwind gần nhất.
 
 export type MetricTone =
