@@ -28,6 +28,7 @@
     "migration:status": "nest build && node dist/database/migrate.js status",
     "test:p7": "vitest run --config ./vitest.config.p7.ts",
     "perf:dashboard": "vitest run --config ./vitest.config.dashboard-perf.ts",
+    "perf:article": "vitest run --config ./vitest.config.article-perf.ts",
     "seed:catalog": "nest build && node dist/database/seeds/seed.js catalog",
     "seed:dev-accounts": "nest build && node dist/database/seeds/seed.js dev-accounts",
     "seed:first-admin": "nest build && node dist/database/seeds/seed.js first-admin",
