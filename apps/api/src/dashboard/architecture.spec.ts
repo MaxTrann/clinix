@@ -30,13 +30,17 @@ const DB_CLOCK =
 /** Bọc cột bằng `DATE(...)` làm mất chỉ mục và trái luật AR-05 của booking: lọc bằng khoảng nửa mở. */
 const DATE_WRAP = /\bDATE\s*\(/i;
 
-/** Chỗ ngoài `dashboard/` được import (T4): hạ tầng dùng chung, không có service của module khác. */
+/**
+ * Chỗ ngoài `dashboard/` được import (T4): hạ tầng dùng chung, không có service của module khác. B3 (T14) thêm `CurrentUser` và hàm thuần
+ * `resolveReceptionBranch` (kiểm hình dạng phạm vi Lễ tân, dùng chung với route đọc và ghi của booking; không phải service, không đụng DB).
+ */
 const ALLOWED_EXTERNAL = [
   /^(\.\.\/)+common\//,
   /^(\.\.\/)+rbac\//,
   /^(\.\.\/)+scheduling\/calendar-date\.js$/,
   /^(\.\.\/)+pricing\/money\.js$/,
-  /^(\.\.\/)+auth\/decorators\/roles\.decorator\.js$/,
+  /^(\.\.\/)+auth\/decorators\/(roles|current-user)\.decorator\.js$/,
+  /^(\.\.\/)+appointments\/reception-branch\.js$/,
 ];
 const PACKAGE_IMPORT =
   /^(@nestjs\/|typeorm$|class-validator$|class-transformer$)/;
@@ -100,9 +104,10 @@ describe('dashboard B1 — kiến trúc (DQP-05)', () => {
   it('có mã nguồn và controller để quét (chống quét rỗng)', () => {
     expect(sources.map((s) => s.file)).toContain('dashboard.module.ts');
     expect(sources.length).toBeGreaterThanOrEqual(8);
-    expect(moduleControllers.map((c) => c.name)).toContain(
+    expect(moduleControllers.map((c) => c.name)).toStrictEqual([
       'AdminDashboardController',
-    );
+      'ReceptionDashboardController',
+    ]);
   });
 
   it('DQP-05: không câu ghi, không mệnh đề khoá; đối chứng âm: nguồn giả có `UPDATE`, `FOR SHARE` thì bị bắt', () => {
@@ -135,6 +140,13 @@ describe('dashboard B1 — kiến trúc (DQP-05)', () => {
     ).toHaveLength(1);
     expect(
       forbiddenImports('admin/x.ts', "import { A } from 'lodash';"),
+    ).toHaveLength(1);
+    // B3: chỉ đúng file `reception-branch.js` của appointments, không phải service của booking
+    expect(
+      forbiddenImports(
+        'reception/x.ts',
+        "import { A } from '../../appointments/lists/reception-appointments.service.js';",
+      ),
     ).toHaveLength(1);
     expect(
       forbiddenImports(
