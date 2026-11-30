@@ -2,6 +2,10 @@ import { Bot } from 'lucide-react';
 import { useCallback, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useMediaQuery } from '../../../shared/hooks/use-media-query';
+import {
+  FLOATING_LAUNCHER_WIDE_WIDTH,
+  useExclusiveFloatingPanel,
+} from '../../../shared/ui/floating-panels';
 import { useAuth } from '../../auth';
 import { httpChatbotApi, type ChatbotApi } from '../api/chatbot-api';
 import { useConversation } from '../state/use-conversation';
@@ -53,6 +57,9 @@ export function ChatbotWidget({ api = httpChatbotApi }: ChatbotWidgetProps) {
     setOpenKey(null);
     launcherRef.current?.focus();
   }, []);
+  // Mỗi lúc chỉ một bảng nổi ở góc dưới phải (bảng Tin nhắn của chat nằm ngay trên): bảng kia mở thì khung này đóng, không dời tiêu điểm
+  const closeSilently = useCallback(() => setOpenKey(null), []);
+  useExclusiveFloatingPanel('chatbot', open, closeSilently);
 
   // Đăng xuất hay hết phiên: xoá lịch sử, bản nháp, và hỏi lại "Tôi hiểu" (người kế tiếp phải đọc thông báo; Đ2)
   const resetAll = useCallback(() => {
@@ -102,7 +109,7 @@ export function ChatbotWidget({ api = httpChatbotApi }: ChatbotWidgetProps) {
         aria-controls={open ? panelId : undefined}
         onClick={() => (open ? close() : setOpenKey(key))}
         // Nút tròn 48 px ở góc dưới phải, `z-30` dưới mọi lớp phủ và hộp thoại của trang; từ 640 px có thêm chữ
-        className="fixed right-4 bottom-4 z-30 inline-flex size-[48px] items-center justify-center gap-2 rounded-full bg-brand-strong text-white shadow-lg hover:bg-cyan-800 sm:w-auto sm:px-4"
+        className={`fixed right-4 bottom-4 z-30 inline-flex size-[48px] items-center justify-center gap-2 rounded-full bg-brand-strong text-white shadow-lg hover:bg-cyan-800 ${FLOATING_LAUNCHER_WIDE_WIDTH} sm:px-4`}
       >
         <Bot aria-hidden="true" className="size-6 shrink-0" />
         <span className="hidden text-sm font-medium sm:inline">

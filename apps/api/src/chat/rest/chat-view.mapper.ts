@@ -1,4 +1,5 @@
 import { formatDoctorName } from '../../appointments/notifications/mail-format.js';
+import { DOC_MIME, DOCX_MIME } from '../attachments/chat-file-key.js';
 import {
   counterpartToCheck,
   type ChatActor,
@@ -138,6 +139,8 @@ export function excerptOf(
   if (message.noiDung === '') {
     if (message.tepLoai?.startsWith('image/')) return '[Ảnh]';
     if (message.tepLoai === 'application/pdf') return '[Tệp PDF]';
+    if (message.tepLoai === DOCX_MIME || message.tepLoai === DOC_MIME)
+      return '[Tệp Word]';
     return '[Tệp]';
   }
   // Một dòng: xuống dòng, tab thành dấu cách; cắt theo ĐIỂM MÃ (không cắt đôi emoji)

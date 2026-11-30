@@ -1,0 +1,117 @@
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { createMemoryRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { VaiTro } from '../features/auth';
+import { resetAuthForTest } from '../features/auth/auth-session';
+import { setAuthState } from '../features/auth/auth-store';
+import { STAFF_ACTIVATION_PATH_COPY } from '../features/chat/bubble/bubble-visibility';
+import { STAFF_ACTIVATION_PATH } from '../features/staff-activation';
+import { PATIENT_CHAT_PATH } from '../shared/routes/chat-paths';
+import { FLOATING_PANEL_WIDE_POSITION } from '../shared/ui/floating-panels';
+import { resetFloatingPanelsForTest } from '../shared/ui/floating-panels';
+import { createAppRoutes } from './routes';
+
+// Bong bóng Tin nhắn `[ĐỤNG router]` `[ĐỤNG chatbot]` `[đề xuất]` qua bảng route THẬT: `RootLayout` gắn bong bóng cạnh khung Trợ lý AI; hiện đúng nhóm, ẩn ở cổng
+// Bệnh nhân; mỗi lúc chỉ một bảng nổi mở. Mã ca CBR-nn là [đề xuất]. API trả 500 (trang chủ hiện khung lỗi; số chưa đọc giữ 0).
+const BUBBLE = { name: 'Tin nhắn' };
+const ASSISTANT = { name: 'Trợ lý AI' };
+
+function stubApi() {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => Promise.resolve(new Response('{}', { status: 500 }))),
+  );
+}
+
+function setAuth(role: 'guest' | VaiTro) {
+  if (role === 'guest') setAuthState({ status: 'unauthenticated', user: null });
+  else
+    setAuthState({
+      status: 'authenticated',
+      user: { vaiTro: role, hoTen: 'Người dùng thử', daXacMinhEmail: true },
+    });
+}
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(createAppRoutes(), {
+    initialEntries: [path],
+  });
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+afterEach(() => {
+  cleanup();
+  resetAuthForTest();
+  resetFloatingPanelsForTest();
+  vi.unstubAllGlobals();
+});
+
+describe('bong bóng Tin nhắn gắn ở RootLayout', () => {
+  it('CBR-01 khách và Bệnh nhân thấy bong bóng ở trang chủ, cạnh nút Trợ lý AI; Bác sĩ, Lễ tân, Quản trị viên không thấy', () => {
+    stubApi();
+    for (const role of ['guest', 'BenhNhan'] as const) {
+      setAuth(role);
+      renderAt('/');
+      expect(screen.getByRole('button', BUBBLE), role).toBeInTheDocument();
+      expect(screen.getByRole('button', ASSISTANT), role).toBeInTheDocument();
+      cleanup();
+    }
+    for (const role of ['BacSi', 'LeTan', 'QuanTriVien'] as const) {
+      setAuth(role);
+      renderAt('/');
+      expect(screen.queryByRole('button', BUBBLE), role).toBeNull();
+      cleanup();
+    }
+  });
+
+  it('CBR-02 Bệnh nhân ở cổng của mình (trang Tin nhắn) không thấy bong bóng: menu đã có "Tin nhắn"', async () => {
+    stubApi();
+    setAuth('BenhNhan');
+    renderAt(PATIENT_CHAT_PATH);
+    // Đợi khung Bệnh nhân vẽ xong (nút Trợ lý AI vẫn hiện ở cổng Bệnh nhân) rồi mới khẳng định không có bong bóng
+    expect(await screen.findByRole('button', ASSISTANT)).toBeInTheDocument();
+    expect(screen.queryByRole('button', BUBBLE)).toBeNull();
+  });
+
+  it('CBR-03 mỗi lúc một bảng nổi, hai bảng CÙNG một chỗ bên trái cột nút: mở Trợ lý AI thì bảng Tin nhắn đóng, bong bóng VẪN hiện (không bị che); bấm bong bóng thì Trợ lý AI đóng', async () => {
+    stubApi();
+    setAuth('guest');
+    renderAt('/');
+    fireEvent.click(screen.getByRole('button', BUBBLE));
+    const chatPanel = await screen.findByRole('dialog', { name: 'Tin nhắn' });
+    const chatPosition = chatPanel.className;
+    expect(chatPosition).toContain(FLOATING_PANEL_WIDE_POSITION);
+    fireEvent.click(screen.getByRole('button', ASSISTANT));
+    expect(
+      await screen.findByRole('dialog', { name: 'Trợ lý AI' }),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Tin nhắn' })).toBeNull(),
+    );
+    expect(
+      screen.getByRole('dialog', { name: 'Trợ lý AI' }).className,
+    ).toContain(FLOATING_PANEL_WIDE_POSITION);
+    // Bong bóng không bị che nên bấm được ngay khi Trợ lý AI đang mở
+    fireEvent.click(screen.getByRole('button', BUBBLE));
+    expect(
+      await screen.findByRole('dialog', { name: 'Tin nhắn' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: 'Trợ lý AI' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', ASSISTANT));
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Tin nhắn' })).toBeNull(),
+    );
+  });
+
+  it('CBR-04 hằng chép `/kich-hoat` khớp `STAFF_ACTIVATION_PATH` thật (chat không import `features/staff-activation`)', () => {
+    expect(STAFF_ACTIVATION_PATH_COPY).toBe(STAFF_ACTIVATION_PATH);
+  });
+});

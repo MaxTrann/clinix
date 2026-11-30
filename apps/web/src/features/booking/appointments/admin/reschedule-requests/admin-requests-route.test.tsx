@@ -56,7 +56,11 @@ describe('route "Yêu cầu đổi lịch" trong "Duyệt yêu cầu"', () => {
       expect(router.state.location.pathname).toBe(LEAVE_PATH),
     );
     await screen.findByRole('navigation', { name: 'Loại yêu cầu' });
-    expect(leaveTab()).toHaveAttribute('aria-current', 'page');
+    // `router.state` đổi TRƯỚC khi React vẽ lại: thanh tab tìm thấy có thể còn là bản vẽ ở `/admin/duyet-yeu-cau` (chưa tab nào sáng).
+    // Đợi chính `aria-current`, không khẳng định ngay (CI chậm từng đỏ, 30/11/2026)
+    await waitFor(() =>
+      expect(leaveTab()).toHaveAttribute('aria-current', 'page'),
+    );
     expect(rescheduleTab()).not.toHaveAttribute('aria-current');
 
     fireEvent.click(rescheduleTab());
@@ -75,7 +79,9 @@ describe('route "Yêu cầu đổi lịch" trong "Duyệt yêu cầu"', () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(LEAVE_PATH),
     );
-    expect(leaveTab()).toHaveAttribute('aria-current', 'page');
+    await waitFor(() =>
+      expect(leaveTab()).toHaveAttribute('aria-current', 'page'),
+    );
     expect(rescheduleTab()).not.toHaveAttribute('aria-current');
   });
 

@@ -1,7 +1,10 @@
 import { BOOKING_PATH } from '../../shared/routes/booking-paths';
-import { PATIENT_CHAT_PATH } from '../../shared/routes/chat-paths';
+import {
+  CHAT_BUBBLE_OPEN_HASH,
+  PATIENT_CHAT_PATH,
+} from '../../shared/routes/chat-paths';
 import { textFrom } from './route-state';
-import { homePathFor, type VaiTro } from './roles';
+import { ROLE_HOME_PATHS, homePathFor, type VaiTro } from './roles';
 
 // Quay lại đúng trang sau khi đăng nhập (booking F3, Q39, M10). `RequireAuth` ghi đường dẫn đang mở vào `location.state.from`;
 // các trang đăng nhập đọc lại ở đây. `from` đi bằng state của router (không query, không storage): nó chỉ là đường dẫn và id
@@ -84,16 +87,38 @@ function isPatientChatPath(path: string): boolean {
   return path.split(/[?#]/, 1)[0] === PATIENT_CHAT_PATH;
 }
 
-// Đích sau khi đăng nhập: `from` chỉ được dùng khi hợp lệ VÀ hợp vai (Bệnh nhân vào `/dat-lich/...` hay trang Tin nhắn của mình); còn lại là
-// trang chủ của vai, đúng hành vi cũ.
+// Bệnh nhân đăng nhập xong (không có `from` hợp lệ) về TRANG CHỦ công khai, không vào cổng `/benh-nhan` (Trung yêu cầu 30/11/2026, thay F1-D cho riêng Bệnh nhân).
+// Các vai khác vẫn về trang của vai. Gõ thẳng `/benh-nhan` hay liên kết "Về trang của bạn" vẫn vào cổng như cũ (`homePathFor` không đổi).
+export const PATIENT_AFTER_LOGIN_PATH = '/';
+
+// Cổng của nhân sự: Bệnh nhân không bao giờ được đưa vào đó, kể cả khi `from` mang dấu mở bong bóng
+const STAFF_PORTALS = [
+  ROLE_HOME_PATHS.BacSi,
+  ROLE_HOME_PATHS.LeTan,
+  ROLE_HOME_PATHS.QuanTriVien,
+];
+
+// Khách bấm "Đăng nhập" trong bong bóng Tin nhắn: `from` là trang đang xem + `CHAT_BUBBLE_OPEN_HASH` (trang nào cũng được, trừ cổng nhân sự).
+// Kiểm trên bản đã chuẩn hoá của `readReturnTo`; so đường dẫn không phân biệt hoa thường như bộ định tuyến.
+function isChatBubbleReturn(path: string): boolean {
+  const url = new URL(path, PROBE_ORIGIN);
+  if (url.hash !== CHAT_BUBBLE_OPEN_HASH) return false;
+  const pathname = url.pathname.toLowerCase();
+  return !STAFF_PORTALS.some(
+    (portal) => pathname === portal || pathname.startsWith(`${portal}/`),
+  );
+}
+
+// Đích sau khi đăng nhập: `from` chỉ được dùng khi hợp lệ VÀ hợp vai (Bệnh nhân vào `/dat-lich/...`, trang Tin nhắn của mình, hay trang vừa
+// bấm bong bóng Tin nhắn); còn lại Bệnh nhân về trang chủ công khai, vai khác về trang của vai.
 export function returnPathFor(vaiTro: VaiTro, state: unknown): string {
+  if (vaiTro !== 'BenhNhan') return homePathFor(vaiTro);
   const from = readReturnTo(state);
   if (
     from !== null &&
-    vaiTro === 'BenhNhan' &&
-    (isBookingPath(from) || isPatientChatPath(from))
+    (isBookingPath(from) || isPatientChatPath(from) || isChatBubbleReturn(from))
   ) {
     return from;
   }
-  return homePathFor(vaiTro);
+  return PATIENT_AFTER_LOGIN_PATH;
 }

@@ -1,3 +1,4 @@
+import { DOC_MIME, DOCX_MIME } from '../attachments/chat-file-key.js';
 import type { ChatActor } from '../core/chat-access.policy.js';
 import type {
   HeaderRow,
@@ -168,6 +169,12 @@ describe('chat B2 — trích dẫn tin cuối (MH8)', () => {
     expect(excerptOf({ noiDung: 'Có chữ', tepLoai: 'image/png' })).toBe(
       'Có chữ',
     );
+  });
+
+  it('tin chỉ có tệp Word (.docx, .doc; 30/11/2026) ⇒ "[Tệp Word]"; loại lạ ⇒ "[Tệp]"', () => {
+    expect(excerptOf({ noiDung: '', tepLoai: DOCX_MIME })).toBe('[Tệp Word]');
+    expect(excerptOf({ noiDung: '', tepLoai: DOC_MIME })).toBe('[Tệp Word]');
+    expect(excerptOf({ noiDung: '', tepLoai: 'text/plain' })).toBe('[Tệp]');
   });
 });
 

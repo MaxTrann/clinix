@@ -5,14 +5,24 @@ import { CHAT_FILE_MAX_BYTES } from '../chat.constants.js';
 import {
   animatedWebp,
   brokenJpeg,
+  doc,
+  docx,
   fakePdf,
   hugePng,
   imageWithGps,
   noisyPng,
   pdf,
+  oleWith,
   windowsExecutable,
+  zipWith,
 } from '../testing/chat-files.js';
-import { ChatAttachmentInspector, isPdf } from './chat-attachment.inspector.js';
+import {
+  ChatAttachmentInspector,
+  isDoc,
+  isDocx,
+  isPdf,
+} from './chat-attachment.inspector.js';
+import { DOC_MIME, DOCX_MIME } from './chat-file-key.js';
 
 // chat B4 — kiểm tệp theo nội dung với sharp THẬT (PLAN chat 7.7): TEP-01…TEP-04 phần xử lý tệp. Phần "không tệp, không tin" qua lõi gửi và DB thật ở
 // rest/chat-attachment.int-spec.ts; 10 MB + 1 byte qua multer (413) ở test/chat-attachment.e2e-spec.ts.
@@ -119,25 +129,88 @@ describe('chat B4 — kiểm và xử lý tệp theo nội dung', () => {
     });
   });
 
-  it('TEP-04: luật PDF ở biên: %%EOF đúng trong 1024 byte cuối thì nhận, lùi ra ngoài 1024 byte thì không', () => {
-    const head = Buffer.from('%PDF-1.4\n');
-    const eof = Buffer.from('%%EOF');
-    const inside = Buffer.concat([
-      head,
-      Buffer.alloc(5000, 0x20),
-      eof,
-      Buffer.alloc(1024 - eof.length, 0x20),
-    ]);
-    const outside = Buffer.concat([
-      head,
-      Buffer.alloc(5000, 0x20),
-      eof,
-      Buffer.alloc(1025 - eof.length, 0x20),
-    ]);
-    expect(isPdf(inside)).toBe(true);
-    expect(isPdf(outside)).toBe(false);
+  // 30/11/2026: nới luật PDF (PDF thật bị từ chối): `%PDF-` trong 1024 byte đầu, `%%EOF` ở bất cứ đâu SAU phần đầu
+  it('TEP-04: luật PDF ở biên: `%PDF-` ở byte 1023 (cuối cửa sổ 1024 byte) thì nhận, ở byte 1024 thì không; dữ liệu thừa sau `%%EOF` vẫn nhận', () => {
+    const body = Buffer.from('%PDF-1.4\n%%EOF');
+    const at = (offset: number) =>
+      Buffer.concat([Buffer.alloc(offset, 0x20), body]);
+    // Phần đầu bắt đầu ở byte 1019 thì `%PDF-` nằm trọn trong 1024 byte đầu
+    expect(isPdf(at(1024 - '%PDF-'.length))).toBe(true);
+    expect(isPdf(at(1024 - '%PDF-'.length + 1))).toBe(false);
+    expect(isPdf(Buffer.from(' %PDF-1.4 %%EOF'))).toBe(true);
     expect(isPdf(Buffer.from('%PDF-%%EOF'))).toBe(true);
-    expect(isPdf(Buffer.from(' %PDF-1.4 %%EOF'))).toBe(false);
+    // Dữ liệu thừa dài sau `%%EOF` (trước đây bị từ chối vì `%%EOF` nằm ngoài 1024 byte cuối)
+    expect(isPdf(Buffer.concat([body, Buffer.alloc(50_000, 0x20)]))).toBe(true);
+  });
+
+  it('TEP-04: ca âm của PDF: không `%%EOF`, `%%EOF` đứng TRƯỚC `%PDF-`, chỉ có `%%EOF`', () => {
+    expect(isPdf(fakePdf())).toBe(false);
+    expect(isPdf(Buffer.from('%%EOF %PDF-1.4'))).toBe(false);
+    expect(isPdf(Buffer.from('%%EOF'))).toBe(false);
+    expect(isPdf(Buffer.alloc(0))).toBe(false);
+  });
+
+  // 30/11/2026 (Trung yêu cầu; KHÁC Q6 ban đầu, cần Đại duyệt). Mã ca TEP-W1…W4 là [đề xuất].
+  it('TEP-W1: .docx và .doc đúng ⇒ nhận, giữ NGUYÊN byte, đúng loại, MIME và đuôi tên', async () => {
+    const x = docx();
+    const outX = await inspector.prepare(x, 'ket-qua.docx');
+    expect(outX.data).toBe(x);
+    expect([outX.kind, outX.mime, outX.tenGoc]).toEqual([
+      'docx',
+      DOCX_MIME,
+      'ket-qua.docx',
+    ]);
+    const d = doc();
+    const outD = await inspector.prepare(d, 'cu.doc');
+    expect(outD.data).toBe(d);
+    expect([outD.kind, outD.mime, outD.tenGoc]).toEqual([
+      'doc',
+      DOC_MIME,
+      'cu.doc',
+    ]);
+  });
+
+  it('TEP-W2: đuôi theo NỘI DUNG, không theo tên client: .docx đặt tên "a.pdf" ⇒ "a.docx"', async () => {
+    const out = await inspector.prepare(docx(), 'a.pdf');
+    expect([out.kind, out.tenGoc]).toEqual(['docx', 'a.docx']);
+  });
+
+  it('TEP-W3: ca âm: Word có macro (.docm đổi đuôi, .doc có kho Macros hay _VBA_PROJECT) ⇒ 400', async () => {
+    const withMacro = [
+      zipWith([
+        '[Content_Types].xml',
+        'word/document.xml',
+        'word/vbaProject.bin',
+      ]),
+      oleWith(['Root Entry', 'WordDocument', 'Macros']),
+      oleWith(['Root Entry', 'WordDocument', '_VBA_PROJECT']),
+    ];
+    for (const data of withMacro) {
+      expect(await errorOf(inspector.prepare(data, 'x.docx'))).toEqual({
+        status: 400,
+        maLoi: 'CHAT_TEP_KHONG_HOP_LE',
+      });
+    }
+  });
+
+  it('TEP-W4: ca âm: zip hay OLE không phải Word (.xlsx, .xls, zip thường), tên mục Word mà không có đầu zip ⇒ không nhận', async () => {
+    expect(isDocx(zipWith(['[Content_Types].xml', 'xl/workbook.xml']))).toBe(
+      false,
+    );
+    expect(isDocx(zipWith(['word/document.xml']))).toBe(false);
+    expect(isDoc(oleWith(['Root Entry', 'Workbook']))).toBe(false);
+    expect(
+      isDocx(Buffer.from('[Content_Types].xml word/document.xml', 'ascii')),
+    ).toBe(false);
+    // Tên luồng phải là UTF-16LE như thư mục OLE thật; bản ASCII không tính
+    const asciiName = Buffer.concat([
+      oleWith(['Root Entry'], 16),
+      Buffer.from('WordDocument', 'ascii'),
+    ]);
+    expect(isDoc(asciiName)).toBe(false);
+    expect(
+      await errorOf(inspector.prepare(zipWith(['a.txt', 'b.txt']), 'nen.docx')),
+    ).toEqual({ status: 400, maLoi: 'CHAT_TEP_KHONG_HOP_LE' });
   });
 
   it('TEP-04: đúng 10 MB ⇒ nhận; 10 MB + 1 byte ⇒ 413 CHAT_TEP_QUA_LON (lớp kiểm thứ hai sau multer)', async () => {

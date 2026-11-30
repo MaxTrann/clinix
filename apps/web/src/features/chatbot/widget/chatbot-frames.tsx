@@ -8,6 +8,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useInertBackground } from '../../../shared/hooks/use-inert-background';
 import { useModalDialog } from '../../../shared/hooks/use-modal-dialog';
+import { FLOATING_PANEL_WIDE_POSITION } from '../../../shared/ui/floating-panels';
 
 interface FrameProps {
   id: string;
@@ -42,7 +43,8 @@ export function WideFrame({
       role="dialog"
       aria-label={label}
       onKeyDown={handleKeyDown}
-      className="fixed right-4 bottom-[5.25rem] z-40 flex h-[500px] max-h-[calc(100dvh-6.5rem)] w-[520px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl"
+      // Cùng chỗ với bảng Tin nhắn: bên trái cột nút, không đè nút "Tin nhắn" (`FLOATING_PANEL_WIDE_POSITION`, 30/11/2026)
+      className={`${FLOATING_PANEL_WIDE_POSITION} flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl`}
     >
       {children}
     </div>

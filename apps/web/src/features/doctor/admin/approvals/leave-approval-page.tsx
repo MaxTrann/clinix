@@ -227,6 +227,7 @@ export function LeaveApprovalPage() {
       header: 'Thao tác',
       cell: (item) =>
         item.trangThai === 'ChoDuyet' ? (
+          // Mỗi nút `flex-1` + cùng `min-w`: nằm một hàng thì chia đôi, xuống thành cột (cửa sổ hẹp) thì cả hai cùng rộng hết ô
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -235,7 +236,7 @@ export function LeaveApprovalPage() {
                 opener.current = event.currentTarget;
                 setRejectItem(item);
               }}
-              className="min-h-9 rounded-lg border border-danger-line bg-white px-3 text-xs font-semibold text-danger-strong hover:bg-danger-soft"
+              className="min-h-9 min-w-20 flex-1 rounded-lg border border-danger-line bg-white px-3 text-xs font-semibold whitespace-nowrap text-danger-strong hover:bg-danger-soft"
             >
               Từ chối
             </button>
@@ -246,7 +247,7 @@ export function LeaveApprovalPage() {
                 opener.current = event.currentTarget;
                 setApproveItem(item);
               }}
-              className="min-h-9 rounded-lg bg-brand px-3 text-xs font-semibold text-white hover:opacity-90"
+              className="min-h-9 min-w-20 flex-1 rounded-lg bg-brand px-3 text-xs font-semibold whitespace-nowrap text-white hover:opacity-90"
             >
               Duyệt
             </button>

@@ -1,15 +1,17 @@
 import { FileText } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { RequestAbortedError } from '../../../shared/api/errors';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { downloadAttachment } from '../api/chat-api';
 import type { ChatFileInfo } from '../api/chat-types';
 import { formatFileSize, isImageType } from './attachment-rules';
+import { ImageViewer } from './image-viewer';
 import { ObjectUrlImage } from './object-url-image';
 
 // Tệp của một tin đã gửi (chat F6; PLAN chat 5.8; WCH-14). Cách hiện theo `tep.loai` do MÁY CHỦ trả (đã nhận ra theo nội dung), tên và cỡ cũng của máy chủ.
 //  - Ảnh: tải byte qua lớp client (`downloadAttachment`, có token) rồi hiện bằng object URL; lỗi ⇒ câu ngắn và "Thử lại".
-//  - PDF (và loại khác): nút "Tải xuống" ⇒ tải byte rồi lưu bằng liên kết `download` tạm (object URL thu hồi ngay sau khi bấm). Không mở trong trang.
+//    Bấm ảnh ⇒ xem phóng to (`image-viewer.tsx`, dùng lại byte đã tải, không tải lại; 30/11/2026).
+//  - PDF, Word (và loại khác): nút "Tải xuống" ⇒ tải byte rồi lưu bằng liên kết `download` tạm (object URL thu hồi ngay sau khi bấm). Không mở trong trang.
 
 export const IMAGE_LOAD_ERROR = 'Chưa tải được ảnh.';
 export const DOWNLOAD_ERROR = 'Chưa tải được tệp. Thử lại sau.';
@@ -39,6 +41,8 @@ function AttachmentImage({
     (signal) => downloadAttachment(tinNhanId, signal).then((file) => file.blob),
     [tinNhanId],
   );
+  const [zoomed, setZoomed] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
   if (state.status === 'loading')
     return (
       <p role="status" className="text-xs text-gray-500">
@@ -59,11 +63,29 @@ function AttachmentImage({
       </p>
     );
   return (
-    <ObjectUrlImage
-      blob={state.data}
-      alt={tep.ten}
-      className="max-h-64 max-w-full rounded-xl object-contain"
-    />
+    <>
+      <button
+        ref={opener}
+        type="button"
+        aria-label={`Phóng to ảnh ${tep.ten}`}
+        onClick={() => setZoomed(true)}
+        className="block max-w-full cursor-zoom-in rounded-xl"
+      >
+        <ObjectUrlImage
+          blob={state.data}
+          alt={tep.ten}
+          className="max-h-64 max-w-full rounded-xl object-contain"
+        />
+      </button>
+      {zoomed && (
+        <ImageViewer
+          blob={state.data}
+          alt={tep.ten}
+          returnFocusRef={opener}
+          onClose={() => setZoomed(false)}
+        />
+      )}
+    </>
   );
 }
 

@@ -86,6 +86,36 @@ export function fakePdf(): Buffer {
   return Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(3000, 0x41)]);
 }
 
+// Tệp Word tối thiểu cho luật kiểm dạng (30/11/2026): chỉ cần đúng byte đầu và các tên mục, tên luồng mà luật tìm; không phải tài liệu mở được bằng Word.
+const ZIP_HEAD = Buffer.from([0x50, 0x4b, 0x03, 0x04]);
+const OLE_HEAD = Buffer.from([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+
+/** "Tệp zip" có các mục `entries` (tên ghi dạng byte thô như trong zip thật), đệm cho đủ `size` byte. */
+export function zipWith(entries: string[], size = 2000): Buffer {
+  const body = Buffer.from(entries.join('\0'), 'ascii');
+  const pad = Math.max(0, size - ZIP_HEAD.length - body.length);
+  return Buffer.concat([ZIP_HEAD, body, Buffer.alloc(pad, 0x00)]);
+}
+
+/** `.docx` hợp lệ theo luật của chat. */
+export function docx(size = 2000): Buffer {
+  return zipWith(['[Content_Types].xml', 'word/document.xml'], size);
+}
+
+/** "Tệp OLE" có các tên luồng `streams` (UTF-16LE như thư mục OLE thật). */
+export function oleWith(streams: string[], size = 2000): Buffer {
+  const body = Buffer.concat(
+    streams.map((name) => Buffer.from(`${name}\0`, 'utf16le')),
+  );
+  const pad = Math.max(0, size - OLE_HEAD.length - body.length);
+  return Buffer.concat([OLE_HEAD, body, Buffer.alloc(pad, 0x00)]);
+}
+
+/** `.doc` (Word 97–2003) hợp lệ theo luật của chat. */
+export function doc(size = 2000): Buffer {
+  return oleWith(['Root Entry', 'WordDocument', '1Table'], size);
+}
+
 /** Mọi khoá đang có trong thư mục kho (bỏ tệp tạm), dạng `yyyy/mm/<tên>`. */
 export async function storedKeys(root: string): Promise<string[]> {
   const out: string[] = [];
