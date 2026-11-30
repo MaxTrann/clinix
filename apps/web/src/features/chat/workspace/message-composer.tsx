@@ -1,5 +1,6 @@
-import { FileText, Paperclip, X } from 'lucide-react';
+import { FileText, Paperclip, Send, X } from 'lucide-react';
 import {
+  useLayoutEffect,
   useRef,
   useState,
   type ChangeEvent,
@@ -22,8 +23,12 @@ import {
 // Ô soạn tin (chat F3; PLAN chat 5.13; WCH-09, WCH-10). Enter gửi, Shift+Enter xuống dòng; đang gõ bằng bộ gõ (IME, `isComposing`) thì Enter là chọn chữ,
 // không gửi. Bấm gửi là chữ chuyển ngay sang bong bóng "Đang gửi…" (ô trống), nên bấm đúp lần hai gặp ô rỗng và không gửi gì; tin lỗi giữ nguyên nội dung ở
 // bong bóng có nút "Gửi lại" (A1). Nháp nằm ở `drafts` của khung (bộ nhớ, theo hội thoại), không ghi kho trình duyệt (WCH-17).
-// chat F6 (WCH-14): nút "Đính kèm" chọn MỘT tệp; chặn sớm loại và cỡ (máy chủ vẫn kiểm theo nội dung); xem trước ảnh bằng object URL, PDF hiện tên và cỡ;
+// chat F6 (WCH-14): nút "Đính kèm" chọn MỘT tệp; chặn sớm loại và cỡ (máy chủ vẫn kiểm theo nội dung); xem trước ảnh bằng object URL, PDF, Word hiện tên và cỡ;
 // có tệp thì được gửi không kèm chữ. Bấm gửi là tệp cũng chuyển sang bong bóng (ô trống) như chữ. Tệp chỉ nằm trong bộ nhớ, không kho trình duyệt.
+
+// Ô nhập tự giãn theo nội dung như Zalo, Messenger (Trung yêu cầu 30/11/2026): ngắn thì một dòng cao 44 px, KHÔNG thanh cuộn; dài thì cao dần
+// tới khoảng 5 dòng (128 px), quá nữa mới hiện thanh cuộn trong ô. Khớp `max-h-32` của lớp CSS.
+const COMPOSER_MAX_HEIGHT = 128;
 
 interface MessageComposerProps {
   disabled: boolean;
@@ -48,9 +53,22 @@ export function MessageComposer({
   const latest = useRef(initialDraft);
   const latestFile = useRef<File | null>(null);
   const picker = useRef<HTMLInputElement>(null);
+  const input = useRef<HTMLTextAreaElement>(null);
   const length = contentLength(text);
   const tooLong = length > CHAT_CONTENT_MAX;
   const empty = length === 0 && file === null;
+
+  // Đo lại mỗi khi chữ đổi (gõ, dán, gửi xong ô trống): đặt `auto` để ô co lại được, rồi lấy chiều cao nội dung cộng viền.
+  // `useLayoutEffect` để đo trước khi trình duyệt vẽ, ô không nháy cao rồi thấp.
+  useLayoutEffect(() => {
+    const element = input.current;
+    if (!element) return;
+    element.style.height = 'auto';
+    const border = element.offsetHeight - element.clientHeight;
+    const content = element.scrollHeight + border;
+    element.style.height = `${Math.min(content, COMPOSER_MAX_HEIGHT)}px`;
+    element.style.overflowY = content > COMPOSER_MAX_HEIGHT ? 'auto' : 'hidden';
+  }, [text]);
 
   const update = (next: string) => {
     latest.current = next;
@@ -163,14 +181,16 @@ export function MessageComposer({
           type="button"
           disabled={disabled}
           onClick={() => picker.current?.click()}
-          aria-label="Đính kèm ảnh hoặc PDF"
-          className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-gray-300 disabled:opacity-50"
+          aria-label="Đính kèm ảnh, PDF hoặc Word"
+          className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-gray-300 disabled:opacity-50"
         >
           <Paperclip className="size-5" aria-hidden="true" />
         </button>
         <textarea
           id="chat-composer"
-          rows={2}
+          ref={input}
+          // Bắt đầu một dòng, cao 44 px như hai nút hai bên; chữ dài thì ô tự giãn (`useLayoutEffect` ở trên), hai nút nằm ở đáy
+          rows={1}
           value={text}
           disabled={disabled}
           aria-describedby={describedBy}
@@ -178,14 +198,16 @@ export function MessageComposer({
           placeholder={disabled ? undefined : 'Nhập tin nhắn…'}
           onChange={(event) => update(event.target.value)}
           onKeyDown={onKeyDown}
-          className="min-h-11 min-w-0 flex-1 resize-none rounded-xl border border-gray-300 px-3 py-2 text-sm disabled:bg-gray-100"
+          className="max-h-32 min-h-11 min-w-0 flex-1 resize-none overflow-y-hidden rounded-xl border border-gray-300 px-3 py-[11px] text-sm leading-5 disabled:bg-gray-100"
         />
+        {/* Nút biểu tượng giống nút gửi của Trợ lý AI (`chatbot/widget/composer.tsx`): vuông 44 px, tên đọc được qua `aria-label` */}
         <button
           type="submit"
+          aria-label="Gửi"
           disabled={disabled || empty || tooLong}
-          className="min-h-11 shrink-0 rounded-xl bg-brand-strong px-4 text-sm font-semibold text-white hover:bg-cyan-800 disabled:opacity-50"
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-strong text-white hover:bg-cyan-800 disabled:opacity-50"
         >
-          Gửi
+          <Send aria-hidden="true" className="size-5" />
         </button>
       </div>
       {fileError && (

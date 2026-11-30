@@ -31,3 +31,9 @@ export function patientChatBranchPath(chiNhanhId: string): string {
   const query = new URLSearchParams({ [CHAT_QUERY.branch]: chiNhanhId });
   return `${PATIENT_CHAT_PATH}?${query.toString()}`;
 }
+
+/**
+ * Dấu ở cuối địa chỉ (hash) báo bong bóng Tin nhắn tự mở khi trang vừa nạp. Khách bấm "Đăng nhập" trong bong bóng ⇒ `from` = trang đang xem + dấu này;
+ * đăng nhập xong quay lại đúng trang đó, bong bóng của Bệnh nhân thấy dấu thì mở khung chat rồi xoá dấu khỏi địa chỉ (Trung yêu cầu 30/11/2026).
+ */
+export const CHAT_BUBBLE_OPEN_HASH = '#mo-tin-nhan';

@@ -67,6 +67,11 @@ async function findRoleHome(vaiTro: 'BenhNhan' | 'LeTan') {
   }
 }
 
+// Trang chủ công khai `/` của người đã đăng nhập: có liên kết "Về trang của bạn" (đích của Bệnh nhân sau đăng nhập từ 30/11/2026)
+async function findPublicHome() {
+  await screen.findByRole('link', { name: 'Về trang của bạn' });
+}
+
 async function logIn(email = 'a@b.vn') {
   fireEvent.change(await screen.findByLabelText('Email'), {
     target: { value: email },
@@ -126,14 +131,14 @@ describe('booking F3 — quay lại đúng URL sau đăng nhập', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
   });
 
-  it('BRT-08 from thù địch hay sai vai ⇒ trang chủ của vai (hành vi cũ); không có from ⇒ trang chủ của vai', async () => {
+  it('BRT-08 from thù địch ⇒ Bệnh nhân về trang chủ công khai `/`', async () => {
     // from thù địch đặt thẳng vào state
     const router = renderAt({
       initialEntries: [{ pathname: LOGIN_PATH, state: { from: '//evil.com' } }],
     });
     await logIn();
-    await findRoleHome('BenhNhan');
-    expect(router.state.location.pathname.startsWith('/benh-nhan')).toBe(true);
+    await findPublicHome();
+    expect(router.state.location.pathname).toBe('/');
     expect(here(router)).not.toContain('evil');
   });
 
@@ -148,11 +153,12 @@ describe('booking F3 — quay lại đúng URL sau đăng nhập', () => {
     expect(booking.count('GET', '/booking/eligibility')).toBe(0);
   });
 
-  it('BRT-08 đăng nhập không có from ⇒ trang chủ của Bệnh nhân như trước', async () => {
+  it('BRT-08 đăng nhập không có from ⇒ Bệnh nhân về trang chủ công khai `/` (không vào cổng `/benh-nhan`)', async () => {
     const router = renderAt({ initialEntries: [LOGIN_PATH] });
     await logIn();
-    await findRoleHome('BenhNhan');
-    expect(router.state.location.pathname.startsWith('/benh-nhan')).toBe(true);
+    await findPublicHome();
+    expect(router.state.location.pathname).toBe('/');
+    expect(router.state.historyAction).toBe('REPLACE');
   });
 
   it('BRT-09 from sống qua đăng nhập → đăng ký → xác minh OTP → đăng nhập → về đúng URL', async () => {

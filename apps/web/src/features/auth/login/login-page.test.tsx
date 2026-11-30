@@ -79,10 +79,19 @@ async function findRoleHome(vaiTro: VaiTro) {
   return home;
 }
 
+// Đích sau đăng nhập: Bệnh nhân về trang chủ công khai `/` (có liên kết "Về trang của bạn", Trung yêu cầu 30/11/2026); vai khác về cổng của vai
+async function findLanding(vaiTro: VaiTro) {
+  if (vaiTro === 'BenhNhan') {
+    await screen.findByRole('link', { name: 'Về trang của bạn' });
+    return;
+  }
+  await findRoleHome(vaiTro);
+}
+
 // Trước đây Bệnh nhân, Lễ tân, Bác sĩ vào gốc khung rồi bị chuyển tới một trang mặc định (Q21e của patient; bảng `LANDING_PATHS`).
 // dashboard F3, F4, F5: cả ba ở lại trang Tổng quan tại gốc khung, nên trang đến sau đăng nhập là `ROLE_HOME_PATHS` của vai.
 function landingPathFor(vaiTro: VaiTro) {
-  return ROLE_HOME_PATHS[vaiTro];
+  return vaiTro === 'BenhNhan' ? '/' : ROLE_HOME_PATHS[vaiTro];
 }
 
 async function renderLogin() {
@@ -225,7 +234,7 @@ describe('DN-03 đăng nhập thành công', () => {
     useApi(vaiTro);
     const router = await renderLogin();
     await submit();
-    await findRoleHome(vaiTro);
+    await findLanding(vaiTro);
     // Đổi có duyệt ở patient F1 và patient F2: đường dẫn cuối của Bệnh nhân, Lễ tân là trang mặc định của khung
     await waitFor(() =>
       expect(router.state.location.pathname).toBe(landingPathFor(vaiTro)),
@@ -601,9 +610,9 @@ describe('giữ hành vi của F1', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     // Đổi có duyệt ở patient F1: khung Bệnh nhân và trang mặc định thay cho trang giữ chỗ
-    // dashboard F5: trang mặc định là Tổng quan tại `/benh-nhan`
-    await findRoleHome('BenhNhan');
-    expect(router.state.location.pathname).toBe(ROLE_HOME_PATHS.BenhNhan);
+    // Bệnh nhân đăng nhập xong về trang chủ công khai `/` (30/11/2026)
+    await findLanding('BenhNhan');
+    expect(router.state.location.pathname).toBe('/');
     expect(loginBodies).toHaveLength(1);
     expect(api.refreshCalls).toBe(0);
     expect(api.meCalls).toBe(2);

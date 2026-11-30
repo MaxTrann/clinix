@@ -8,3 +8,5 @@ export {
 } from './unread/use-chat-unread-count';
 // chat F2: router giữ kết nối WebSocket cho khung Bệnh nhân, Bác sĩ, Lễ tân (một kết nối mỗi tab; khung gỡ khi đăng xuất là đóng)
 export { useChatConnection } from './realtime/chat-connection';
+// Bong bóng "Tin nhắn" và khung chat thu nhỏ ở trang công khai (`[đề xuất]`, ngoài F1 đến F6); router gắn một lần ở `root-layout.tsx`
+export { ChatBubble } from './bubble/chat-bubble';

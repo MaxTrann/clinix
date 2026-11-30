@@ -60,7 +60,7 @@ export const CHAT_ORPHAN_BATCH = 500;
 /** Lỗi tệp: thân lỗi KHÔNG lặp lại tên tệp (PLAN 5.11). */
 export function chatFileInvalid(): AppException {
   return new AppException(400, CHAT_ERROR_CODES.FILE_INVALID, {
-    thongBao: 'Chỉ gửi được ảnh JPEG, PNG, WebP hoặc tệp PDF.',
+    thongBao: 'Chỉ gửi được ảnh JPEG, PNG, WebP, tệp PDF hoặc Word.',
   });
 }
 

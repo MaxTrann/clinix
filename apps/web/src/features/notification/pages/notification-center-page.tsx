@@ -210,129 +210,136 @@ export function NotificationCenterPage() {
       {detailAsScreen ? (
         detail
       ) : (
-        <div
-          className={
-            wide ? 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4' : ''
-          }
-        >
-          <div className="flex min-w-0 flex-col gap-3">
-            <div
-              role="group"
-              aria-label={CENTER_TEXT.tabsLabel}
-              className="flex flex-wrap gap-2"
-            >
-              {READ_FILTERS.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  aria-pressed={filter === value}
-                  onClick={() => goTo({ filter: value })}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-                    filter === value
-                      ? 'bg-brand-strong text-white'
-                      : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
-                  }`}
-                >
-                  {FILTER_LABELS[value]}
-                </button>
-              ))}
-            </div>
-
-            {state.status === 'loading' && (
-              // Khung giữ chỗ khi tải (WTB-10)
-              <div
-                role="status"
-                aria-label={CENTER_TEXT.loading}
-                className="flex flex-col gap-2"
+        <div className="flex min-w-0 flex-col gap-3">
+          {/* Thanh lọc nằm NGOÀI lưới hai cột: danh sách và panel chi tiết bắt đầu cùng một hàng, không lệch nhau */}
+          <div
+            role="group"
+            aria-label={CENTER_TEXT.tabsLabel}
+            className="flex flex-wrap gap-2"
+          >
+            {READ_FILTERS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={filter === value}
+                onClick={() => goTo({ filter: value })}
+                className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+                  filter === value
+                    ? 'bg-brand-strong text-white'
+                    : 'border border-gray-300 bg-white text-gray-700 hover:bg-gray-50'
+                }`}
               >
-                {[0, 1, 2].map((key) => (
-                  <div
-                    key={key}
-                    aria-hidden="true"
-                    className="h-20 animate-pulse rounded-xl bg-gray-100"
-                  />
-                ))}
-              </div>
-            )}
-
-            {state.status === 'error' && (
-              <div
-                role="alert"
-                className="rounded-xl border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger-strong"
-              >
-                <p>{loadErrorMessage(state.error)}</p>
-                <button
-                  type="button"
-                  onClick={retry}
-                  className="mt-1 font-medium underline"
-                >
-                  {CENTER_TEXT.retry}
-                </button>
-              </div>
-            )}
-
-            {data && data.items.length === 0 && (
-              <div className="rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-600">
-                {data.total > 0 && page > 1 ? (
-                  // Trang vượt cuối (URL gõ tay hay danh sách vừa ngắn lại): rỗng có lối quay lại (WTB-07)
-                  <>
-                    <p>{CENTER_TEXT.pastEnd}</p>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        goTo({
-                          page: Math.ceil(data.total / data.pageSize),
-                        })
-                      }
-                      className="mt-1 font-medium text-brand-strong underline"
-                    >
-                      {CENTER_TEXT.toLastPage}
-                    </button>
-                  </>
-                ) : (
-                  <p>{EMPTY_TEXT[filter]}</p>
-                )}
-              </div>
-            )}
-
-            {data && data.items.length > 0 && (
-              <ul
-                aria-label={CENTER_TEXT.listLabel}
-                className="flex flex-col gap-2"
-              >
-                {data.items.map((item) => (
-                  <li key={item.id}>
-                    <NotificationRow
-                      item={item}
-                      read={isRead(item)}
-                      selected={selected?.id === item.id}
-                      now={now}
-                      onSelect={() => open(item)}
-                      buttonRef={(element) => {
-                        if (element) rowRefs.current.set(item.id, element);
-                        else rowRefs.current.delete(item.id);
-                      }}
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {data && (
-              <NotificationPagination
-                page={page}
-                pageCount={Math.ceil(data.total / data.pageSize)}
-                onPageChange={(next) => goTo({ page: next })}
-              />
-            )}
+                {FILTER_LABELS[value]}
+              </button>
+            ))}
           </div>
 
-          {wide &&
-            (detail ?? (
-              <p className="self-start rounded-xl border border-dashed border-gray-200 px-3 py-6 text-center text-sm text-gray-500">
-                {CENTER_TEXT.chooseHint}
-              </p>
-            ))}
+          <div
+            className={
+              // Danh sách hẹp hơn panel chi tiết (2 : 3) [đề xuất]; `items-start` để panel không bị kéo cao theo danh sách
+              wide
+                ? 'grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-start gap-4'
+                : ''
+            }
+          >
+            <div className="flex min-w-0 flex-col gap-3">
+              {state.status === 'loading' && (
+                // Khung giữ chỗ khi tải (WTB-10)
+                <div
+                  role="status"
+                  aria-label={CENTER_TEXT.loading}
+                  className="flex flex-col gap-2"
+                >
+                  {[0, 1, 2].map((key) => (
+                    <div
+                      key={key}
+                      aria-hidden="true"
+                      className="h-20 animate-pulse rounded-xl bg-gray-100"
+                    />
+                  ))}
+                </div>
+              )}
+
+              {state.status === 'error' && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger-strong"
+                >
+                  <p>{loadErrorMessage(state.error)}</p>
+                  <button
+                    type="button"
+                    onClick={retry}
+                    className="mt-1 font-medium underline"
+                  >
+                    {CENTER_TEXT.retry}
+                  </button>
+                </div>
+              )}
+
+              {data && data.items.length === 0 && (
+                // Trạng thái rỗng không đóng khung: chỉ là dòng chữ nhạt căn giữa
+                <div className="py-10 text-center text-sm text-gray-500">
+                  {data.total > 0 && page > 1 ? (
+                    // Trang vượt cuối (URL gõ tay hay danh sách vừa ngắn lại): rỗng có lối quay lại (WTB-07)
+                    <>
+                      <p>{CENTER_TEXT.pastEnd}</p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          goTo({
+                            page: Math.ceil(data.total / data.pageSize),
+                          })
+                        }
+                        className="mt-1 font-medium text-brand-strong underline"
+                      >
+                        {CENTER_TEXT.toLastPage}
+                      </button>
+                    </>
+                  ) : (
+                    <p>{EMPTY_TEXT[filter]}</p>
+                  )}
+                </div>
+              )}
+
+              {data && data.items.length > 0 && (
+                <ul
+                  aria-label={CENTER_TEXT.listLabel}
+                  className="flex flex-col gap-2"
+                >
+                  {data.items.map((item) => (
+                    <li key={item.id}>
+                      <NotificationRow
+                        item={item}
+                        read={isRead(item)}
+                        selected={selected?.id === item.id}
+                        now={now}
+                        onSelect={() => open(item)}
+                        buttonRef={(element) => {
+                          if (element) rowRefs.current.set(item.id, element);
+                          else rowRefs.current.delete(item.id);
+                        }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {data && (
+                <NotificationPagination
+                  page={page}
+                  pageCount={Math.ceil(data.total / data.pageSize)}
+                  onPageChange={(next) => goTo({ page: next })}
+                />
+              )}
+            </div>
+
+            {wide &&
+              (detail ?? (
+                <p className="rounded-xl border border-dashed border-gray-200 px-3 py-6 text-center text-sm text-gray-500">
+                  {CENTER_TEXT.chooseHint}
+                </p>
+              ))}
+          </div>
         </div>
       )}
     </section>

@@ -31,7 +31,9 @@ describe('hộp thoại màn rộng (từ 640 px)', () => {
     expect(container).not.toHaveAttribute('inert');
     expect(document.body.style.overflow).toBe('');
     expect(dialog().className).toContain('w-[520px]');
-    expect(dialog().className).toContain('max-w-[calc(100vw-2rem)]');
+    // 30/11/2026: bảng nằm bên trái cột nút, cùng chỗ với bảng Tin nhắn (`FLOATING_PANEL_WIDE_POSITION`)
+    expect(dialog().className).toContain('right-[10.25rem]');
+    expect(dialog().className).toContain('max-w-[calc(100vw-11.25rem)]');
   });
 
   it('WTL-09 không bẫy Tab: Tab ở phần tử cuối không bị chặn (trang phía sau vẫn dùng được)', () => {

@@ -1,4 +1,5 @@
-import type { RefObject } from 'react';
+import { X } from 'lucide-react';
+import { useState, type RefObject } from 'react';
 import type { ChatPartner, Relationship } from '../api/chat-types';
 import { RELATIONSHIP_LABELS } from './chat-format';
 import type { OutgoingMessage } from './use-message-thread';
@@ -59,11 +60,23 @@ export function ThreadHeader({
   );
 }
 
+// Banner cảnh báo (2.4.20 b3) có nút đóng (Trung yêu cầu 30/11/2026). Đóng CHỈ trong lần xem này: trạng thái ở bộ nhớ của khung, mà khung được gắn
+// lại theo từng hội thoại (`key`), nên mở lại hội thoại hay tải lại trang thì banner hiện lại; người dùng luôn thấy cảnh báo khi vào hội thoại bác sĩ.
 export function ThreadBanner() {
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed) return null;
   return (
-    <p className="border-b border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning">
-      {BANNER_TEXT}
-    </p>
+    <div className="flex items-start gap-2 border-b border-warning-line bg-warning-soft py-1 pr-1 pl-3 text-sm text-warning">
+      <p className="min-w-0 flex-1 py-1">{BANNER_TEXT}</p>
+      <button
+        type="button"
+        aria-label="Ẩn cảnh báo"
+        onClick={() => setDismissed(true)}
+        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-warning-line/40"
+      >
+        <X aria-hidden="true" className="size-4" />
+      </button>
+    </div>
   );
 }
 

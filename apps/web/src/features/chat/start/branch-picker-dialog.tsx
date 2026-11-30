@@ -92,6 +92,40 @@ export function BranchPickerDialog(props: BranchPickerDialogProps) {
   );
 }
 
+/**
+ * Cùng bộ chọn nhưng nằm NGAY trong khung (không phải hộp thoại): khung chat thu nhỏ ở bong bóng dùng khi chi nhánh đang chọn là "Toàn quốc".
+ * Cùng dữ liệu, cùng luật chọn sẵn với hộp thoại ở trên.
+ */
+export function BranchPickerInline({
+  onConfirm,
+}: {
+  onConfirm: (chiNhanhId: string) => void;
+}) {
+  const { state, retry } = useRemote(loadPicker, []);
+  return (
+    <section
+      aria-labelledby="chat-branch-picker-title"
+      className="flex min-h-0 flex-1 flex-col p-4"
+    >
+      <h3
+        id="chat-branch-picker-title"
+        className="text-base font-semibold text-gray-900"
+      >
+        Nhắn lễ tân chi nhánh
+      </h3>
+      {state.status === 'loading' && (
+        <LoadingState message="Đang tải danh sách chi nhánh…" />
+      )}
+      {state.status === 'error' && (
+        <ErrorState error={state.error} onRetry={retry} />
+      )}
+      {state.status === 'ready' && (
+        <PickerForm data={state.data} onConfirm={onConfirm} />
+      )}
+    </section>
+  );
+}
+
 function PickerForm({
   data,
   onConfirm,
@@ -99,7 +133,8 @@ function PickerForm({
 }: {
   data: PickerData;
   onConfirm: (chiNhanhId: string) => void;
-  onClose: () => void;
+  /** Không có (bộ chọn nằm ngay trong khung chat thu nhỏ) ⇒ không có nút "Huỷ", "Đóng". */
+  onClose?: () => void;
 }) {
   // Chọn sẵn tính MỘT lần lúc dữ liệu về (giá trị đầu của state); người dùng đổi tự do sau đó
   const [initial] = useState(() =>
@@ -114,13 +149,15 @@ function PickerForm({
     return (
       <>
         <p className="my-3 text-sm text-gray-600">Chưa có chi nhánh nào.</p>
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-11 rounded-xl border border-gray-300 px-4 text-sm font-medium"
-        >
-          Đóng
-        </button>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-11 rounded-xl border border-gray-300 px-4 text-sm font-medium"
+          >
+            Đóng
+          </button>
+        )}
       </>
     );
 
@@ -165,13 +202,15 @@ function PickerForm({
         ))}
       </fieldset>
       <div className="mt-4 flex gap-2">
-        <button
-          type="button"
-          onClick={onClose}
-          className="min-h-11 flex-1 rounded-xl border border-gray-300 px-4 text-sm font-medium"
-        >
-          Huỷ
-        </button>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-11 flex-1 rounded-xl border border-gray-300 px-4 text-sm font-medium"
+          >
+            Huỷ
+          </button>
+        )}
         <button
           type="submit"
           disabled={chosen === null}

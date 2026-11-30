@@ -116,7 +116,7 @@ describe('chat F6 — chọn và xem trước (WCH-14)', () => {
     await renderChat();
     pick(new File(['GIF89a'], 'dong.gif', { type: 'image/gif' }));
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Chỉ gửi được ảnh JPEG, PNG, WebP hoặc tệp PDF.',
+      'Chỉ gửi được ảnh JPEG, PNG, WebP, tệp PDF hoặc Word.',
     );
     const big = pdf('lon.pdf');
     Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
@@ -262,11 +262,11 @@ describe('chat F6 — gửi `multipart` (WCH-14)', () => {
     );
     expect(
       alerts.some((text) =>
-        text?.includes('Chỉ gửi được ảnh JPEG, PNG, WebP hoặc tệp PDF.'),
+        text?.includes('Chỉ gửi được ảnh JPEG, PNG, WebP, tệp PDF hoặc Word.'),
       ),
     ).toBe(true);
     expect(
-      screen.getByRole('button', { name: 'Đính kèm ảnh hoặc PDF' }),
+      screen.getByRole('button', { name: 'Đính kèm ảnh, PDF hoặc Word' }),
     ).toBeEnabled();
     pick(pdf('c.pdf'));
     fireEvent.click(sendButton());

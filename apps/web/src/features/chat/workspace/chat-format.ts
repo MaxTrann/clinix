@@ -116,7 +116,7 @@ export const RECIPIENT_INACTIVE_PATIENT_HINT = 'Bạn có thể nhắn lễ tân
 export const KEYWORD_INVALID_MESSAGE = 'Từ khoá cần từ 2 đến 100 ký tự.';
 // chat F6: câu của tệp đính kèm (PLAN 5.14). Web chặn sớm loại và cỡ bằng chính hai câu đầu; máy chủ vẫn kiểm theo nội dung.
 export const FILE_TYPE_MESSAGE =
-  'Chỉ gửi được ảnh JPEG, PNG, WebP hoặc tệp PDF.';
+  'Chỉ gửi được ảnh JPEG, PNG, WebP, tệp PDF hoặc Word.';
 export const FILE_TOO_LARGE_MESSAGE = 'Tệp tối đa 10 MB.';
 export const FILE_BUSY_MESSAGE =
   'Hệ thống đang bận nhận tệp. Thử lại sau ít phút.';

@@ -93,9 +93,14 @@ export function ConversationList({
   };
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-col">
+    // Đệm trên nằm ở khung (không ở ô tìm): Bệnh nhân không có ô tìm nên hàng lọc vẫn cách viền trên 12 px như vai khác (30/11/2026)
+    <div className="flex min-h-0 min-w-0 flex-col pt-3">
       {searchHint && (
-        <form role="search" onSubmit={submitSearch} className="flex gap-2 p-3">
+        <form
+          role="search"
+          onSubmit={submitSearch}
+          className="flex gap-2 px-3 pb-3"
+        >
           <label htmlFor="chat-search" className="sr-only">
             {searchHint}
           </label>
@@ -119,7 +124,7 @@ export function ConversationList({
       <div
         role="group"
         aria-label="Lọc hội thoại"
-        className="flex flex-wrap gap-2 px-3 pb-2"
+        className="flex flex-wrap gap-2 px-3 pb-3"
       >
         {FILTERS_BY_ROLE[role].map((option) => (
           <button

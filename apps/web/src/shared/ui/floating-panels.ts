@@ -1,0 +1,65 @@
+import { useEffect, useSyncExternalStore } from 'react';
+
+// Các bảng nổi ở góc dưới phải (Trợ lý AI của chatbot, Tin nhắn của chat) nằm chồng cùng một chỗ, nên mỗi lúc chỉ MỘT bảng được mở `[đề xuất]`.
+// Kho nhỏ trong bộ nhớ (không kho trình duyệt): ghi tên bảng đang mở; bảng khác mở thì bảng đang mở tự đóng. Đặt ở `shared/` để hai module
+// không import nhau (chat chỉ được import `shared/` và `auth`).
+
+// Vị trí và cỡ CHUNG của hai bảng nổi ở màn rộng (từ 640 px), Trung yêu cầu 30/11/2026: bảng nằm BÊN TRÁI cột nút (không đè lên nút "Tin nhắn",
+// "Trợ lý AI"), đáy ngang đáy nút dưới cùng, hai bảng cùng một chỗ. Cột nút: mép phải 1 rem, rộng `FLOATING_LAUNCHER_WIDE_WIDTH` (8,5 rem); bảng cách cột 0,75 rem
+// ⇒ mép phải 1 + 8,5 + 0,75 = 10,25 rem. Bề rộng tối đa chừa thêm 1 rem lề trái.
+export const FLOATING_LAUNCHER_WIDE_WIDTH = 'sm:w-[8.5rem]';
+export const FLOATING_PANEL_WIDE_POSITION =
+  'fixed right-[10.25rem] bottom-4 z-40 h-[500px] max-h-[calc(100dvh-2rem)] w-[520px] max-w-[calc(100vw-11.25rem)]';
+
+let current: string | null = null;
+const listeners = new Set<() => void>();
+
+function emit() {
+  for (const listener of listeners) listener();
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+const snapshot = () => current;
+
+/**
+ * Báo bảng `owner` đang mở hay đóng, và gọi `closeSilently` khi một bảng KHÁC vừa mở. `closeSilently` chỉ đổi state, không dời tiêu điểm
+ * (tiêu điểm đang ở bảng vừa mở). Trả tên bảng đang mở (hoặc null) để nút mở tự ẩn khi bảng khác che chỗ của nó.
+ */
+export function useExclusiveFloatingPanel(
+  owner: string,
+  open: boolean,
+  closeSilently: () => void,
+): string | null {
+  const active = useSyncExternalStore(subscribe, snapshot);
+
+  useEffect(() => {
+    if (!open) return;
+    current = owner;
+    emit();
+    return () => {
+      // Chỉ xoá khi vẫn là mình: bảng khác có thể đã ghi đè trước khi mình đóng
+      if (current === owner) {
+        current = null;
+        emit();
+      }
+    };
+  }, [open, owner]);
+
+  // Đọc biến `current` của module chứ không đọc `active` của lần render: effect trên vừa ghi `current = owner` trong cùng lượt commit,
+  // còn `active` có thể vẫn là tên bảng cũ, đọc nhầm sẽ tự đóng chính mình.
+  useEffect(() => {
+    if (open && current !== null && current !== owner) closeSilently();
+  }, [active, open, owner, closeSilently]);
+
+  return active;
+}
+
+/** Chỉ cho test: trả kho về trạng thái ban đầu giữa các ca. */
+export function resetFloatingPanelsForTest() {
+  current = null;
+  emit();
+}

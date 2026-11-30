@@ -8,6 +8,9 @@ import {
 } from './return-to';
 import { ROLE_HOME_PATHS, type VaiTro } from './roles';
 
+// Đích mặc định của Bệnh nhân sau đăng nhập: trang chủ công khai (30/11/2026)
+const PATIENT_HOME = '/';
+
 // booking F3 (`[ĐỤNG auth]`, Q39, M10). Mã ca BRT-01…BRT-05 là [đề xuất] (PLAN booking mục 7.27 sau khi duyệt).
 const BOOKING_URL = '/dat-lich/thong-tin?khungGioId=5';
 
@@ -63,14 +66,14 @@ describe('booking F3 — safeReturnPath và returnPathFor', () => {
     expect(safeReturnPath('/dat-lich/../admin')).toBe('/admin');
     expect(safeReturnPath('/dat-lich/%2e%2e/admin')).toBe('/admin');
     expect(returnPathFor('BenhNhan', { from: '/dat-lich/../admin' })).toBe(
-      ROLE_HOME_PATHS.BenhNhan,
+      PATIENT_HOME,
     );
     expect(returnPathFor('BenhNhan', { from: '/dat-lich/%2e%2e/admin' })).toBe(
-      ROLE_HOME_PATHS.BenhNhan,
+      PATIENT_HOME,
     );
     // `/dat-lichxyz` bắt đầu bằng `/dat-lich` nhưng không phải đường dẫn con của nó
     expect(returnPathFor('BenhNhan', { from: '/dat-lichxyz' })).toBe(
-      ROLE_HOME_PATHS.BenhNhan,
+      PATIENT_HOME,
     );
     expect(returnPathFor('BenhNhan', { from: '/dat-lich?x=1' })).toBe(
       '/dat-lich?x=1',
@@ -91,9 +94,7 @@ describe('booking F3 — safeReturnPath và returnPathFor', () => {
     for (const raw of hostile) {
       expect(safeReturnPath(raw)).toBeNull();
       expect(readReturnTo({ from: raw })).toBeNull();
-      expect(returnPathFor('BenhNhan', { from: raw })).toBe(
-        ROLE_HOME_PATHS.BenhNhan,
-      );
+      expect(returnPathFor('BenhNhan', { from: raw })).toBe(PATIENT_HOME);
     }
     // Đối chứng: dấu chấm kép chuẩn hoá ra đường dẫn thường (một `/`) vẫn nhận
     expect(safeReturnPath('/dat-lich/../dat-lich/x')).toBe('/dat-lich/x');
@@ -108,18 +109,18 @@ describe('booking F3 — safeReturnPath và returnPathFor', () => {
       );
     }
     // from hợp lệ nhưng không thuộc luồng đặt lịch ⇒ không dùng (giữ hành vi cũ)
-    expect(returnPathFor('BenhNhan', { from: '/admin' })).toBe(
-      ROLE_HOME_PATHS.BenhNhan,
-    );
+    expect(returnPathFor('BenhNhan', { from: '/admin' })).toBe(PATIENT_HOME);
     // Đối chứng hành vi cũ: không có from, state lạ
     for (const state of [undefined, null, {}, { email: 'a@b.vn' }, 'x', 5]) {
       for (const vaiTro of Object.keys(ROLE_HOME_PATHS) as VaiTro[]) {
-        expect(returnPathFor(vaiTro, state)).toBe(ROLE_HOME_PATHS[vaiTro]);
+        expect(returnPathFor(vaiTro, state)).toBe(
+          vaiTro === 'BenhNhan' ? PATIENT_HOME : ROLE_HOME_PATHS[vaiTro],
+        );
       }
     }
     // from thù địch đặt thẳng vào state
     expect(returnPathFor('BenhNhan', { from: '//evil.com' })).toBe(
-      ROLE_HOME_PATHS.BenhNhan,
+      PATIENT_HOME,
     );
   });
 });
@@ -251,8 +252,47 @@ describe('chat F4 — quay lại trang Tin nhắn sau khi đăng nhập (MH7, WC
       '/benh-nhan/tin-nhan/../ho-so',
       '//evil.com/benh-nhan/tin-nhan',
     ])
-      expect(returnPathFor('BenhNhan', { from }), from).toBe(
-        ROLE_HOME_PATHS.BenhNhan,
-      );
+      expect(returnPathFor('BenhNhan', { from }), from).toBe(PATIENT_HOME);
+  });
+});
+
+// Trung yêu cầu 30/11/2026: Bệnh nhân đăng nhập xong về trang chủ công khai; khách bấm "Đăng nhập" ở bong bóng Tin nhắn thì quay lại trang đang xem
+describe('đích sau đăng nhập của Bệnh nhân và bong bóng Tin nhắn', () => {
+  it('BRT-CB1 không có from (hay from không hợp) ⇒ Bệnh nhân về `/`; vai khác vẫn về cổng của vai', () => {
+    expect(returnPathFor('BenhNhan', undefined)).toBe('/');
+    expect(returnPathFor('BenhNhan', { from: '/bac-si/5' })).toBe('/');
+    expect(returnPathFor('LeTan', undefined)).toBe(ROLE_HOME_PATHS.LeTan);
+  });
+
+  it('BRT-CB2 from mang dấu mở bong bóng ⇒ Bệnh nhân quay lại đúng trang (cả query); vai khác không nhận', () => {
+    for (const from of [
+      '/#mo-tin-nhan',
+      '/bac-si/5?x=1#mo-tin-nhan',
+      '/dat-lich#mo-tin-nhan',
+    ]) {
+      expect(returnPathFor('BenhNhan', { from }), from).toBe(from);
+    }
+    expect(returnPathFor('BacSi', { from: '/#mo-tin-nhan' })).toBe(
+      ROLE_HOME_PATHS.BacSi,
+    );
+  });
+
+  it('BRT-CB3 ca âm: dấu sai, cổng nhân sự (kể cả hoa thường, chấm kép), đường thù địch ⇒ `/`', () => {
+    for (const from of [
+      '/#mo-tin-nhanx',
+      '/#khac',
+      '/admin#mo-tin-nhan',
+      '/ADMIN/x#mo-tin-nhan',
+      '/le-tan#mo-tin-nhan',
+      '/bac-si-portal/lich#mo-tin-nhan',
+      '/bac-si/../admin#mo-tin-nhan',
+      '//evil.com#mo-tin-nhan',
+    ]) {
+      expect(returnPathFor('BenhNhan', { from }), from).toBe('/');
+    }
+    // Ranh giới: `/admin-x` không phải cổng `/admin`
+    expect(returnPathFor('BenhNhan', { from: '/admin-x#mo-tin-nhan' })).toBe(
+      '/admin-x#mo-tin-nhan',
+    );
   });
 });
