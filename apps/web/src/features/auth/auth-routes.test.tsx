@@ -222,37 +222,40 @@ describe('đăng xuất trên trang giữ chỗ', () => {
           headers: { 'Content-Type': 'application/json' },
         }),
     );
-    // dashboard F4: trang Tổng quan (route chỉ mục) gọi GET /doctor/appointments: trả hôm nay trống, đủ sáu khoá đếm, để không có hộp lỗi thứ hai
-    api.failNext(
-      '/doctor/appointments',
-      () =>
-        new Response(
-          JSON.stringify({
-            items: [],
-            total: 0,
-            page: 1,
-            pageSize: 100,
-            demTheoTrangThai: {
-              ChoThanhToan: 0,
-              DaXacNhan: 0,
-              DaTiepDon: 0,
-              HoanThanh: 0,
-              DaHuy: 0,
-              VangMat: 0,
-            },
-          }),
-          { headers: { 'Content-Type': 'application/json' } },
-        ),
-    );
-    // Cùng lý do: lịch sử yêu cầu nghỉ (doctor F4) trả danh sách rỗng
-    api.failNext(
-      '/doctor/leave-requests',
-      () =>
-        new Response(
-          JSON.stringify({ items: [], total: 0, page: 1, pageSize: 5 }),
-          { headers: { 'Content-Type': 'application/json' } },
-        ),
-    );
+    // dashboard F4: trang Tổng quan (route chỉ mục) gọi GET /doctor/appointments BA lần (hôm nay, 7 ngày tới, tuần này; chỉnh theo Figma 454:2 ngày
+    // 01/12/2026): trả trống, đủ sáu khoá đếm, để không có hộp lỗi thứ hai và không lời gọi nào đi qua kiểm token (ca này không có token thật)
+    for (let call = 0; call < 3; call++)
+      api.failNext(
+        '/doctor/appointments',
+        () =>
+          new Response(
+            JSON.stringify({
+              items: [],
+              total: 0,
+              page: 1,
+              pageSize: 100,
+              demTheoTrangThai: {
+                ChoThanhToan: 0,
+                DaXacNhan: 0,
+                DaTiepDon: 0,
+                HoanThanh: 0,
+                DaHuy: 0,
+                VangMat: 0,
+              },
+            }),
+            { headers: { 'Content-Type': 'application/json' } },
+          ),
+      );
+    // Cùng lý do: nghỉ phép gọi HAI lần (số chờ duyệt, yêu cầu gần nhất) và trang Nghỉ phép (doctor F4) gọi lịch sử: trả danh sách rỗng
+    for (let call = 0; call < 2; call++)
+      api.failNext(
+        '/doctor/leave-requests',
+        () =>
+          new Response(
+            JSON.stringify({ items: [], total: 0, page: 1, pageSize: 5 }),
+            { headers: { 'Content-Type': 'application/json' } },
+          ),
+      );
     const router = renderAt('/bac-si-portal');
     await doctorShell();
 

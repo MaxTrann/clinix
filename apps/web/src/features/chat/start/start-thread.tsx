@@ -25,6 +25,8 @@ interface StartThreadProps {
   /** Gửi tin đầu xong, hay đã có sẵn hội thoại: mở hội thoại đó. */
   onOpenConversation: (hoiThoaiId: string) => void;
   onBack: (() => void) | null;
+  /** Khung chat thu nhỏ: bỏ dòng gợi ý phím dưới ô soạn. */
+  compact?: boolean;
 }
 
 export function StartThread({
@@ -34,6 +36,7 @@ export function StartThread({
   onDraftChange,
   onOpenConversation,
   onBack,
+  compact = false,
 }: StartThreadProps) {
   const thread = useStartThread(target, onOpenConversation);
   const { state } = thread;
@@ -90,6 +93,7 @@ export function StartThread({
             )}
           </div>
           <MessageComposer
+            showKeyHint={!compact}
             disabled={!thread.canSend}
             disabledReason={
               thread.blocked ? recipientInactiveReason('BenhNhan') : null

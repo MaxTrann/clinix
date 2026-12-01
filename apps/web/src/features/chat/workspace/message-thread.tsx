@@ -36,6 +36,8 @@ interface MessageThreadProps {
   onRead: () => void;
   /** Màn hẹp: nút "Quay lại" về danh sách; màn rộng: `null`. */
   onBack: (() => void) | null;
+  /** Khung chat thu nhỏ: bỏ dòng gợi ý phím dưới ô soạn. */
+  compact?: boolean;
 }
 
 export function MessageThread({
@@ -47,6 +49,7 @@ export function MessageThread({
   onActivity,
   onRead,
   onBack,
+  compact = false,
 }: MessageThreadProps) {
   const thread = useMessageThread(hoiThoaiId, { onActivity, onRead });
   const { state } = thread;
@@ -88,6 +91,7 @@ export function MessageThread({
         <>
           {detail.banner && <ThreadBanner />}
           <MessageList
+            partnerName={detail.doiTac.tenHienThi}
             messages={state.data.messages}
             now={state.data.loadedAt}
             outbox={thread.outbox}
@@ -104,6 +108,11 @@ export function MessageThread({
             ))}
           </div>
           <MessageComposer
+            showKeyHint={!compact}
+            // Lễ tân trả lời hộp thư chung (Figma 502:2)
+            placeholder={
+              role === 'LeTan' ? 'Nhập tin nhắn trả lời…' : undefined
+            }
             disabled={blocked}
             disabledReason={reason}
             initialDraft={initialDraft}
@@ -117,6 +126,7 @@ export function MessageThread({
 }
 
 function MessageList({
+  partnerName,
   messages,
   now,
   outbox,
@@ -125,6 +135,7 @@ function MessageList({
   onLoadOlder,
   onResend,
 }: {
+  partnerName: string;
   messages: ChatMessage[];
   now: number;
   outbox: OutgoingMessage[];
@@ -203,7 +214,7 @@ function MessageList({
         ref={scroller}
         onScroll={onScroll}
         data-testid="chat-scroller"
-        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 py-2"
+        className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-[15px] py-[7.5px]"
       >
         {hasOlder && (
           <button
@@ -228,16 +239,25 @@ function MessageList({
             Chưa có tin nhắn nào.
           </p>
         )}
-        <ol aria-label="Tin nhắn" className="flex flex-col gap-2">
+        <ol aria-label="Tin nhắn" className="flex flex-col">
           {rows.map(({ message, divider }) => {
             return (
               <li key={message.id} className="flex flex-col">
                 {divider && (
-                  <p className="my-2 text-center text-xs font-medium text-gray-500">
+                  // Ngăn ngày có hai vạch hai bên (Figma 438:276)
+                  <p className="flex items-center gap-[11.25px] pt-[15px] text-[11.25px] leading-[15px] font-medium text-gray-400">
+                    <span
+                      aria-hidden="true"
+                      className="h-px flex-1 bg-gray-200"
+                    />
                     {dayDividerLabel(message.thoiDiemGui, now)}
+                    <span
+                      aria-hidden="true"
+                      className="h-px flex-1 bg-gray-200"
+                    />
                   </p>
                 )}
-                <Bubble message={message} />
+                <Bubble message={message} partnerName={partnerName} />
               </li>
             );
           })}
@@ -277,36 +297,51 @@ function withDayDividers(messages: ChatMessage[]) {
   });
 }
 
-function Bubble({ message }: { message: ChatMessage }) {
+// Bong bóng theo Figma 438:283 (của mình: nền brand, chữ trắng, góc trên phải nhọn) và 438:292 (người khác: nền xám, góc trên trái nhọn); giờ nằm trong
+// bong bóng, góc dưới phải. Tên người gửi chỉ hiện khi KHÁC tên đối tác ở đầu khung (hộp thư chung: nhiều lễ tân trả lời; hay lời nhắn hệ thống).
+function Bubble({
+  message,
+  partnerName,
+}: {
+  message: ChatMessage;
+  partnerName: string;
+}) {
   const mine = message.laCuaToi;
+  const showSender = !mine && message.nguoiGui.tenHienThi !== partnerName;
   return (
-    <div className={`flex flex-col ${mine ? 'items-end' : 'items-start'}`}>
-      {!mine && (
-        <span className="mb-0.5 text-xs text-gray-500">
+    <div
+      className={`flex flex-col pt-[7.5px] ${mine ? 'items-end' : 'items-start'}`}
+    >
+      {showSender && (
+        <span className="mb-0.5 text-[11px] leading-[16.5px] text-gray-500">
           {message.nguoiGui.tenHienThi}
         </span>
       )}
       <div
-        className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${
-          mine ? 'bg-brand-soft text-gray-900' : 'bg-gray-100 text-gray-900'
+        className={`max-w-[75%] min-w-0 px-[13.125px] py-[9.375px] text-[13.125px] leading-[21.328px] ${
+          mine
+            ? 'rounded-[15px] rounded-tr-[5.375px] bg-brand text-white'
+            : 'rounded-[15px] rounded-tl-[5.375px] bg-gray-100 text-gray-900'
         }`}
       >
         {message.tep && (
-          // chat F6: ảnh hiện trong khung, PDF có nút tải xuống (theo `tep.loai` của máy chủ)
-          <div className="mb-1">
+          // chat F6: ảnh hiện trong khung, PDF có nút tải xuống (theo `tep.loai` của máy chủ); khối tệp có nền trắng riêng để chữ đọc được trên nền brand
+          <div className="mb-1 rounded-[9.375px] bg-white p-1.5 text-gray-900">
             <MessageAttachment tinNhanId={message.id} tep={message.tep} />
           </div>
         )}
         {message.noiDung && (
           <p className="whitespace-pre-wrap break-words">{message.noiDung}</p>
         )}
+        <time
+          dateTime={message.thoiDiemGui}
+          className={`block pt-[3.75px] text-right text-[11px] leading-[16.5px] ${
+            mine ? 'text-cyan-100' : 'text-gray-400'
+          }`}
+        >
+          {formatClock(message.thoiDiemGui)}
+        </time>
       </div>
-      <time
-        dateTime={message.thoiDiemGui}
-        className="mt-0.5 text-xs text-gray-500"
-      >
-        {formatClock(message.thoiDiemGui)}
-      </time>
     </div>
   );
 }

@@ -89,7 +89,10 @@ describe('chuông và mục "Thông báo" của ba khung', () => {
       const router = renderAt(path);
 
       expect(
-        await screen.findByRole('heading', { level: 1, name: 'Thông báo' }),
+        await screen.findByRole('heading', {
+          level: 1,
+          name: 'Trung tâm thông báo',
+        }),
       ).toBeInTheDocument();
       expect(router.state.location.pathname).toBe(path);
       const bell = await within(screen.getByRole('banner')).findByRole('link', {
@@ -104,9 +107,7 @@ describe('chuông và mục "Thông báo" của ba khung', () => {
       expect(item).toHaveAttribute('aria-current', 'page');
       expect(item).toHaveTextContent('3');
       // Trang (F1) đọc cùng kho với chuông
-      expect(
-        screen.getByText('Bạn có 3 thông báo chưa đọc.'),
-      ).toBeInTheDocument();
+      expect(screen.getByText('3 thông báo chưa đọc')).toBeInTheDocument();
       // Chuông, mục menu và trang dùng chung MỘT hook thăm dò (router gọi một lần cho khung)
       expect(unreadCalls()).toHaveLength(1);
     },
@@ -115,7 +116,10 @@ describe('chuông và mục "Thông báo" của ba khung', () => {
   it('WTB-01 NSR-02 số 0: chuông vẫn có nhưng không chữ số; mục menu không có số', async () => {
     signedInAs('BenhNhan');
     renderAt(PATIENT_NOTIFICATIONS_PATH);
-    await screen.findByRole('heading', { level: 1, name: 'Thông báo' });
+    await screen.findByRole('heading', {
+      level: 1,
+      name: 'Trung tâm thông báo',
+    });
     const bell = await within(screen.getByRole('banner')).findByRole('link', {
       name: 'Thông báo, 0 chưa đọc',
     });

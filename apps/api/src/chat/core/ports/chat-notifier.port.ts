@@ -27,6 +27,17 @@ export interface ChatNotifier {
 }
 export const CHAT_NOTIFIER = Symbol('CHAT_NOTIFIER');
 
+/**
+ * Bản ĐANG GẮN từ 01/12/2026 (Trung quyết, chờ Đại duyệt đổi Q11): tin nhắn mới KHÔNG ghi vào Trung tâm thông báo nữa. Tin chưa đọc đã có số riêng ở mục
+ * "Tin nhắn" của menu và bong bóng; thông báo cũ sinh dòng trùng sau mỗi lần đọc. Khác `NoopChatNotifier`: đây là quyết định, không phải chỗ chưa làm,
+ * nên không cảnh báo. Đảo lại: gắn `ChatMessageNotifier` ở `chat.module.ts`.
+ */
+export class DisabledChatNotifier implements ChatNotifier {
+  notify(): Promise<void> {
+    return Promise.resolve();
+  }
+}
+
 export class NoopChatNotifier extends NoopPort implements ChatNotifier {
   protected readonly noopMessage =
     'ChatNotifier đang dùng bản Noop (chưa có thông báo tin nhắn thật, task chat B6): không ghi thông báo.';

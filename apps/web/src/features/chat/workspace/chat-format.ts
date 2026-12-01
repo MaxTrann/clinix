@@ -5,7 +5,6 @@ import {
 } from '../../../shared/api/errors';
 import type {
   ChatRole,
-  ConversationKind,
   ConversationListItem,
   Relationship,
 } from '../api/chat-types';
@@ -73,11 +72,6 @@ export function unreadText(count: number): string | null {
   return count > 99 ? '99+' : String(count);
 }
 
-export const KIND_LABELS: Record<ConversationKind, string> = {
-  BenhNhan_BacSi: 'Bác sĩ',
-  BenhNhan_LeTan: 'Lễ tân',
-};
-
 export const RELATIONSHIP_LABELS: Record<Relationship, string> = {
   DaTungKham: 'Đã từng khám',
   ChuaTungKham: 'Chưa từng khám',
@@ -89,6 +83,16 @@ export function replyLabel(item: ConversationListItem): string | null {
   if (item.trangThaiTraLoi === 'DaTraLoi')
     return item.traLoiBoi ? `Đã trả lời · ${item.traLoiBoi}` : 'Đã trả lời';
   return null;
+}
+
+/** Chữ viết tắt từ hai từ cuối của họ tên ("Nguyễn Văn A" ⇒ "VA"); tên một từ ⇒ một chữ. */
+export function initialsOf(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  return words
+    .slice(-2)
+    .map((word) => Array.from(word)[0] ?? '')
+    .join('')
+    .toLocaleUpperCase('vi');
 }
 
 /** Tên truy cập của một dòng: tên đối tác kèm số chưa đọc (PLAN 5.13 "Trợ năng"). */

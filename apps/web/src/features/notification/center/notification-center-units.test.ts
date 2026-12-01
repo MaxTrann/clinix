@@ -24,7 +24,11 @@ import {
 import { notice } from '../testing/fake-notification-api';
 import { notificationLinkPath } from './notification-links';
 import { LOAD_ERROR_TEXT, loadErrorMessage } from './notification-text';
-import { formatAbsolute, formatRelative } from './notification-time';
+import {
+  formatAbsolute,
+  formatDetailTime,
+  formatRelative,
+} from './notification-time';
 
 // notification F2 — hàm thuần của trang Trung tâm thông báo: bộ đọc phản hồi (hợp đồng PLAN 5.4), bảng liên kết (WTB-11), thời gian (WTB-06), câu lỗi (WTB-10).
 
@@ -135,6 +139,19 @@ describe('thời gian giờ Việt Nam (WTB-06)', () => {
     expect(formatRelative(ago(6 * 86_400_000), at)).toBe('6 ngày trước');
     expect(formatRelative(ago(7 * 86_400_000), at)).toBeNull();
     expect(formatRelative(ago(-60_000), at)).toBe('Vừa xong');
+  });
+
+  it('WTB-06 NTU-01 giờ ở panel chi tiết như Figma 413:2: "HH:mm, Thứ … dd/MM/yyyy" theo giờ Việt Nam, kể cả Chủ Nhật và qua nửa đêm (biên)', () => {
+    expect(formatDetailTime('2026-10-19T08:15:00.000Z')).toBe(
+      '15:15, Thứ Hai 19/10/2026',
+    );
+    expect(formatDetailTime('2026-10-18T01:00:00.000Z')).toBe(
+      '08:00, Chủ Nhật 18/10/2026',
+    );
+    // 17:30 UTC Thứ Bảy 17/10 = 00:30 Chủ Nhật 18/10 giờ Việt Nam
+    expect(formatDetailTime('2026-10-17T17:30:00.000Z')).toBe(
+      '00:30, Chủ Nhật 18/10/2026',
+    );
   });
 });
 

@@ -6,10 +6,7 @@ import {
   AppException,
   type FieldError,
 } from '../../common/errors/app.exception.js';
-import {
-  COMMON_ERROR_CODES,
-  FIELD_ERROR_CODES,
-} from '../../common/errors/error-codes.js';
+import { COMMON_ERROR_CODES } from '../../common/errors/error-codes.js';
 import { buildLookupPatterns } from '../../patient/validation/keyword-policy.js';
 import { chatFailureException } from '../chat.constants.js';
 import { canSee, type ChatActor } from '../core/chat-access.policy.js';
@@ -113,9 +110,7 @@ export class ConversationReadService {
     const loai = PATIENT_ONLY_FILTERS[query.loc] ?? null;
     if (loai !== null && actor.vaiTro !== 'BenhNhan')
       throw invalid([{ truong: 'loc', ma: 'IS_IN' }]);
-    // Bệnh nhân không có ô tìm (PLAN 5.6 chỉ cho Lễ tân, Bác sĩ) `[đề xuất]`: báo rõ thay vì lặng lẽ bỏ qua
-    if (query.q !== undefined && actor.vaiTro === 'BenhNhan')
-      throw invalid([{ truong: 'q', ma: FIELD_ERROR_CODES.NOT_ALLOWED }]);
+    // `q` cho cả ba vai (01/12/2026: Bệnh nhân tìm theo đối tác — tên bác sĩ hay chi nhánh; câu ở repository)
 
     const em = this.db.manager;
     const page = await this.repo.page(em, actor, {

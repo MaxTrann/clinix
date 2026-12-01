@@ -36,7 +36,8 @@ export async function assertNotificationInvariants(
   // IVN-05: số chưa đọc của Trung tâm = số dòng `trang_thai_doc = 0` của tài khoản, với MỌI tài khoản có thông báo
   const rows: { taiKhoanId: string; unread: string | number }[] =
     await db.query(
-      `SELECT CAST(tai_khoan_id AS CHAR) AS taiKhoanId, SUM(trang_thai_doc = 0) AS unread
+      // Bỏ thông báo tin nhắn (`TinNhanMoi:`): Trung tâm không hiện chúng từ 01/12/2026
+      `SELECT CAST(tai_khoan_id AS CHAR) AS taiKhoanId, SUM(trang_thai_doc = 0 AND loai_su_kien NOT LIKE 'TinNhanMoi:%') AS unread
          FROM thong_bao GROUP BY tai_khoan_id`,
     );
   for (const row of rows)

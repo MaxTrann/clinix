@@ -15,6 +15,13 @@ export interface NotificationRow {
   maLichHen: string | null;
 }
 
+/**
+ * Thông báo tin nhắn (`TinNhanMoi:{hoiThoaiId}`, chat B6) KHÔNG hiện ở Trung tâm (Trung quyết 01/12/2026, chờ Đại duyệt đổi Q11 của chat): tin chưa đọc có số
+ * riêng ở mục "Tin nhắn", và các dòng đã ghi trước đó sinh mục trùng sau mỗi lần đọc. Chat thôi ghi mới; điều kiện này ẩn cả các dòng CŨ khỏi danh sách,
+ * số đếm, chi tiết. Hằng chữ trong câu SQL (không từ người dùng); mẫu không có `_` nên không cần thoát ký tự đại diện.
+ */
+const NOT_CHAT = "AND t.loai_su_kien NOT LIKE 'TinNhanMoi:%'";
+
 /** Bộ lọc trạng thái đọc ở tầng SQL: `null` = không lọc. */
 export type ReadFilter = 0 | 1 | null;
 
@@ -29,19 +36,16 @@ const ORDER_PAGE =
   'ORDER BY t.thoi_diem_tao DESC, t.thong_bao_id DESC LIMIT ? OFFSET ?';
 
 export const LIST_SQL = `${SELECT_COLUMNS}
- WHERE t.tai_khoan_id = ?
+ WHERE t.tai_khoan_id = ? ${NOT_CHAT}
  ${ORDER_PAGE}`;
 export const LIST_FILTERED_SQL = `${SELECT_COLUMNS}
- WHERE t.tai_khoan_id = ? AND t.trang_thai_doc = ?
+ WHERE t.tai_khoan_id = ? AND t.trang_thai_doc = ? ${NOT_CHAT}
  ${ORDER_PAGE}`;
-export const COUNT_SQL =
-  'SELECT COUNT(*) AS total FROM thong_bao WHERE tai_khoan_id = ?';
-export const COUNT_FILTERED_SQL =
-  'SELECT COUNT(*) AS total FROM thong_bao WHERE tai_khoan_id = ? AND trang_thai_doc = ?';
-export const UNREAD_COUNT_SQL =
-  'SELECT COUNT(*) AS total FROM thong_bao WHERE tai_khoan_id = ? AND trang_thai_doc = 0';
+export const COUNT_SQL = `SELECT COUNT(*) AS total FROM thong_bao t WHERE t.tai_khoan_id = ? ${NOT_CHAT}`;
+export const COUNT_FILTERED_SQL = `SELECT COUNT(*) AS total FROM thong_bao t WHERE t.tai_khoan_id = ? AND t.trang_thai_doc = ? ${NOT_CHAT}`;
+export const UNREAD_COUNT_SQL = `SELECT COUNT(*) AS total FROM thong_bao t WHERE t.tai_khoan_id = ? AND t.trang_thai_doc = 0 ${NOT_CHAT}`;
 export const DETAIL_SQL = `${SELECT_COLUMNS}
- WHERE t.thong_bao_id = ? AND t.tai_khoan_id = ?`;
+ WHERE t.thong_bao_id = ? AND t.tai_khoan_id = ? ${NOT_CHAT}`;
 
 // Đánh dấu MỘT: điều kiện sở hữu nằm TRONG chính câu UPDATE, không SELECT sở hữu riêng (Q11). Không có `AND trang_thai_doc = 0` để dòng đã đọc vẫn KHỚP:
 // `mysql2` đếm hàng khớp (cờ CLIENT_FOUND_ROWS, X1 M4 (ii)) nên `affectedRows` = 1 cả khi đã đọc rồi (idempotent), = 0 khi không có hay của người khác.

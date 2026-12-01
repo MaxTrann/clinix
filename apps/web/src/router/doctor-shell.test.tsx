@@ -123,7 +123,7 @@ describe('khung Bác sĩ', () => {
     const router = renderAt(ROLE_HOME_PATHS.BacSi);
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Tổng quan' }),
+      await screen.findByRole('heading', { level: 1, name: /^Xin chào, / }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(ROLE_HOME_PATHS.BacSi);
     expect(router.state.historyAction).toBe('POP');

@@ -3,6 +3,8 @@
 
 .panel {
   box-sizing: border-box;
+  /* Cùng bề rộng tối đa với danh sách chi nhánh bên dưới (`.page` của branches.module.css), như Figma 542:2 (01/12/2026) */
+  max-width: 840px;
   min-width: 0;
   margin: 0 0 22.5px;
   border: 1px solid #e5e7eb;

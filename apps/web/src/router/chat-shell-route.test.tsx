@@ -74,7 +74,7 @@ describe('chat F1 — mục "Tin nhắn" và route của ba khung', () => {
       signedInAs(vaiTro);
       const router = renderAt(path);
       expect(
-        await screen.findByRole('heading', { level: 1, name: 'Tin nhắn' }),
+        await screen.findByRole('heading', { level: 1, name: /^Tin nhắn/ }),
       ).toBeInTheDocument();
       expect(router.state.location.pathname).toBe(path);
       const item = await menuOf(navLabel).findByRole('link', {
@@ -91,7 +91,7 @@ describe('chat F1 — mục "Tin nhắn" và route của ba khung', () => {
     api.chatUnreadCount = 100;
     signedInAs('BacSi');
     renderAt(DOCTOR_CHAT_PATH);
-    await screen.findByRole('heading', { level: 1, name: 'Tin nhắn' });
+    await screen.findByRole('heading', { level: 1, name: /^Tin nhắn/ });
     const item = await menuOf('Điều hướng Bác sĩ').findByRole('link', {
       name: 'Tin nhắn, 100 hội thoại chưa đọc',
     });
@@ -101,7 +101,7 @@ describe('chat F1 — mục "Tin nhắn" và route của ba khung', () => {
   it('WCH-01 CSR-03 số 0 ⇒ mục không có số; mục vẫn là liên kết tới trang Tin nhắn', async () => {
     signedInAs('LeTan');
     renderAt(RECEPTION_CHAT_PATH);
-    await screen.findByRole('heading', { level: 1, name: 'Tin nhắn' });
+    await screen.findByRole('heading', { level: 1, name: /^Tin nhắn/ });
     const item = menuOf('Điều hướng Lễ tân').getByRole('link', {
       name: 'Tin nhắn',
     });
@@ -112,7 +112,7 @@ describe('chat F1 — mục "Tin nhắn" và route của ba khung', () => {
   it('WCH-02 CSR-04 `?hoiThoai=` (liên kết từ thông báo) vào đúng trang Tin nhắn, không bị chuyển hướng', async () => {
     signedInAs('BenhNhan');
     const router = renderAt(`${PATIENT_CHAT_PATH}?hoiThoai=42`);
-    await screen.findByRole('heading', { level: 1, name: 'Tin nhắn' });
+    await screen.findByRole('heading', { level: 1, name: /^Tin nhắn/ });
     expect(router.state.location.search).toBe('?hoiThoai=42');
   });
 
@@ -142,7 +142,7 @@ describe('chat F1 — mục "Tin nhắn" và route của ba khung', () => {
       await screen.findByRole('heading', { name: 'Không tìm thấy trang' }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('heading', { level: 1, name: 'Tin nhắn' }),
+      screen.queryByRole('heading', { level: 1, name: /^Tin nhắn/ }),
     ).toBeNull();
     expect(chatUnreadCalls()).toHaveLength(0);
   });
@@ -157,7 +157,7 @@ describe('chat F2 — khung giữ kết nối nhắn tin', () => {
     async (vaiTro, path) => {
       signedInAs(vaiTro);
       const router = renderAt(path);
-      await screen.findByRole('heading', { level: 1, name: 'Tin nhắn' });
+      await screen.findByRole('heading', { level: 1, name: /^Tin nhắn/ });
       expect(fakeSocketIo.sockets).toHaveLength(1);
       await act(() => router.navigate(`${path}?hoiThoai=5`));
       expect(fakeSocketIo.sockets).toHaveLength(1);

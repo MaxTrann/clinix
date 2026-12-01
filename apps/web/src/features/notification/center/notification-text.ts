@@ -8,7 +8,8 @@ import type { NotificationGroup, ReadFilter } from '../api/notification-types';
 // Câu chữ của trang Trung tâm thông báo (notification F2; PLAN 5.11, Đại đồng ý ở Q15, nhóm duyệt khi review). Chọn câu lỗi theo `maLoi`, không theo câu của máy chủ.
 
 export const CENTER_TEXT = {
-  title: 'Thông báo',
+  // Tiêu đề trang theo Figma 412:2 (mục menu và chuông vẫn là "Thông báo")
+  title: 'Trung tâm thông báo',
   tabsLabel: 'Lọc thông báo',
   markAll: 'Đánh dấu tất cả đã đọc',
   markAllPending: 'Đang đánh dấu…',
@@ -26,7 +27,7 @@ export const CENTER_TEXT = {
   previousPage: 'Trang trước',
   nextPage: 'Trang sau',
   pageOf: (page: number, count: number) => `Trang ${page}/${count}`,
-  chooseHint: 'Chọn một thông báo để xem chi tiết.',
+  chooseHint: 'Chọn một thông báo để xem nội dung đầy đủ',
 } as const;
 
 export const FILTER_LABELS: Record<ReadFilter, string> = {

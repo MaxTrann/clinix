@@ -16,7 +16,10 @@ import { resolveChatFilesDir } from './attachments/chat-files-dir.js';
 import { LocalDiskChatFileStore } from './attachments/local-disk-chat-file-store.js';
 import { ConversationOpenRepository } from './core/conversation-open.repository.js';
 import { MessageRepository } from './core/message.repository.js';
-import { CHAT_NOTIFIER } from './core/ports/chat-notifier.port.js';
+import {
+  CHAT_NOTIFIER,
+  DisabledChatNotifier,
+} from './core/ports/chat-notifier.port.js';
 import { CHAT_REALTIME } from './core/ports/chat-realtime.port.js';
 import { SendMessageService } from './core/send-message.service.js';
 import { ChatActorResolver } from './read/chat-actor.resolver.js';
@@ -44,8 +47,8 @@ import { ChatUploadCapacityInterceptor } from './rest/chat-upload.interceptors.j
 // chat B4: gửi kèm tệp ở ba route gửi, tải tệp, job dọn mồ côi; `UploadModule` cho `ImageProcessor`. Bộ đếm tải đồng thời là provider (một bộ đếm cho cả ba route).
 // chat P4: gateway WebSocket (chỉ bắt tay và vòng đời kết nối) và sổ kết nối; `AuthModule` cho `TokenService`, `SessionService` (chỉ dùng, không sửa auth).
 // chat B5: cổng `CHAT_REALTIME` gắn bản thật `SocketChatRealtime` (đẩy `chat:tin-moi` sau commit); gateway nhận `chat:gui`; `ChatSocketSessions` kiểm phiên và quét mỗi 60 giây.
-// chat B6: cổng `CHAT_NOTIFIER` gắn bản thật `ChatMessageNotifier` (thông báo tin mới gộp theo hội thoại, ghi trong giao dịch gửi); service đọc dùng cùng
-// provider để đánh dấu thông báo đã đọc khi đọc hết tin.
+// chat B6: `ChatMessageNotifier` (thông báo tin mới gộp theo hội thoại). Từ 01/12/2026 cổng `CHAT_NOTIFIER` gắn `DisabledChatNotifier` (tin nhắn không vào
+// Trung tâm thông báo, chờ Đại duyệt đổi Q11); service đọc vẫn dùng `ChatMessageNotifier` để đánh dấu đã đọc các thông báo cũ khi đọc hết tin.
 // `RbacModule` cho `ReceptionScopeService` (chi nhánh của Lễ tân đọc ở mỗi yêu cầu).
 @Module({
   imports: [AuthModule, RbacModule, UploadModule],
@@ -74,7 +77,7 @@ import { ChatUploadCapacityInterceptor } from './rest/chat-upload.interceptors.j
     ChatRecipientsRepository,
     ChatNotificationRepository,
     ChatMessageNotifier,
-    { provide: CHAT_NOTIFIER, useExisting: ChatMessageNotifier },
+    { provide: CHAT_NOTIFIER, useClass: DisabledChatNotifier },
     { provide: CHAT_REALTIME, useClass: SocketChatRealtime },
     {
       provide: CHAT_FILE_STORE,

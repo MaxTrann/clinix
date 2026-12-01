@@ -240,12 +240,24 @@ describe('chat F5 — hộp thư Lễ tân (WCH-19)', () => {
     );
   });
 
-  it('WCH-19 CIB-07 mở hội thoại: đầu khung có tên và SĐT, không banner (hộp thư chung)', async () => {
+  it('WCH-19 CIB-07 mở hội thoại: đầu khung có tên (tiêu đề) và SĐT (dòng phụ, Figma 438:2), không banner (hộp thư chung)', async () => {
     seedReceptionInbox();
     await renderInbox('LeTan', `${PATH}?hoiThoai=1`);
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
-      'Nguyễn An · 0901234567',
+    // Chữ theo vai đúng Figma 502:2
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Tin nhắn bệnh nhân' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Hội thoại từ bệnh nhân')).toBeInTheDocument();
+    expect(screen.getByLabelText('Nội dung tin nhắn')).toHaveAttribute(
+      'placeholder',
+      'Nhập tin nhắn trả lời…',
     );
+    expect(
+      screen.getByText('Enter để gửi · Shift+Enter xuống dòng'),
+    ).toBeInTheDocument();
+    const title = screen.getByRole('heading', { level: 2 });
+    expect(title).toHaveTextContent('Nguyễn An');
+    expect(title.closest('header')).toHaveTextContent('0901234567');
     expect(screen.queryByText(/Chỉ tư vấn sơ bộ/)).toBeNull();
   });
 

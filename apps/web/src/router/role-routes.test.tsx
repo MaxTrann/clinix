@@ -86,7 +86,7 @@ describe('khung Bệnh nhân', () => {
     const router = renderAt(ROLE_HOME_PATHS.BenhNhan);
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Tổng quan' }),
+      await screen.findByRole('heading', { level: 1, name: /^Xin chào, / }),
     ).toBeInTheDocument();
     await findEmptyPatientOverview();
     expect(router.state.location.pathname).toBe(ROLE_HOME_PATHS.BenhNhan);
@@ -352,7 +352,7 @@ describe('khung Lễ tân', () => {
     const router = renderAt(ROLE_HOME_PATHS.LeTan);
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Tổng quan' }),
+      await screen.findByRole('heading', { level: 1, name: /^Xin chào, / }),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe(ROLE_HOME_PATHS.LeTan);
     expect(router.state.historyAction).toBe('POP');

@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -22,6 +22,7 @@ import { BranchPickerInline } from '../start/branch-picker-dialog';
 import { StartThread } from '../start/start-thread';
 import { unreadText } from '../workspace/chat-format';
 import { MessageThread } from '../workspace/message-thread';
+import { PartnerAvatar } from '../workspace/partner-avatar';
 import { useConversationList } from '../workspace/use-conversation-list';
 import { NarrowBubbleFrame, WideBubbleFrame } from './bubble-frames';
 import { MINI_CHAT_TITLE } from './bubble-text';
@@ -29,7 +30,8 @@ import { MINI_CHAT_TITLE } from './bubble-text';
 // Khung chat thu nhỏ mở từ bong bóng `[đề xuất]` (Figma chỉ vẽ bong bóng, không vẽ bảng khi mở; Trung chốt hành vi 29/11/2026):
 // - MẶC ĐỊNH mở hội thoại với lễ tân của "chi nhánh đang chọn" ở trang chủ (`shared/branch-selection`); "Toàn quốc" hay chưa chọn ⇒ chọn chi nhánh ngay trong khung.
 //   Chưa có hội thoại thì là khung trước tin đầu (`StartThread`: mở khung KHÔNG tạo hội thoại; đã có thì mở thẳng hội thoại đó).
-// - Chỉ liệt kê các hội thoại ĐÃ CÓ (một dải chip ở trên, không bộ lọc, không ô tìm); việc tìm, lọc, nhắn bác sĩ làm ở trang Tin nhắn đầy đủ.
+// - Chỉ liệt kê các hội thoại ĐÃ CÓ (một CỘT dọc bên trái khung tin, không bộ lọc, không ô tìm; Trung đổi từ dải chip ngang 01/12/2026 vì cột dễ dùng hơn);
+//   việc tìm, lọc, nhắn bác sĩ làm ở trang Tin nhắn đầy đủ.
 // - Dùng lại `MessageThread`, `StartThread` của trang Tin nhắn: cùng API, cùng luật gửi lại `maGui`, cùng tệp đính kèm. Hội thoại đang mở giữ trong state
 //   (không trên đường dẫn), để đổi trang công khai không mất hội thoại và không chèn tham số lạ vào đường dẫn của trang khác.
 type View =
@@ -197,67 +199,80 @@ export function MiniChat({ id, wide, launcherRef, onClose }: MiniChatProps) {
           : chatConversationPath(PATIENT_CHAT_PATH, selectedId)
       }
     >
-      <ConversationStrip
-        items={items}
-        loading={list.state.status === 'loading'}
-        failed={list.state.status === 'error'}
-        selectedId={selectedId}
-        receptionActive={view.kind !== 'thread'}
-        onReception={() => setView(receptionView())}
-        onSelect={(hoiThoaiId) => setView({ kind: 'thread', id: hoiThoaiId })}
-        onRetry={list.retry}
-      />
-      {connection.everConnected && connection.status !== 'connected' && (
-        <p role="status" className="px-3 pt-2 text-xs text-gray-600">
-          Đang nối lại, tin mới có thể đến chậm.
-        </p>
-      )}
-      {/* `grid`: khối con (khung tin) giãn đầy phần còn lại của bảng */}
-      <div className="grid min-h-0 flex-1">
-        {view.kind === 'choose-branch' && (
-          <BranchPickerInline
-            onConfirm={(chiNhanhId) => setView({ kind: 'start', chiNhanhId })}
-          />
-        )}
-        {view.kind === 'start' && (
-          <StartThread
-            key={key}
-            target={{ kind: 'branch', chiNhanhId: view.chiNhanhId }}
-            headingRef={threadHeading}
-            initialDraft={drafts.get(key) ?? ''}
-            onDraftChange={onDraftChange}
-            onOpenConversation={openConversation}
-            onBack={null}
-          />
-        )}
-        {view.kind === 'thread' && (
-          <MessageThread
-            key={view.id}
-            hoiThoaiId={view.id}
-            role="BenhNhan"
-            headingRef={threadHeading}
-            initialDraft={drafts.get(view.id) ?? ''}
-            onDraftChange={onDraftChange}
-            onActivity={onActivity}
-            onRead={onRead}
-            onBack={null}
-          />
-        )}
+      {/* Hai cột: danh sách hội thoại bên trái, khung tin bên phải (cùng bố cục với trang Tin nhắn) */}
+      <div className="flex min-h-0 flex-1">
+        <ConversationColumn
+          items={items}
+          wide={wide}
+          loading={list.state.status === 'loading'}
+          failed={list.state.status === 'error'}
+          selectedId={selectedId}
+          receptionActive={view.kind !== 'thread'}
+          onReception={() => setView(receptionView())}
+          onSelect={(hoiThoaiId) => setView({ kind: 'thread', id: hoiThoaiId })}
+          onRetry={list.retry}
+        />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          {connection.everConnected && connection.status !== 'connected' && (
+            <p role="status" className="px-3 pt-2 text-xs text-gray-600">
+              Đang nối lại, tin mới có thể đến chậm.
+            </p>
+          )}
+          {/* `grid`: khối con (khung tin) giãn đầy phần còn lại của bảng */}
+          <div className="grid min-h-0 flex-1">
+            {view.kind === 'choose-branch' && (
+              <BranchPickerInline
+                onConfirm={(chiNhanhId) =>
+                  setView({ kind: 'start', chiNhanhId })
+                }
+              />
+            )}
+            {view.kind === 'start' && (
+              <StartThread
+                key={key}
+                target={{ kind: 'branch', chiNhanhId: view.chiNhanhId }}
+                headingRef={threadHeading}
+                initialDraft={drafts.get(key) ?? ''}
+                onDraftChange={onDraftChange}
+                onOpenConversation={openConversation}
+                onBack={null}
+                compact
+              />
+            )}
+            {view.kind === 'thread' && (
+              <MessageThread
+                key={view.id}
+                hoiThoaiId={view.id}
+                role="BenhNhan"
+                headingRef={threadHeading}
+                initialDraft={drafts.get(view.id) ?? ''}
+                onDraftChange={onDraftChange}
+                onActivity={onActivity}
+                onRead={onRead}
+                onBack={null}
+                compact
+              />
+            )}
+          </div>
+        </div>
       </div>
     </BubblePanelShell>
   );
 }
 
-const CHIP =
-  'inline-flex min-h-9 max-w-[12rem] shrink-0 items-center gap-1.5 rounded-full border px-3 text-sm';
-const chipTone = (active: boolean) =>
-  active
-    ? 'border-brand-strong bg-brand-strong text-white'
-    : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50';
+// Một dòng của cột: dòng đang mở có viền trái và nền brand nhạt như trang Tin nhắn. Màn hẹp (bảng phủ toàn màn hình điện thoại) cột chỉ còn ảnh đại diện
+// để chừa chỗ cho khung tin; tên vẫn nằm trong nút (ẩn với mắt) nên tên truy cập không đổi, và hiện khi rê chuột (`title`).
+const rowTone = (active: boolean) =>
+  active ? 'border-brand bg-brand-soft' : 'border-transparent hover:bg-gray-50';
 
-/** Dải các hội thoại đã có (cuộn ngang). Chip đầu "Lễ tân" luôn đưa về hội thoại lễ tân mặc định của chi nhánh đang chọn. */
-function ConversationStrip({
+/**
+ * Cột các hội thoại đã có (cuộn dọc). Dòng đầu "Tin nhắn mới" (với lễ tân) đưa về khung lễ tân mặc định của chi nhánh đang chọn, và CHỈ hiện khi chưa có hội thoại lễ tân
+ * nào: có rồi thì dòng đó trùng với hội thoại sẵn có (bấm vào chỉ mở lại đúng hội thoại ấy, trông như không có gì; Trung báo 01/12/2026). Nhắn lễ tân chi nhánh
+ * khác thì dùng "Mở trang Tin nhắn".
+ */
+function ConversationColumn({
   items,
+  wide,
   loading,
   failed,
   selectedId,
@@ -267,6 +282,7 @@ function ConversationStrip({
   onRetry,
 }: {
   items: ConversationListItem[];
+  wide: boolean;
   loading: boolean;
   failed: boolean;
   selectedId: string | null;
@@ -275,19 +291,40 @@ function ConversationStrip({
   onSelect: (hoiThoaiId: string) => void;
   onRetry: () => void;
 }) {
+  const row = `flex w-full min-w-0 items-center gap-2 border-l-3 py-2 text-left ${
+    wide ? 'px-2.5' : 'justify-center px-1'
+  }`;
+  const showReception = !items.some((item) => item.loai === 'BenhNhan_LeTan');
+  const name = wide
+    ? 'line-clamp-2 min-w-0 flex-1 text-[13px] leading-[18px] break-words'
+    : 'sr-only';
   return (
     <nav
       aria-label="Hội thoại của bạn"
-      className="flex shrink-0 items-center gap-2 overflow-x-auto border-b border-gray-200 px-3 py-2"
+      className={`flex shrink-0 flex-col overflow-y-auto border-r border-gray-200 ${
+        wide ? 'w-44' : 'w-16'
+      }`}
     >
-      <button
-        type="button"
-        aria-pressed={receptionActive}
-        onClick={onReception}
-        className={`${CHIP} ${chipTone(receptionActive)}`}
-      >
-        Lễ tân
-      </button>
+      {showReception && (
+        <button
+          type="button"
+          aria-pressed={receptionActive}
+          onClick={onReception}
+          title="Tin nhắn mới với lễ tân"
+          className={`${row} ${rowTone(receptionActive)}`}
+        >
+          {/* Biểu tượng "+" (không phải toà nhà) để khác các hội thoại chi nhánh đã có: đây là bắt đầu hội thoại mới */}
+          <span
+            aria-hidden="true"
+            className="flex size-[33.75px] shrink-0 items-center justify-center rounded-full bg-violet-100 text-violet-600"
+          >
+            <Plus className="size-[15px]" />
+          </span>
+          <span className={`${name} font-semibold text-gray-900`}>
+            Tin nhắn mới
+          </span>
+        </button>
+      )}
       {items.map((item) => {
         const active = item.id === selectedId;
         const unread = unreadText(item.soTinChuaDoc);
@@ -297,11 +334,36 @@ function ConversationStrip({
             type="button"
             aria-pressed={active}
             onClick={() => onSelect(item.id)}
-            className={`${CHIP} ${chipTone(active)}`}
+            title={item.doiTac.tenHienThi}
+            className={`${row} ${rowTone(active)}`}
           >
-            <span className="truncate">{item.doiTac.tenHienThi}</span>
+            <span className="relative shrink-0">
+              <PartnerAvatar
+                vaiTro={item.doiTac.vaiTro}
+                name={item.doiTac.tenHienThi}
+                size="sm"
+              />
+              {unread && !wide && (
+                // Màn hẹp: số chưa đọc nằm ở góc ảnh đại diện (số đọc được nằm ở nhãn ẩn bên dưới)
+                <span
+                  aria-hidden="true"
+                  className="absolute -top-1 -right-1 rounded-full bg-red-500 px-1 text-[10px] leading-4 font-bold text-white"
+                >
+                  {unread}
+                </span>
+              )}
+            </span>
+            <span className={`${name} text-gray-800`}>
+              {item.doiTac.tenHienThi}
+            </span>
             {unread && (
-              <span className="shrink-0 rounded-full bg-danger px-1.5 text-xs font-semibold text-white">
+              <span
+                className={
+                  wide
+                    ? 'shrink-0 rounded-full bg-red-500 px-1.5 text-[11px] leading-[16.5px] font-bold text-white'
+                    : 'sr-only'
+                }
+              >
                 <span className="sr-only">, chưa đọc </span>
                 {unread}
               </span>
@@ -310,17 +372,17 @@ function ConversationStrip({
         );
       })}
       {loading && (
-        <span className="shrink-0 text-xs text-gray-500">
-          Đang tải hội thoại…
+        <span className="px-2.5 py-2 text-xs text-gray-500">
+          {wide ? 'Đang tải hội thoại…' : '…'}
         </span>
       )}
       {failed && (
         <button
           type="button"
           onClick={onRetry}
-          className="shrink-0 text-xs font-medium text-brand-strong underline"
+          className="px-2.5 py-2 text-left text-xs font-medium text-brand-strong underline"
         >
-          Không tải được hội thoại · Thử lại
+          {wide ? 'Không tải được hội thoại · Thử lại' : 'Thử lại'}
         </button>
       )}
     </nav>
