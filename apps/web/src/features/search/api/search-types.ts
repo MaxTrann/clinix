@@ -83,6 +83,8 @@ export interface ServiceGroupItem {
   soDichVu: number;
   giaTu: string | null;
   sapTrienKhai: boolean;
+  /** Mô tả do Quản trị viên nhập; `null` thì thẻ không hiện dòng nào (search B1-01). */
+  moTa: string | null;
 }
 
 /** Một dịch vụ ở `GET /public/services` (TCBS b2). Tiền là chuỗi decimal; `mucDatCoc` "0.00" = không cần cọc. */
@@ -94,6 +96,8 @@ export interface ServiceItem {
   giaMacDinh: string;
   mucDatCoc: string;
   soBacSi: number;
+  /** Mô tả riêng của dịch vụ; `null` thì thẻ không hiện (search B2-01). */
+  moTa: string | null;
 }
 
 export interface Items<T> {

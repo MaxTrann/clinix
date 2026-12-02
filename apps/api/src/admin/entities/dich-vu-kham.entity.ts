@@ -41,6 +41,9 @@ export class DichVuKham {
   })
   mucDatCoc!: string;
 
+  @Column({ name: 'mo_ta', type: 'varchar', length: 255, nullable: true })
+  moTa!: string | null;
+
   @ManyToOne(() => NhomDichVu, { nullable: false })
   @JoinColumn({ name: 'nhom_dich_vu_id' })
   nhomDichVu!: Relation<NhomDichVu>;

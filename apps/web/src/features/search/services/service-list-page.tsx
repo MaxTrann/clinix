@@ -1,8 +1,7 @@
-import { ChevronLeft } from 'lucide-react';
+import { Check, ChevronLeft } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { useSelectedBranch } from '../../../shared/branch-selection';
 import { BookingStepper } from '../../../shared/ui/booking-stepper';
-import { EmptyState } from '../../../shared/ui/empty-state';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { getServiceGroups, getServices } from '../api/search-service';
@@ -11,30 +10,60 @@ import { formatMoney, isNoDeposit } from '../format/money';
 import { BOOKING_PATH, doctorListPath } from '../search-paths';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { PUBLIC_STEP_CONTAINER } from '../layout';
+import { chosenServiceIn } from './chosen-service';
 
-export const SERVICE_EMPTY_MESSAGE = 'Nhóm này chưa có dịch vụ nào.';
+export const SERVICE_EMPTY_MESSAGE = 'Chưa có dịch vụ trong nhóm này.';
+export const CHOSEN_SERVICE_LABEL = 'Đã chọn';
 export const SURCHARGE_NOTE =
   'Phụ phí bác sĩ (nếu có) sẽ được cộng thêm khi chọn bác sĩ';
 export const DEPOSIT_NOTE =
   'Tiền cọc được trừ vào giá khám; phần còn lại thanh toán tại quầy.';
 
+// Thẻ đã chọn (Figma 445:2 / mã thiết kế): viền đậm, nền nhạt, vành 2 px. Vành vẽ bằng BÓNG vì FG-05 cấm `ring-*`; không đổi kiểu khi rê chuột.
+const CARD_CHOSEN =
+  'border-brand bg-brand-soft/50 shadow-[0_0_0_2px_var(--color-cyan-100)]';
+const CARD_IDLE = 'border-gray-200 bg-white hover:border-brand hover:shadow-md';
+
 function ServiceCard({
   item,
   groupId,
+  chosen,
 }: {
   item: ServiceItem;
   groupId: string;
+  chosen: boolean;
 }) {
   return (
     <li>
       <Link
         to={doctorListPath(groupId, item.dichVuKhamId)}
-        className="flex h-full flex-col rounded-[15px] border border-gray-200 bg-white p-5 hover:border-brand hover:shadow-md"
+        className={`flex h-full flex-col rounded-[15px] border p-5 ${chosen ? CARD_CHOSEN : CARD_IDLE}`}
       >
-        <h2 className="mb-4 text-lg font-semibold leading-snug text-gray-900">
-          {item.ten}
-        </h2>
-        <div className="mt-auto flex items-center justify-between border-t border-gray-100 pt-3 text-[14px] leading-[21px] text-gray-700">
+        <div className="flex items-start justify-between gap-2">
+          <h2
+            className={`min-w-0 text-lg leading-snug font-semibold break-words text-gray-900 ${item.moTa ? '' : 'mb-4'}`}
+          >
+            {item.ten}
+          </h2>
+          {chosen && (
+            <>
+              <span className="sr-only">{CHOSEN_SERVICE_LABEL}</span>
+              <span
+                aria-hidden="true"
+                className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-brand text-white"
+              >
+                <Check className="size-3" />
+              </span>
+            </>
+          )}
+        </div>
+        {item.moTa && (
+          <p className="mt-1 mb-3 line-clamp-2 text-[14px] leading-relaxed break-words text-gray-500">
+            {item.moTa}
+          </p>
+        )}
+        {/* `gap-3` (mã thiết kế): hai cột từ 640 px làm thẻ hẹp, thiếu khe thì giá và "Cọc:" dính chữ (đo Chromium 02/12/2026) */}
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-gray-100 pt-3 text-[14px] leading-[21px] text-gray-700">
           <span>
             Giá dịch vụ:{' '}
             <strong className="text-gray-900">
@@ -82,6 +111,8 @@ export function ServiceListPage() {
     groups.state.status === 'ready'
       ? groups.state.data.items.find((g) => g.nhomDichVuId === groupId)?.ten
       : undefined;
+  // search B2-02: dịch vụ đã chọn của đúng nhóm này; chi nhánh đang chọn không còn cung cấp thì không thẻ nào được đánh dấu
+  const chosenId = chosenServiceIn(groupId);
 
   return (
     <main className={PUBLIC_STEP_CONTAINER}>
@@ -106,17 +137,21 @@ export function ServiceListPage() {
         )}
         {services.state.status === 'ready' &&
           services.state.data.items.length === 0 && (
-            <EmptyState message={SERVICE_EMPTY_MESSAGE} />
+            // Figma: câu giữa cột, không khung (khác `EmptyState` dùng chung)
+            <p className="py-10 text-center text-gray-600">
+              {SERVICE_EMPTY_MESSAGE}
+            </p>
           )}
         {services.state.status === 'ready' &&
           services.state.data.items.length > 0 && (
             <>
-              <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {services.state.data.items.map((item) => (
                   <ServiceCard
                     key={item.dichVuKhamId}
                     item={item}
                     groupId={groupId}
+                    chosen={item.dichVuKhamId === chosenId}
                   />
                 ))}
               </ul>

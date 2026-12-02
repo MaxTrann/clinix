@@ -16,6 +16,9 @@ const FIELD_MESSAGES: Record<string, string> = {
   THOI_LUONG_KHONG_HOP_LE: 'Thời lượng phải là số nguyên dương.',
   // Web chỉ gửi số nguyên đồng và API (từ PR3) cũng từ chối phần lẻ, nên câu này khớp luật ở cả hai phía (TRACKING admin 8.1)
   GIA_MAC_DINH_KHONG_HOP_LE: 'Giá phải là số nguyên đồng lớn hơn 0.',
+  // Mô tả của nhóm dịch vụ và dịch vụ khám (search B1-01, B2-01)
+  MO_TA_KHONG_HOP_LE: 'Mô tả không hợp lệ.',
+  MO_TA_QUA_DAI: 'Mô tả tối đa 255 ký tự.',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -24,6 +27,7 @@ const FIELD_LABELS: Record<string, string> = {
   nhomDichVuId: 'nhomDichVuId',
   thoiLuong: 'thoiLuong',
   giaMacDinh: 'giaMacDinh',
+  moTa: 'moTa',
 };
 
 export function feedbackFor(error: unknown): FormFeedback {

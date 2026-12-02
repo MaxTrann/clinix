@@ -1,4 +1,5 @@
 import { ChevronLeft } from 'lucide-react';
+import { useEffect } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../../shared/api/errors';
 import { BookingStepper } from '../../../shared/ui/booking-stepper';
@@ -17,6 +18,7 @@ import {
 } from './doctor-results';
 import { useDoctorSearch } from './use-doctor-search';
 import { PUBLIC_STEP_CONTAINER } from '../layout';
+import { rememberChosenService } from '../services/chosen-service';
 
 export const SERVICE_NOT_FOUND_MESSAGE = 'Không tìm thấy dịch vụ này.';
 
@@ -26,6 +28,10 @@ export function DoctorListPage() {
   const { groupId = '', serviceId = '' } = useParams();
   const search = useDoctorSearch({ dichVuKhamId: serviceId });
   const slotDate = useSlotDate();
+  // search B2-02: ghi ở Bước 3 (không ghi lúc bấm thẻ) để cả khi mở thẳng hay tải lại Bước 3 rồi quay về, Bước 2 vẫn đánh dấu đúng dịch vụ
+  useEffect(() => {
+    rememberChosenService(groupId, serviceId);
+  }, [groupId, serviceId]);
   // Không lọc theo chi nhánh khi tra tên: dịch vụ vẫn có tên dù chi nhánh đang chọn không cung cấp
   const services = useRemote(
     (signal) => getServices(groupId, null, signal),
@@ -82,7 +88,7 @@ export function DoctorListPage() {
         </div>
       ) : (
         <>
-          <BookingSlotBanner />
+          {service && <BookingSlotBanner mucDatCoc={service.mucDatCoc} />}
           <div className="mt-6">
             <DoctorFilters
               values={search.values}

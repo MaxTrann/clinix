@@ -18,8 +18,20 @@ function response(body: unknown, status = 200): Response {
 }
 
 const groups: ServiceGroupListItem[] = [
-  { nhomDichVuId: '1', ten: 'Khám tổng quát', thuTuHienThi: 1, soDichVu: 3 },
-  { nhomDichVuId: '2', ten: 'Xét nghiệm', thuTuHienThi: 2, soDichVu: 0 },
+  {
+    nhomDichVuId: '1',
+    ten: 'Khám tổng quát',
+    thuTuHienThi: 1,
+    moTa: null,
+    soDichVu: 3,
+  },
+  {
+    nhomDichVuId: '2',
+    ten: 'Xét nghiệm',
+    thuTuHienThi: 2,
+    moTa: null,
+    soDichVu: 0,
+  },
 ];
 
 function page(items: ServiceGroupListItem[]) {
@@ -76,7 +88,10 @@ describe('ServiceCatalogPage (F3)', () => {
     fetchMock
       .mockResolvedValueOnce(response(page(groups)))
       .mockResolvedValueOnce(
-        response({ nhomDichVuId: '3', ten: 'Tầm soát', thuTuHienThi: 3 }, 201),
+        response(
+          { nhomDichVuId: '3', ten: 'Tầm soát', thuTuHienThi: 3, moTa: null },
+          201,
+        ),
       )
       .mockResolvedValueOnce(
         response(
@@ -86,6 +101,7 @@ describe('ServiceCatalogPage (F3)', () => {
               nhomDichVuId: '3',
               ten: 'Tầm soát',
               thuTuHienThi: 3,
+              moTa: null,
               soDichVu: 0,
             },
           ]),
@@ -112,8 +128,35 @@ describe('ServiceCatalogPage (F3)', () => {
     expect(JSON.parse(String(init?.body))).toEqual({
       ten: 'Tầm soát',
       thuTuHienThi: 3,
+      moTa: null,
     });
     expect(await screen.findByText('Tầm soát')).toBeInTheDocument();
+  });
+
+  it('MOTA-17 bảng nhóm: có mô tả thì hiện một dòng cắt dưới tên (title đủ chữ); không có thì ô tên chỉ có tên', async () => {
+    const long = 'Khám với bác sĩ chuyên khoa theo từng bệnh lý';
+    fetchMock.mockResolvedValueOnce(
+      response(page([{ ...groups[0]!, moTa: long }, groups[1]!])),
+    );
+    renderPage();
+    const description = await screen.findByText(long);
+
+    expect(description).toHaveClass(
+      'block',
+      'max-w-xs',
+      'truncate',
+      'text-gray-500',
+    );
+    expect(description).toHaveAttribute('title', long);
+    const [first, second] = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getAllByRole('cell')[0]!);
+    // Tên đứng trước mô tả trong cùng ô
+    expect(first!.textContent).toBe(`Khám tổng quát${long}`);
+    expect(first).toContainElement(description);
+    expect(second!.textContent).toBe('Xét nghiệm');
+    expect(second!.children).toHaveLength(0);
   });
 
   it('AF3-04 Admin Chi nhánh chỉ xem: không có nút thêm/sửa/xóa, có banner và dòng phụ riêng', async () => {

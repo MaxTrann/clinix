@@ -202,6 +202,15 @@ export function ServiceGroupsTab({ canEdit }: { canEdit: boolean }) {
                       <tr className="hover:bg-page/70">
                         <td className="px-[15px] py-[11.25px] text-[13.125px] font-medium">
                           {group.ten}
+                          {/* Figma: một dòng cắt "…" dưới tên; chữ gray-500 thay gray-400 để đạt tương phản 4,5:1 */}
+                          {group.moTa && (
+                            <span
+                              className="mt-0.5 block max-w-xs truncate text-xs font-normal text-gray-500"
+                              title={group.moTa}
+                            >
+                              {group.moTa}
+                            </span>
+                          )}
                         </td>
                         <td className="px-[15px] py-[11.25px] text-center text-[13.125px] text-text-secondary">
                           {group.soDichVu}

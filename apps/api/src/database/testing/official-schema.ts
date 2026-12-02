@@ -268,3 +268,24 @@ export function maskAnhDaiDienBaiViet(statements: readonly string[]): string[] {
     (statement) => !isAnhDaiDienBaiVietStatement(statement.trim()),
   );
 }
+
+// search B1-01, B2-01: hai câu ALTER ... ADD COLUMN `mo_ta` ở CUỐI file chính thức. Regex neo đầu câu, đúng một trong hai bảng và đúng tên cột, nên `chuyen_khoa.mo_ta`
+// (nằm trong CREATE TABLE) và câu thêm cột khác của hai bảng KHÔNG bị che.
+const MO_TA_DANH_MUC_PATTERN =
+  /^ALTER TABLE `(?:nhom_dich_vu|dich_vu_kham)` ADD COLUMN `mo_ta` /;
+
+/** `true` nếu câu là một trong hai câu ALTER thêm `mo_ta` (nhận câu đã `trim`). */
+export function isMoTaDanhMucStatement(statement: string): boolean {
+  return MO_TA_DANH_MUC_PATTERN.test(statement);
+}
+
+/**
+ * Che phần mô tả (search B1-01, B2-01) khỏi các câu CHÍNH THỨC của `nhom_dich_vu` và `dich_vu_kham`. Migration danh mục (P1) tạo hai bảng TRƯỚC khi cột `mo_ta` có; migration mô tả thêm bằng
+ * ALTER ở cuối file chính thức nên hai câu đó không thể trùng chữ với bản sao cũ. Bỏ đúng HAI câu, không đụng câu nào khác. Trạng thái cuối được so bằng SHOW CREATE TABLE
+ * (schema-parity.int-spec.ts) và bằng ca MOTA-06 của migration-source.spec.ts.
+ */
+export function maskMoTaDanhMuc(statements: readonly string[]): string[] {
+  return statements.filter(
+    (statement) => !isMoTaDanhMucStatement(statement.trim()),
+  );
+}

@@ -5,10 +5,7 @@ import {
   useRemote,
   type RemoteState,
 } from '../../../../shared/hooks/use-remote';
-import {
-  BOOKING_PATH,
-  bookingConfirmPath,
-} from '../../../../shared/routes/booking-paths';
+import { bookingConfirmPath } from '../../../../shared/routes/booking-paths';
 import { useAuth } from '../../../auth';
 import {
   BOOKING_ERROR_CODES,
@@ -18,7 +15,9 @@ import { getRelatives, postCheck } from '../../api/booking-service';
 import type { VisitRelative } from '../../api/booking-types';
 import { useKeepPrevious } from '../../appointments/common/use-keep-previous';
 import { ApiError } from '../../../../shared/api/errors';
-import { BookingNotice } from '../booking-notice';
+import { blockerOfError } from '../blocker';
+import { BookingBlockerNotice } from '../booking-blocker-notice';
+import { reselectSlotLink, useBookingChoice } from '../booking-choice';
 import { useBookingDraft } from '../booking-draft-context';
 import { SelectedSlotCard } from './selected-slot-card';
 import { VisitProfileCard } from './visit-profile-card';
@@ -34,13 +33,15 @@ const DROPPED_MESSAGE =
 // `data-testid="booking-step-4-body"` và `data-reference` giữ lại từ thân tạm của F3: test của F3 (`wizard-routes.test.tsx`) và của auth (`return-flow.test.tsx`, BRT-07)
 // tìm Bước 4 bằng chúng.
 //
-// `Quay lại` và liên kết "Chọn lại bác sĩ & giờ" (Figma) đích đúng là Bước 3 nhưng URL chỉ có `khungGioId` nên không dựng được (F3 (k), nhóm quyết): Đại duyệt 13/11/2026
-// cả hai TẠM về Bước 1 và chữ liên kết là "Chọn lại dịch vụ" (đúng đích; TECH_DEBT). `navigate(-1)` bị loại: từ Bước 5 bấm "Sửa" thì Back quay lại Bước 5. Rời wizard thì bản
-// nháp mất cùng khung (provider bị gỡ). SĐT bản thân KHÔNG hiện (Đại duyệt 13/11/2026; lệch Figma `449:2`): thẻ chỉ có "Bản thân".
+// `Quay lại` và liên kết đầu trang về Bước 3 ("Chọn lại bác sĩ & giờ", Figma; Đại chốt 01/12/2026) khi URL mang nhóm và dịch vụ; lối vào không qua Bước 3 thì về Bước 1 với chữ
+// "Chọn lại dịch vụ" như trước (đúng đích). `navigate(-1)` bị loại: từ Bước 5 bấm "Sửa" thì Back quay lại Bước 5. Rời wizard thì bản nháp mất cùng khung (provider bị gỡ).
+// SĐT bản thân KHÔNG hiện (Đại duyệt 13/11/2026; lệch Figma `449:2`): thẻ chỉ có "Bản thân".
 export function InfoForm({ khungGioId }: { khungGioId: string }) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { draft, setDraft, clearDraft } = useBookingDraft();
+  const choice = useBookingChoice();
+  const reselect = reselectSlotLink(choice);
 
   // Bản nháp chỉ được dùng khi đúng khung giờ này; của khung giờ khác thì xoá (lý do khám của khung giờ khác không được nằm lại trong bộ nhớ)
   const saved =
@@ -99,6 +100,10 @@ export function InfoForm({ khungGioId }: { khungGioId: string }) {
     check.state.status === 'error'
       ? knownBookingError(check.state.error)
       : undefined;
+  const checkBlocker =
+    check.state.status === 'error'
+      ? blockerOfError(check.state.error)
+      : undefined;
   const reason = checkVisitReason(reasonText);
 
   function select(hoSoNguoiThanId: string | null) {
@@ -118,17 +123,17 @@ export function InfoForm({ khungGioId }: { khungGioId: string }) {
       hoSoNguoiThanId: selectedId,
       lyDoKham: reason.value,
     });
-    navigate(bookingConfirmPath(khungGioId));
+    navigate(bookingConfirmPath(khungGioId, choice));
   }
 
   return (
     <div data-testid="booking-step-4-body" data-reference={khungGioId}>
       <Link
-        to={BOOKING_PATH}
+        to={reselect.to}
         className="-ml-2 inline-flex min-h-11 items-center gap-1 px-2 font-medium text-gray-800"
       >
         <ChevronLeft aria-hidden="true" className="size-4" />
-        Chọn lại dịch vụ
+        {reselect.label}
       </Link>
       <h1 className="text-2xl font-bold text-gray-900">Thông tin người khám</h1>
       <p className="mt-1 text-gray-700">
@@ -151,7 +156,10 @@ export function InfoForm({ khungGioId }: { khungGioId: string }) {
               </p>
             )}
             {checkFailure?.scope === 'profile' && (
-              <BookingNotice message={checkFailure.message} />
+              <BookingBlockerNotice
+                blocker={checkBlocker}
+                message={checkFailure.message}
+              />
             )}
           </VisitProfileCard>
           <VisitReasonField
@@ -164,10 +172,11 @@ export function InfoForm({ khungGioId }: { khungGioId: string }) {
         <SelectedSlotCard state={check.state} onRetry={check.retry} />
       </div>
 
-      <div className="mt-6 flex justify-end gap-3">
+      {/* Dưới 640 px hai nút rộng cả hàng, xếp dọc, "Tiếp tục" ở trên (B4-06): đảo bằng `flex-col-reverse` nên thứ tự trong mã không đổi */}
+      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <Link
-          to={BOOKING_PATH}
-          className="inline-flex min-h-11 items-center rounded-xl border border-gray-500 bg-white px-5 font-semibold text-gray-800"
+          to={reselect.to}
+          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-gray-500 bg-white px-5 font-semibold text-gray-800"
         >
           Quay lại
         </Link>
@@ -175,7 +184,7 @@ export function InfoForm({ khungGioId }: { khungGioId: string }) {
           type="button"
           onClick={handleContinue}
           disabled={check.state.status !== 'ready'}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-brand-strong px-5 font-semibold text-white disabled:bg-gray-300 disabled:text-gray-700"
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-brand-strong px-5 font-semibold text-white disabled:bg-gray-300 disabled:text-gray-700"
         >
           Tiếp tục
           <ArrowRight aria-hidden="true" className="size-4" />

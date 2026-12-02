@@ -14,12 +14,30 @@ export const BOOKING_CONFIRM_PATH = `${BOOKING_PATH}/xac-nhan`;
 export const BOOKING_PAYMENT_ROUTE = `${BOOKING_PATH}/thanh-toan/:maLichHen`;
 export const BOOKING_DONE_ROUTE = `${BOOKING_PATH}/hoan-tat/:maLichHen`;
 
-const slotQuery = (khungGioId: string) =>
-  `?${BOOKING_SLOT_PARAM}=${encodeURIComponent(khungGioId)}`;
-export const bookingInfoPath = (khungGioId: string) =>
-  `${BOOKING_INFO_PATH}${slotQuery(khungGioId)}`;
-export const bookingConfirmPath = (khungGioId: string) =>
-  `${BOOKING_CONFIRM_PATH}${slotQuery(khungGioId)}`;
+// Nhóm và dịch vụ đã chọn, đi cùng khung giờ từ Bước 3 sang Bước 4 và 5 (B4-01, B5-01; Đại chốt 01/12/2026): chỉ để dựng lại liên kết về
+// Bước 2 và 3, kể cả sau khi tải lại trang. API KHÔNG nhận hai khoá này: máy chủ suy bác sĩ, dịch vụ, chi nhánh từ khung giờ. Lối vào không qua
+// Bước 3 (trang chuyên khoa, Đội ngũ bác sĩ, thẻ của Trợ lý AI) không có chúng.
+export const BOOKING_GROUP_PARAM = 'nhomId';
+export const BOOKING_SERVICE_PARAM = 'dichVuId';
+export interface BookingChoice {
+  groupId: string;
+  serviceId: string;
+}
+
+const slotQuery = (khungGioId: string, choice?: BookingChoice | null) =>
+  `?${BOOKING_SLOT_PARAM}=${encodeURIComponent(khungGioId)}${
+    choice
+      ? `&${BOOKING_GROUP_PARAM}=${encodeURIComponent(choice.groupId)}&${BOOKING_SERVICE_PARAM}=${encodeURIComponent(choice.serviceId)}`
+      : ''
+  }`;
+export const bookingInfoPath = (
+  khungGioId: string,
+  choice?: BookingChoice | null,
+) => `${BOOKING_INFO_PATH}${slotQuery(khungGioId, choice)}`;
+export const bookingConfirmPath = (
+  khungGioId: string,
+  choice?: BookingChoice | null,
+) => `${BOOKING_CONFIRM_PATH}${slotQuery(khungGioId, choice)}`;
 export const bookingPaymentPath = (maLichHen: string) =>
   BOOKING_PAYMENT_ROUTE.replace(':maLichHen', encodeURIComponent(maLichHen));
 export const bookingDonePath = (maLichHen: string) =>

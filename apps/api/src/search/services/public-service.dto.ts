@@ -27,6 +27,8 @@ export interface PublicServiceGroupItem {
   soDichVu: number;
   giaTu: string | null;
   sapTrienKhai: boolean;
+  /** Mô tả do Quản trị viên nhập (search B1-01); `null` thì giao diện không hiện dòng nào. */
+  moTa: string | null;
 }
 
 /** Một dịch vụ khám đang cung cấp (TCBS b2–b3). Tiền là chuỗi decimal; `mucDatCoc` "0.00" = không cần cọc. */
@@ -38,6 +40,8 @@ export interface PublicServiceItem {
   giaMacDinh: string;
   mucDatCoc: string;
   soBacSi: number;
+  /** Mô tả riêng của dịch vụ (search B2-01), không lấy từ chuyên khoa (Q10); `null` thì giao diện không hiện. */
+  moTa: string | null;
 }
 
 export interface PublicItems<T> {

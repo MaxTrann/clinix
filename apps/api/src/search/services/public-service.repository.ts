@@ -16,11 +16,13 @@ type GroupRow = {
   ten: string;
   soDichVu: string | number;
   giaTu: string | null;
+  moTa: string | null;
 };
 
 type ServiceRow = {
   dichVuKhamId: string;
   ten: string;
+  moTa: string | null;
   nhomId: string;
   nhomTen: string;
   thoiLuong: number;
@@ -41,13 +43,13 @@ export class PublicServiceRepository {
   async findGroups(branchId: string | null): Promise<PublicServiceGroupItem[]> {
     return runReadOnly(this.db, async (manager) => {
       const rows = await manager.query<GroupRow[]>(
-        `SELECT g.nhom_dich_vu_id AS nhomDichVuId, g.ten AS ten,
+        `SELECT g.nhom_dich_vu_id AS nhomDichVuId, g.ten AS ten, g.mo_ta AS moTa,
             COUNT(d.dich_vu_kham_id) AS soDichVu, MIN(d.gia_mac_dinh) AS giaTu
          FROM nhom_dich_vu g
          LEFT JOIN dich_vu_kham d
            ON d.nhom_dich_vu_id = g.nhom_dich_vu_id
           AND ${publicServiceCondition(branchId !== null)}
-         GROUP BY g.nhom_dich_vu_id, g.ten, g.thu_tu_hien_thi
+         GROUP BY g.nhom_dich_vu_id, g.ten, g.thu_tu_hien_thi, g.mo_ta
          ORDER BY g.thu_tu_hien_thi ASC, g.ten ASC, g.nhom_dich_vu_id ASC`,
         branchId ? [branchId] : [],
       );
@@ -59,6 +61,7 @@ export class PublicServiceRepository {
           soDichVu,
           giaTu: row.giaTu ?? null,
           sapTrienKhai: soDichVu === 0,
+          moTa: row.moTa ?? null,
         };
       });
     });
@@ -78,7 +81,7 @@ export class PublicServiceRepository {
     ];
     return runReadOnly(this.db, async (manager) => {
       const rows = await manager.query<ServiceRow[]>(
-        `SELECT d.dich_vu_kham_id AS dichVuKhamId, d.ten AS ten,
+        `SELECT d.dich_vu_kham_id AS dichVuKhamId, d.ten AS ten, d.mo_ta AS moTa,
             g.nhom_dich_vu_id AS nhomId, g.ten AS nhomTen,
             d.thoi_luong AS thoiLuong, d.gia_mac_dinh AS giaMacDinh, d.muc_dat_coc AS mucDatCoc,
             (SELECT COUNT(*) FROM ${PUBLIC_DOCTOR_FROM}
@@ -100,6 +103,7 @@ export class PublicServiceRepository {
         giaMacDinh: row.giaMacDinh,
         mucDatCoc: row.mucDatCoc,
         soBacSi: Number(row.soBacSi),
+        moTa: row.moTa ?? null,
       }));
     });
   }

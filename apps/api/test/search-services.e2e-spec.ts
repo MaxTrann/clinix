@@ -85,6 +85,7 @@ describe('B3 — GET /public/service-groups, /public/services (HTTP, AppModule, 
         soDichVu: 1,
         giaTu: '200000.00',
         sapTrienKhai: false,
+        moTa: null,
       },
       expect.objectContaining({
         ten: 'Tầm soát ung thư',
@@ -95,7 +96,24 @@ describe('B3 — GET /public/service-groups, /public/services (HTTP, AppModule, 
     ]);
   });
 
-  it('TBS-02: dịch vụ của nhóm ⇒ 200 đúng bảy trường, soBacSi đếm bác sĩ công khai', async () => {
+  it('MOTA-13: hai endpoint công khai trả moTa đã lưu (không token), kể cả nhóm "sắp triển khai"', async () => {
+    await db.query('UPDATE nhom_dich_vu SET mo_ta = ten');
+    await db.query(
+      "UPDATE dich_vu_kham SET mo_ta = 'Khám bệnh tim mạch' WHERE dich_vu_kham_id = ?",
+      [serviceId],
+    );
+    const groups = (await get('/public/service-groups').expect(200)).body;
+    expect(groups.items.map((i: { moTa: string }) => i.moTa)).toEqual([
+      'Khám chuyên khoa',
+      'Tầm soát ung thư',
+    ]);
+    const services = (await get('/public/services').expect(200)).body;
+    expect(services.items).toEqual([
+      expect.objectContaining({ moTa: 'Khám bệnh tim mạch' }),
+    ]);
+  });
+
+  it('TBS-02: dịch vụ của nhóm ⇒ 200 đúng tám trường, soBacSi đếm bác sĩ công khai', async () => {
     const { body } = await get(
       `/public/services?nhomDichVuId=${groupId}&chiNhanhId=${branchId}`,
     ).expect(200);
@@ -108,6 +126,7 @@ describe('B3 — GET /public/service-groups, /public/services (HTTP, AppModule, 
         giaMacDinh: '200000.00',
         mucDatCoc: '50000.00',
         soBacSi: 1,
+        moTa: null,
       },
     ]);
   });

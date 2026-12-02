@@ -9,6 +9,7 @@ export interface ServiceGroup {
   nhomDichVuId: string;
   ten: string;
   thuTuHienThi: number;
+  moTa: string | null;
 }
 
 // Một dòng của DANH SÁCH nhóm: thêm số dịch vụ khám thuộc nhóm (POST/PATCH nhóm chỉ trả `ServiceGroup`)
@@ -23,11 +24,14 @@ export interface ServiceCatalogItem {
   ten: string;
   thoiLuong: number;
   giaMacDinh: string;
+  moTa: string | null;
 }
 
 export interface ServiceGroupInput {
   ten: string;
   thuTuHienThi: number;
+  // `null` = không có mô tả (ô để trống); form luôn gửi khoá này
+  moTa: string | null;
 }
 
 export interface ServiceInput {
@@ -35,6 +39,7 @@ export interface ServiceInput {
   ten: string;
   thoiLuong: number;
   giaMacDinh: string;
+  moTa: string | null;
 }
 
 export interface CatalogListQuery {

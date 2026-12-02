@@ -5,6 +5,7 @@ import {
   render,
   screen,
 } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import {
   GENERIC_ERROR_MESSAGE,
   NETWORK_ERROR_MESSAGE,
@@ -31,11 +32,14 @@ const ELIGIBILITY = '/booking/eligibility';
 let auth: ReturnType<typeof createFakeAuthApi>;
 let booking: ReturnType<typeof createFakeBookingApi>;
 
+// Hộp khoá vắng mặt có liên kết "Xem lịch hẹn của tôi" (C-02) nên cổng được dựng trong router, như ở ứng dụng
 function renderGate() {
   render(
-    <EligibilityGate>
-      <p>{BODY}</p>
-    </EligibilityGate>,
+    <MemoryRouter>
+      <EligibilityGate>
+        <p>{BODY}</p>
+      </EligibilityGate>
+    </MemoryRouter>,
   );
 }
 const retryButton = () => screen.getByRole('button', { name: 'Thử lại' });

@@ -29,6 +29,7 @@ export function ServiceGroupForm({
   const submittingRef = useRef(false);
   const [name, setName] = useState(group?.ten ?? '');
   const [order, setOrder] = useState(String(group?.thuTuHienThi ?? 1));
+  const [description, setDescription] = useState(group?.moTa ?? '');
   // Lỗi phía form (admin PR2 mục 6.3); lỗi từ máy chủ đến qua `feedback`
   const [errors, setErrors] = useState<GroupFieldErrors>({});
   const [attempt, setAttempt] = useState(0);
@@ -38,6 +39,8 @@ export function ServiceGroupForm({
 
   const nameError = errors.ten ?? feedback?.fields.ten;
   const orderError = errors.thuTuHienThi ?? feedback?.fields.thuTuHienThi;
+  // Mô tả không bắt buộc nên chỉ có lỗi từ máy chủ
+  const descriptionError = feedback?.fields.moTa;
 
   function clearError(field: keyof GroupFieldErrors) {
     setErrors((current) => {
@@ -50,7 +53,7 @@ export function ServiceGroupForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submittingRef.current || pending) return;
-    const result = validateGroupInput(name, order);
+    const result = validateGroupInput(name, order, description);
     setErrors(result.errors);
     if (!result.value) {
       setAttempt((count) => count + 1);
@@ -116,6 +119,44 @@ export function ServiceGroupForm({
               className="mt-1 block text-[11.25px] font-normal text-danger"
             >
               {nameError}
+            </span>
+          )}
+        </label>
+        <label
+          className="text-[11.25px] font-medium text-[#364153]"
+          htmlFor={`${id}-description`}
+        >
+          Mô tả
+          <textarea
+            id={`${id}-description`}
+            className={fieldClass}
+            value={description}
+            onChange={(event) => setDescription(event.currentTarget.value)}
+            maxLength={255}
+            rows={2}
+            placeholder="Ví dụ: Khám với bác sĩ chuyên khoa theo từng bệnh lý"
+            aria-invalid={Boolean(descriptionError)}
+            aria-describedby={
+              descriptionError
+                ? `${id}-description-error`
+                : `${id}-description-help`
+            }
+          />
+          {descriptionError ? (
+            <span
+              id={`${id}-description-error`}
+              role="alert"
+              className="mt-1 block text-[11.25px] font-normal text-danger"
+            >
+              {descriptionError}
+            </span>
+          ) : (
+            <span
+              id={`${id}-description-help`}
+              className="mt-1 block text-[11.25px] font-normal text-[#99a1af]"
+            >
+              Không bắt buộc, tối đa 255 ký tự. Hiện dưới tên nhóm ở bước đặt
+              lịch và Trang chủ.
             </span>
           )}
         </label>

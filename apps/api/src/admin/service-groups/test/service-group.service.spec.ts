@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { DataSource, QueryFailedError } from 'typeorm';
+import { DataSource, QueryFailedError, type EntityManager } from 'typeorm';
 import { BranchAccessPolicy } from '../../../rbac/branch-access.policy.js';
 import { ServiceGroupListDto } from '../service-group.dto.js';
 import { ServiceGroupRepository } from '../service-group.repository.js';
@@ -33,6 +33,60 @@ describe('B2 service — DV-03/05/06/16', () => {
         Object.assign(new ServiceGroupListDto(), { page: 1e20 }),
       ),
     ).toThrow('DU_LIEU_KHONG_HOP_LE');
+    expect(transaction).not.toHaveBeenCalled();
+  });
+  it.each([{ moTa: 'Mô tả' }, { moTa: null }])(
+    'MOTA-03: PATCH chỉ gửi %j không bị coi là thân rỗng, mô tả được chuyển xuống repository',
+    async (body) => {
+      const manager = {} as EntityManager;
+      vi.spyOn(repo, 'transaction').mockImplementation(async (work) =>
+        work(manager),
+      );
+      vi.spyOn(repo, 'lock').mockResolvedValue(true);
+      const update = vi.spyOn(repo, 'update').mockResolvedValue({
+        nhomDichVuId: '1',
+        ten: 'Mẫu',
+        thuTuHienThi: 0,
+        moTa: body.moTa,
+      });
+
+      await service.update(system, '1', body);
+
+      expect(update).toHaveBeenCalledWith(manager, '1', {
+        ten: undefined,
+        thuTuHienThi: undefined,
+        moTa: body.moTa,
+      });
+    },
+  );
+  it.each([
+    [{ ten: 'Mẫu', moTa: 'Mô tả' }, 'Mô tả'],
+    [{ ten: 'Mẫu' }, null],
+  ])(
+    'MOTA-03: tạo nhóm %j truyền mô tả (không gửi là null)',
+    async (body, expected) => {
+      const manager = {} as EntityManager;
+      vi.spyOn(repo, 'transaction').mockImplementation(async (work) =>
+        work(manager),
+      );
+      vi.spyOn(repo, 'nameExists').mockResolvedValue(false);
+      const create = vi.spyOn(repo, 'create').mockResolvedValue({
+        nhomDichVuId: '1',
+        ten: 'Mẫu',
+        thuTuHienThi: 0,
+        moTa: expected,
+      });
+
+      await service.create(system, body);
+
+      expect(create).toHaveBeenCalledWith(manager, 'Mẫu', 0, expected);
+    },
+  );
+  it('MOTA-03: Admin chi nhánh gửi mô tả vẫn bị chặn trước transaction', () => {
+    const transaction = vi.spyOn(repo, 'transaction');
+    expect(() => service.update(branch, '1', { moTa: 'x' })).toThrow(
+      'KHONG_DU_QUYEN',
+    );
     expect(transaction).not.toHaveBeenCalled();
   });
   it.each([

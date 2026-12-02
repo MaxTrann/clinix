@@ -92,6 +92,7 @@ describe('ServiceGroupForm: lỗi phía form (AF3-11)', () => {
     expect(onSubmit).toHaveBeenCalledWith({
       ten: 'Tầm soát',
       thuTuHienThi: 3,
+      moTa: null,
     });
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -135,6 +136,101 @@ describe('ServiceGroupForm: lỗi phía form (AF3-11)', () => {
       fireEvent.submit(form);
       expect(onSubmit).toHaveBeenCalledTimes(2);
     });
+  });
+});
+
+const descriptionInput = () => screen.getByLabelText(/^Mô tả/);
+
+describe('ServiceGroupForm: ô Mô tả (MOTA-15, search B1-01)', () => {
+  it('MOTA-15 không bắt buộc: không dấu *, tối đa 255 ký tự, hai dòng, có gợi ý nối bằng aria-describedby', () => {
+    renderForm();
+    const input = descriptionInput();
+
+    expect(input.tagName).toBe('TEXTAREA');
+    expect(input).toHaveAttribute('maxlength', '255');
+    expect(input).toHaveAttribute('rows', '2');
+    expect(input).not.toBeRequired();
+    expect(input.closest('label')).not.toHaveTextContent('*');
+    expect(input).toHaveAccessibleDescription(
+      'Không bắt buộc, tối đa 255 ký tự. Hiện dưới tên nhóm ở bước đặt lịch và Trang chủ.',
+    );
+    expect(input).toHaveAttribute(
+      'placeholder',
+      'Ví dụ: Khám với bác sĩ chuyên khoa theo từng bệnh lý',
+    );
+  });
+
+  it('MOTA-15 gõ mô tả: gửi bản đã cắt khoảng trắng hai đầu', () => {
+    const { onSubmit } = renderForm();
+    fireEvent.change(nameInput(), { target: { value: 'Tầm soát' } });
+    fireEvent.change(descriptionInput(), {
+      target: { value: '  Gói xét nghiệm sớm  ' },
+    });
+
+    fireEvent.click(saveButton());
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      ten: 'Tầm soát',
+      thuTuHienThi: 1,
+      moTa: 'Gói xét nghiệm sớm',
+    });
+  });
+
+  const saved = {
+    nhomDichVuId: '3',
+    ten: 'Tầm soát',
+    thuTuHienThi: 2,
+    moTa: 'Mô tả đang lưu',
+  };
+
+  it('MOTA-15 sửa nhóm: điền sẵn mô tả đang lưu; giữ nguyên thì gửi lại đúng mô tả đó', () => {
+    const { onSubmit } = renderForm({ group: saved });
+    expect(descriptionInput()).toHaveValue('Mô tả đang lưu');
+
+    fireEvent.click(saveButton());
+
+    expect(onSubmit).toHaveBeenCalledWith({
+      ten: 'Tầm soát',
+      thuTuHienThi: 2,
+      moTa: 'Mô tả đang lưu',
+    });
+  });
+
+  it('MOTA-15 sửa nhóm: xoá trắng ô thì gửi null để xoá mô tả', () => {
+    const { onSubmit } = renderForm({ group: saved });
+    fireEvent.change(descriptionInput(), { target: { value: '   ' } });
+
+    fireEvent.click(saveButton());
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ moTa: null }),
+    );
+  });
+
+  it('MOTA-15 nhóm chưa có mô tả (null): ô trống', () => {
+    renderForm({ group: { ...saved, moTa: null } });
+
+    expect(descriptionInput()).toHaveValue('');
+  });
+
+  it('MOTA-15 lỗi máy chủ của mô tả: hiện dưới ô, ô nhận focus, gợi ý nhường chỗ cho lỗi', () => {
+    renderForm({
+      feedback: {
+        message: '',
+        fields: { moTa: 'Mô tả tối đa 255 ký tự.' },
+      },
+    });
+
+    const alerts = screen.getAllByRole('alert');
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toHaveTextContent('Mô tả tối đa 255 ký tự.');
+    expect(descriptionInput()).toHaveAttribute('aria-invalid', 'true');
+    expect(descriptionInput()).toHaveAttribute(
+      'aria-describedby',
+      alerts[0]?.id,
+    );
+    expect(descriptionInput()).toHaveFocus();
+    expect(screen.queryByText(/Không bắt buộc/)).toBeNull();
   });
 });
 

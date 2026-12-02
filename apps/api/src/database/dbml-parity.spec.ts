@@ -201,6 +201,36 @@ describe('clinix.dbml khớp clinix_mysql.sql ở chỉ mục chat P2', () => {
   });
 });
 
+// search B1-01, B2-01 — MOTA-07: cột `mo_ta` ở dbml đứng CUỐI hai bảng (như ADD COLUMN thật), kiểu varchar(255), cho phép NULL; SQL có đúng câu ADD COLUMN tương ứng. Kèm so cả bộ cột
+// (cột của CREATE TABLE rồi `mo_ta`) để một cột lạ ở dbml hay SQL cũng bị bắt.
+describe('clinix.dbml khớp clinix_mysql.sql ở mô tả nhóm dịch vụ và dịch vụ khám', () => {
+  const columnLine = (source: string, table: string): string | undefined =>
+    dbmlBlock(source, `Table ${table}`).find((line) =>
+      line.startsWith('  mo_ta '),
+    );
+
+  it.each(['nhom_dich_vu', 'dich_vu_kham'])(
+    'MOTA-07: %s khai mo_ta varchar(255) cho phép NULL ở cuối bảng, khớp câu ADD COLUMN của SQL; ca âm: bỏ dòng khỏi dbml thì không còn thấy',
+    (table) => {
+      const line = columnLine(dbml, table);
+      expect(line).toBeDefined();
+      expect(line).toContain('varchar(255)');
+      expect(line).not.toContain('not null');
+      expect(dbmlColumns(dbml, table)).toEqual([...sqlColumns(table), 'mo_ta']);
+      expect(
+        officialStatementsFor([table])
+          .map(normalizeStatement)
+          .filter((sql) =>
+            sql.startsWith(`ALTER TABLE \`${table}\` ADD COLUMN \`mo_ta\` `),
+          ),
+      ).toHaveLength(1);
+      const withoutLine = dbml.replace(`${line}\n`, '');
+      expect(withoutLine).not.toBe(dbml);
+      expect(columnLine(withoutLine, table)).toBeUndefined();
+    },
+  );
+});
+
 // article B4 (#801) — ABI-01 phần dbml: cột bai_viet.anh_tai_len_id ở dbml (unique, ref tới anh_tai_len, cuối bảng như cột ADD COLUMN thật) khớp năm câu ALTER của clinix_mysql.sql;
 // Note của anh_tai_len nêu CHECK nhận cả ChuyenKhoa và BaiViet; cột cũ anh_dai_dien còn. (Cố ý hẹp như các ca trên: không so kiểu hay ghi chú dài.)
 describe('clinix.dbml khớp clinix_mysql.sql ở ảnh đại diện bài viết (article B4)', () => {

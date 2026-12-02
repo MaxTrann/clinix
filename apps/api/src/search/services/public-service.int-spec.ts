@@ -80,8 +80,16 @@ describe('B3 — PublicServiceRepository.findGroups', () => {
       'Xét nghiệm': { soDichVu: 0, giaTu: null, sapTrienKhai: true },
       'Tầm soát ung thư': { soDichVu: 0, giaTu: null, sapTrienKhai: true },
     });
+    // search B1-01 (đổi): thêm khoá `moTa`
     expect(Object.keys(items[0] ?? {}).sort()).toEqual(
-      ['giaTu', 'nhomDichVuId', 'sapTrienKhai', 'soDichVu', 'ten'].sort(),
+      [
+        'giaTu',
+        'moTa',
+        'nhomDichVuId',
+        'sapTrienKhai',
+        'soDichVu',
+        'ten',
+      ].sort(),
     );
     expect(typeof items[0]?.nhomDichVuId).toBe('string');
   });
@@ -124,6 +132,61 @@ describe('B3 — PublicServiceRepository.findGroups', () => {
   });
 });
 
+describe('MOTA-10: mô tả ở truy vấn công khai (search B1-01, B2-01)', () => {
+  it('nhóm trả đúng mô tả đã lưu, kể cả nhóm "sắp triển khai"; nhóm chưa có mô tả là null', async () => {
+    const branch = await fixtures.branchWithCoordinates();
+    const co = await group('Khám chuyên khoa', 1);
+    const sapMo = await group('Tầm soát ung thư', 2);
+    await group('Chưa mô tả', 3);
+    await db.query(
+      'UPDATE nhom_dich_vu SET mo_ta = ? WHERE nhom_dich_vu_id = ?',
+      ['Khám với bác sĩ chuyên khoa', co.nhomDichVuId],
+    );
+    await db.query(
+      'UPDATE nhom_dich_vu SET mo_ta = ? WHERE nhom_dich_vu_id = ?',
+      ['Gói xét nghiệm tầm soát', sapMo.nhomDichVuId],
+    );
+    await offer(
+      branch.chiNhanhId,
+      await service(co, 'Tim mạch', '200000.00'),
+      await service(co, 'Da liễu', '300000.00'),
+    );
+
+    for (const branchId of [null, branch.chiNhanhId]) {
+      const items = await repository.findGroups(branchId);
+      expect(
+        items.map((item) => [item.ten, item.moTa, item.sapTrienKhai]),
+      ).toEqual([
+        ['Khám chuyên khoa', 'Khám với bác sĩ chuyên khoa', false],
+        ['Tầm soát ung thư', 'Gói xét nghiệm tầm soát', true],
+        ['Chưa mô tả', null, true],
+      ]);
+      // Đếm và giá không bị cột mới làm lệch (nhóm hai dịch vụ vẫn là một dòng)
+      expect(items[0]).toMatchObject({ soDichVu: 2, giaTu: '200000.00' });
+    }
+  });
+
+  it('dịch vụ trả mô tả RIÊNG của nó (không lấy mô tả của nhóm); chưa có thì null', async () => {
+    const branch = await fixtures.branchWithCoordinates();
+    const nhom = await group('Khám chuyên khoa');
+    await db.query('UPDATE nhom_dich_vu SET mo_ta = ?', ['Mô tả của NHÓM']);
+    const co = await service(nhom, 'A có mô tả', '200000.00');
+    const khong = await service(nhom, 'B không mô tả', '200000.00');
+    await db.query(
+      'UPDATE dich_vu_kham SET mo_ta = ? WHERE dich_vu_kham_id = ?',
+      ['Khám bệnh tim mạch', co.dichVuKhamId],
+    );
+    await offer(branch.chiNhanhId, co, khong);
+
+    const items = await repository.findServices(null, nhom.nhomDichVuId);
+
+    expect(items.map((item) => [item.ten, item.moTa])).toEqual([
+      ['A có mô tả', 'Khám bệnh tim mạch'],
+      ['B không mô tả', null],
+    ]);
+  });
+});
+
 describe('B3 — PublicServiceRepository.findServices', () => {
   it('TBS-02: chỉ dịch vụ đang cung cấp của nhóm, đúng tập khoá; tiền là chuỗi decimal', async () => {
     const branch = await fixtures.branchWithCoordinates();
@@ -144,6 +207,7 @@ describe('B3 — PublicServiceRepository.findServices', () => {
       giaMacDinh: '200000.00',
       mucDatCoc: '50000.00',
       soBacSi: 0,
+      moTa: null,
     });
 
     // Không truyền nhóm ⇒ mọi dịch vụ đang cung cấp

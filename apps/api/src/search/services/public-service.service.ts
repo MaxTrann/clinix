@@ -27,6 +27,7 @@ export class PublicServiceService {
         soDichVu: row.soDichVu,
         giaTu: row.giaTu,
         sapTrienKhai: row.sapTrienKhai,
+        moTa: row.moTa,
       })),
     };
   }
@@ -46,6 +47,7 @@ export class PublicServiceService {
         giaMacDinh: row.giaMacDinh,
         mucDatCoc: row.mucDatCoc,
         soBacSi: row.soBacSi,
+        moTa: row.moTa,
       })),
     };
   }
