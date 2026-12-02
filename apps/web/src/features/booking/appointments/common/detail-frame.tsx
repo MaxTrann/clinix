@@ -89,6 +89,7 @@ function HeroCell({ icon: Icon, label, value, note }: HeroCellData) {
 
 // Thẻ đầu của trang (Figma `420:2`): mã lịch chữ đơn cách, chip trạng thái, tiêu đề lớn và bốn ô `{ icon, label, value, note? }` (nhãn nhỏ, giá trị đậm). Vùng có tên `ariaLabel` để trình đọc màn hình và test tìm
 // được. Bốn ô là bốn điều quan trọng nhất của vai trò đó (Bệnh nhân, Admin: Bác sĩ, Ngày khám, Chi nhánh, Người khám; Bác sĩ: Người khám, Ngày khám, Chuyên khoa, Chi nhánh).
+// `grid-cols-1` ở lưới bốn ô và lưới hai cột bên dưới (02/12/2026): thiếu nó thì dưới điểm ngắt cột là `auto`, tên dài viết liền kéo giãn cột và cả trang cuộn ngang.
 export function DetailHero(props: {
   ariaLabel: string;
   code: string;
@@ -110,7 +111,7 @@ export function DetailHero(props: {
       <h2 className="pt-3 text-2xl font-bold break-words text-gray-900">
         {props.title}
       </h2>
-      <div className="mt-5 grid gap-4 border-t border-gray-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-5 grid grid-cols-1 gap-4 border-t border-gray-100 pt-4 sm:grid-cols-2 lg:grid-cols-4">
         {props.cells.map((cell) => (
           <HeroCell key={cell.label} {...cell} />
         ))}
@@ -123,7 +124,7 @@ export function DetailHero(props: {
 // không kéo dãn theo nhau.
 export function DetailColumns(props: { main: ReactNode; side: ReactNode }) {
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
       <div className="flex flex-col gap-4">{props.main}</div>
       <div className="flex flex-col gap-4">{props.side}</div>
     </div>

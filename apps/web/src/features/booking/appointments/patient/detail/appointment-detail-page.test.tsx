@@ -12,6 +12,7 @@ import {
   cancelBox,
   cancelButton,
   cleanUpDetailPage,
+  costRows,
   currentUrl,
   detailLoaded,
   renderDetailPage,
@@ -250,7 +251,7 @@ const summaryOrNull = () =>
   screen.queryByRole('region', { name: DETAIL_TEXT.summary });
 
 describe('thanh toán, hoàn tiền: không bịa số', () => {
-  it('LCT-03 thanhToan và hoanTien là null ⇒ "Chưa ghi nhận thanh toán", KHÔNG có "Còn phải thu", "Đã thu", "Hoàn tiền", "Còn thu"', async () => {
+  it('LCT-03 thanhToan và hoanTien là null ⇒ "Chưa ghi nhận thanh toán", KHÔNG có "Còn phải thu", "Đã thu", "Hoàn tiền", "Đã hoàn vào ví", "Còn thu"', async () => {
     renderDetailPage();
     await detailLoaded();
 
@@ -259,6 +260,7 @@ describe('thanh toán, hoàn tiền: không bịa số', () => {
       'Đã thu',
       'Còn phải thu',
       'Hoàn tiền',
+      'Đã hoàn vào ví',
       'Thu tại quầy',
     ]) {
       expect(screen.queryByText(label)).toBeNull();
@@ -268,7 +270,7 @@ describe('thanh toán, hoàn tiền: không bịa số', () => {
     expect(screen.queryByText('200.000đ')).toBeNull();
   });
 
-  it('LCT-03 thanhToan khác null ⇒ Đã thu, Còn phải thu theo cổng, bỏ dòng "Chưa ghi nhận thanh toán"; hoanTien ⇒ Hoàn tiền kèm trạng thái', async () => {
+  it('LCT-03 thanhToan khác null ⇒ Đã thu, Còn phải thu theo cổng, bỏ dòng "Chưa ghi nhận thanh toán"; hoanTien thành công ⇒ "Đã hoàn vào ví"', async () => {
     renderDetailPage({
       before: (api) => {
         api.detail = makeDetail({
@@ -287,11 +289,11 @@ describe('thanh toán, hoàn tiền: không bịa số', () => {
       within(dataRow('Còn phải thu')).getByText('200.000đ'),
     ).toBeInTheDocument();
     expect(
-      within(dataRow('Hoàn tiền')).getByText('50.000đ'),
+      within(dataRow('Đã hoàn vào ví')).getByText('50.000đ'),
     ).toBeInTheDocument();
-    expect(
-      within(dataRow('Hoàn tiền')).getByText('Đã hoàn'),
-    ).toBeInTheDocument();
+    // HH-02 (Đại chốt 02/12/2026): nhãn đã nói "đã hoàn" nên không còn dòng phụ, không còn nhãn cũ
+    expect(screen.queryByText('Đã hoàn')).toBeNull();
+    expect(screen.queryByText('Hoàn tiền')).toBeNull();
   });
 
   it('LCT-03 hoanTien ThatBai ⇒ "Hoàn tiền chưa thành công"', async () => {
@@ -308,7 +310,7 @@ describe('thanh toán, hoàn tiền: không bịa số', () => {
     expect(screen.getByText('Hoàn tiền chưa thành công')).toBeInTheDocument();
   });
 
-  it('LCT-03 DaHuy ⇒ "Thu tại quầy: Không thu" theo trạng thái; trạng thái khác thì không có dòng đó', async () => {
+  it('LCT-03 DaHuy ⇒ "Thu tại quầy: Không thu" theo trạng thái (Vắng mặt và các trạng thái khác: UILH-01, UILH-02)', async () => {
     renderDetailPage({
       before: (api) => {
         api.detail = makeDetail({ trangThai: 'DaHuy', choPhepHuy: false });
@@ -333,6 +335,114 @@ describe('thanh toán, hoàn tiền: không bịa số', () => {
     expect(screen.getByText('9.007.199.254.740.993đ')).toBeInTheDocument();
     expect(screen.getByText('0đ')).toBeInTheDocument();
   });
+});
+
+// Sửa giao diện 02/12/2026 (HT-01, lỗi L-03; nhãn của HH-02). Mã UILH là [đề xuất]. Máy chủ trả `conPhaiThu` cho MỌI trạng thái (chưa thu gì thì bằng giá khám),
+// nên web phải ẩn theo trạng thái. Mọi số ở đây là số "máy chủ" trả, web không cộng trừ.
+describe('thẻ chi phí theo trạng thái và nhãn tiền hoàn', () => {
+  const open = async (over: Parameters<typeof makeDetail>[0]) => {
+    renderDetailPage({
+      before: (api) => {
+        api.detail = makeDetail({ choPhepHuy: false, ...over });
+      },
+    });
+    await detailLoaded();
+  };
+  const PRICE = ['Giá khám', '300.000đ'];
+  const DEPOSIT = ['Cọc yêu cầu', '100.000đ'];
+  const NO_COUNTER = ['Thu tại quầy', 'Không thu'];
+  const UNPAID = { daThu: '0.00', conPhaiThu: '300000.00' };
+  const DEPOSITED = { daThu: '100000.00', conPhaiThu: '200000.00' };
+
+  it.each([
+    ['DaHuy', 'chưa thu đồng nào', UNPAID, '0đ'],
+    ['DaHuy', 'đã thu cọc', DEPOSITED, '100.000đ'],
+    ['VangMat', 'chưa thu đồng nào', UNPAID, '0đ'],
+    ['VangMat', 'đã thu cọc', DEPOSITED, '100.000đ'],
+  ])(
+    'UILH-01 %s, %s: ẩn "Còn phải thu", giữ "Đã thu", đúng MỘT dòng "Thu tại quầy: Không thu"',
+    async (trangThai, _name, thanhToan, paid) => {
+      await open({ trangThai, thanhToan });
+      expect(costRows()).toEqual([
+        PRICE,
+        DEPOSIT,
+        ['Đã thu', paid],
+        NO_COUNTER,
+      ]);
+    },
+  );
+
+  it.each([
+    'ChoThanhToan',
+    'DaXacNhan',
+    'DaTiepDon',
+    'HoanThanh',
+    'LA_LA',
+  ] as const)(
+    'UILH-02 %s không đổi: "Còn phải thu" đúng số máy chủ, không có "Thu tại quầy"',
+    async (trangThai) => {
+      // Số cố ý KHÁC giá trừ đã thu: web mà tự tính thì ca này đỏ
+      await open({
+        trangThai,
+        thanhToan: { daThu: '100000.00', conPhaiThu: '123456.00' },
+      });
+      expect(costRows()).toEqual([
+        PRICE,
+        DEPOSIT,
+        ['Đã thu', '100.000đ'],
+        ['Còn phải thu', '123.456đ'],
+      ]);
+    },
+  );
+
+  it.each(['DaHuy', 'VangMat'])(
+    'UILH-03 %s với thanhToan = null: giữ "Chưa ghi nhận thanh toán", vẫn "Không thu", không bịa "Đã thu"',
+    async (trangThai) => {
+      await open({ trangThai, thanhToan: null });
+      expect(costRows()).toEqual([
+        PRICE,
+        ['Cọc yêu cầu', `100.000đ${DETAIL_TEXT.noPayment}`],
+        NO_COUNTER,
+      ]);
+    },
+  );
+
+  it.each([
+    [
+      'DaHuy',
+      'ThanhCong',
+      [['Đã hoàn vào ví', '50.000đ'], NO_COUNTER] as string[][],
+    ],
+    [
+      'DaHuy',
+      'ThatBai',
+      [['Hoàn tiền', '50.000đHoàn tiền chưa thành công'], NO_COUNTER],
+    ],
+    // Hoàn đặc biệt trên lịch không huỷ: cùng một nhãn
+    [
+      'HoanThanh',
+      'ThanhCong',
+      [
+        ['Còn phải thu', '200.000đ'],
+        ['Đã hoàn vào ví', '50.000đ'],
+      ],
+    ],
+  ] as const)(
+    'UILH-09 %s, hoàn %s: nhãn "Đã hoàn vào ví" không dòng phụ chỉ khi hoàn thành công; hoàn lỗi giữ "Hoàn tiền"',
+    async (trangThai, refundState, tail) => {
+      await open({
+        trangThai,
+        thanhToan: DEPOSITED,
+        hoanTien: { soTien: '50000.00', trangThai: refundState },
+      });
+      expect(costRows()).toEqual([
+        PRICE,
+        DEPOSIT,
+        ['Đã thu', '100.000đ'],
+        ...tail,
+      ]);
+    },
+  );
 });
 
 describe('lịch chờ thanh toán', () => {

@@ -44,13 +44,18 @@ function PendingPayment({
 }
 
 // Thẻ "Chi phí & Thanh toán". Mọi số tiền là chuỗi decimal của máy chủ qua `formatVnd`; client KHÔNG tính giá trừ cọc hay "còn thu" (H4): "Còn phải thu" chỉ
-// hiện khi cổng `payment` trả `thanhToan`. `thanhToan = null` ⇒ "Chưa ghi nhận thanh toán" (không bịa số). `DaHuy` hiện "Thu tại quầy: Không thu" theo trạng thái.
+// hiện khi cổng `payment` trả `thanhToan`. `thanhToan = null` ⇒ "Chưa ghi nhận thanh toán" (không bịa số).
+// `DaHuy` và `VangMat` là lịch đã đóng mà không khám (HT-01, Đại chốt 02/12/2026): máy chủ vẫn trả `conPhaiThu` bằng phần giá chưa thu, nên ở đây ẨN dòng đó và ghi
+// "Thu tại quầy: Không thu" để bệnh nhân không tưởng còn nợ.
 export function DetailCostCard({
   detail,
 }: {
   detail: PatientAppointmentDetail;
 }) {
   const { thanhToan, hoanTien } = detail;
+  const noCounterCharge =
+    detail.trangThai === 'DaHuy' || detail.trangThai === 'VangMat';
+  const refunded = hoanTien?.trangThai === 'ThanhCong';
   return (
     <DetailCard icon={Wallet} title={DETAIL_TEXT.costTitle}>
       <div className="px-5 py-1">
@@ -65,28 +70,26 @@ export function DetailCostCard({
             {formatVnd(detail.tienCoc)}
           </DetailRow>
           {thanhToan !== null && (
-            <>
-              <DetailRow label={DETAIL_TEXT.paid}>
-                {formatVnd(thanhToan.daThu)}
-              </DetailRow>
-              <DetailRow label={DETAIL_TEXT.remaining}>
-                {formatVnd(thanhToan.conPhaiThu)}
-              </DetailRow>
-            </>
+            <DetailRow label={DETAIL_TEXT.paid}>
+              {formatVnd(thanhToan.daThu)}
+            </DetailRow>
+          )}
+          {thanhToan !== null && !noCounterCharge && (
+            <DetailRow label={DETAIL_TEXT.remaining}>
+              {formatVnd(thanhToan.conPhaiThu)}
+            </DetailRow>
           )}
           {hoanTien !== null && (
             <DetailRow
-              label={DETAIL_TEXT.refund}
-              note={
-                hoanTien.trangThai === 'ThanhCong'
-                  ? DETAIL_TEXT.refundDone
-                  : DETAIL_TEXT.refundFailed
+              label={
+                refunded ? DETAIL_TEXT.refundedToWallet : DETAIL_TEXT.refund
               }
+              note={refunded ? undefined : DETAIL_TEXT.refundFailed}
             >
               {formatVnd(hoanTien.soTien)}
             </DetailRow>
           )}
-          {detail.trangThai === 'DaHuy' && (
+          {noCounterCharge && (
             <DetailRow label={DETAIL_TEXT.counter}>
               {DETAIL_TEXT.noCollect}
             </DetailRow>

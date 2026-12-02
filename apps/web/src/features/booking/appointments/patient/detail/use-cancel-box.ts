@@ -38,7 +38,7 @@ export type CancelBoxState =
 
 interface UseCancelBoxOptions {
   maLichHen: string;
-  // Huỷ thành công (200): trang đổi sang `DaHuy` tại chỗ
+  // Huỷ thành công (200): trang đổi sang `DaHuy` ngay rồi tải lại chi tiết (HH-02)
   onCancelled: (result: CancelResult) => void;
   // Chi tiết đang hiện đã lệch máy chủ (409, xem trước nói không huỷ được) hoặc người dùng chọn `Tải lại chi tiết`: tải lại chi tiết
   onStale: () => void;

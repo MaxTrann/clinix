@@ -3,6 +3,7 @@ import { Calendar, User } from 'lucide-react';
 import { createRef } from 'react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
+import { DetailFact, DetailFacts } from './detail-card';
 import { DetailColumns, DetailHero, DetailPageFrame } from './detail-frame';
 
 // booking F12 (UI-12, UI-11): khung trang chi tiết dùng chung cho bốn vai trò. Mã UIF là [đề xuất] (PLAN booking mục 7.48). jsdom không đo bố cục: các ca là bằng chứng CẤU TRÚC; số đo thật ở TRACKING 3.42.
@@ -147,18 +148,53 @@ describe('DetailHero', () => {
     expect(hero.querySelector('b, img')).toBeNull();
     expect(within(hero).getByText('<b>in đậm</b>')).toBeInTheDocument();
   });
+
+  // Không có `grid-cols-1` thì dưới `sm` cột tự giãn theo chuỗi dài viết liền và cả trang cuộn ngang (đo ở Chromium 02/12/2026)
+  it('UILH-11 lưới bốn ô: dưới `sm` một cột CO ĐƯỢC (`grid-cols-1`), giữ hai và bốn cột ở màn rộng', () => {
+    render(
+      <DetailHero
+        ariaLabel="Tóm tắt"
+        code="CP1"
+        status="DaXacNhan"
+        title="Tim mạch"
+        cells={cells}
+      />,
+    );
+    const grid = screen.getByText('Người khám').parentElement?.parentElement
+      ?.parentElement as HTMLElement;
+    expect(grid).toHaveClass(
+      'grid',
+      'grid-cols-1',
+      'sm:grid-cols-2',
+      'lg:grid-cols-4',
+    );
+  });
 });
 
 describe('DetailColumns', () => {
-  it('UIF-12 hai cột trong MỘT lưới, `main` đứng trước `side`', () => {
+  it('UIF-12 / UILH-10 hai cột trong MỘT lưới, `main` đứng trước `side`, một cột co được dưới `lg`', () => {
     render(<DetailColumns main={<p>Cột chính</p>} side={<p>Cột phụ</p>} />);
     const main = screen.getByText('Cột chính').parentElement as HTMLElement;
     const side = screen.getByText('Cột phụ').parentElement as HTMLElement;
     expect(main).not.toBe(side);
     expect(main.parentElement).toBe(side.parentElement);
     expect(main.parentElement).toHaveClass('grid');
+    // UILH-10: dưới `lg` một cột CO ĐƯỢC, kẻo chuỗi dài viết liền làm cả trang cuộn ngang
+    expect(main.parentElement).toHaveClass('grid-cols-1');
     expect(
       main.compareDocumentPosition(side) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+});
+
+describe('DetailFacts (thẻ thông tin của Bác sĩ, Admin, Lễ tân)', () => {
+  it('UILH-14 lưới ô nhãn, giá trị: dưới `sm` một cột CO ĐƯỢC, kẻo chuỗi dài viết liền bị thẻ cắt mất', () => {
+    render(
+      <DetailFacts>
+        <DetailFact label="Họ tên">Nguyễn Văn A</DetailFact>
+      </DetailFacts>,
+    );
+    const grid = screen.getByText('Họ tên').closest('dl');
+    expect(grid).toHaveClass('grid', 'grid-cols-1', 'sm:grid-cols-2');
   });
 });

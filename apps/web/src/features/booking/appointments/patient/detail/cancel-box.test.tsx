@@ -12,6 +12,7 @@ import {
   PREVIEW_API_PATH,
   cancelBox,
   cancelButton,
+  cancelSettled,
   cleanUpDetailPage,
   confirmButton,
   detailLoaded,
@@ -248,7 +249,8 @@ describe('Giữ lịch, Esc: đóng mà không gọi API', () => {
 });
 
 describe('Xác nhận hủy', () => {
-  it('LH-03 / HHL-04 ⇒ đúng MỘT POST (thân {}, không lyDo, gắn token), hiện số THỰC TẾ, chi tiết thành Đã hủy tại chỗ (không GET lại), hết nút huỷ', async () => {
+  // HH-02 (Đại chốt 02/12/2026) đảo cách chốt 12/11/2026 ("không GET lại"): nay GET lại đúng một lần để có dòng tiền hoàn (`cancel-result.test.tsx`)
+  it('LH-03 / HHL-04 ⇒ đúng MỘT POST (thân {}, không lyDo, gắn token), hiện số THỰC TẾ, chi tiết thành Đã hủy ngay rồi GET lại đúng một lần, hết nút huỷ', async () => {
     const { api } = renderDetailPage({
       before: (fake) => {
         fake.detail = makeDetail({ thanhToan: PAID });
@@ -265,9 +267,15 @@ describe('Xác nhận hủy', () => {
     });
     await openCancelBox();
     expect(summaryChip().getByText('Đã xác nhận')).toBeInTheDocument();
+    // Chi tiết máy chủ trả cho lần GET lại
+    api.detail = makeDetail({
+      trangThai: 'DaHuy',
+      choPhepHuy: false,
+      thanhToan: PAID,
+    });
 
     fireEvent.click(confirmButton());
-    await screen.findByRole('region', { name: CANCEL_TEXT.cancelled });
+    await cancelSettled();
 
     expect(posts(api)).toHaveLength(1);
     expect(posts(api)[0]).toMatchObject({
@@ -275,12 +283,12 @@ describe('Xác nhận hủy', () => {
       hasToken: true,
       body: '{}',
     });
-    expect(gets(api, DETAIL_API_PATH)).toHaveLength(1);
+    expect(gets(api, DETAIL_API_PATH)).toHaveLength(2);
     expect(
       doneBox().getByText('Số tiền hoàn: 50.000đ (50%)'),
     ).toBeInTheDocument();
     expect(doneBox().queryByText(CANCEL_TEXT.differs)).toBeNull();
-    // Chi tiết đổi tại chỗ: chip, mốc trạng thái, "Thu tại quầy: Không thu", hết nút
+    // Chi tiết đã đổi: chip, mốc trạng thái, "Thu tại quầy: Không thu", hết nút
     expect(summaryChip().getByText('Đã hủy')).toBeInTheDocument();
     expect(summaryChip().queryByText('Đã xác nhận')).toBeNull();
     expect(
@@ -300,7 +308,7 @@ describe('Xác nhận hủy', () => {
     const { api } = renderDetailPage();
     await openCancelBox();
     fireEvent.click(confirmButton());
-    await screen.findByRole('region', { name: CANCEL_TEXT.cancelled });
+    await cancelSettled();
 
     expect(doneBox().getByText(CANCEL_TEXT.noRefundPaid)).toBeInTheDocument();
     expect(doneBox().queryByText(CANCEL_TEXT.differs)).toBeNull();
@@ -365,7 +373,7 @@ describe('Xác nhận hủy', () => {
       });
       await openCancelBox();
       fireEvent.click(confirmButton());
-      await screen.findByRole('region', { name: CANCEL_TEXT.cancelled });
+      await cancelSettled();
 
       expect(doneBox().getByText(line)).toBeInTheDocument();
       if (differs)
@@ -413,7 +421,7 @@ describe('chống bấm đúp, không đóng khi đang gửi', () => {
     expect(posts(api)).toHaveLength(1);
 
     await act(async () => cancel.release());
-    await screen.findByRole('region', { name: CANCEL_TEXT.cancelled });
+    await cancelSettled();
     expect(posts(api)).toHaveLength(1);
   });
 
@@ -421,7 +429,7 @@ describe('chống bấm đúp, không đóng khi đang gửi', () => {
     const { api } = renderDetailPage();
     await openCancelBox();
     fireEvent.click(confirmButton());
-    await screen.findByRole('region', { name: CANCEL_TEXT.cancelled });
+    await cancelSettled();
 
     expect(
       screen.queryByRole('button', { name: CANCEL_TEXT.confirm }),
@@ -538,9 +546,7 @@ describe('trợ năng (Figma nội tuyến: tiêu điểm quản lý bằng tay)
     });
     await openCancelBox();
     fireEvent.click(confirmButton());
-    const region = await screen.findByRole('region', {
-      name: CANCEL_TEXT.cancelled,
-    });
+    const region = await cancelSettled();
 
     const live = region.querySelector('[aria-live="polite"]') as HTMLElement;
     expect(live).toContainElement(
@@ -577,7 +583,7 @@ describe('Bệnh nhân không nhập lý do, bộ nhớ', () => {
     expect(box().queryByLabelText(/lý do/i)).toBeNull();
 
     fireEvent.click(confirmButton());
-    await screen.findByRole('region', { name: CANCEL_TEXT.cancelled });
+    await cancelSettled();
 
     expect(posts(api)[0]).toMatchObject({ body: '{}' });
     expect(posts(api)[0]?.body).not.toContain('lyDo');

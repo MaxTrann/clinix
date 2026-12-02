@@ -13,6 +13,8 @@ import type { CancelBoxController } from './use-cancel-box';
 interface CancelSectionProps {
   detail: PatientAppointmentDetail;
   box: CancelBoxController;
+  // Chi tiết đang được tải lại (HH-02)
+  reloading: boolean;
   onReload: () => void;
   fallbackFocusRef: RefObject<HTMLElement | null>;
 }
@@ -20,6 +22,7 @@ interface CancelSectionProps {
 export function CancelSection({
   detail,
   box,
+  reloading,
   onReload,
   fallbackFocusRef,
 }: CancelSectionProps) {
@@ -62,6 +65,7 @@ export function CancelSection({
     <CancelBox
       state={box.state}
       depositLabel={depositLabel}
+      reloading={reloading}
       onDismiss={dismiss}
       onConfirm={() => void box.confirm()}
       onRetryPreview={box.retryPreview}
