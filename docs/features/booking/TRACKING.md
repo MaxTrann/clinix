@@ -5428,6 +5428,92 @@ HC-01, phần nút bị "Trợ lý AI" che sau khi cuộn tới hết, TRƯỚC 
 - Đo ở 390 px trở lên, DPR 1; chưa đo 375 px, chưa thử máy thật (vùng an toàn của iOS, bàn phím ảo).
 - Mục này chèn cùng chỗ mà PR khác của module có thể chèn: khi gộp giữ cả hai mục.
 
+### 3.55 Sửa trang chi tiết "Lịch hẹn của tôi": thẻ chi phí khi đã đóng, khối kết quả huỷ, tải lại sau khi huỷ, tràn ngang với chuỗi dài (chưa có issue; Đại chốt 02/12/2026 các mục HT-01, HH-01, HH-02; làm 02 đến 03/12/2026; chỉ web; chờ Đại commit và mở PR, Trung review)
+
+Nguồn chốt: các khoá HT-01, HH-01, HH-02 trong `ra_ui_lich_hen_quyet_dinh_2026-12-01.json` (ngoài repo; Đại chốt 02/12/2026). Claude Code (Claude Sonnet 5.5), nhánh `feat/lich-hen-chi-tiet` từ `origin/main` `90b94ac`, plan-first: phiên kiểm độc lập duyệt kỹ thuật theo ủy quyền của Đại, Đại trả lời phần sản phẩm bằng hộp câu hỏi. Không đổi API, không đổi schema DB, không đổi `package.json` hay lock. Phần này đụng module của Trung; Đại quyết định sửa, Trung review.
+
+**Câu đã trả lời trong khi làm:**
+
+| Câu | Chốt | Ai |
+|---|---|---|
+| Đ1 | Dòng tiền hoàn THÀNH CÔNG đổi nhãn thành "Đã hoàn vào ví" (chữ Figma `691:2`), một dòng, bỏ dòng phụ "Đã hoàn"; hoàn lỗi giữ "Hoàn tiền" kèm "Hoàn tiền chưa thành công" | Đại |
+| Đ2 | Tải lại sau khi huỷ mà lỗi thì KHÔNG hiện thêm thông báo nào | Đại |
+| Đ3 | Lần tải lại làm thẻ chi phí cao thêm và đẩy khối kết quả khỏi khung nhìn: tự cuộn VỪA ĐỦ để thấy trọn | Đại |
+| Đ4 | Tràn ngang có sẵn với chuỗi dài viết liền: sửa luôn trong PR này, kể cả khung chi tiết dùng chung | Đại |
+| K1 đến K3 | Nhánh giữ bản cũ chỉ áp sau khi huỷ thành công; mã ca `UILH-nn`, tệp mới `cancel-result.test.tsx`, 5 đột biến; số mục 3.55 (3.54 thuộc PR nút nổi) | Phiên kiểm |
+
+**Cách làm:**
+
+| Mục | Nội dung |
+|---|---|
+| HT-01 (lỗi L-03) | Nguyên nhân: máy chủ trả `conPhaiThu = max(giá − đã thu, 0)` cho MỌI trạng thái. Ở `detail-cost.tsx`, `DaHuy` và `VangMat` ẩn "Còn phải thu" và ghi "Thu tại quầy: Không thu"; "Đã thu" giữ nguyên; các trạng thái khác (cả trạng thái lạ) không đổi. Web không cộng trừ tiền; API và `payment-summary.reader.ts` không đổi |
+| HH-01 | Khối kết quả sau khi huỷ đổi từ nền đỏ sang token `success` (`border-success-line`, `bg-success-soft`, chữ `text-success`); chữ đã duyệt giữ nguyên; các trạng thái khác của hộp huỷ vẫn đỏ. Tương phản chữ green-700 trên green-50 tính bằng script: 4,72:1 |
+| HH-02 | Đảo cách duyệt 12/11/2026 câu (c) ("đổi tại chỗ, không GET lại"). `markCancelled` đổi trạng thái tại chỗ rồi gọi `retry()`: đúng một GET thêm; trong lúc tải vẫn hiện bản cũ (`useKeepPrevious`, `aria-busy`), khối kết quả và tiêu điểm ở nguyên. Máy chủ chạy hoàn cọc xong mới trả 200 nên GET này thấy lần hoàn. GET lỗi SAU KHI huỷ thành công thì giữ bản trước (không đổi sang màn lỗi, không báo thêm); mọi lần tải lại khác lỗi vẫn ra màn lỗi như cũ |
+| Cuộn (Đ3) | `cancel-box.tsx`: khi huỷ xong VÀ lần tải lại đã về (kể cả lỗi), gọi `scrollIntoView({ block: 'nearest' })` trên khối kết quả; khối còn thấy trọn thì không cuộn gì |
+| Tràn ngang (Đ4) | Thêm `grid-cols-1` vào ba lưới: bốn ô thẻ đầu và hai cột (`common/detail-frame.tsx`), lưới nhãn và giá trị `DetailFacts` (`common/detail-card.tsx`). Thiếu nó thì dưới điểm ngắt cột là `auto`, chuỗi dài viết liền kéo giãn cột. `detail-card.tsx` được sửa thêm vì khi chỉ sửa khung, nội dung dài ở trang Lễ tân, Bác sĩ, Admin, chi tiết yêu cầu đổi lịch chuyển từ "cuộn ngang được" sang BỊ THẺ CẮT MẤT ở 390 px (đo 25 đến 31 phần tử) |
+
+**Test mới** (mã `UILH-nn` [đề xuất]; 29 ca mới; `patient/detail` và `wizard/done` từ 16 file, 295 ca thành 17 file, 322 ca; 2 ca còn lại ở `common/detail-frame.test.tsx`):
+
+| Mã | Nội dung | File | Ca mới |
+|---|---|---|---|
+| UILH-01 | `DaHuy` và `VangMat`, chưa thu và đã thu cọc: không "Còn phải thu", đúng một "Không thu" | `appointment-detail-page.test.tsx` | 4 |
+| UILH-02 | ca đối chứng: `ChoThanhToan`, `DaXacNhan`, `DaTiepDon`, `HoanThanh`, trạng thái lạ giữ "Còn phải thu", không có "Thu tại quầy" | `appointment-detail-page.test.tsx` | 5 |
+| UILH-03 | `thanhToan = null` ở `DaHuy`, `VangMat`: không bịa "Đã thu" | `appointment-detail-page.test.tsx` | 2 |
+| UILH-09 | nhãn "Đã hoàn vào ví" chỉ khi hoàn thành công; hoàn lỗi giữ nhãn cũ | `appointment-detail-page.test.tsx` | 3 |
+| UILH-04, 05 | khối kết quả theo token `success`, không còn lớp đỏ; ca âm: các trạng thái khác của hộp vẫn đỏ | `cancel-result.test.tsx` (file mới) | 2 |
+| UILH-06 | đúng một GET thêm, đang tải không nháy, dòng tiền hoàn hiện, khối và tiêu điểm giữ nguyên, một POST | `cancel-result.test.tsx` | 2 |
+| UILH-07 | GET lại lỗi (mất mạng, 502, 404, 200 sai hình): khối kết quả còn, không màn lỗi | `cancel-result.test.tsx` | 4 |
+| UILH-08 | ca đối chứng: tải lại không phải sau khi huỷ thành công mà lỗi thì vẫn màn lỗi | `cancel-result.test.tsx` | 2 |
+| UILH-12, 13 | cuộn đúng một lần, chỉ sau khi GET lại về (được hoặc lỗi); ca âm: huỷ không thành thì không cuộn | `cancel-result.test.tsx` | 3 |
+| UILH-10 | hai cột của khung chi tiết có `grid-cols-1` (thêm khẳng định vào ca UIF-12 sẵn có) | `detail-frame.test.tsx` | 0 |
+| UILH-11, 14 | lưới bốn ô và lưới `DetailFacts` có `grid-cols-1` | `detail-frame.test.tsx` | 2 |
+
+**Test cũ sửa vì hành vi đổi:** LH-03/HHL-04 (`cancel-box.test.tsx`) và WDH-01 (`reschedule-section.test.tsx`) đòi "không GET lại" nay đòi đúng một lần GET lại; hai ca LCT-03 theo nhãn mới (`appointment-detail-page.test.tsx`); các ca đợi kết quả huỷ thành công (`cancel-box.test.tsx`, `cancel-box-errors.test.tsx`) đợi bằng `cancelSettled()` mới trong `testing/appointment-detail-harness.tsx` (cùng file thêm `costRows`).
+
+**Ca chập chờn phát hiện và sửa trong khi làm:** sau khi thêm lần GET lại, HHL-12 thỉnh thoảng đỏ vì cảnh báo `not wrapped in act` (phản hồi tới đúng nhịp `setImmediate` của `test/setup.ts` sau mỗi `findBy`). Đo bằng spec tạm (đã xoá): cách đợi cũ cảnh báo 2/200 lần, `cancelSettled()` (đợi khối kết quả và `aria-busy=false` trong MỘT `waitFor`) 0/200.
+
+**Kết quả ở máy (02 đến 03/12/2026, một worker, đo RAM trước mỗi lệnh):**
+
+| Kiểm | Kết quả |
+|---|---|
+| Viết test trước | ba lượt đỏ trên mã chưa sửa: 17 ca; 4 ca (UILH-10, 11, 12); 1 ca (UILH-14) |
+| `tsc -p tsconfig.app.json --noEmit`, `eslint .`, `npm run build` (web) | exit 0 |
+| Prettier (file đổi) | đạt (file có sẵn của `apps/web` giữ CRLF, kiểm trên bản LF) |
+| Cả bộ web (6 nhóm không chồng nhau) | 627 file, 10.616 ca đạt, 0 cảnh báo `act`. Nhóm 3 lượt đầu đỏ 1 ca NSF8-37 (`admin/staff-accounts`, không import file nào đã sửa): chạy riêng file 52/52, chạy lại cả nhóm 1.893/1.893 |
+| `jscpd`, gitleaks, int, e2e | không chạy tay (CI đo; không đụng API) |
+
+**Đột biến** (5 ca trên mã cuối, mỗi ca chạy 246 ca của `patient/detail`; SHA-256 file và `git diff` khôi phục nguyên):
+
+| Mã | Đột biến | Ca đỏ |
+|---|---|---|
+| M1 | bỏ `VangMat` khỏi điều kiện không thu tại quầy | 3 (UILH-01, 03) |
+| M2 | nền xanh cho mọi trạng thái của hộp huỷ | 1 (UILH-05) |
+| M3 | huỷ xong không gọi `retry()` | 10 (LH-03, UILH-06, 07, 12, WDH-01) |
+| M4 | bỏ nhánh giữ bản cũ khi tải lại lỗi | 5 (UILH-07, 12) |
+| M5 | giữ bản cũ ở MỌI lần tải lại lỗi | 2 (UILH-08) |
+
+Phần cuộn và lưới không có đột biến riêng: bằng chứng là các ca đỏ trước khi viết mã; ca âm UILH-13 xanh từ đầu nên chưa được chứng minh bằng đột biến.
+
+**Đo trên Chromium** (Vite cổng 5199, proxy tới cổng đóng, API giả bằng `page.route` chỉ cho đường dẫn `/api/`, không yêu cầu ghi nào ra khỏi trình duyệt; DPR 1,0; rộng 390, 640, 1440 px, cao 844, 844, 900):
+
+| Đo | Kết quả |
+|---|---|
+| Các hàng của thẻ chi phí | đúng ở `DaHuy` (hoàn được, hoàn lỗi, chưa thu), `VangMat`, `HoanThanh`, `DaXacNhan` cả ba bề rộng |
+| Luồng huỷ | 1 POST, đúng 1 GET thêm, tiêu điểm ở trong khối kết quả, không màn lỗi; GET lại lỗi thì khối còn và trang không cuộn |
+| Khối kết quả sau lần tải lại, TRƯỚC khi có cuộn | mép dưới 867,3 px trên khung 844 (390 và 640); 915,5 trên khung 900 (1440) |
+| Cùng chỗ đó, SAU khi có cuộn | mép dưới 844,1 trên 844; 900,3 trên 900 (lệch dưới 0,5 px do làm tròn vị trí cuộn) |
+| Chi tiết Bệnh nhân, chuỗi dài viết liền | trước: cuộn ngang 855 px (390), 605 px (640), 0 (1440); sau: 0 px và 0 phần tử bị cắt |
+| Trang dùng chung, chuỗi dài, 390 px | trước (bỏ `grid-cols-1` ngay trong trình duyệt): cuộn ngang Lễ tân 266, Bác sĩ 266, Admin 336, yêu cầu đổi lịch 233 px; sau: 0 px, 0 phần tử bị cắt. Ở 640, 1440 và với dữ liệu thường: 0 cả trước lẫn sau |
+
+**Hạn chế và việc còn lại:**
+
+| Việc | Nội dung |
+|---|---|
+| Hoàn cọc lỗi | Khối xanh vẫn ghi "Số tiền hoàn: …" (theo phản hồi của lệnh huỷ) trong khi thẻ chi phí ghi "Hoàn tiền chưa thành công". Giữ chữ đã duyệt, chưa đổi |
+| Nút trợ lý nổi | Sau khi cuộn vừa đủ, khối kết quả nằm sát đáy và nút đè lên mép phải khối (thấy ở 390 và 1440 px; chữ mẫu ngắn nên không bị che). Thuộc PR nút nổi (3.54): xem lại sau khi cả hai vào `main` |
+| Chưa đo | Safari, Firefox, điện thoại thật, phóng to 125%. Test trong `happy-dom` chỉ kiểm lời gọi cuộn và lớp CSS, không đo bố cục |
+| Ngoài phạm vi | Lưới ở `common/reschedule-confirm-form.tsx` cũng không khai cột dưới `md`; chưa đo, chưa sửa. Figma vẽ số tiền hoàn màu xanh ngọc và nhãn "Cọc đã nạp (ví CLINIX)": chưa đổi |
+
 ## 4. Ghi chú AI
 
 - Lần lập kế hoạch này dùng Claude Code (model Claude Sonnet 5.5) ngày 08/11/2026: **đã ghi dòng #61 ở `AI_USAGE_LOG.md` bảng 1** (08/11/2026; số PR chưa có thì ghi ở PR kế tiếp). Đã gộp `origin/main` `3143568` (PR 221, patient B7): dòng #60 của main đứng trước dòng #61 này, không sửa chữ dòng nào. Nếu bản nháp dòng AI log của patient B7 cũng dùng số 61 thì báo Đại để đổi số một bên.

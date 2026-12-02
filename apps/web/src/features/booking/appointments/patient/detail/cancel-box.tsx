@@ -17,6 +17,8 @@ interface CancelBoxProps {
   state: Exclude<CancelBoxState, { kind: 'closed' }>;
   // "Cọc đã thanh toán": số tiền đã định dạng, hoặc "Chưa có cọc"
   depositLabel: string;
+  // Chi tiết đang được tải lại (HH-02)
+  reloading: boolean;
   onDismiss: () => void;
   onConfirm: () => void;
   onRetryPreview: () => void;
@@ -26,15 +28,18 @@ interface CancelBoxProps {
 // Hộp huỷ NỘI TUYẾN (booking F2; Figma `421:2`: khối nền đỏ nhạt thay cho nút `Hủy lịch hẹn`, không phải modal, Đại duyệt 12/11/2026 câu (e)). Vì không có bẫy
 // tiêu điểm tự động nên tiêu điểm quản lý BẰNG TAY: mở ⇒ vào `Giữ lịch` (nút an toàn); có kết quả, lỗi hay dừng ⇒ vào vùng thông báo; đóng ⇒ trả về nút mở (do
 // `CancelSection`). `Esc` = `Giữ lịch`. Đang gửi thì không đóng được. Không có ô lý do: Bệnh nhân không nhập lý do (Q27, L33).
+// Huỷ XONG thì khối đổi sang nền xanh thành công (HH-01, Đại chốt 02/12/2026): nền đỏ làm người đọc tưởng huỷ bị lỗi. Chữ `success` trên `success-soft` 4,72:1.
 export function CancelBox({
   state,
   depositLabel,
+  reloading,
   onDismiss,
   onConfirm,
   onRetryPreview,
   onReload,
 }: CancelBoxProps) {
   const titleId = useId();
+  const sectionRef = useRef<HTMLElement>(null);
   const keepRef = useRef<HTMLButtonElement>(null);
   const messageRef = useRef<HTMLDivElement>(null);
 
@@ -52,6 +57,14 @@ export function CancelBox({
   useEffect(() => {
     if (announces) messageRef.current?.focus();
   }, [announces, state]);
+
+  const done = state.kind === 'done';
+  // Huỷ xong, lần tải lại về thì thẻ chi phí ở PHÍA TRÊN cao thêm một hàng và đẩy khối kết quả ra khỏi khung nhìn: cuộn VỪA ĐỦ để thấy trọn (Đại chốt 02/12/2026).
+  // `nearest` không cuộn gì khi khối vẫn đang thấy trọn.
+  useEffect(() => {
+    if (done && !reloading)
+      sectionRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [done, reloading]);
 
   const busy = state.kind === 'loadingPreview' || state.kind === 'submitting';
   const expected =
@@ -74,13 +87,17 @@ export function CancelBox({
 
   return (
     <section
+      ref={sectionRef}
       aria-labelledby={titleId}
       aria-busy={busy}
       onKeyDown={handleKeyDown}
-      className="rounded-2xl border border-danger-line bg-danger-soft p-4"
+      className={`rounded-2xl border p-4 ${done ? 'border-success-line bg-success-soft' : 'border-danger-line bg-danger-soft'}`}
     >
-      <h2 id={titleId} className="text-sm font-semibold text-red-900">
-        {state.kind === 'done' ? CANCEL_TEXT.cancelled : CANCEL_TEXT.title}
+      <h2
+        id={titleId}
+        className={`text-sm font-semibold ${done ? 'text-success' : 'text-red-900'}`}
+      >
+        {done ? CANCEL_TEXT.cancelled : CANCEL_TEXT.title}
       </h2>
       {state.kind !== 'done' && (
         <p className="pt-3 text-sm text-red-800">{CANCEL_TEXT.warning}</p>
@@ -141,7 +158,7 @@ export function CancelBox({
           <div
             ref={messageRef}
             tabIndex={-1}
-            className="pt-3 text-sm text-red-800"
+            className="pt-3 text-sm text-success"
           >
             <p className="font-medium">{refundResultLine(state.actual)}</p>
             {state.differs && <p className="pt-1">{CANCEL_TEXT.differs}</p>}

@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  cancelSettled,
   cleanUpDetailPage,
   confirmButton,
   DETAIL_CODE,
@@ -12,7 +13,7 @@ import { makePreview } from '../../../testing/fake-reschedule-api';
 import { renderReschedule } from '../../../testing/reschedule-harness';
 import type { PatientAppointmentDetail } from '../api/patient-appointment-types';
 import { RESCHEDULE_TEXT } from '../../common/reschedule-text';
-import { CANCEL_TEXT, DETAIL_TEXT } from './detail-messages';
+import { DETAIL_TEXT } from './detail-messages';
 
 // reschedule F1, mã ca WDH-01 và WDH-24 [đề xuất] (PLAN reschedule 7.11): nút "Đổi lịch" ở chi tiết lịch hẹn của Bệnh nhân. Hiện theo CỜ của máy chủ (`choPhepDoiLich`, `yeuCauDoiLich`); nhãn "Gửi yêu cầu đổi lịch"
 // theo `loai` của preview (Đại chọn 25/11/2026, câu A2: gọi preview chỉ khi `choPhepDoiLich` và chưa có yêu cầu chờ). Dữ liệu giả.
@@ -223,7 +224,7 @@ describe('nút "Đổi lịch" theo cờ của máy chủ (WDH-01)', () => {
     },
   );
 
-  it('WDH-01 huỷ lịch xong ngay tại trang ⇒ nút "Đổi lịch" biến mất cùng nút Hủy (không GET lại chi tiết, `choPhepDoiLich` về false)', async () => {
+  it('WDH-01 huỷ lịch xong ngay tại trang ⇒ nút "Đổi lịch" biến mất cùng nút Hủy, kể cả sau lần GET lại (HH-02) mà bản mới còn `choPhepDoiLich = true`', async () => {
     const { api } = renderDetail({ choPhepDoiLich: true, choPhepHuy: true });
     api.detail.cancelResult = {
       maLichHen: DETAIL_CODE,
@@ -235,12 +236,13 @@ describe('nút "Đổi lịch" theo cờ của máy chủ (WDH-01)', () => {
       screen.getByRole('link', { name: RESCHEDULE_TEXT.changeButton }),
     ).toBeInTheDocument();
     fireEvent.click(confirmButton());
-    await screen.findByText(CANCEL_TEXT.cancelled);
-    expect(changeLink()).toBeNull();
-    expect(disabledButton()).toBeNull();
+    // Đợi cả lần GET lại về hẳn: API giả vẫn trả bản cũ (còn đổi được) thì cờ "vừa huỷ" vẫn thắng
+    await cancelSettled();
     expect(
       api.detail.callsTo('GET', `/patient/appointments/${DETAIL_CODE}`),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
+    expect(changeLink()).toBeNull();
+    expect(disabledButton()).toBeNull();
   });
 
   it('WDH-01 nút nằm TRƯỚC nút "Hủy lịch hẹn" ở cột thao tác, và chi tiết chưa tải thì chưa có nút', async () => {

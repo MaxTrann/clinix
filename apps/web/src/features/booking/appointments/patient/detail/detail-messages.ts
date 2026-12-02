@@ -45,8 +45,9 @@ export const DETAIL_TEXT = {
   noPayment: 'Chưa ghi nhận thanh toán',
   paid: 'Đã thu',
   remaining: 'Còn phải thu',
+  // Nhãn dòng tiền hoàn theo kết quả: thành công dùng chữ Figma `691:2` (Đại chốt 02/12/2026, HH-02), không có dòng phụ; hoàn lỗi giữ nhãn cũ kèm câu lỗi
+  refundedToWallet: 'Đã hoàn vào ví',
   refund: 'Hoàn tiền',
-  refundDone: 'Đã hoàn',
   refundFailed: 'Hoàn tiền chưa thành công',
   counter: 'Thu tại quầy',
   noCollect: 'Không thu',

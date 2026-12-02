@@ -16,6 +16,7 @@ import {
   PREVIEW_API_PATH,
   cancelBox,
   cancelButton,
+  cancelSettled,
   cleanUpDetailPage,
   confirmButton,
   detailLoaded,
@@ -276,7 +277,7 @@ describe('lỗi khi gửi huỷ', () => {
     expect(screen.getByText(CANCEL_TEXT.expectedRefund)).toBeInTheDocument();
 
     fireEvent.click(confirmButton());
-    await screen.findByRole('region', { name: CANCEL_TEXT.cancelled });
+    await cancelSettled();
     expect(posts(api)).toHaveLength(2);
     expect(screen.queryByText(BUSY)).toBeNull();
     expect(chip().getByText('Đã hủy')).toBeInTheDocument();

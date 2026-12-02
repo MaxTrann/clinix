@@ -129,6 +129,7 @@ function AppointmentDetail({ maLichHen }: { maLichHen: string }) {
                     <CancelSection
                       detail={view.detail}
                       box={box}
+                      reloading={view.refreshing}
                       onReload={reload}
                       fallbackFocusRef={headingRef}
                     />

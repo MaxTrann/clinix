@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { setApiAuthHooks } from '../../../shared/api/auth-hooks';
@@ -71,6 +78,17 @@ export const currentUrl = () => screen.getByTestId('url').textContent;
 export const detailLoaded = () =>
   screen.findByRole('region', { name: DETAIL_TEXT.summary });
 
+// Các hàng của thẻ "Chi phí & Thanh toán" theo đúng thứ tự: [nhãn, giá trị kèm dòng phụ viết liền]. So cả danh sách để bắt được hàng thừa, thiếu hay đổi chỗ.
+export const costRows = () => {
+  const card = screen
+    .getByRole('heading', { level: 2, name: DETAIL_TEXT.costTitle })
+    .closest('section') as HTMLElement;
+  return Array.from(card.querySelectorAll('dl > div'), (row) => [
+    row.querySelector('dt')?.textContent,
+    row.querySelector('dd')?.textContent,
+  ]);
+};
+
 export const cancelButton = () =>
   screen.queryByRole('button', { name: DETAIL_TEXT.cancelButton });
 
@@ -93,6 +111,21 @@ export async function openCancelBox() {
   await within(
     screen.getByRole('region', { name: CANCEL_TEXT.title }),
   ).findByText(CANCEL_TEXT.expectedRefund);
+}
+
+// Huỷ xong thì trang GET lại chi tiết (HH-02). Đợi CẢ khối kết quả LẪN lần GET đó về trong MỘT `waitFor`, rồi trả khối kết quả. KHÔNG đợi khối trước bằng
+// `findBy`: phản hồi có thể tới đúng nhịp `setImmediate` của `test/setup.ts` (ngoài `act`), React cảnh báo và ca soi `console` (HHL-12) đỏ chập chờn.
+export async function cancelSettled() {
+  // Lấy khung trang ĐỒNG BỘ: một lần `await findBy` ở đây lại mở đúng cái nhịp cần tránh
+  const page = screen.getByRole('region', { name: DETAIL_TEXT.summary })
+    .parentElement as HTMLElement;
+  const result = () =>
+    screen.getByRole('region', { name: CANCEL_TEXT.cancelled });
+  await waitFor(() => {
+    expect(result()).toBeInTheDocument();
+    expect(page).toHaveAttribute('aria-busy', 'false');
+  });
+  return result();
 }
 
 // Chạy phần việc async đang chờ (phản hồi giả về, React vẽ lại) mà không đổi đồng hồ

@@ -73,7 +73,8 @@ export function DetailFact(props: {
 
 export function DetailFacts({ children }: { children: ReactNode }) {
   return (
-    <dl className="grid gap-x-4 gap-y-3 px-5 py-4 sm:grid-cols-2">
+    // `grid-cols-1` (02/12/2026): thiếu nó thì dưới `sm` cột là `auto`, tên dài viết liền không ngắt được và bị thẻ cắt mất
+    <dl className="grid grid-cols-1 gap-x-4 gap-y-3 px-5 py-4 sm:grid-cols-2">
       {children}
     </dl>
   );
