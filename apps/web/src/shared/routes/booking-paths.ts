@@ -43,6 +43,22 @@ export const bookingPaymentPath = (maLichHen: string) =>
 export const bookingDonePath = (maLichHen: string) =>
   BOOKING_DONE_ROUTE.replace(':maLichHen', encodeURIComponent(maLichHen));
 
+// Từ Bước 4 trở đi (Bước 4, 5, Thanh toán, 6): các bước nhập và xác nhận, nơi hai nút nổi ẩn trên điện thoại (A-04, Đại chốt 01/12/2026).
+// So đúng cả đoạn đường (`thong-tin-x` không tính) và không phân biệt hoa thường như bộ định tuyến. Tiền tố của Thanh toán và Hoàn tất
+// suy từ chính mẫu route để không viết lại đường dẫn.
+const INFO_OR_LATER_PREFIXES = [
+  BOOKING_INFO_PATH,
+  BOOKING_CONFIRM_PATH,
+  BOOKING_PAYMENT_ROUTE.replace('/:maLichHen', ''),
+  BOOKING_DONE_ROUTE.replace('/:maLichHen', ''),
+];
+export function isBookingInfoOrLaterPath(pathname: string): boolean {
+  const path = pathname.toLowerCase();
+  return INFO_OR_LATER_PREFIXES.some(
+    (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+  );
+}
+
 // "Lịch hẹn của tôi" của Bệnh nhân (booking F1, PLAN booking 5.13; tên đường dẫn là [đề xuất]). Đặt cùng file để `router/` (menu, route) và
 // `features/patient` (F2 nối liên kết "Lịch hẹn của tôi" ở relative-errors.ts) dùng chung mà không import chéo `features/`. File này không
 // import gì nên gốc khu Bệnh nhân viết thẳng `/benh-nhan`; ca BP-09 khoá nó khớp `ROLE_HOME_PATHS.BenhNhan`. Đoạn đường là nhãn menu

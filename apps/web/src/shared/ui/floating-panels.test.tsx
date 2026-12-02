@@ -2,6 +2,10 @@ import { act, render, screen } from '@testing-library/react';
 import { useCallback, useState } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
+  CHATBOT_LAUNCHER_BOTTOM,
+  FLOATING_LAUNCHER_SIZE,
+  floatingLauncherNarrowClass,
+  PATIENT_PAGE_LAUNCHER_CLEARANCE,
   resetFloatingPanelsForTest,
   useExclusiveFloatingPanel,
 } from './floating-panels';
@@ -56,5 +60,27 @@ describe('useExclusiveFloatingPanel', () => {
     expect(screen.getByTestId('a')).toHaveTextContent('mở · a');
     act(() => setters.get('a')!(false));
     expect(screen.getByTestId('b')).toHaveTextContent('đóng · không');
+  });
+});
+
+// booking, A-04 và HC-01. Mã ca NUT-nn là [đề xuất]. Vitest chạy `css: false` nên chỉ khoá được LỚP; ẩn thật và số điểm ảnh đo bằng Chromium.
+describe('hình học nút nổi', () => {
+  it('NUT-03 lớp ẩn màn hẹp: có ở Bước 4 trở đi, rỗng ở nơi khác', () => {
+    expect(floatingLauncherNarrowClass('/dat-lich/thong-tin')).toBe(
+      'max-sm:hidden',
+    );
+    expect(floatingLauncherNarrowClass('/dat-lich/nhom/1')).toBe('');
+    expect(floatingLauncherNarrowClass('/')).toBe('');
+  });
+
+  it('NUT-04 khoảng trống đáy cổng Bệnh nhân = đáy nút Trợ lý AI + cỡ nút (đổi một bên mà quên bên kia thì đỏ)', () => {
+    const bottom = /^bottom-(\d+)$/.exec(CHATBOT_LAUNCHER_BOTTOM);
+    const size = /^size-\[(\d+)px\]$/.exec(FLOATING_LAUNCHER_SIZE);
+    expect(bottom).not.toBeNull();
+    expect(size).not.toBeNull();
+    // Thang cách của Tailwind: 1 đơn vị = 0,25 rem
+    expect(PATIENT_PAGE_LAUNCHER_CLEARANCE).toBe(
+      `pb-[calc(${Number(bottom?.[1]) / 4}rem+${size?.[1]}px)]`,
+    );
   });
 });

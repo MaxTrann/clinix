@@ -11,7 +11,10 @@ import { Link, useLocation, useNavigate } from 'react-router';
 import { useMediaQuery } from '../../../shared/hooks/use-media-query';
 import { CHAT_BUBBLE_OPEN_HASH } from '../../../shared/routes/chat-paths';
 import {
+  BUBBLE_LAUNCHER_BOTTOM,
+  FLOATING_LAUNCHER_SIZE,
   FLOATING_LAUNCHER_WIDE_WIDTH,
+  floatingLauncherNarrowClass,
   useExclusiveFloatingPanel,
 } from '../../../shared/ui/floating-panels';
 import { LOGIN_PATH, REGISTER_PATH, useAuth } from '../../auth';
@@ -114,8 +117,8 @@ function BubbleLauncherAndPanel({
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => (open ? close() : setOpenKey(key))}
-        // Cùng lớp với nút Trợ lý AI (`chatbot-widget.tsx`), chỉ khác đáy: ngay trên nút đó (đáy 1 rem + cao 48 px + cách 12 px = 4,75 rem)
-        className={`fixed right-4 bottom-[4.75rem] z-30 inline-flex size-[48px] items-center justify-center gap-2 rounded-full bg-brand-strong text-white shadow-lg hover:bg-cyan-800 ${FLOATING_LAUNCHER_WIDE_WIDTH} sm:px-4`}
+        // Cùng lớp với nút Trợ lý AI (`chatbot-widget.tsx`), chỉ khác đáy: ngay trên nút đó. Ẩn dưới 640 px từ Bước 4 của đặt lịch (A-04)
+        className={`fixed right-4 ${BUBBLE_LAUNCHER_BOTTOM} z-30 inline-flex ${FLOATING_LAUNCHER_SIZE} items-center justify-center gap-2 rounded-full bg-brand-strong text-white shadow-lg hover:bg-cyan-800 ${FLOATING_LAUNCHER_WIDE_WIDTH} sm:px-4 ${floatingLauncherNarrowClass(location.pathname)}`}
       >
         <MessageSquare aria-hidden="true" className="size-6 shrink-0" />
         <span className="hidden text-sm font-medium sm:inline">

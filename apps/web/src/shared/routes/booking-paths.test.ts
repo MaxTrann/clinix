@@ -25,6 +25,7 @@ import {
   DOCTOR_APPOINTMENTS_SEGMENT,
   doctorAppointmentDetailPath,
   doctorListPath,
+  isBookingInfoOrLaterPath,
   PATIENT_APPOINTMENT_DETAIL_ROUTE,
   PATIENT_APPOINTMENT_DETAIL_SEGMENT,
   PATIENT_APPOINTMENT_RESCHEDULE_CONFIRM_ROUTE,
@@ -468,5 +469,37 @@ describe('đặt lịch — nhóm và dịch vụ đi cùng khung giờ trên đ
     expect(path).toBe(
       '/dat-lich/thong-tin?khungGioId=12&nhomId=1%26khungGioId%3D9&dichVuId=a%23b',
     );
+  });
+});
+
+// booking, A-04 (Đại chốt 01/12/2026): hai nút nổi ẩn trên điện thoại ở Bước 4, 5, Thanh toán, 6. Mã ca NUT-nn là [đề xuất].
+describe('đặt lịch — nhận biết từ Bước 4 trở đi', () => {
+  it('NUT-01 Bước 4, 5, Thanh toán, 6 đều đúng, cả khi có gạch chéo cuối hay viết hoa (bộ định tuyến khớp như vậy)', () => {
+    for (const path of [
+      BOOKING_INFO_PATH,
+      BOOKING_CONFIRM_PATH,
+      bookingPaymentPath('CP1'),
+      bookingDonePath('CP1'),
+      `${BOOKING_INFO_PATH}/`,
+      '/DAT-LICH/XAC-NHAN',
+      '/Dat-Lich/Thanh-Toan/CP1',
+    ]) {
+      expect(isBookingInfoOrLaterPath(path), path).toBe(true);
+    }
+  });
+
+  it('NUT-02 ca âm và biên: Bước 1 đến 3, đường chỉ giống tiền tố, đoạn nằm giữa đường khác, cổng Bệnh nhân, trang chủ', () => {
+    for (const path of [
+      BOOKING_PATH,
+      serviceListPath('1'),
+      doctorListPath('1', '2'),
+      `${BOOKING_INFO_PATH}-x`,
+      `${BOOKING_PATH}/thanh-toan-x/CP1`,
+      `/x${BOOKING_CONFIRM_PATH}`,
+      PATIENT_APPOINTMENTS_PATH,
+      '/',
+    ]) {
+      expect(isBookingInfoOrLaterPath(path), path).toBe(false);
+    }
   });
 });

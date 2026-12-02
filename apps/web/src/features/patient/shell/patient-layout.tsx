@@ -1,3 +1,4 @@
+import { PATIENT_PAGE_LAUNCHER_CLEARANCE } from '../../../shared/ui/floating-panels';
 import type {
   RoleNavItem,
   RoleShellNotifications,
@@ -25,6 +26,8 @@ export function PatientLayout({
       items={items}
       footerItems={footerItems}
       notifications={notifications}
+      // HC-01: chỉ khung Bệnh nhân có nút nổi "Trợ lý AI" (khung nhân sự không), nên chỉ khung này chừa khoảng trống ở đáy
+      contentClassName={PATIENT_PAGE_LAUNCHER_CLEARANCE}
     />
   );
 }
