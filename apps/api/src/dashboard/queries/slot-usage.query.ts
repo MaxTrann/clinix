@@ -57,3 +57,51 @@ export async function countSlotUsage(
     daDat: Number(rows[0]?.daDat ?? 0),
   };
 }
+
+// Cùng định nghĩa Q2 nhưng tách THEO NGÀY của ca, cho biểu đồ "Tỷ lệ sử dụng khung giờ" (đề xuất mở L10, khối C; 02/12/2026). Cùng hình dạng câu đã đo
+// ở X1 (gom theo ca trước, loại tập ca nghỉ đã duyệt một lần), chỉ thêm ngày của ca vào nhóm; cộng các ngày lại bằng đúng `countSlotUsage` (DKN-01).
+// Thẻ tổng vẫn dùng `countSlotUsage` (câu đã đo); câu này là câu đọc thứ hai, đo lại ở X1b.
+const SLOT_USAGE_PER_DAY_SQL = `
+  SELECT t.ngay, SUM(t.phatRa) AS phatRa, SUM(t.daDat) AS daDat
+  FROM (
+    SELECT llv.lich_lam_viec_id, DATE_FORMAT(llv.ngay, '%Y-%m-%d') AS ngay, COUNT(*) AS phatRa, SUM(kg.trang_thai = 'DaDat') AS daDat
+    FROM lich_lam_viec llv
+    JOIN khung_gio kg ON kg.lich_lam_viec_id = llv.lich_lam_viec_id
+    WHERE llv.ngay >= ? AND llv.ngay <= ?
+      AND (? IS NULL OR llv.chi_nhanh_id = ?)
+    GROUP BY llv.lich_lam_viec_id, llv.ngay) t
+  WHERE t.lich_lam_viec_id NOT IN (
+    SELECT phu.lich_lam_viec_id
+    FROM yeu_cau_nghi_phep y
+    JOIN lich_lam_viec phu ON phu.bac_si_id = y.bac_si_id
+      AND phu.ngay >= y.ngay_bat_dau AND phu.ngay <= y.ngay_ket_thuc
+    WHERE y.trang_thai = 'DaDuyet'
+      AND y.ngay_bat_dau <= ? AND y.ngay_ket_thuc >= ?
+      AND (y.hinh_thuc_nghi = 'CaNgay' OR y.ca = phu.ca))
+  GROUP BY t.ngay`;
+
+/** Khung đã phát ra và đã đặt của từng ngày có ca (ngày không có ca, hay mọi ca bị nghỉ đã duyệt, thì không có khoá). */
+export async function countSlotUsagePerDay(
+  manager: EntityManager,
+  range: DateRange,
+  chiNhanhId: string | null,
+): Promise<Map<string, SlotUsage>> {
+  const rows: {
+    ngay: string;
+    phatRa: number | string;
+    daDat: number | string;
+  }[] = await manager.query(SLOT_USAGE_PER_DAY_SQL, [
+    range.tuNgay,
+    range.denNgay,
+    chiNhanhId,
+    chiNhanhId,
+    range.denNgay,
+    range.tuNgay,
+  ]);
+  return new Map(
+    rows.map((row) => [
+      row.ngay,
+      { phatRa: Number(row.phatRa), daDat: Number(row.daDat) },
+    ]),
+  );
+}

@@ -1,4 +1,4 @@
-import { buildTrend } from './trend-buckets.rules.js';
+import { buildTrend, trendBuckets } from './trend-buckets.rules.js';
 
 // dashboard B2 — DXH-03 (PLAN dashboard 7.4; Q5, T8): gom điểm xu hướng theo ngày (tới 62 ngày) hay theo tuần thứ Hai đến Chủ nhật, cắt hai đầu, đủ điểm 0.
 
@@ -95,5 +95,40 @@ describe('dashboard B2 — gom điểm xu hướng (hàm thuần)', () => {
       donVi: 'Ngay',
       diem: [{ tuNgay: '2026-12-04', denNgay: '2026-12-04', soLuong: 5 }],
     });
+  });
+
+  it('DKN-03 `[đề xuất]` (B4): mỗi điểm liệt kê đúng các ngày nó gồm, không sót không trùng; buildTrend cộng theo đúng các ngày đó', () => {
+    const range = { tuNgay: '2026-12-02', denNgay: '2027-02-04' };
+    const { donVi, buckets } = trendBuckets(range);
+    expect(donVi).toBe('Tuan');
+    expect(buckets[0]).toMatchObject({
+      tuNgay: '2026-12-02',
+      denNgay: '2026-12-06',
+      ngay: [
+        '2026-12-02',
+        '2026-12-03',
+        '2026-12-04',
+        '2026-12-05',
+        '2026-12-06',
+      ],
+    });
+    const days = buckets.flatMap((bucket) => bucket.ngay);
+    // 02/12/2026 đến 04/02/2027 là 65 ngày, mỗi ngày đúng một lần, theo thứ tự
+    expect(days).toHaveLength(65);
+    expect(new Set(days).size).toBe(65);
+    expect(days[0]).toBe('2026-12-02');
+    expect(days.at(-1)).toBe('2027-02-04');
+    for (const bucket of buckets) {
+      expect(bucket.ngay[0]).toBe(bucket.tuNgay);
+      expect(bucket.ngay.at(-1)).toBe(bucket.denNgay);
+    }
+    expect(
+      buildTrend(range, none).diem.map(({ tuNgay, denNgay }) => ({
+        tuNgay,
+        denNgay,
+      })),
+    ).toStrictEqual(
+      buckets.map(({ tuNgay, denNgay }) => ({ tuNgay, denNgay })),
+    );
   });
 });

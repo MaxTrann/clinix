@@ -1,10 +1,30 @@
-import type { Trend } from '../filter/trend-buckets.rules.js';
+import type { TrendUnit } from '../filter/trend-buckets.rules.js';
 import type { MoneyTotal } from '../queries/money.query.js';
+import type {
+  ServiceFees,
+  ServiceVisits,
+} from '../queries/top-services.query.js';
 import type { Ratio } from './ratio.rules.js';
 
 // Phản hồi của `GET /admin/dashboard` (PLAN dashboard 5.7). B1: `boLoc`, `capNhatLuc`, `homNay`, `trongKhoang`, `vangMat`, `khungGio`;
-// B2: `tienCoc`, `hoanTien`, `xuHuong`, `choDuyet`, `coDuLieu`.
-// CHỈ số tổng hợp, ngày và id chi nhánh: không họ tên, SĐT, email, mã lịch, id tài khoản (5.9, DRG-04). Id BIGINT và tiền là chuỗi.
+// B2: `tienCoc`, `hoanTien`, `xuHuong`, `choDuyet`, `coDuLieu`. Đề xuất mở L10 (02/12/2026, quyết định của Trung, Đại duyệt khi review; file
+// `docs/features/dashboard/DE_XUAT_MO_L10.md`): THÊM `tienKham`, `dichVuNhieu`, `khungGioTheoNgay` và hai số `hoanThanh`, `tienKham` ở mỗi điểm của
+// `xuHuong` (không đổi khoá cũ nên web cũ vẫn đọc được).
+// CHỈ số tổng hợp, ngày, id chi nhánh và id, tên dịch vụ khám (dữ liệu danh mục công khai): không họ tên, SĐT, email, mã lịch, id tài khoản (5.9, DRG-04).
+// Id BIGINT và tiền là chuỗi.
+
+/** Một điểm của biểu đồ: lịch đặt mới theo ngày đặt (Q5), lượt khám hoàn thành theo ngày khám, tiền khám đã thu theo ngày giao dịch */
+export interface AdminTrendPoint {
+  tuNgay: string;
+  denNgay: string;
+  soLuong: number;
+  hoanThanh: number;
+  /** Chuỗi decimal hai số lẻ */
+  tienKham: string;
+}
+
+/** Một điểm của biểu đồ khung giờ theo ngày: cùng định nghĩa Q2 với thẻ tổng */
+export type SlotUsagePoint = Ratio & { tuNgay: string; denNgay: string };
 
 export interface AdminDashboard {
   /** Bộ lọc ĐÃ ÁP DỤNG (sau mặc định và phạm vi): Quản trị viên Chi nhánh luôn thấy chi nhánh được gán; `null` = mọi chi nhánh */
@@ -22,8 +42,14 @@ export interface AdminDashboard {
   tienCoc: MoneyTotal;
   /** Đã hoàn vào ví theo ngày hoàn; `soKhoanDangLoi` tại thời điểm xem, không theo bộ lọc ngày (Q3, T7) */
   hoanTien: MoneyTotal & { soKhoanDangLoi: number };
-  /** Lịch đặt mới theo ngày đặt; đủ điểm kể cả 0 (Q5, T8) */
-  xuHuong: Trend;
+  /** Tiền khám đã thu theo ngày giao dịch: mọi phương thức, không trừ hoàn; `tienMat` là phần Lễ tân thu tại quầy (Q23 (a)) */
+  tienKham: MoneyTotal & { tienMat: MoneyTotal };
+  /** Ba chuỗi theo cùng một trục; đủ điểm kể cả 0 (Q5, T8) */
+  xuHuong: { donVi: TrendUnit; diem: AdminTrendPoint[] };
+  /** Tối đa 6 dịch vụ mỗi danh sách, nhóm theo dịch vụ đã lưu lúc đặt (Q24) */
+  dichVuNhieu: { theoLuotKham: ServiceVisits[]; theoTienKham: ServiceFees[] };
+  /** Tỉ lệ khung giờ theo ngày (hay tuần) của ca; cùng trục với `xuHuong` (Q25) */
+  khungGioTheoNgay: { donVi: TrendUnit; diem: SlotUsagePoint[] };
   /** Yêu cầu đang chờ duyệt, mọi thời điểm; `rutTien` là `null` với Quản trị viên Chi nhánh (Q6) */
   choDuyet: {
     nghiPhep: number;
@@ -31,7 +57,7 @@ export interface AdminDashboard {
     thayDoiChiNhanh: number;
     rutTien: number | null;
   };
-  /** `false` khi trong khoảng không có lịch khám, lịch đặt mới, khoản cọc hay khoản hoàn nào (A1, MH2) */
+  /** `false` khi trong khoảng không có lịch khám, lịch đặt mới, khoản tiền khám (gồm cọc) hay khoản hoàn nào (A1, MH2) */
   coDuLieu: boolean;
 }
 
@@ -41,10 +67,13 @@ export const ADMIN_DASHBOARD_KEYS = [
   'capNhatLuc',
   'choDuyet',
   'coDuLieu',
+  'dichVuNhieu',
   'hoanTien',
   'homNay',
   'khungGio',
+  'khungGioTheoNgay',
   'tienCoc',
+  'tienKham',
   'trongKhoang',
   'vangMat',
   'xuHuong',

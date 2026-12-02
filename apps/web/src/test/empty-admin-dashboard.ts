@@ -10,7 +10,14 @@ export const EMPTY_ADMIN_DASHBOARD = {
   khungGio: { tuSo: 0, mauSo: 0, phanTram: null },
   tienCoc: { soKhoan: 0, tongTien: '0.00' },
   hoanTien: { soKhoan: 0, tongTien: '0.00', soKhoanDangLoi: 0 },
+  tienKham: {
+    soKhoan: 0,
+    tongTien: '0.00',
+    tienMat: { soKhoan: 0, tongTien: '0.00' },
+  },
   xuHuong: { donVi: 'Ngay', diem: [] },
+  dichVuNhieu: { theoLuotKham: [], theoTienKham: [] },
+  khungGioTheoNgay: { donVi: 'Ngay', diem: [] },
   choDuyet: { nghiPhep: 0, doiLich: 0, thayDoiChiNhanh: 0, rutTien: 0 },
   coDuLieu: false,
 } as const;

@@ -38,6 +38,8 @@ export interface MetricCardProps {
   warning?: string;
   /** Số to tô màu theo tông, nhãn dưới số (Figma 477:2) */
   emphasis?: boolean;
+  /** Lớp đặt chỗ trong lưới của trang (ví dụ `lg:col-span-5`) */
+  className?: string;
 }
 
 export function MetricCard({
@@ -48,10 +50,13 @@ export function MetricCard({
   note,
   warning,
   emphasis = false,
+  className = '',
 }: MetricCardProps) {
   if (emphasis)
     return (
-      <li className="flex items-start gap-3 rounded-[15px] border border-gray-100 bg-white p-4 shadow-sm">
+      <li
+        className={`flex items-start gap-3 rounded-[15px] border border-gray-100 bg-white p-4 shadow-sm ${className}`}
+      >
         <span
           aria-hidden="true"
           className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${TONE_CLASS[tone]}`}
@@ -72,7 +77,9 @@ export function MetricCard({
       </li>
     );
   return (
-    <li className="flex items-start gap-3 rounded-2xl border border-gray-100 bg-white p-4">
+    <li
+      className={`flex items-start gap-3 rounded-2xl border border-gray-100 bg-white p-4 ${className}`}
+    >
       <span
         aria-hidden="true"
         className={`mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-2xl ${TONE_CLASS[tone]}`}

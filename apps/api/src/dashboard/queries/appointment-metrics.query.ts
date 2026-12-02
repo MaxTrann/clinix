@@ -54,3 +54,29 @@ export async function countAppointments(
     coKetQua: Number(row?.coKetQua ?? 0),
   };
 }
+
+// Lượt khám HOÀN THÀNH theo ngày khám, cho nút "Số lượt khám" của biểu đồ (đề xuất mở L10, khối A; 02/12/2026). Cùng tập với `hoanThanh` ở trên
+// (`HoanThanh`, `thoi_gian` trong khoảng, nửa mở), nên cộng các ngày lại bằng thẻ "Lượt khám hoàn thành". `DATE_FORMAT` chỉ ở phần gom nhóm.
+const COMPLETED_PER_DAY_SQL = `
+  SELECT DATE_FORMAT(lh.thoi_gian, '%Y-%m-%d') AS ngay, COUNT(*) AS soLuong
+  FROM lich_hen lh
+  WHERE lh.trang_thai = 'HoanThanh'
+    AND lh.thoi_gian >= ? AND lh.thoi_gian < ?
+    AND (? IS NULL OR lh.chi_nhanh_id = ?)
+  GROUP BY ngay`;
+
+/** Số lượt khám hoàn thành của từng ngày có lượt (ngày không có thì không có khoá). */
+export async function countCompletedPerDay(
+  manager: EntityManager,
+  bounds: DateTimeBounds,
+  chiNhanhId: string | null,
+): Promise<Map<string, number>> {
+  const rows: { ngay: string; soLuong: number | string }[] =
+    await manager.query(COMPLETED_PER_DAY_SQL, [
+      bounds.tu,
+      bounds.denKe,
+      chiNhanhId,
+      chiNhanhId,
+    ]);
+  return new Map(rows.map((row) => [row.ngay, Number(row.soLuong)]));
+}

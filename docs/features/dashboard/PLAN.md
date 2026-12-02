@@ -165,7 +165,7 @@ Cột "Nguyên văn" chép từ 2.4 (Phụ lục A). "Hiện trạng" là kết 
 | L7 | A1 “không có giao dịch/lịch hẹn nào” | cờ `coDuLieu` (5.6); danh sách chờ duyệt vẫn hiện | LÀM RÕ | MH2 | — |
 | L8 | 1.2.1 xếp loại "Tra cứu, Tính toán, Kết xuất" | "Kết xuất" hiểu là hiển thị; không xuất tệp | LÀM RÕ `[đề xuất]` | 1.2.1, 2.4 không có bước xuất tệp | Đại xác nhận khi review |
 | L9 | Phạm vi mục 8: mốc nội bộ nhóm F 14/12 | F-5 xong chậm nhất 21/12 | LỆCH | Q11 | Đại sửa văn bản Phạm vi (4.6) |
-| L10 | Figma: doanh thu, so sánh kỳ trước, lọc dịch vụ, danh sách chờ, biểu đồ Recharts | không làm | LỆCH (Figma là phác thảo) | Q8, 6.5 | không đồng bộ Figma |
+| L10 | Figma: doanh thu, so sánh kỳ trước, lọc dịch vụ, danh sách chờ, biểu đồ Recharts | không làm. **Mở một phần ngày 02/12/2026** (Q23 đến Q26, `DE_XUAT_MO_L10.md`; quyết định của Trung, Đại duyệt khi review): làm "Tiền khám đã thu" (không gọi "doanh thu"), nút "Số lượt khám", "Dịch vụ được sử dụng nhiều", khung giờ theo ngày (task B4, F6). Vẫn không làm: so kỳ trước, ô lọc dịch vụ, danh sách chờ, Recharts | LỆCH (Figma là phác thảo) | Q8, 6.5, Q23 đến Q26 | không đồng bộ Figma |
 | L11 | Phạm vi 27/11, nhóm F-5: "Trang Tổng quan cho từng vai trò (chỉ đọc)", **Cam kết**; mục 9: ba trang đứng đầu danh sách cắt | PLAN bản nháp 1: Lễ tân "cắt được, ngoài cam kết" (Q14), Bác sĩ và Bệnh nhân "không làm". Bản nháp 2: cả ba **Cam kết, đứng đầu danh sách cắt**, 5 task 11,5 giờ | LỆCH (với PLAN cũ; KHỚP với Phạm vi) | Phạm vi 27/11; Q15 đến Q21 | Q14 thay (4.2); mục 6, 10 |
 | L12 | 2.4 (hai file Word) **không có use case "Tổng quan"** cho Lễ tân, Bác sĩ, Bệnh nhân (tìm "Tổng quan" ở mọi đoạn và ô bảng: 0 kết quả; 76 use case, số 2.4.1 đến 2.4.78) | thêm ba use case chỉ đọc | THIẾU Ở TÀI LIỆU | Phạm vi 27/11 | `[ĐỒNG BỘ TL]` **trước 01/12/2026** (Đại): nháp ở Phụ lục C |
 | L13 | patient Q21e: "chuyển hướng tới Hồ sơ người khám (BN) và Tra cứu bệnh nhân (LT) **cho tới khi có Tổng quan**"; doctor Q35: "chưa có Tổng quan ⇒ chuyển tới Lịch làm việc" | bỏ ba chuyển hướng, Tổng quan là trang mở đầu (Q18) | KHỚP với ý của hai Q (chúng ghi rõ "tạm") | patient Q21e, doctor Q35, Q18 | sửa test cùng PR (`[ĐỤNG auth]` `[ĐỤNG patient]`); **báo Đại** để sửa Q21e ở PLAN patient (PR này không sửa) |
@@ -424,6 +424,8 @@ WHERE h.trang_thai = 'ThatBai' AND NOT EXISTS (SELECT 1 FROM lich_su_hoan_tien s
 
 **(8) Không có dữ liệu (A1; MH2).** `coDuLieu = false` khi trong khoảng: không lịch nào theo `thoi_gian`, không điểm xu hướng nào lớn hơn 0, không khoản cọc, không khoản hoàn.
 
+**(9) Bổ sung B4 (02/12/2026; Q23 đến Q25, mở một phần L10).** (a) **Tiền khám đã thu** = Σ `giao_dich_thanh_toan.so_tien` có `loai = 'ThanhToanLichHen'`, `trang_thai = 'ThanhCong'`, `so_tien > 0`, MỌI phương thức (ví và `TienMatTaiQuay`), `thoi_diem_tao` trong `[tu, denKe)`; chi nhánh của lịch gốc (MH6); KHÔNG trừ hoàn; tách riêng phần tiền mặt. Tổng của khoảng cộng các ngày bằng số nguyên xu (`addMoney`). (b) **Lượt khám hoàn thành theo ngày**: lịch `HoanThanh` theo `thoi_gian` (cùng tập với thẻ). (c) **Dịch vụ dùng nhiều**: nhóm theo `lich_hen.dich_vu_kham_id` (dịch vụ đã lưu lúc đặt), theo lượt khám (b) hay theo tiền (a), tối đa 6, hoà theo tên rồi id. (d) **Khung giờ theo ngày**: đúng câu Q2 thêm ngày của ca vào nhóm; điểm tuần cộng tử, mẫu rồi mới tính phần trăm; cộng mọi điểm bằng thẻ tổng. Mọi chuỗi dùng chung một cách chia điểm (`trendBuckets`, Q5, T8). `coDuLieu` thêm điều kiện "có khoản tiền khám".
+
 ### 5.7 Hợp đồng API (tiền tố `/api` qua proxy; `Cache-Control: no-store`; id `BIGINT` là chuỗi; tên `[đề xuất]`)
 
 **`GET /admin/dashboard`** · query `tuNgay?`, `denNgay?`, `chiNhanhId?` (khoá lạ ⇒ 400 `TRUONG_KHONG_DUOC_PHEP`). B1 trả `boLoc`, `capNhatLuc`, `homNay`, `trongKhoang`, `vangMat`, `khungGio`; **B2 thêm** `tienCoc`, `hoanTien`, `xuHuong`, `choDuyet`, `coDuLieu`. Ví dụ với bộ D0 (7.0), xem tất cả:
@@ -479,6 +481,8 @@ WHERE h.trang_thai = 'ThatBai' AND NOT EXISTS (SELECT 1 FROM lich_su_hoan_tien s
 | (5) đã hoàn, đang lỗi | chỉ UNIQUE `(giao_dich_thanh_toan_id, so_lan_thu)` | quét toàn bảng hoàn | `lich_su_hoan_tien (trang_thai, thoi_diem)` (đỡ luôn nợ dòng 177) |
 | (6) xu hướng | không chỉ mục theo `thoi_diem_tao` | quét toàn bảng | `lich_hen (thoi_diem_tao, chi_nhanh_id, lich_hen_truoc_id)` |
 | (7) chờ duyệt | `(trang_thai, …)` ở đổi lịch, rút tiền, thay đổi chi nhánh; `(bac_si_id, …)` ở nghỉ phép | đủ | — |
+
+**Khoá thêm ở B4 (02/12/2026):** `tienKham: { soKhoan, tongTien, tienMat: { soKhoan, tongTien } }`; mỗi điểm `xuHuong.diem[]` thêm `hoanThanh` (số) và `tienKham` (chuỗi decimal); `dichVuNhieu: { theoLuotKham: [{ dichVuKhamId, ten, soLuong }], theoTienKham: [{ dichVuKhamId, ten, tongTien }] }`; `khungGioTheoNgay: { donVi, diem: [{ tuNgay, denNgay, tuSo, mauSo, phanTram }] }`. Không đổi khoá cũ; phản hồi còn 14 khoá đầu (`ADMIN_DASHBOARD_KEYS`). Tên dịch vụ là danh mục công khai, không phải dữ liệu cá nhân (5.9). Thêm 5 câu đọc trong cùng `runReadOnly` (tổng 14); đo lại M1 đến M4 ở X1b.
 
 Không bảng tổng hợp, không bộ nhớ đệm ở bản đầu. Khoảng tối đa 366 ngày. Web dùng thời gian chờ mặc định 15 giây.
 
@@ -764,6 +768,8 @@ Nhãn `blocked` (gỡ khi điều kiện có): **X2** và **X3**: `[CHỜ Đại
 ## 7. Test case dự kiến
 
 Loại: **U** đơn vị (không DB), **I** tích hợp trên MySQL thật (`*.int-spec.ts`), **E** e2e qua `AppModule`, **W** giao diện (Vitest và happy-dom), **B** trình duyệt (kiểm tay). Mỗi test ghi mã ở tên ca (`it('DVM-01: …')`). Đồng hồ giả cho ca thời gian; ca ngày giờ chạy dưới cả `TZ=UTC` và `TZ=Asia/Ho_Chi_Minh`. **Trạng thái: chưa chạy ca nào** (kế hoạch).
+
+**Mã thêm ở B4, F6 (02/12/2026) `[đề xuất]`:** DTK-01 đến DTK-03 (tiền khám: mọi phương thức, loại nạp ví, 0đ, chưa thành công, biên ngày, chi nhánh theo lịch gốc, tổng lớn tới xu, chỉ tiền mặt là có dữ liệu), DDV-01 đến DDV-03 (dịch vụ: snapshot, tối đa 6, hoà theo tên, rỗng), DKN-01 đến DKN-03 (khung giờ theo ngày: khớp thẻ tổng cả khi gom tuần, phần trăm tuần từ tổng; chia điểm không sót không trùng), DWB-15 đến DWB-19 (web: trục tiền, tổng chuỗi tiền, ba nút, khối dịch vụ, khối khung giờ, rỗng, phản hồi thiếu mảng). Kết quả tính tay trên D0 ghi ở chú thích từng ca trong `admin-dashboard.int-spec.ts`.
 
 ### 7.0 Bộ dữ liệu dựng sẵn D0 và kết quả tính tay
 
