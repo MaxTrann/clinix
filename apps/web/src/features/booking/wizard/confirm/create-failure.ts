@@ -7,15 +7,17 @@ import {
 import { CODE_INVALID_INPUT } from '../../appointments/common/error-kinds';
 import { BUSY_MESSAGE } from '../../appointments/common/failure-text';
 import { COMMON_LIST_TEXT } from '../../appointments/common/list-text';
+import { blockerOf, type Blocker } from '../blocker';
 
 // Câu và cách xử lý khi `POST /booking/appointments` lỗi (booking F5; PLAN 5.14, TRACKING 3.34 F5-G, F5-H). Hàm thuần: không đọc đồng hồ, không đụng DOM, không biết đường dẫn (nơi vẽ
-// đổi `links` thành liên kết). Chọn câu theo `maLoi` (và `loi[].ma`, `chiTiet`), KHÔNG theo mã HTTP hay `thongBao` (CODING_CONVENTION). Các mã của luật đặt lịch (A2, A3, A4, A6, ngừng hồ sơ)
-// lấy từ MỘT bảng `knownBookingError` mà Bước 4 cũng dùng; ở đây chỉ thêm phần riêng của lời gọi TẠO.
+// đổi `links` thành liên kết, `blocker` thành tiêu đề và nút). Chọn câu theo `maLoi` (và `loi[].ma`, `chiTiet`), KHÔNG theo mã HTTP hay `thongBao` (CODING_CONVENTION). Các mã của luật
+// đặt lịch (A2, A3, A4, A6, ngừng hồ sơ) lấy từ MỘT bảng `knownBookingError` mà Bước 4 cũng dùng; ở đây chỉ thêm phần riêng của lời gọi TẠO.
 //   retry      bấm lại được: 503 (giao dịch hoàn tác trọn), lỗi lạ, khung giờ đang giữ (thử lại sau ít phút), hệ thống chưa cấu hình
 //   final      cùng yêu cầu sẽ cùng kết quả (khung giờ đã đặt, hồ sơ, chi nhánh, quyền, phiên): chỉ còn rời đi sửa
 //   uncertain  CHƯA RÕ máy chủ đã tạo lịch chưa (mạng đứt, quá giờ, phản hồi sai hình dạng, bị huỷ giữa chừng): KHÔNG chuyển bước, KHÔNG tự gửi lại
 export type CreateFailureKind = 'retry' | 'final' | 'uncertain';
-// Đích của liên kết đi kèm câu: `reselect` chọn lại khung giờ (tạm Bước 1, F3 (k)), `editProfile` và `editReason` về Bước 4 (bản nháp còn nguyên), `myAppointments` "Lịch hẹn của tôi"
+// Đích của liên kết đi kèm câu: `reselect` về Bước 1 chọn lại (chỉ còn dùng cho 404 câu trung tính), `editProfile` và `editReason` về Bước 4 (bản nháp còn nguyên), `myAppointments`
+// "Lịch hẹn của tôi". Lỗi của khung giờ không còn liên kết `reselect`: nút của nhóm `slot` thay nó.
 export type CreateFailureLink =
   'reselect' | 'editProfile' | 'editReason' | 'myAppointments';
 
@@ -25,6 +27,8 @@ export interface CreateFailure {
   links: CreateFailureLink[];
   // Câu giải thích thêm (vì sao bấm lại có thể báo khung giờ đang giữ)
   note?: string;
+  // Nhóm lỗi chặn có tiêu đề và nút (C-02); lỗi khác không có khoá này
+  blocker?: Blocker;
 }
 
 // Mã TRƯỜNG ở `loi[].ma` của 400 `DU_LIEU_KHONG_HOP_LE` (PLAN 5.14); luật client trùng luật server nên hiếm khi xảy ra
@@ -48,7 +52,7 @@ const SLOT_CONFLICT_CODES: ReadonlySet<string> = new Set([
 
 // Liên kết theo nhóm nguyên nhân của bảng `knownBookingError`
 const SCOPE_LINKS = {
-  slot: ['reselect'],
+  slot: [],
   profile: ['editProfile'],
   account: [],
 } as const;
@@ -90,16 +94,22 @@ function describeApiError(
       ? ['editProfile', 'reselect']
       : [...SCOPE_LINKS[known.scope]];
   const kind: CreateFailureKind = known.retryable ? 'retry' : 'final';
+  const blocker = blockerOf(error.maLoi);
+  const failure: CreateFailure = {
+    message: known.message,
+    kind,
+    links,
+    ...(blocker && { blocker }),
+  };
   // Sau một lần "chưa rõ", khung giờ báo đã đặt hay đang giữ có thể là của CHÍNH lịch vừa tạo: nói rõ và chỉ nơi kiểm tra
   if (afterUncertain && SLOT_CONFLICT_CODES.has(error.maLoi)) {
     return {
-      message: known.message,
-      kind,
+      ...failure,
       links: [...links, 'myAppointments'],
       note: CREATE_FAILURE_TEXT.afterUncertainNote,
     };
   }
-  return { message: known.message, kind, links };
+  return failure;
 }
 
 // `afterUncertain`: trước đó đã có MỘT lần "chưa rõ" trong phiên Bước 5 này (chỉ ở bộ nhớ của hook).

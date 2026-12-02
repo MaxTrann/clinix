@@ -16,7 +16,7 @@ export function WizardFrame({
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8">
+    <div className="mx-auto w-full max-w-4xl px-4 py-10">
       <BookingStepper current={step} links={links} />
       <div className="mt-8">{children}</div>
     </div>

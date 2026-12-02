@@ -9,6 +9,7 @@ import {
   SLOTS_RETRY,
   SLOT_DATE_BACK_TO_TODAY,
   SLOT_DATE_INVALID,
+  slotDayNoticeTitle,
 } from './slot-text';
 import type { SlotDate } from './use-slot-date';
 import { isSlotDateError } from './use-doctor-slots';
@@ -84,17 +85,22 @@ export function DoctorSlotPanel({
 }: DoctorSlotPanelProps) {
   const listing = variant === 'listing';
   const day = slots.status === 'ready' ? slots.data.get(bacSiId) : undefined;
+  // Ngày không có khung giờ nào (B3-08): hai lớp bọc giãn hết cột để khối báo nằm giữa theo chiều dọc; nền cột khi đó là gray-100 nên chữ gray-500 của kiểu `listing` đổi sang
+  // gray-600. Ngày có lưới thì không đổi lớp nào.
+  const emptyDay = day !== undefined && slotDayNoticeTitle(day) !== null;
+  const stretch = emptyDay ? 'flex flex-1 flex-col' : '';
+  const muted = emptyDay ? 'text-gray-600' : 'text-gray-500';
   return (
-    <div>
+    <div className={stretch}>
       {listing && (
-        <p className="text-sm text-gray-500">
+        <p className={`text-sm ${muted}`}>
           Lịch khám{' '}
           <strong className="text-gray-900">
             {dateLabel(slotDate.date, slotDate.today)}
           </strong>
         </p>
       )}
-      <div className={listing ? 'mt-3' : ''}>
+      <div className={`${listing ? 'mt-3' : ''} ${stretch}`}>
         {slots.status === 'loading' && <SlotsSkeleton />}
         {slots.status === 'error' && (
           <SlotsError
@@ -116,7 +122,7 @@ export function DoctorSlotPanel({
           ))}
       </div>
       {listing && (
-        <p className="mt-3 text-[11px] leading-[16.5px] text-gray-500">
+        <p className={`mt-3 text-[11px] leading-[16.5px] ${muted}`}>
           {LISTING_SLOT_NOTE}
         </p>
       )}

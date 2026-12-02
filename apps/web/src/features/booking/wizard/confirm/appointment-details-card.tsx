@@ -9,20 +9,18 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
-import {
-  BOOKING_PATH,
-  bookingInfoPath,
-} from '../../../../shared/routes/booking-paths';
+import type { BookingChoice } from '../../../../shared/routes/booking-paths';
 import { doctorDisplayName } from '../../api/booking-labels';
 import type { BookingConfirmation } from '../../api/booking-types';
 import {
   formatVietnamTime,
   formatVietnamWeekdayDate,
 } from '../../appointments/common/appointment-format';
+import { serviceStepPath, slotStepPath } from '../booking-choice';
 import { StepLink } from './step-link';
 
-// Thẻ "Chi tiết lịch hẹn" của Bước 5 (booking F5; Figma `451:2`): sáu hàng từ `tomTat` và bản nháp. Chi nhánh không có `Sửa` (như Figma). `Sửa` của Dịch vụ, Bác sĩ, Ngày và giờ khám
-// có đích đúng là Bước 2 và 3 nhưng URL chỉ mang `khungGioId` nên TẠM về Bước 1 (F3 (k), TECH_DEBT 121); `Sửa` của Người khám và Lý do khám về Bước 4 (bản nháp còn nguyên).
+// Thẻ "Chi tiết lịch hẹn" của Bước 5 (booking F5; Figma `451:2`): sáu hàng từ `tomTat` và bản nháp. Chi nhánh không có `Sửa` (như Figma). `Sửa` của Dịch vụ về Bước 2; của Bác sĩ,
+// Ngày và giờ khám về Bước 3 (B5-01; URL không mang nhóm và dịch vụ thì cả ba về Bước 1); `Sửa` của Người khám và Lý do khám về Bước 4 (bản nháp còn nguyên).
 const EDIT_CLASS =
   'inline-flex min-h-11 shrink-0 items-center gap-1.5 self-start rounded-lg px-2 text-sm font-medium text-brand-strong';
 
@@ -72,16 +70,19 @@ const strong = (text: string) => <span className="font-semibold">{text}</span>;
 export function AppointmentDetailsCard({
   data,
   visitReason,
-  khungGioId,
+  infoPath,
+  choice,
   busy,
 }: {
   data: BookingConfirmation;
   // Từ bản nháp: chuỗi đã chuẩn hoá hoặc `null` = không nhập
   visitReason: string | null;
-  khungGioId: string;
+  // Đường dẫn Bước 4 (đã kèm nhóm và dịch vụ nếu có)
+  infoPath: string;
+  choice: BookingChoice | null;
   busy: boolean;
 }) {
-  const infoPath = bookingInfoPath(khungGioId);
+  const slotEditPath = slotStepPath(choice);
   return (
     <section
       aria-labelledby="confirm-details-title"
@@ -94,7 +95,7 @@ export function AppointmentDetailsCard({
         <SummaryRow
           icon={Stethoscope}
           label="Dịch vụ"
-          edit={{ to: BOOKING_PATH, label: 'Sửa dịch vụ' }}
+          edit={{ to: serviceStepPath(choice), label: 'Sửa dịch vụ' }}
           busy={busy}
         >
           {strong(data.dichVu)}
@@ -103,7 +104,7 @@ export function AppointmentDetailsCard({
           icon={UserRound}
           label="Bác sĩ"
           note={data.chuyenKhoa}
-          edit={{ to: BOOKING_PATH, label: 'Sửa bác sĩ' }}
+          edit={{ to: slotEditPath, label: 'Sửa bác sĩ' }}
           busy={busy}
         >
           {strong(doctorDisplayName(data.bacSi.chucDanh, data.bacSi.hoTen))}
@@ -119,7 +120,7 @@ export function AppointmentDetailsCard({
         <SummaryRow
           icon={CalendarDays}
           label="Ngày và giờ khám"
-          edit={{ to: BOOKING_PATH, label: 'Sửa ngày và giờ khám' }}
+          edit={{ to: slotEditPath, label: 'Sửa ngày và giờ khám' }}
           busy={busy}
         >
           {strong(

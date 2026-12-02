@@ -1,6 +1,9 @@
 import { Check, Clock, Lock } from 'lucide-react';
-import { Link } from 'react-router';
-import { bookingInfoPath } from '../../../shared/routes/booking-paths';
+import { Link, useParams } from 'react-router';
+import {
+  bookingInfoPath,
+  type BookingChoice,
+} from '../../../shared/routes/booking-paths';
 import type { PublicSlot, SlotStatus } from '../api/slot-types';
 import { timeLabel } from './slot-dates';
 import { SLOT_STATUS_LABEL, slotAccessibleName } from './slot-text';
@@ -27,6 +30,14 @@ export function StatusIcon({
 const CELL =
   'flex min-h-[46px] flex-col items-center justify-center rounded-[13.375px] border px-1 py-1.5';
 
+// Chỉ đường dẫn Bước 3 (`/dat-lich/nhom/:groupId/dich-vu/:serviceId`) có cả hai id; nơi khác (chuyên khoa, Đội ngũ bác sĩ) thì không mang gì thêm
+function useStepThreeChoice(): BookingChoice | undefined {
+  const { groupId, serviceId } = useParams();
+  return groupId !== undefined && serviceId !== undefined
+    ? { groupId, serviceId }
+    : undefined;
+}
+
 // Chỉ ô `ConTrong` là liên kết sang Bước 4 (T5: chưa giữ chỗ; khách chưa đăng nhập đi qua cổng có sẵn và `khungGioId` được giữ qua đăng nhập).
 // Ô khác KHÔNG bấm được (không `href`, không tabindex) và trạng thái hết hạn do MÁY CHỦ tính: máy khách không tự đổi ô theo đồng hồ.
 // `onSelect` (reschedule F1, TUỲ CHỌN): có ⇒ ô `ConTrong` là NÚT gọi `onSelect(slot)` thay cho liên kết (chọn khung giờ mới để đổi lịch); vắng ⇒ y như trước.
@@ -38,6 +49,7 @@ export function SlotCell({
   slot: PublicSlot;
   onSelect?: (slot: PublicSlot) => void;
 }) {
+  const choice = useStepThreeChoice();
   const time = timeLabel(slot.batDau);
   const label = slotAccessibleName(time, slot.trangThai);
   const body = (
@@ -68,7 +80,7 @@ export function SlotCell({
         </button>
       ) : slot.trangThai === 'ConTrong' ? (
         <Link
-          to={bookingInfoPath(slot.khungGioId)}
+          to={bookingInfoPath(slot.khungGioId, choice)}
           aria-label={label}
           className={`${CELL} ${CELL_TONE.ConTrong} hover:bg-cyan-50`}
         >

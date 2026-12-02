@@ -35,7 +35,8 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
         message:
           'Khung giờ này vừa có người đặt. Vui lòng chọn khung giờ khác.',
         kind: 'final',
-        links: ['reselect'],
+        links: [],
+        blocker: 'slot',
       },
     ],
     [
@@ -45,7 +46,8 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
         message:
           'Khung giờ này đang được người khác giữ chỗ. Vui lòng chọn khung giờ khác hoặc thử lại sau ít phút.',
         kind: 'retry',
-        links: ['reselect'],
+        links: [],
+        blocker: 'slot',
       },
     ],
     [
@@ -54,7 +56,8 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
       {
         message: 'Khung giờ này đã qua. Vui lòng chọn khung giờ khác.',
         kind: 'final',
-        links: ['reselect'],
+        links: [],
+        blocker: 'slot',
       },
     ],
     [
@@ -63,7 +66,8 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
       {
         message: 'Chi nhánh nghỉ vào Thứ 4.',
         kind: 'final',
-        links: ['reselect'],
+        links: [],
+        blocker: 'slot',
       },
     ],
     [
@@ -74,7 +78,8 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
       {
         message: 'Ngoài giờ hoạt động, chi nhánh mở cửa từ 07:30 đến 17:00.',
         kind: 'final',
-        links: ['reselect'],
+        links: [],
+        blocker: 'slot',
       },
     ],
     [
@@ -83,7 +88,8 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
       {
         message: 'Chi nhánh chưa công bố giờ nhận khám vào ngày này.',
         kind: 'final',
-        links: ['reselect'],
+        links: [],
+        blocker: 'slot',
       },
     ],
     [
@@ -92,7 +98,8 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
       {
         message: 'Chi nhánh không nhận khám vào buổi này.',
         kind: 'final',
-        links: ['reselect'],
+        links: [],
+        blocker: 'slot',
       },
     ],
     [
@@ -102,6 +109,7 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
         message: 'Hồ sơ này đã có 3 lịch hẹn đang hoạt động, là mức tối đa.',
         kind: 'final',
         links: ['editProfile'],
+        blocker: 'overLimit',
       },
     ],
     [
@@ -113,6 +121,7 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
         message: 'Hồ sơ này đã có lịch hẹn CLX-20261019-7K3M9 trùng thời gian.',
         kind: 'final',
         links: ['editProfile'],
+        blocker: 'overlap',
       },
     ],
     [
@@ -137,7 +146,12 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
     [
       'A4 khoá no-show',
       api(403, 'DAT_LICH_BI_KHOA_NO_SHOW'),
-      { message: NO_SHOW_LOCK_MESSAGE, kind: 'final', links: [] },
+      {
+        message: NO_SHOW_LOCK_MESSAGE,
+        kind: 'final',
+        links: [],
+        blocker: 'noShowLock',
+      },
     ],
     [
       '403 không đủ quyền',
@@ -171,10 +185,12 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
       },
     ],
   ])('XNE-01 WZ-06 WZ-07 WZ-13 %s', (_name, error, expected) => {
-    expect(describe0(error)).toEqual({
+    // `toStrictEqual`: lỗi ngoài bốn nhóm chặn (C-02) KHÔNG được có khoá `blocker`, kể cả khoá mang `undefined`
+    expect(describe0(error)).toStrictEqual({
       kind: expected.kind,
       links: expected.links,
       message: expected.message,
+      ...(expected.blocker && { blocker: expected.blocker }),
     });
   });
 
@@ -279,9 +295,11 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
         afterUncertain: true,
       });
       expect(without.note).toBeUndefined();
-      expect(without.links).toEqual(['reselect']);
+      expect(without.links).toEqual([]);
       expect(withHint.note).toBe(CREATE_FAILURE_TEXT.afterUncertainNote);
-      expect(withHint.links).toEqual(['reselect', 'myAppointments']);
+      expect(withHint.links).toEqual(['myAppointments']);
+      // Nút chọn lại của nhóm khung giờ còn nguyên ở cả hai lần (C-02)
+      expect([without.blocker, withHint.blocker]).toEqual(['slot', 'slot']);
       // Câu chính và loại không đổi vì gợi ý
       expect(withHint.message).toBe(without.message);
       expect(withHint.kind).toBe(without.kind);

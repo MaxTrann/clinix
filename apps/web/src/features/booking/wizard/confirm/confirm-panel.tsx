@@ -9,6 +9,7 @@ import type {
   CreatedAppointment,
 } from '../../api/booking-types';
 import { isPositiveAmount } from '../../appointments/common/appointment-format';
+import { useBookingChoice } from '../booking-choice';
 import type { BookingDraft } from '../booking-draft-context';
 import { CheckFailure } from '../info/check-failure';
 import { AppointmentDetailsCard } from './appointment-details-card';
@@ -73,7 +74,8 @@ export function ConfirmPanel({
     }
   }, [state]);
 
-  const infoPath = bookingInfoPath(khungGioId);
+  const choice = useBookingChoice();
+  const infoPath = bookingInfoPath(khungGioId, choice);
   return (
     <div data-testid="booking-step-5-body" data-reference={khungGioId}>
       <StepLink
@@ -101,7 +103,8 @@ export function ConfirmPanel({
             <AppointmentDetailsCard
               data={data}
               visitReason={draft.lyDoKham}
-              khungGioId={khungGioId}
+              infoPath={infoPath}
+              choice={choice}
               busy={sending}
             />
             <CostCard data={data} />
@@ -118,11 +121,12 @@ export function ConfirmPanel({
         </div>
       )}
 
-      <div className="mt-6 flex justify-end gap-3">
+      {/* Dưới 640 px hai nút rộng cả hàng, xếp dọc, nút xác nhận ở trên (B4-06); thứ tự trong mã không đổi */}
+      <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <StepLink
           to={infoPath}
           busy={sending}
-          className="inline-flex min-h-11 items-center rounded-xl border border-gray-500 bg-white px-5 font-semibold text-gray-800"
+          className="inline-flex min-h-11 items-center justify-center rounded-xl border border-gray-500 bg-white px-5 font-semibold text-gray-800"
         >
           Quay lại
         </StepLink>
@@ -132,7 +136,7 @@ export function ConfirmPanel({
           onClick={() => void create.submit()}
           disabled={!canConfirm && !sending}
           aria-disabled={sending || undefined}
-          className="inline-flex min-h-11 items-center rounded-xl bg-brand-strong px-5 font-semibold text-white disabled:bg-gray-300 disabled:text-gray-700 aria-disabled:bg-gray-300 aria-disabled:text-gray-700"
+          className="inline-flex min-h-11 items-center justify-center rounded-xl bg-brand-strong px-5 font-semibold text-white disabled:bg-gray-300 disabled:text-gray-700 aria-disabled:bg-gray-300 aria-disabled:text-gray-700"
         >
           {sending ? 'Đang xử lý…' : confirmLabel(data)}
         </button>

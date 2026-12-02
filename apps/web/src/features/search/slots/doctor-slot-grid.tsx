@@ -37,7 +37,7 @@ export function DoctorSlotGrid({
   const free = day.khungGio.filter((slot) => slot.trangThai === 'ConTrong');
   return (
     <div>
-      {day.khungGio.length === 0 || free.length === 0 ? (
+      {free.length === 0 ? (
         <p className="text-xs text-gray-600">{NO_SLOTS_LEFT}</p>
       ) : (
         <p className="text-xs leading-[15px] text-gray-500">
@@ -57,7 +57,7 @@ export function DoctorSlotGrid({
           </ul>
         </section>
       ))}
-      {day.khungGio.length > 0 && <SlotLegend />}
+      <SlotLegend />
     </div>
   );
 }

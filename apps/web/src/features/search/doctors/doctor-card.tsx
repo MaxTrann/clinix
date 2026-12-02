@@ -141,7 +141,8 @@ export function DoctorCard({
           />
         </div>
       </div>
-      <div className="min-w-0 border-t border-gray-100 bg-gray-50/60 p-5 md:border-t-0">
+      {/* Ngày không có khung giờ nào (`data-slot-empty`): cả cột nền gray-100 và là cột flex để khối báo nằm giữa (B3-08) */}
+      <div className="min-w-0 border-t border-gray-100 bg-gray-50/60 p-5 has-[[data-slot-empty]]:flex has-[[data-slot-empty]]:flex-col has-[[data-slot-empty]]:bg-gray-100 md:border-t-0">
         {schedule ?? (
           <p className="text-sm text-gray-600">{SCHEDULE_PLACEHOLDER}</p>
         )}
