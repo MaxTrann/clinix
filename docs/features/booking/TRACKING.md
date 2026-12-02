@@ -5360,6 +5360,74 @@ Chi tiết từ 19 lên 21 khoá cấp một (`nguoiKham` có thêm một khoá 
 - Đổi hợp đồng API phải dò mọi test đòi số khoá cũ, không chỉ test của module (bài học của CI đỏ ở DLH-42). Đã dò `toHaveLength(19)`, "19 khoá", "mười chín", danh sách khoá cứng ở `apps/api` (cả int và e2e) và `apps/web`: chỉ có chi tiết của BỆNH NHÂN đổi (hai chỗ ở `reschedule-detail.reader.int-spec.ts` dòng 56 và 285, vì `none` và `detail` đều từ `PatientAppointmentDetailService`). Các chỗ còn ghi 19 khoá KHÔNG đổi vì là hợp đồng khác: chi tiết của Lễ tân (`operations-appointments.dto.ts`, `reception-appointments.service.spec.ts`, e2e `booking-reception-appointments`) và chi tiết yêu cầu đổi lịch (`reschedule-request-*`, XDL-05 và XDL-15, e2e `booking-reschedule-requests`; web `request-readers.test.ts`, `fake-*-reschedule-requests-api*`).
 - Mục 3.52 thuộc cửa sổ thanh toán; khi cả hai PR vào, thứ tự đúng là 3.52 rồi 3.53 (cùng chỗ chèn nên có thể xung đột nội dung TRACKING).
 
+### 3.54 Nút nổi ở đặt lịch và cuối trang cổng Bệnh nhân (chưa có issue; Đại chốt 01 và 02/12/2026 các mục A-04, HC-01; làm 02/12/2026; chỉ web; chờ Đại commit và mở PR, Trung review)
+
+Nguồn chốt: mục A-04 trong `ra_ui_dat_lich_quyet_dinh_2026-12-01.json` và mục HC-01 trong `ra_ui_lich_hen_quyet_dinh_2026-12-01.json` (cả hai ngoài repo). Claude Code (Claude Sonnet 5.5), nhánh `feat/booking-ui-nut-noi` từ `origin/main` `90b94ac`, plan-first: phiên kiểm độc lập duyệt kỹ thuật theo ủy quyền của Đại, Đại trả lời phần sản phẩm bằng hộp câu hỏi. Không đổi API, `package.json`, lock hay schema DB.
+
+**Câu đã trả lời trong khi làm (02/12/2026):**
+
+| Câu | Chốt | Ai |
+|---|---|---|
+| Đ1 | Khoảng trống đáy cổng Bệnh nhân tính theo MỘT nút. **Lệch file quyết định HC-01** (ghi "khoảng 130 px `[đề xuất]`" cho hai nút xếp chồng): ở cổng Bệnh nhân bong bóng Tin nhắn vốn ẩn (`bubble-visibility.ts`), chỉ có nút "Trợ lý AI"; 130 px là số phiên kiểm ước cho hai nút | Đại |
+| K1 | Ẩn bằng CSS `max-sm:hidden` (không thêm hook đo bề rộng) | Phiên kiểm |
+| K2 | Chấp nhận biên đổi cỡ cửa sổ hay xoay máy khi bảng đang mở (xem Hạn chế) | Phiên kiểm |
+| K3 | Khoảng trống đặt ở khung Bệnh nhân (`RoleLayout` nhận `contentClassName`, chỉ `PatientLayout` truyền), không sửa `shared/ui/role-shell.tsx` dùng chung | Phiên kiểm |
+
+**Cách làm:**
+
+| Mục | Nội dung |
+|---|---|
+| A-04 | `isBookingInfoOrLaterPath` ở `shared/routes/booking-paths.ts` (Bước 4, 5, Thanh toán, 6; tiền tố của hai bước có mã lịch suy từ chính mẫu route; so đúng cả đoạn đường, không phân biệt hoa thường). `floatingLauncherNarrowClass` ở `shared/ui/floating-panels.ts` trả `max-sm:hidden`; hai nút mở (`chat/bubble`, `chatbot/widget`) gắn lớp này. Luật "có vẽ nút hay không" (`isBubbleVisible`, `isWidgetVisible`) không đổi: nút vẫn được vẽ, chỉ ẩn dưới 640 px |
+| HC-01 | `PATIENT_PAGE_LAUNCHER_CLEARANCE` = đáy nút (15 px) + cỡ nút (48 px) = 63 px, bọc quanh trang con của khung Bệnh nhân (mọi trang cổng); đệm đáy sẵn có của `main` làm khe. Cỡ và đáy của hai nút đổi thành hằng ở `floating-panels.ts`; ca NUT-04 khoá khoảng trống khớp hai hằng đó |
+
+**Test** (mã ca NUT-nn là `[đề xuất]`; 12 ca mới): NUT-01, 02 (nhận biết bước, ca âm và biên), NUT-03, 04 (lớp ẩn, số khoảng trống), NUT-05 (2 ca, bong bóng), NUT-06 (3 ca, Trợ lý AI; file mới `features/chatbot/widget/launcher-narrow.test.tsx`), NUT-07 (bảng route thật), NUT-08, 09 (khung Bệnh nhân có khoảng trống, khung Lễ tân không). Viết test trước: đỏ 12 trên 54, sau mã xanh 54/54. Cả bộ web một worker, sáu nhóm không chồng nhau: **627 file, 10.599 ca, 0 đỏ** (sau lần chạy cả bộ chỉ dời một khối hằng trong `floating-panels.ts` cho khỏi cắt ngang chú thích sẵn có; chạy lại sáu file test liên quan: 54/54). `tsc -p tsconfig.app.json --noEmit`, Prettier, ESLint trên file đã đổi: sạch.
+`npm run build` (apps/web) đạt, đầu ra đặt ở thư mục tạm. Chưa chạy `npm run lint` toàn app và `npm run dup` ở máy (CI đo).
+
+**Đột biến** (mỗi ca chạy đúng file test liên quan; SHA-256 trước và sau khớp):
+
+| Ca | Đột biến | Kết quả |
+|---|---|---|
+| M1 | bỏ tiền tố Thanh toán khỏi danh sách bước | BỊ BẮT: 1/23 (NUT-01) |
+| M2 | so bằng `startsWith(prefix)` (mất ranh giới đoạn đường) | BỊ BẮT: NUT-02 (`/dat-lich/thong-tin-x`) |
+| M3 | bỏ lớp ẩn ở nút Trợ lý AI | BỊ BẮT: 3 ca NUT-06 |
+| M4 | bỏ lớp ẩn ở bong bóng Tin nhắn | BỊ BẮT: 2/16 (NUT-05) |
+| M5 | khung Bệnh nhân không truyền khoảng trống | BỊ BẮT: 1/3 (NUT-08) |
+
+**Đo ở Chromium** (Vite cổng 5199, proxy trỏ cổng đóng `127.0.0.1:9`, mọi `/api/` giả bằng `page.route`; yêu cầu không phải GET chỉ có `auth/refresh`, `booking/checks` và đánh dấu đã đọc hội thoại, đều trả lời tại chỗ; dữ liệu thường và dữ liệu khó: chuỗi viết liền, tiền 20 chữ số, ví thiếu hết):
+
+A-04, hai nút nổi ở bảy màn của luồng đặt lịch:
+
+| Màn | 390 và 639 px | 640 và 1440 px |
+|---|---|---|
+| Bước 1, 2, 3 | hiện cả hai | hiện cả hai |
+| Bước 4, 5, Thanh toán, 6 | ẩn cả hai | hiện cả hai |
+
+Ở 390 px, trước sửa nút "Tiếp tục" của Bước 4 bị che 10,6% và hai liên kết "Sửa" của Bước 5 vừa mở bị che 42,5% và 33,3%; sau sửa 0%.
+
+HC-01, phần nút bị "Trợ lý AI" che sau khi cuộn tới hết, TRƯỚC sửa (gỡ lớp đệm ngay trên trang). Tiêu chí đặt trước khi đo: sau sửa 0%:
+
+| Nút | 390×844 | 640×900 | 1024×768 | 1366×768 | 1440×900 |
+|---|---|---|---|---|---|
+| "Chi tiết" cuối danh sách | 17,8% (*) | 35% (*) | 55% | 80,4% | 70% |
+| "Hủy lịch hẹn" ở chi tiết | 11,3% | 19,5% | 37,8% | 12,1% | 3,1% |
+| "Xác nhận hủy" | 2,1% | 5,4% | 0% | 0% | 0% |
+| "Gửi" ở Tin nhắn | 21,5% | 35% | 15% | 15% | 15% |
+
+(*) sau khi cuộn ngang hết khung bảng. **SAU sửa: 0% ở mọi ô.** Ở cả 40 tổ hợp (bốn trang, năm cỡ, hai bộ dữ liệu), mép dưới của nút thấp nhất cách đáy khung nhìn từ 78 px trở lên, trong khi đỉnh nút nổi cách đáy 63 px.
+
+**Trang Tin nhắn** (khoảng trống đặt ở khung chung nên có cả ở đây, dù HC-01 chỉ nêu danh sách và chi tiết): từ 1024 px, trang trước cuộn được 6 px, nay 69 px; ô nhập vẫn thấy khi chưa cuộn và vị trí lúc đó không đổi (nút "Gửi" vẫn bị đè một phần cho tới khi cuộn); cuộn tới hết thì "Gửi" thoát khỏi nút nổi. Dưới 1024 px trang vốn đã cuộn dài, nay dài thêm 63 px. Không sửa `chat/workspace`.
+
+**Hạn chế và việc để lại:**
+
+- **K2:** bảng nổi đang mở ở màn rộng mà thu cửa sổ hay xoay máy xuống dưới 640 px đúng ở Bước 4 trở đi thì nút mở bị ẩn; đóng bảng thì tiêu điểm rơi về đầu trang (`body`) thay vì về nút. Hiếm, chấp nhận.
+- **Lệch Figma (A-04):** Figma vẫn vẽ nút nổi ở các bước đặt lịch; nay ẩn trên điện thoại theo quyết định của Đại.
+- **Lệch PLAN chatbot 5.14 và MH1** (nút "Trợ lý AI" ở trang công khai và cổng Bệnh nhân): nay thiếu ở Bước 4 trở đi dưới 640 px. Chưa sửa PLAN (ngoài phạm vi PR này).
+- Chạm phần `chat`, `chatbot` và khung `patient`: báo Trung khi review.
+- **Tràn ngang có sẵn ở danh sách "Lịch hẹn của tôi"** (thấy khi đo, không do PR này: gỡ khối bọc mới thì số y hệt): ở 390 px tràn 276 px, ở 640 px tràn 26 px, với dữ liệu thường. Nguồn: 11 nhãn `sr-only` trong bảng thoát khỏi khung `overflow-x-auto` (khung không có `position: relative`); ẩn chúng thì tràn bằng 0. Cùng lỗi với `TECH_DEBT` 165 (ở đó bảng Bệnh nhân còn ghi chưa đo; nay đã đo). Chưa sửa (file danh sách ngoài phạm vi).
+- Chuỗi dài viết liền vẫn làm tràn ngang ở Bước 2 đến 5, trang Thanh toán và danh sách, chi tiết của cổng (xem 3.51, 3.53); PR này không đổi bề ngang trang nào.
+- Đo ở 390 px trở lên, DPR 1; chưa đo 375 px, chưa thử máy thật (vùng an toàn của iOS, bàn phím ảo).
+- Mục này chèn cùng chỗ mà PR khác của module có thể chèn: khi gộp giữ cả hai mục.
+
 ## 4. Ghi chú AI
 
 - Lần lập kế hoạch này dùng Claude Code (model Claude Sonnet 5.5) ngày 08/11/2026: **đã ghi dòng #61 ở `AI_USAGE_LOG.md` bảng 1** (08/11/2026; số PR chưa có thì ghi ở PR kế tiếp). Đã gộp `origin/main` `3143568` (PR 221, patient B7): dòng #60 của main đứng trước dòng #61 này, không sửa chữ dòng nào. Nếu bản nháp dòng AI log của patient B7 cũng dùng số 61 thì báo Đại để đổi số một bên.

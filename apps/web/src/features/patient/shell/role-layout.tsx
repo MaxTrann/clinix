@@ -22,6 +22,8 @@ export interface RoleLayoutProps {
   footerItems?: RoleNavItem[];
   // notification F1: chuông và số đếm do router thăm dò rồi truyền xuống (module này không import `features/notification`, WTB-16)
   notifications?: RoleShellNotifications;
+  // booking HC-01: lớp của khối bọc trang con (khung Bệnh nhân chừa khoảng trống đáy cho nút nổi); vắng thì trang con nằm thẳng trong `main`
+  contentClassName?: string;
 }
 
 export function RoleLayout({
@@ -30,6 +32,7 @@ export function RoleLayout({
   items,
   footerItems,
   notifications,
+  contentClassName,
 }: RoleLayoutProps) {
   const { user } = useAuth();
   // MỘT hook cho cả hai nút Đăng xuất: dùng chung `pending`/`failed`, bấm cả hai vẫn một request
@@ -53,7 +56,13 @@ export function RoleLayout({
         failedMessage: LOGOUT_FAILED_MESSAGE,
       }}
     >
-      <Outlet />
+      {contentClassName ? (
+        <div className={contentClassName}>
+          <Outlet />
+        </div>
+      ) : (
+        <Outlet />
+      )}
     </RoleShell>
   );
 }

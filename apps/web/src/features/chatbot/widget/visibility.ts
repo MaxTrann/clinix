@@ -34,6 +34,7 @@ export interface VisibilityInput {
 
 // Nút nổi "Trợ lý AI" hiện cho khách và Bệnh nhân (Q14, Đại duyệt 27/11/2026). Chưa biết vai (`checking`, `error`) thì ẩn, để Bác sĩ,
 // Lễ tân, Quản trị viên không thấy nút nhấp nháy lúc tải trang. Chỉ ẩn giao diện: API hỏi đáp công khai nên không có quyền để kiểm.
+// Hàm này chỉ quyết có VẼ nút hay không; việc ẩn dưới 640 px từ Bước 4 của đặt lịch là CSS (`floatingLauncherNarrowClass`, A-04).
 export function isWidgetVisible({
   status,
   vaiTro,

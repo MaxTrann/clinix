@@ -33,6 +33,7 @@ export interface BubbleVisibilityInput {
  * Bong bóng Tin nhắn hiện cho khách (bấm vào thì mời đăng nhập, MH7) và Bệnh nhân. Nhắn tin chỉ dành cho Bệnh nhân đã đăng nhập (2.4.20, 2.4.21 TĐK),
  * nên Bác sĩ, Lễ tân, Quản trị viên không thấy (T12); chưa biết vai (`checking`, `error`) cũng ẩn để nhân sự không thấy nút nhấp nháy lúc tải trang.
  * Chỉ ẩn giao diện: mọi API chat vẫn do máy chủ kiểm vai trò.
+ * Hàm này chỉ quyết có VẼ nút hay không; việc ẩn dưới 640 px từ Bước 4 của đặt lịch là CSS (`floatingLauncherNarrowClass`, A-04).
  */
 export function isBubbleVisible({
   status,
