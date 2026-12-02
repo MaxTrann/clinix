@@ -5266,6 +5266,100 @@ Không có đột biến sống. M1 chỉ chạy ở mức unit (UITT-05 trên M
 - Chênh Figma về KIỂU DÁNG mà quyết định của Đại không nhắc nên chưa đổi: hộp "Ví còn thiếu" của Figma có biểu tượng cảnh báo, nền hồng và nút rộng cả hàng (ứng dụng: hộp hồng không biểu tượng ở Bước 5, hộp vàng cũ ở trang Thanh toán). Nếu Đại muốn khớp hẳn thì là một việc nhỏ riêng.
 - **[ĐỒNG BỘ TL] nhắc người dùng:** khung Figma `451:2` (hộp "Ví còn thiếu": bỏ câu thứ hai; bấm xác nhận vẫn tạo lịch và giữ chỗ), `452:2` (bỏ nửa sau câu "Nạp thêm …"; chưa có thanh thời gian) và đặc tả 2.4 cần cập nhật theo ứng dụng; tôi không sửa tài liệu thiết kế gốc.
 
+### 3.53 Sửa trang Đặt lịch thành công (bước 6) và API chi tiết lịch hẹn (chưa có issue; Đại chốt 02/12/2026 các mục B6-02, B6-03, B6-05; làm 02/12/2026; API và web; chờ Đại commit và mở PR, báo Trung phần `search`)
+
+Nguồn chốt: các mục B6-02, B6-03, B6-05 trong `ra_ui_dat_lich_quyet_dinh_2026-12-01.json` (ngoài repo; Đại chốt 02/12/2026). Claude Code (Claude Sonnet 5.5), nhánh `feat/booking-ui-hoan-tat` từ `origin/main` `6875165`, plan-first: phiên kiểm độc lập duyệt kỹ thuật theo ủy quyền của Đại, Đại trả lời phần sản phẩm bằng hộp câu hỏi ngày 02/12/2026. Không đổi `package.json` hay lock, không đổi schema DB, không thêm bảng hay cột.
+
+**Câu đã trả lời trong khi làm (02/12/2026):**
+
+| Câu | Chốt | Ai |
+|---|---|---|
+| Đ1 | Chỉ Bước 6 đổi giao diện; trang chi tiết "Lịch hẹn của tôi" (`appointments/patient/detail`) giữ nguyên bố cục dù dùng chung API | Đại |
+| Đ2 | Làm thêm mục kèm: hộp biểu tượng xám cho nhóm "Sắp triển khai" ở `search/services/service-group-page.tsx` và `search/home/home-cards.tsx` (hai file module `search` của Trung, ngoài phạm vi ban đầu) | Đại |
+| Đ3 | Hàng cọc đã thu ghi có dấu trừ: "Cọc đã thanh toán −100.000đ" | Đại |
+| Đ4 | Test tích hợp và e2e chạy trên DB riêng `clinix_ui_b1_test` | Đại |
+| Đ5 | Trang Thanh toán dùng lại thẻ "Chi tiết lịch hẹn" của Bước 6 nên cũng hiện chức danh, địa chỉ, quan hệ; sửa ĐÚNG MỘT dòng test `wizard/payment/payment-flow.test.tsx` cho khớp (không sửa mã `wizard/payment`) | Đại |
+| Đ6 | Chuỗi dài viết liền làm phiếu Bước 6 tràn ngang ở 390 px (có sẵn ở bản nền): thêm một lớp `grid-cols-1` ở `done-receipt.tsx` và ca UI6-16 | Đại |
+| K1 | Đổi tên khoá quan hệ thành `moiQuanHe` (lồng trong `nguoiKham`, cùng tên cột `moi_quan_he`) | Phiên kiểm |
+| K2 đến K5 | Bộ đọc web đọc nghiêm ba khoá mới; giữ hàng "Cọc yêu cầu" khi chưa biết đã thu (Q20); chữ ghép ở file riêng `done-labels.ts` (không sửa `booking-labels.ts` dùng chung); chỉ chạy int/e2e ba file, int hai múi giờ | Phiên kiểm |
+
+**Hợp đồng `GET /patient/appointments/:maLichHen`** (chỉ phần chi tiết; danh sách `GET /patient/appointments` giữ đúng 12 khoá, không lộ khoá mới):
+
+| Khoá | Kiểu | Ghi chú |
+|---|---|---|
+| `chucDanhBacSi` | chuỗi, mã ENUM `bac_si.chuc_danh` (`BS`, `ThS_BS`, `TS_BS`, `PGS_TS_BS`, `GS_TS_BS`, `BS_CKI`, `BS_CKII`) | không bao giờ `null`; web dịch mã thành nhãn |
+| `diaChiChiNhanh` | chuỗi, `chi_nhanh.dia_chi` | không bao giờ `null`; web ẩn dòng khi rỗng |
+| `nguoiKham.moiQuanHe` | mã ENUM `ho_so_nguoi_than.moi_quan_he` hoặc `null` | `null` đúng khi `laBanThan = true`; người thân luôn có mã (kể cả hồ sơ đã ngừng) |
+
+Chi tiết từ 19 lên 21 khoá cấp một (`nguoiKham` có thêm một khoá lồng). Không thêm JOIN (đã nối sẵn `bac_si`, `chi_nhanh`, `ho_so`), điều kiện sở hữu không đổi: lịch của người khác và mã không tồn tại vẫn cùng một 404.
+
+**Cách làm:**
+
+| Mục | Nội dung |
+|---|---|
+| B6-02 | API chi tiết thêm `chucDanhBacSi`, `diaChiChiNhanh`. Phiếu hiện bác sĩ theo Make: chức danh rồi họ tên ("ThS.BS. Nguyễn Minh Anh", số La Mã CKI, CKII không chấm: "BS.CKII Trần Quốc Huy"); chi nhánh có dòng địa chỉ dưới tên (ẩn khi rỗng hay toàn khoảng trắng) |
+| B6-03 | API chi tiết thêm `nguoiKham.moiQuanHe`. Phiếu ghi "<tên> · <quan hệ>": bản thân "Bản thân", người thân theo nhãn 8 mã, mã lạ hay thiếu ⇒ "Người thân" (không lộ mã thô). Nhãn lấy từ `booking-labels.ts` (không sao chép bảng mã) |
+| B6-05 | Thẻ Chi phí chỉ còn MỘT hàng cọc: không cọc ⇒ "Không cần cọc" (biểu tượng gạch chéo, chữ nghiêng, không số); cọc đã thu ⇒ "Cọc đã thanh toán −<daThu>" màu xanh (dấu trừ U+2212 là chữ trình bày trước chuỗi của API, web KHÔNG tính tiền); cọc dương mà chưa biết đã thu (`thanhToan = null` hay `daThu` bằng 0) ⇒ giữ "Cọc yêu cầu" (Q20). Hàng "Đã thu" bỏ; "Thu tại quầy" vẫn là `conPhaiThu` của API |
+| Mục kèm (Đ2) | Hộp biểu tượng của nhóm `sapTrienKhai` đổi `bg-gray-200` (chữ `text-gray-500` ở trang nhóm); nhóm thường vẫn `bg-brand-soft` |
+| Đ6 | `done-receipt.tsx`: lưới của phiếu thêm `grid-cols-1` (dưới `lg` một cột `minmax(0,1fr)` co được) |
+| Web đọc | `parsePatientAppointmentDetail` đọc nghiêm ba khoá mới (thiếu một khoá hay sai kiểu ⇒ `UnexpectedResponseError`); `moiQuanHe` chỉ nhận chuỗi hoặc `null` |
+
+**Test mới** (mã `UI6-nn` [đề xuất]; 55 ca mới, đếm bằng `vitest list` ở bản nền `6875165` và bản làm, riêng int và e2e đếm tĩnh):
+
+| Mã | Nội dung | File | Ca mới |
+|---|---|---|---|
+| UI6-01, 02 | `toDetail` hai khoá mới đi thẳng từ hàng, `moiQuanHe` bản thân `null` và người thân đúng mã; danh sách `toItem` vẫn 12 khoá, không lọt khoá mới | `patient-appointment.mapper.spec.ts` | 3 |
+| UI6-03 | service giả: đủ 21 khoá, không khoá kết thúc `Id` (ca LSH-10 sửa, không thêm ca) | `patient-appointment-detail.service.spec.ts` | 0 |
+| UI6-04 đến 06 | MySQL thật: bác sĩ `BS_CKII` (học vị vẫn `BS`) và địa chỉ khác tên chi nhánh; quan hệ bản thân `null`, người thân `AnhChiEm`, hồ sơ đã ngừng `OngBa`; ca âm 404 của người khác và mã không tồn tại giống nhau | `patient-appointment-detail.int-spec.ts` | 3 |
+| UI6-07 | e2e qua HTTP: đúng cột DB (`BS_CKII`, địa chỉ, hồ sơ `Me`), danh sách không có khoá mới | `test/booking-patient-appointment-detail.e2e-spec.ts` | 1 |
+| UI6-08 | bộ đọc: ba khoá hợp lệ, `moiQuanHe` `null`, thiếu từng khoá, sai kiểu; chức danh và địa chỉ rỗng vẫn qua | `patient-appointment-detail-api.test.ts` | 2 |
+| UI6-09 | `doctorFullName` (7 mã, CKI và CKII không chấm, mã lạ, mã "constructor", rỗng) và `examineeLine` (8 quan hệ, bản thân, mã lạ, `null`) | `done-labels.test.ts` (file mới) | 18 |
+| UI6-10 đến 14, 16 | phiếu: chức danh, địa chỉ (dài viết liền, rỗng, trắng), quan hệ; thẻ Chi phí bốn dạng (không cọc, đã thu, chưa biết, `daThu` 0); số lớn hơn 2^53 nguyên vẹn; lưới `grid-cols-1` | `done-receipt.test.tsx` | 28 |
+| UI6-15 | hộp biểu tượng xám ở hai nơi "Sắp triển khai", nhóm thường vẫn `bg-brand-soft` (thêm khẳng định vào ca THE-02 và UIS-05, không thêm ca) | `service-sizes.test.tsx`, `home-page.test.tsx` | 0 |
+
+**Test cũ sửa vì hành vi đổi:** LSH-10 và `DETAIL_KEYS` ở mapper, service, int, e2e (21 khoá); DLH-15 và DLH-42 ở `appointments/reschedule/reschedule-detail.reader.int-spec.ts` (hai chỗ `toHaveLength(19)` của chi tiết Bệnh nhân thành 21; lần đầu bị bỏ sót vì chỉ chạy hai file int của `lists/`, CI `api-int` báo đỏ ở DLH-42); HTR-01, 03, 04, 05 (thẻ Chi phí một hàng cọc, tên bác sĩ có chức danh); LCT-05 (hai mươi mốt khoá); `appointment-detail-page.test.tsx` và `reschedule-confirm-page.test.tsx` (thân giả của `nguoiKham` thêm `moiQuanHe`); `payment-flow.test.tsx` một dòng (Đ5: `getByText('ThS.BS. Nguyễn Minh Anh')`); `fake-appointment-detail-api.ts` (`makeDetail` đủ ba khoá).
+
+**Kết quả ở máy (02/12/2026, một worker, đo RAM trước mỗi lệnh; int, e2e, cả bộ web, đột biến, Vite xin phiên kiểm cấp từng lượt):**
+
+| Kiểm | Kết quả |
+|---|---|
+| `tsc -p tsconfig.app.json --noEmit` (web) | exit 0 |
+| `npm run build` (web) | exit 0 (cảnh báo chunk lớn và `INEFFECTIVE_DYNAMIC_IMPORT` có sẵn); `dist` xoá sau khi chạy |
+| `tsc -p tsconfig.build.json` (api) | exit 0 |
+| `tsc -p tsconfig.json` (api, có cả file test) | 8 lỗi ở 5 file KHÔNG đổi trong PR (`chat/realtime`, `notification/center`, `notification/reminders`, `payment/architecture.spec`, `test/chat-socket-send`), 0 lỗi ở file của PR; chưa đối chiếu bản nền |
+| oxlint (api, 7 file), ESLint (web, 18 file), Prettier | exit 0, đạt (file có sẵn của `apps/web` giữ CRLF) |
+| vitest api: `patient-appointment.mapper.spec.ts`, `patient-appointment-detail.service.spec.ts` | 2 file, 31 ca đạt |
+| `test:int` 2 file (`patient-appointment-detail`, `patient-appointments`) trên `clinix_ui_b1_test` | `TZ=UTC` 39/39; `TZ=Asia/Ho_Chi_Minh` 39/39 |
+| `test:e2e` 1 file (`booking-patient-appointment-detail`) | 13/13 (`TZ=Asia/Ho_Chi_Minh`) |
+| Bổ sung sau CI đỏ (`clinix_ui_b1_test`, `TZ=Asia/Ho_Chi_Minh`, một worker): `reschedule-detail.reader.int-spec.ts`, `payment/ports/payment-ports.int-spec.ts` (hai file int gọi chi tiết Bệnh nhân), e2e `booking-health-record-privacy`, `booking-reschedule-request-handle` (hai e2e gọi `GET /patient/appointments/:maLichHen`) | 18/18, 15/15, 6/6, 33/33 |
+| Cả bộ web (4 nhóm không chồng nhau) | 621 file, 10.481 ca, 0 đỏ (chạy trước ca UI6-16); sau UI6-16 chạy lại 63 file ở bốn thư mục chạm tới: 1.062 ca đạt. Hai ca `DWB-02` chập chờn lần này không đỏ |
+| `jscpd`, gitleaks | không chạy tay (CI đo) |
+
+**Đột biến** (sao lưu ngoài repo kèm SHA-256, khôi phục trong `finally`, SHA trước và sau trùng, `git status` trước và sau trùng; mỗi file test một lệnh vitest riêng; đối chứng xanh là các lượt chạy trên đúng file đó ngay trước):
+
+| Ca | Đột biến | Kết quả |
+|---|---|---|
+| M1 | mapper luôn `moiQuanHe: null` | BỊ BẮT: 1/21 mapper (UI6-01), 2/12 int (LSH-10 người thân, UI6-05) |
+| M2 | SQL lấy `cn.ten` thay `cn.dia_chi` | BỊ BẮT: 1/12 int (UI6-04), 2/13 e2e (khoá chi tiết, UI6-07) |
+| M3 | bộ đọc web không bắt buộc `chucDanhBacSi` | BỊ BẮT: 1/16 (UI6-08 ca âm) |
+| M4 | đảo điều kiện `isPositiveAmount(tienCoc)` ở thẻ Chi phí | BỊ BẮT: 9/38 `done-receipt` (HTR-01, 03, 04, 05, UI6-12, 13) |
+| M5 | chức danh luôn chấm (mất ngoại lệ CKI, CKII) | BỊ BẮT: 2/18 `done-labels` (UI6-09) và 2/38 `done-receipt` (UI6-10) |
+
+Đột biến chạy trước khi thêm `grid-cols-1`; ca UI6-16 được chứng minh bằng viết trước: đỏ khi chưa có lớp, xanh sau khi thêm.
+
+**Đo ở Chromium** (Vite cổng 5199, proxy trỏ cổng đóng `127.0.0.1:1`, `/api/` giả bằng `page.route`, mọi yêu cầu ghi ngoài `auth/refresh` bị chặn: 0 lọt ra; 390, 640, 1440 px): Bước 6 với bốn bộ dữ liệu (cọc đã thu; không cọc, `BS_CKII`, bản thân; cọc chưa biết `thanhToan = null`; dữ liệu khó: bác sĩ, chi nhánh, địa chỉ, dịch vụ, người khám là chuỗi 60 đến 120 ký tự viết liền và số tiền 20 chữ số) cho 12 ảnh: sau sửa cuộn ngang 0 ở cả ba độ rộng, không ô nào bị cắt, tiền lớn không tràn. Bản nền `6875165` (git archive, cùng dữ liệu): tràn 465 đến 839 px ở 390 px với tên bác sĩ, chi nhánh, dịch vụ, người khám dài (có sẵn); với địa chỉ 120 ký tự bản làm (trước khi thêm lớp) ra 1.230 px, thêm `grid-cols-1` thì hết. Hộp biểu tượng ở `/dat-lich` và trang chủ: "Sắp triển khai" `oklch(0.928 0.006 264.531)` (= gray-200), nhóm thường `oklch(0.984 0.019 200.873)` (= brand-soft); bản nền cả hai là brand-soft. Ảnh để ở thư mục tạm ngoài repo.
+
+**Hạn chế và việc để lại:**
+
+- HD-07 (chức danh bác sĩ ở danh sách "Lịch hẹn của tôi") chưa làm: danh sách giữ 12 khoá, cột dùng chung bốn vai trò. B5-07 (khối xác nhận, `POST /booking/checks`) thuộc cửa sổ khác. Make có thêm dạng "Đã thanh toán toàn bộ" ở thẻ Chi phí: chưa làm (cần so sánh số tiền, web không tính tiền).
+- Trang chi tiết "Lịch hẹn của tôi" giữ nguyên bố cục (Đ1); bộ đọc dùng chung nên mọi nơi đọc chi tiết cần đủ ba khoá mới. Test dựng thân chi tiết bằng tay ở nhánh khác phải thêm `chucDanhBacSi`, `diaChiChiNhanh`, `nguoiKham.moiQuanHe`.
+- Trang Thanh toán (cửa sổ khác) cũng hiện chức danh, địa chỉ, quan hệ vì dùng lại `DoneDetailsCard` (Đ5); khi gộp với PR thanh toán cần xem lại dòng test đã đổi.
+- Tràn ngang với chuỗi dài viết liền: Bước 6 đã sửa; Bước 3 đến 5 vẫn còn (xem 3.51), không đụng ở đây.
+- Chữ ghép tên bác sĩ nằm riêng ở `done-labels.ts` vì `doctorDisplayName` của `booking-labels.ts` chấm sau mọi chức danh (lệch Make). Nay Bước 6 theo Make và `search` (CKI, CKII không chấm: "BS.CKII Trần Quốc Huy") còn Bước 4, 5 và chi tiết "Lịch hẹn của tôi" vẫn chấm ("BS.CKII. Trần Quốc Huy"): nợ TECH_DEBT 152 vẫn mở, Đại quyết thống nhất.
+- `[ĐỒNG BỘ TL]`: PLAN booking 5.9 và mục 3.15.1 còn ghi "mười chín khoá" cho chi tiết (nay 21); chưa sửa (PLAN ngoài phạm vi PR này), Đại hoặc Trung sửa khi gộp. Không có DDL, không đổi `docs/database/*`.
+- Đổi hợp đồng API phải dò mọi test đòi số khoá cũ, không chỉ test của module (bài học của CI đỏ ở DLH-42). Đã dò `toHaveLength(19)`, "19 khoá", "mười chín", danh sách khoá cứng ở `apps/api` (cả int và e2e) và `apps/web`: chỉ có chi tiết của BỆNH NHÂN đổi (hai chỗ ở `reschedule-detail.reader.int-spec.ts` dòng 56 và 285, vì `none` và `detail` đều từ `PatientAppointmentDetailService`). Các chỗ còn ghi 19 khoá KHÔNG đổi vì là hợp đồng khác: chi tiết của Lễ tân (`operations-appointments.dto.ts`, `reception-appointments.service.spec.ts`, e2e `booking-reception-appointments`) và chi tiết yêu cầu đổi lịch (`reschedule-request-*`, XDL-05 và XDL-15, e2e `booking-reschedule-requests`; web `request-readers.test.ts`, `fake-*-reschedule-requests-api*`).
+- Mục 3.52 thuộc cửa sổ thanh toán; khi cả hai PR vào, thứ tự đúng là 3.52 rồi 3.53 (cùng chỗ chèn nên có thể xung đột nội dung TRACKING).
+
 ## 4. Ghi chú AI
 
 - Lần lập kế hoạch này dùng Claude Code (model Claude Sonnet 5.5) ngày 08/11/2026: **đã ghi dòng #61 ở `AI_USAGE_LOG.md` bảng 1** (08/11/2026; số PR chưa có thì ghi ở PR kế tiếp). Đã gộp `origin/main` `3143568` (PR 221, patient B7): dòng #60 của main đứng trước dòng #61 này, không sửa chữ dòng nào. Nếu bản nháp dòng AI log của patient B7 cũng dùng số 61 thì báo Đại để đổi số một bên.

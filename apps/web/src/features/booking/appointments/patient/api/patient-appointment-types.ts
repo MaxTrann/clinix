@@ -82,9 +82,14 @@ export interface RescheduleRequestSummary {
 }
 
 // Chi tiết = mười hai khoá của dòng danh sách + `lyDoKham`, `thanhToan`, `hoanTien` (`null` tới khi `payment`, `wallet` có), `thoiGianMayChu`, `moc`, `choPhepDoiLich`,
-// `yeuCauDoiLich` (đủ mười chín khoá; hai khoá cuối là của reschedule B5).
+// `yeuCauDoiLich` (hai khoá cuối là của reschedule B5) + `chucDanhBacSi`, `diaChiChiNhanh` (booking UI6), đủ hai mươi mốt khoá; `nguoiKham` có thêm `moiQuanHe`.
 // `choPhepHuy` và `choPhepDoiLich` là kết quả của CHÍNH ma trận trạng thái và bộ luật của backend: nút theo chúng, web không có ma trận thứ hai.
 export interface PatientAppointmentDetail extends PatientAppointment {
+  // Booking UI6 (phiếu hẹn Bước 6): quan hệ của người thân là mã ENUM `moi_quan_he` (`null` đúng khi `laBanThan`); mã THÔ, nhãn do giao diện dựng
+  nguoiKham: PatientAppointment['nguoiKham'] & { moiQuanHe: string | null };
+  // Mã ENUM `chuc_danh` của bác sĩ và địa chỉ chi nhánh (nguyên văn); API luôn trả cả hai
+  chucDanhBacSi: string;
+  diaChiChiNhanh: string;
   lyDoKham: string | null;
   thanhToan: PaymentSummary | null;
   hoanTien: RefundSummary | null;

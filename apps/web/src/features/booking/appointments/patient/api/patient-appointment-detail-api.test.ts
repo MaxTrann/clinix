@@ -10,7 +10,7 @@ import {
 } from './patient-appointment-detail-api';
 
 // booking F2: bộ kiểm hình dạng và lời gọi `GET /patient/appointments/:maLichHen` (hợp đồng B2, TRACKING 3.15, 3.27 F2-D). Mã LCT là [đề xuất] (PLAN booking mục
-// 7.33 sau khi duyệt); mỗi ca ghi mã. Dữ liệu giả: đủ mười chín khoá (reschedule F1: thêm `choPhepDoiLich`, `yeuCauDoiLich` theo PLAN reschedule 5.8, mã WDH-13 [đề xuất]).
+// 7.33 sau khi duyệt); mỗi ca ghi mã. Dữ liệu giả: đủ hai mươi mốt khoá (reschedule F1: thêm `choPhepDoiLich`, `yeuCauDoiLich` theo PLAN reschedule 5.8, mã WDH-13 [đề xuất]; booking UI6: thêm `chucDanhBacSi`, `diaChiChiNhanh`, `nguoiKham.moiQuanHe`).
 const DETAIL = {
   maLichHen: 'CP20261020001',
   trangThai: 'DaXacNhan',
@@ -19,7 +19,9 @@ const DETAIL = {
   chuyenKhoa: 'Tim mạch',
   chiNhanh: 'CLINIX Quận 1',
   dichVu: 'Khám tim mạch',
-  nguoiKham: { hoTen: 'Nguyễn Văn A', laBanThan: true },
+  nguoiKham: { hoTen: 'Nguyễn Văn A', laBanThan: true, moiQuanHe: null },
+  chucDanhBacSi: 'ThS_BS',
+  diaChiChiNhanh: '12 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh',
   giaSnapshot: '300000.00',
   tienCoc: '100000.00',
   hanThanhToan: null,
@@ -70,8 +72,46 @@ const without = <T extends object>(value: T, key: keyof T) => {
 };
 
 describe('parsePatientAppointmentDetail', () => {
-  it('LCT-05 đủ mười chín khoá ⇒ giữ nguyên mười hai khoá của danh sách, lyDoKham, thanhToan, hoanTien, thoiGianMayChu, moc (booking B19), choPhepDoiLich, yeuCauDoiLich (reschedule B5)', () => {
+  it('LCT-05 đủ hai mươi mốt khoá ⇒ giữ nguyên mười hai khoá của danh sách, lyDoKham, thanhToan, hoanTien, thoiGianMayChu, moc (booking B19), choPhepDoiLich, yeuCauDoiLich (reschedule B5), chucDanhBacSi, diaChiChiNhanh, moiQuanHe (booking UI6)', () => {
     expect(parsePatientAppointmentDetail(DETAIL)).toEqual(DETAIL);
+  });
+
+  it('UI6-08 chức danh, địa chỉ và quan hệ: người thân giữ mã quan hệ; mã lạ và chức danh, địa chỉ rỗng vẫn qua (giao diện lo nhãn)', () => {
+    const relative = parsePatientAppointmentDetail({
+      ...DETAIL,
+      nguoiKham: { hoTen: 'Bùi Minh Khoa', laBanThan: false, moiQuanHe: 'Con' },
+    });
+    expect(relative.nguoiKham).toEqual({
+      hoTen: 'Bùi Minh Khoa',
+      laBanThan: false,
+      moiQuanHe: 'Con',
+    });
+    expect(
+      parsePatientAppointmentDetail(DETAIL).nguoiKham.moiQuanHe,
+    ).toBeNull();
+    const odd = parsePatientAppointmentDetail({
+      ...DETAIL,
+      chucDanhBacSi: '',
+      diaChiChiNhanh: '',
+      nguoiKham: { hoTen: 'A', laBanThan: false, moiQuanHe: 'HangXom' },
+    });
+    expect(odd.chucDanhBacSi).toBe('');
+    expect(odd.diaChiChiNhanh).toBe('');
+    expect(odd.nguoiKham.moiQuanHe).toBe('HangXom');
+  });
+
+  it('UI6-08 ca âm: thiếu từng khoá mới (kể cả `moiQuanHe` có thể null) hoặc sai kiểu ⇒ phản hồi KHÔNG dùng được (đọc nghiêm)', () => {
+    unusable(without(DETAIL, 'chucDanhBacSi'));
+    unusable(without(DETAIL, 'diaChiChiNhanh'));
+    unusable({ ...DETAIL, nguoiKham: { hoTen: 'A', laBanThan: true } });
+    unusable({ ...DETAIL, chucDanhBacSi: null });
+    unusable({ ...DETAIL, chucDanhBacSi: 3 });
+    unusable({ ...DETAIL, diaChiChiNhanh: null });
+    unusable({ ...DETAIL, diaChiChiNhanh: ['12 Nguyễn Huệ'] });
+    unusable({
+      ...DETAIL,
+      nguoiKham: { hoTen: 'A', laBanThan: false, moiQuanHe: 5 },
+    });
   });
 
   it('WDH-13 `choPhepDoiLich` và `yeuCauDoiLich`: yêu cầu null hoặc đủ bốn khoá; `ghiChuXuLy` null (chưa xử lý) được giữ null', () => {

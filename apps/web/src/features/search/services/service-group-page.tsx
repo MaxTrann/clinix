@@ -33,9 +33,14 @@ function GroupCard({
 }) {
   const body = (
     <>
+      {/* Nhóm "Sắp triển khai": hộp biểu tượng xám (gray-200, nét gray-500) theo ảnh dựng thử đã duyệt 02/12/2026 (search B1-03), khác Figma có chủ ý */}
       <span
         aria-hidden="true"
-        className="flex size-12 items-center justify-center rounded-[13.375px] bg-brand-soft text-brand-strong"
+        className={`flex size-12 items-center justify-center rounded-[13.375px] ${
+          item.sapTrienKhai
+            ? 'bg-gray-200 text-gray-500'
+            : 'bg-brand-soft text-brand-strong'
+        }`}
       >
         <Icon className="size-6" />
       </span>

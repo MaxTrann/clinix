@@ -20,7 +20,12 @@ export function HomeServiceCard({
       : 'service-specialty';
   const body = (
     <>
-      <span className="flex size-14 items-center justify-center rounded-2xl bg-brand-soft">
+      {/* Nhóm "Sắp triển khai": hộp biểu tượng xám (gray-200) theo ảnh dựng thử đã duyệt 02/12/2026 (search B1-03), khác Figma có chủ ý */}
+      <span
+        className={`flex size-14 items-center justify-center rounded-2xl ${
+          item.sapTrienKhai ? 'bg-gray-200' : 'bg-brand-soft'
+        }`}
+      >
         <img
           src={`/assets/search/home/${icon}.svg`}
           alt=""

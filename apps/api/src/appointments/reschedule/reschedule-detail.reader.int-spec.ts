@@ -53,7 +53,8 @@ describe('DLH-15 chi tiết Bệnh nhân: choPhepDoiLich và yeuCauDoiLich qua c
     const none = await service.detail(w.patientId, w.old.maLichHen);
     expect(none.choPhepDoiLich).toBe(true);
     expect(none.yeuCauDoiLich).toBeNull();
-    expect(Object.keys(none)).toHaveLength(19);
+    // Chi tiết của BỆNH NHÂN: 21 khoá (booking UI6 thêm `chucDanhBacSi`, `diaChiChiNhanh`, `nguoiKham.moiQuanHe` nên cấp một từ 19 lên 21)
+    expect(Object.keys(none)).toHaveLength(21);
 
     const created = await w.request();
     if (created.kind !== 'RequestCreated') return expect.fail(created.kind);
@@ -275,14 +276,14 @@ describe('DLH-44 danh sách trắng ở JSON thật', () => {
 });
 
 describe('DLH-42 thiếu cấu hình ⇒ false và KHÔNG 409', () => {
-  it('chi tiết Bệnh nhân vẫn đọc được, choPhepDoiLich false, đủ 19 khoá, yeuCauDoiLich vẫn hiện', async () => {
+  it('chi tiết Bệnh nhân vẫn đọc được, choPhepDoiLich false, đủ 21 khoá, yeuCauDoiLich vẫn hiện', async () => {
     const w = await requestWorld(db, fx);
     await w.request();
     await db.query('DELETE FROM cau_hinh_he_thong');
     const detail = await detailService().detail(w.patientId, w.old.maLichHen);
     expect(detail.choPhepDoiLich).toBe(false);
     expect(detail.yeuCauDoiLich?.trangThai).toBe('ChoDuyet');
-    expect(Object.keys(detail)).toHaveLength(19);
+    expect(Object.keys(detail)).toHaveLength(21);
   });
 
   it('giá trị cấu hình hỏng (so_lan_tu_doi_lich_toi_da âm không lưu được: CHECK) nên chỉ kiểm thiếu dòng; Lễ tân: choPhepDoiLich false nhưng coYeuCauChoDuyet vẫn đúng', async () => {

@@ -75,7 +75,9 @@ const DETAIL_KEYS = [
   'chiNhanh',
   'choPhepDoiLich',
   'choPhepHuy',
+  'chucDanhBacSi',
   'chuyenKhoa',
+  'diaChiChiNhanh',
   'dichVu',
   'giaSnapshot',
   'hanThanhToan',
@@ -120,8 +122,8 @@ async function rejection(promise: Promise<unknown>): Promise<AppException> {
 const bodyOf = (error: AppException) =>
   JSON.stringify(toErrorResponse(error).body);
 
-describe('LSH-10 chi tiết: đủ mười chín khoá, hai cổng Noop dựng tay cho null', () => {
-  it('LSH-10 lịch bản thân DaXacNhan: đúng mười chín khoá (booking B19: thêm `moc`; reschedule B5: thêm `choPhepDoiLich`, `yeuCauDoiLich`); thanhToan, hoanTien là null; lyDoKham, thoiGianMayChu đúng; cùng mười hai khoá với dòng danh sách', async () => {
+describe('LSH-10 chi tiết: đủ hai mươi mốt khoá, hai cổng Noop dựng tay cho null', () => {
+  it('LSH-10 lịch bản thân DaXacNhan: đúng hai mươi mốt khoá (booking B19: thêm `moc`; reschedule B5: thêm `choPhepDoiLich`, `yeuCauDoiLich`; UI6: thêm `chucDanhBacSi`, `diaChiChiNhanh`); thanhToan, hoanTien là null; lyDoKham, thoiGianMayChu đúng; cùng mười hai khoá với dòng danh sách', async () => {
     const s = await lf.scene({
       doctorName: 'Bác Sĩ Chi Tiết',
       patientName: 'Bệnh Nhân Chi Tiết',
@@ -139,7 +141,11 @@ describe('LSH-10 chi tiết: đủ mười chín khoá, hai cổng Noop dựng t
       maLichHen: CODE,
       trangThai: 'DaXacNhan',
       bacSi: 'Bác Sĩ Chi Tiết',
-      nguoiKham: { hoTen: 'Bệnh Nhân Chi Tiết', laBanThan: true },
+      nguoiKham: {
+        hoTen: 'Bệnh Nhân Chi Tiết',
+        laBanThan: true,
+        moiQuanHe: null,
+      },
       giaSnapshot: '100000.00',
       tienCoc: '0.00',
       hanThanhToan: null,
@@ -150,7 +156,7 @@ describe('LSH-10 chi tiết: đủ mười chín khoá, hai cổng Noop dựng t
       thoiGianMayChu: T0.toISOString(),
     });
     expect(detail.thoiGian).toBe(booked.thoiGian.toISOString());
-    // Cùng hàm ánh xạ với danh sách: mười hai khoá của chi tiết = dòng danh sách của chính lịch đó
+    // Cùng hàm ánh xạ với danh sách: mười hai khoá của chi tiết = dòng danh sách của chính lịch đó, riêng `nguoiKham` của chi tiết có thêm `moiQuanHe` (UI6-05)
     const [item] = (
       await listService.list(s.patientId, {
         page: 1,
@@ -163,8 +169,15 @@ describe('LSH-10 chi tiết: đủ mười chín khoá, hai cổng Noop dựng t
         Object.keys(item ?? {}).includes(key),
       ),
     );
-    expect(twelve).toStrictEqual(item);
     expect(Object.keys(twelve)).toHaveLength(12);
+    expect({ ...twelve, nguoiKham: undefined }).toStrictEqual({
+      ...item,
+      nguoiKham: undefined,
+    });
+    expect(detail.nguoiKham).toStrictEqual({
+      ...item?.nguoiKham,
+      moiQuanHe: null,
+    });
   });
 
   it('LSH-10 lyDoKham NULL ⇒ null; ChoThanhToan có hanThanhToan ISO; không khoá nào lộ id (lichHenId, benhNhanId, khungGioId, hoSoNguoiThanId)', async () => {
@@ -209,10 +222,117 @@ describe('LSH-10 chi tiết: đủ mười chín khoá, hai cổng Noop dựng t
     expect((await service.detail(s.patientId, CODE)).nguoiKham).toStrictEqual({
       hoTen: 'Người Thân Còn',
       laBanThan: false,
+      // `fx.relative` chèn hồ sơ với quan hệ mặc định `Con`
+      moiQuanHe: 'Con',
     });
     expect(
       (await service.detail(s.patientId, OTHER_CODE)).nguoiKham,
-    ).toStrictEqual({ hoTen: 'Người Thân Ngừng', laBanThan: false });
+    ).toStrictEqual({
+      hoTen: 'Người Thân Ngừng',
+      laBanThan: false,
+      moiQuanHe: 'Con',
+    });
+  });
+});
+
+// Booking UI6 (B6-02, B6-03): ba khoá mới đọc thật từ `bac_si.chuc_danh`, `chi_nhanh.dia_chi`, `ho_so_nguoi_than.moi_quan_he`. Chọn giá trị KHÁC cột dễ nhầm
+// (`hoc_vi` của bác sĩ vẫn là `BS`, tên chi nhánh khác địa chỉ) để nhầm cột thì ca đỏ.
+describe('UI6 chi tiết: chức danh bác sĩ, địa chỉ chi nhánh, quan hệ người khám (MySQL thật)', () => {
+  it('UI6-04 chức danh và địa chỉ đúng cột: bác sĩ BS_CKII (học vị vẫn BS), chi nhánh có địa chỉ khác tên', async () => {
+    const s = await lf.scene();
+    await db.query('UPDATE bac_si SET chuc_danh = ? WHERE tai_khoan_id = ?', [
+      'BS_CKII',
+      s.doctor.profile.taiKhoanId,
+    ]);
+    await db.query('UPDATE chi_nhanh SET dia_chi = ? WHERE chi_nhanh_id = ?', [
+      '45 Lê Lợi, Quận 1',
+      s.branch.chiNhanhId,
+    ]);
+    await bookConfirmed(s, s.patientId, '2026-11-10', CODE);
+
+    const detail = await service.detail(s.patientId, CODE);
+    expect(detail.chucDanhBacSi).toBe('BS_CKII');
+    expect(detail.diaChiChiNhanh).toBe('45 Lê Lợi, Quận 1');
+    expect(detail.chiNhanh).toBe(s.branch.ten);
+    expect(detail.diaChiChiNhanh).not.toBe(detail.chiNhanh);
+  });
+
+  it('UI6-05 quan hệ: bản thân là null; người thân ra đúng mã ENUM (kể cả hồ sơ đã ngừng); lịch của người thân khác nhau ra mã khác nhau', async () => {
+    const s = await lf.scene();
+    const siblingId = await fx.relative(s.patientId, {
+      hoTen: 'Người Thân Anh Chị',
+    });
+    const stoppedId = await fx.relative(s.patientId, {
+      hoTen: 'Người Thân Ngừng',
+      active: false,
+    });
+    for (const [id, code] of [
+      [siblingId, 'AnhChiEm'],
+      [stoppedId, 'OngBa'],
+    ] as const)
+      await db.query(
+        'UPDATE ho_so_nguoi_than SET moi_quan_he = ? WHERE ho_so_nguoi_than_id = ?',
+        [code, id],
+      );
+    await lf.book(s.doctor.profile, 'DaXacNhan', {
+      patientId: s.patientId,
+      ngay: '2026-11-10',
+      maLichHen: CODE,
+    });
+    await lf.book(s.doctor.profile, 'DaXacNhan', {
+      patientId: s.patientId,
+      ngay: '2026-11-11',
+      hoSoNguoiThanId: siblingId,
+      maLichHen: OTHER_CODE,
+    });
+    const stoppedCode = 'CLX-20261110-7K3QF';
+    await lf.book(s.doctor.profile, 'HoanThanh', {
+      patientId: s.patientId,
+      ngay: '2026-11-05',
+      hoSoNguoiThanId: stoppedId,
+      maLichHen: stoppedCode,
+    });
+
+    const own = await service.detail(s.patientId, CODE);
+    expect(own.nguoiKham.laBanThan).toBe(true);
+    expect(own.nguoiKham.moiQuanHe).toBeNull();
+    const sibling = await service.detail(s.patientId, OTHER_CODE);
+    expect(sibling.nguoiKham).toStrictEqual({
+      hoTen: 'Người Thân Anh Chị',
+      laBanThan: false,
+      moiQuanHe: 'AnhChiEm',
+    });
+    expect(
+      (await service.detail(s.patientId, stoppedCode)).nguoiKham,
+    ).toStrictEqual({
+      hoTen: 'Người Thân Ngừng',
+      laBanThan: false,
+      moiQuanHe: 'OngBa',
+    });
+  });
+
+  it('UI6-06 ca âm: lịch của người khác và mã không tồn tại vẫn CÙNG một 404, thân không chứa chức danh, địa chỉ hay quan hệ', async () => {
+    const s = await lf.scene();
+    const { otherId, otherRelativeId } = await otherPatientWithRelative();
+    await db.query(
+      'UPDATE ho_so_nguoi_than SET moi_quan_he = ? WHERE ho_so_nguoi_than_id = ?',
+      ['Cha', otherRelativeId],
+    );
+    await lf.book(s.doctor.profile, 'DaXacNhan', {
+      patientId: otherId,
+      ngay: '2026-11-10',
+      hoSoNguoiThanId: otherRelativeId,
+      maLichHen: OTHER_CODE,
+    });
+
+    const notMine = await rejection(service.detail(s.patientId, OTHER_CODE));
+    const missing = await rejection(
+      service.detail(s.patientId, 'CLX-20261110-ZZZZZ'),
+    );
+    expect(notMine.getStatus()).toBe(404);
+    expect(bodyOf(notMine)).toBe(bodyOf(missing));
+    for (const leak of ['Cha', 'BS', 'Địa chỉ minh họa'])
+      expect(bodyOf(notMine)).not.toContain(leak);
   });
 });
 

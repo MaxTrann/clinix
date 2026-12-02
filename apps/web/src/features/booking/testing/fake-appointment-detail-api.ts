@@ -25,13 +25,18 @@ export interface DetailFakeRequest {
   body: string | null;
 }
 
-// Một chi tiết mẫu (dữ liệu giả, không phải của ai): lịch `DaXacNhan` cọc 100.000đ, chưa có payment và wallet. Đủ mười chín khoá: `choPhepDoiLich = false` và chưa có yêu cầu đổi lịch
-// (reschedule F1) để mọi test cũ không thấy nút "Đổi lịch" và không có lời gọi xem trước thêm; test đổi lịch ghi đè hai khoá này.
+// Một chi tiết mẫu (dữ liệu giả, không phải của ai): lịch `DaXacNhan` cọc 100.000đ, chưa có payment và wallet. Đủ hai mươi mốt khoá: `choPhepDoiLich = false` và chưa có yêu cầu đổi lịch
+// (reschedule F1) để mọi test cũ không thấy nút "Đổi lịch" và không có lời gọi xem trước thêm; test đổi lịch ghi đè hai khoá này. Booking UI6: bác sĩ `ThS_BS`, có địa chỉ chi nhánh,
+// người khám là bản thân nên `moiQuanHe = null`; test người thân ghi đè `nguoiKham` kèm mã quan hệ.
 export function makeDetail(
   overrides: Partial<PatientAppointmentDetail> = {},
 ): PatientAppointmentDetail {
+  const base = makeAppointment();
   return {
-    ...makeAppointment(),
+    ...base,
+    nguoiKham: { ...base.nguoiKham, moiQuanHe: null },
+    chucDanhBacSi: 'ThS_BS',
+    diaChiChiNhanh: '12 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh',
     lyDoKham: 'Đau ngực nhẹ, theo dõi huyết áp',
     thanhToan: null,
     hoanTien: null,

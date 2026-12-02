@@ -29,6 +29,11 @@ export const DONE_TEXT = {
   detailsTitle: 'Chi tiết lịch hẹn',
   visitDateTime: 'Ngày & giờ khám',
   costTitle: 'Chi phí',
+  // Booking UI6 (B6-05; Make `BookingWizard.tsx:1436`, `:1445`)
+  depositPaid: 'Cọc đã thanh toán',
+  noDeposit: 'Không cần cọc',
+  // Chỉ cho trình đọc màn hình (nhãn ẩn của hàng "Không cần cọc")
+  depositTerm: 'Cọc',
   counterNote: 'Phần còn lại thu tại quầy trước khi tiếp đón',
   home: 'Về trang chủ',
   myAppointments: 'Xem lịch hẹn của tôi',

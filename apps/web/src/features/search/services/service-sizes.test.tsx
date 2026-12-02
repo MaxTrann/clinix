@@ -227,9 +227,14 @@ describe('Đặt lịch bước 1 "Nhóm dịch vụ" theo Figma 444:2 (UIS-11)'
     expect(
       within(card).getByText('Chưa thể đặt lịch online cho nhóm này.'),
     ).toHaveClass('mt-auto', 'pt-4', 'text-sm', 'font-medium');
-    expect(
-      within(card).getByRole('heading', { level: 2 }).previousElementSibling,
-    ).toHaveClass('size-12');
+    const box = within(card).getByRole('heading', {
+      level: 2,
+    }).previousElementSibling;
+    expect(box).toHaveClass('size-12');
+    // UI6-15 (search B1-03, mục kèm UI6): hộp biểu tượng xám theo ảnh dựng thử đã duyệt (#e5e7eb, nét #6b7280), không còn xanh
+    expect(box).toHaveClass('bg-gray-200', 'text-gray-500');
+    expect(box).not.toHaveClass('bg-brand-soft');
+    expect(box).not.toHaveClass('text-brand-strong');
   });
 });
 
