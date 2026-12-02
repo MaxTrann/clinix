@@ -5191,7 +5191,7 @@ Chi tiết từ 19 lên 21 khoá cấp một (`nguoiKham` có thêm một khoá 
 | UI6-10 đến 14, 16 | phiếu: chức danh, địa chỉ (dài viết liền, rỗng, trắng), quan hệ; thẻ Chi phí bốn dạng (không cọc, đã thu, chưa biết, `daThu` 0); số lớn hơn 2^53 nguyên vẹn; lưới `grid-cols-1` | `done-receipt.test.tsx` | 28 |
 | UI6-15 | hộp biểu tượng xám ở hai nơi "Sắp triển khai", nhóm thường vẫn `bg-brand-soft` (thêm khẳng định vào ca THE-02 và UIS-05, không thêm ca) | `service-sizes.test.tsx`, `home-page.test.tsx` | 0 |
 
-**Test cũ sửa vì hành vi đổi:** LSH-10 và `DETAIL_KEYS` ở mapper, service, int, e2e (21 khoá); HTR-01, 03, 04, 05 (thẻ Chi phí một hàng cọc, tên bác sĩ có chức danh); LCT-05 (hai mươi mốt khoá); `appointment-detail-page.test.tsx` và `reschedule-confirm-page.test.tsx` (thân giả của `nguoiKham` thêm `moiQuanHe`); `payment-flow.test.tsx` một dòng (Đ5: `getByText('ThS.BS. Nguyễn Minh Anh')`); `fake-appointment-detail-api.ts` (`makeDetail` đủ ba khoá).
+**Test cũ sửa vì hành vi đổi:** LSH-10 và `DETAIL_KEYS` ở mapper, service, int, e2e (21 khoá); DLH-15 và DLH-42 ở `appointments/reschedule/reschedule-detail.reader.int-spec.ts` (hai chỗ `toHaveLength(19)` của chi tiết Bệnh nhân thành 21; lần đầu bị bỏ sót vì chỉ chạy hai file int của `lists/`, CI `api-int` báo đỏ ở DLH-42); HTR-01, 03, 04, 05 (thẻ Chi phí một hàng cọc, tên bác sĩ có chức danh); LCT-05 (hai mươi mốt khoá); `appointment-detail-page.test.tsx` và `reschedule-confirm-page.test.tsx` (thân giả của `nguoiKham` thêm `moiQuanHe`); `payment-flow.test.tsx` một dòng (Đ5: `getByText('ThS.BS. Nguyễn Minh Anh')`); `fake-appointment-detail-api.ts` (`makeDetail` đủ ba khoá).
 
 **Kết quả ở máy (02/12/2026, một worker, đo RAM trước mỗi lệnh; int, e2e, cả bộ web, đột biến, Vite xin phiên kiểm cấp từng lượt):**
 
@@ -5205,6 +5205,7 @@ Chi tiết từ 19 lên 21 khoá cấp một (`nguoiKham` có thêm một khoá 
 | vitest api: `patient-appointment.mapper.spec.ts`, `patient-appointment-detail.service.spec.ts` | 2 file, 31 ca đạt |
 | `test:int` 2 file (`patient-appointment-detail`, `patient-appointments`) trên `clinix_ui_b1_test` | `TZ=UTC` 39/39; `TZ=Asia/Ho_Chi_Minh` 39/39 |
 | `test:e2e` 1 file (`booking-patient-appointment-detail`) | 13/13 (`TZ=Asia/Ho_Chi_Minh`) |
+| Bổ sung sau CI đỏ (`clinix_ui_b1_test`, `TZ=Asia/Ho_Chi_Minh`, một worker): `reschedule-detail.reader.int-spec.ts`, `payment/ports/payment-ports.int-spec.ts` (hai file int gọi chi tiết Bệnh nhân), e2e `booking-health-record-privacy`, `booking-reschedule-request-handle` (hai e2e gọi `GET /patient/appointments/:maLichHen`) | 18/18, 15/15, 6/6, 33/33 |
 | Cả bộ web (4 nhóm không chồng nhau) | 621 file, 10.481 ca, 0 đỏ (chạy trước ca UI6-16); sau UI6-16 chạy lại 63 file ở bốn thư mục chạm tới: 1.062 ca đạt. Hai ca `DWB-02` chập chờn lần này không đỏ |
 | `jscpd`, gitleaks | không chạy tay (CI đo) |
 
@@ -5230,6 +5231,7 @@ Chi tiết từ 19 lên 21 khoá cấp một (`nguoiKham` có thêm một khoá 
 - Tràn ngang với chuỗi dài viết liền: Bước 6 đã sửa; Bước 3 đến 5 vẫn còn (xem 3.51), không đụng ở đây.
 - Chữ ghép tên bác sĩ nằm riêng ở `done-labels.ts` vì `doctorDisplayName` của `booking-labels.ts` chấm sau mọi chức danh (lệch Make). Nay Bước 6 theo Make và `search` (CKI, CKII không chấm: "BS.CKII Trần Quốc Huy") còn Bước 4, 5 và chi tiết "Lịch hẹn của tôi" vẫn chấm ("BS.CKII. Trần Quốc Huy"): nợ TECH_DEBT 152 vẫn mở, Đại quyết thống nhất.
 - `[ĐỒNG BỘ TL]`: PLAN booking 5.9 và mục 3.15.1 còn ghi "mười chín khoá" cho chi tiết (nay 21); chưa sửa (PLAN ngoài phạm vi PR này), Đại hoặc Trung sửa khi gộp. Không có DDL, không đổi `docs/database/*`.
+- Đổi hợp đồng API phải dò mọi test đòi số khoá cũ, không chỉ test của module (bài học của CI đỏ ở DLH-42). Đã dò `toHaveLength(19)`, "19 khoá", "mười chín", danh sách khoá cứng ở `apps/api` (cả int và e2e) và `apps/web`: chỉ có chi tiết của BỆNH NHÂN đổi (hai chỗ ở `reschedule-detail.reader.int-spec.ts` dòng 56 và 285, vì `none` và `detail` đều từ `PatientAppointmentDetailService`). Các chỗ còn ghi 19 khoá KHÔNG đổi vì là hợp đồng khác: chi tiết của Lễ tân (`operations-appointments.dto.ts`, `reception-appointments.service.spec.ts`, e2e `booking-reception-appointments`) và chi tiết yêu cầu đổi lịch (`reschedule-request-*`, XDL-05 và XDL-15, e2e `booking-reschedule-requests`; web `request-readers.test.ts`, `fake-*-reschedule-requests-api*`).
 - Mục 3.52 thuộc cửa sổ thanh toán; khi cả hai PR vào, thứ tự đúng là 3.52 rồi 3.53 (cùng chỗ chèn nên có thể xung đột nội dung TRACKING).
 
 ## 4. Ghi chú AI
