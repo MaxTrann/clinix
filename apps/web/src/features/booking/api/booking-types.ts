@@ -39,8 +39,9 @@ export interface RefundTier {
 export interface BookingConfirmation extends BookingSummary {
   chuyenKhoa: string;
   chiNhanh: { ten: string; diaChi: string };
-  // Người khám do máy chủ trả (tên, bản thân hay người thân), KHÔNG lấy từ bản nháp và KHÔNG có SĐT
-  nguoiKham: { hoTen: string; laBanThan: boolean };
+  // Người khám do máy chủ trả (tên, bản thân hay người thân), KHÔNG lấy từ bản nháp và KHÔNG có SĐT. `moiQuanHe` (B5-07): mã ENUM quan hệ khi là người thân (hiện qua `relationshipLabel`),
+  // `null` khi bản thân
+  nguoiKham: { hoTen: string; laBanThan: boolean; moiQuanHe: string | null };
   giaDichVu: string;
   phuPhi: string;
   giaApDung: string;
@@ -49,6 +50,10 @@ export interface BookingConfirmation extends BookingSummary {
   chinhSachHoan: RefundTier[] | null;
   // Khoá LUÔN có mặt: chuỗi hoặc `null` (cọc 0, hay cổng ví còn là bản `Noop`). `null` KHÔNG có nghĩa "không đủ tiền".
   soDuVi: string | null;
+  // Số dư có đủ cọc không (đúng bằng là đủ), do MÁY CHỦ quyết (B5-02, 02/12/2026). `null` khi chưa biết số dư (cùng lúc `soDuVi = null`): cũng KHÔNG có nghĩa "không đủ tiền".
+  duSoDu: boolean | null;
+  // Số còn thiếu do MÁY CHỦ tính (chuỗi decimal dương) khi `duSoDu = false`, `null` ở mọi trường hợp khác: web không tự cộng trừ tiền, chỉ hiện nguyên chuỗi.
+  soTienThieu: string | null;
 }
 
 // Thân của `POST /booking/appointments` (B8; PLAN 5.9): đúng ba khoá. Chủ sở hữu lấy từ access token, KHÔNG có `benhNhanId` hay khoá nào khác (400 `TRUONG_KHONG_DUOC_PHEP`).

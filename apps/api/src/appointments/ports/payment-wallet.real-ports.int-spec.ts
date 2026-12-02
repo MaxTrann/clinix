@@ -350,6 +350,43 @@ describe('PWR-05 POST /booking/checks: soDuVi từ WalletBalanceReader thật (H
     ]);
     expect((await check()).tomTat.soDuVi).toBeNull();
   });
+
+  // UITT-03 (PR số dư ví và thanh toán cọc, 02/12/2026): đủ/thiếu tính trên số KHẢ DỤNG của ví thật (so_du trừ so_tien_dang_giu), do máy chủ tính bằng `shortfallMoney`.
+  it('UITT-03 ví thật có tiền đang giữ cho yêu cầu rút: duSoDu và soTienThieu theo số KHẢ DỤNG (50.000), không theo so_du (150.000); biên bằng là đủ; không có hàng ví ⇒ cả ba null', async () => {
+    const w = await createAppointmentWorld(db, fx);
+    const walletId = await walletIdOf(w.patientId);
+    await openModule();
+    const check = () =>
+      inModule<BookingChecksService>(BookingChecksService).check(w.patientId, {
+        khungGioId: w.slot(0),
+        hoSoNguoiThanId: null,
+      });
+    await new WalletFixtures(db).setWallet(walletId, '150000.00', '100000.00');
+    const tiers: [number, number][] = [
+      [2, 50],
+      [24, 100],
+    ];
+
+    await w.deposit('80000.00', tiers);
+    const short = (await check()).tomTat;
+    expect(short.soDuVi).toBe('50000.00');
+    expect(short.duSoDu).toBe(false);
+    expect(short.soTienThieu).toBe('30000.00');
+
+    await w.deposit('50000.00', tiers);
+    const equal = (await check()).tomTat;
+    expect(equal.duSoDu).toBe(true);
+    expect(equal.soTienThieu).toBeNull();
+
+    await w.deposit('80000.00', tiers);
+    await db.query('DELETE FROM vi_noi_bo WHERE benh_nhan_id = ?', [
+      w.patientId,
+    ]);
+    const noWallet = (await check()).tomTat;
+    expect(noWallet.soDuVi).toBeNull();
+    expect(noWallet.duSoDu).toBeNull();
+    expect(noWallet.soTienThieu).toBeNull();
+  });
 });
 
 describe('PWR-07 REFUND_PORT là RefundService THẬT và amountRefundable THẬT qua token (payment B9; HDT-06, HDT-08, HDT-15, Q15)', () => {

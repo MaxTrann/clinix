@@ -7,7 +7,9 @@
 export class PayDepositDto {}
 
 /**
- * `GET …/payment-preview`: số do MÁY CHỦ tính (client không tự trừ tiền). `soDuSauThanhToan` là `null` khi `duSoDu = false` `[đề xuất]` (không có "số dư âm" để hiện; web hiện gợi ý nạp thêm).
+ * `GET …/payment-preview`: số do MÁY CHỦ tính (client không tự trừ tiền). `soDuSauThanhToan` là `null` khi `duSoDu = false` `[đề xuất]` (không có "số dư âm" để hiện).
+ * `soTienThieu` (TT-06, 02/12/2026) là phần còn lại: chuỗi decimal DƯƠNG khi `duSoDu = false`, `null` khi đủ; đúng một trong hai khoá `soDuSauThanhToan` và `soTienThieu` khác `null`.
+ * Cùng hàm `shortfallMoney` với `POST /booking/checks` nên Bước 5 và trang thanh toán nêu cùng một số. Ví không có hàng ví tính như số dư 0 (cũ), nên thiếu cả số cọc.
  * `hanThanhToan` và `thoiGianMayChu` là ISO 8601 UTC; `hanThanhToan` `null` khi lịch không có hạn.
  */
 export interface DepositPreview {
@@ -15,6 +17,7 @@ export interface DepositPreview {
   soDuKhaDung: string;
   soDuSauThanhToan: string | null;
   duSoDu: boolean;
+  soTienThieu: string | null;
   hanThanhToan: string | null;
   thoiGianMayChu: string;
 }

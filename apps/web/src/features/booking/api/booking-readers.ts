@@ -1,3 +1,4 @@
+import { isPositiveAmount } from '../appointments/common/appointment-format';
 import {
   readAmount,
   readCode,
@@ -84,26 +85,49 @@ function readRefundPolicy(value: unknown): RefundTier[] | null {
   return tiers;
 }
 
-// `POST /booking/checks` cho Bước 5 (booking F5): ĐỦ 12 khoá của `tomTat`, xếp lớp lên `parseCheckSummary` (Bước 4 không đổi). Mọi số tiền là chuỗi decimal ĐÚNG DẠNG
-// (`readAmount`), giữ nguyên chuỗi. `soDuVi` LUÔN có mặt: vắng khoá là phản hồi hỏng (không được coi là `null`), còn `null` thì giữ `null`.
+// Ba khoá của ví trong `tomTat` (B5-02, 02/12/2026): `soDuVi`, `duSoDu`, `soTienThieu`, LUÔN có mặt (vắng khoá là phản hồi hỏng, không được coi là `null`). Web KHÔNG tự suy "thiếu tiền"
+// từ số dư và cọc: chỉ tin máy chủ. Bất biến máy chủ bảo đảm, sai một điều là phản hồi hỏng (đóng khi lỗi; không vẽ cảnh báo thiếu tiền hay màu xanh "đủ" theo dữ liệu mâu thuẫn):
+//  - `duSoDu` là `null` đúng khi `soDuVi` là `null`;
+//  - `duSoDu = false` ⇔ `soTienThieu` là chuỗi decimal DƯƠNG; còn lại `soTienThieu` là `null`.
+function parseWalletFields(
+  summary: Record<string, unknown>,
+): Pick<BookingConfirmation, 'soDuVi' | 'duSoDu' | 'soTienThieu'> {
+  const soDuVi = summary.soDuVi === null ? null : readAmount(summary.soDuVi);
+  const duSoDu = summary.duSoDu === null ? null : readFlag(summary.duSoDu);
+  const soTienThieu =
+    summary.soTienThieu === null ? null : readAmount(summary.soTienThieu);
+  if ((soDuVi === null) !== (duSoDu === null)) return unusableResponse();
+  if (duSoDu === false) {
+    if (soTienThieu === null || !isPositiveAmount(soTienThieu)) {
+      return unusableResponse();
+    }
+  } else if (soTienThieu !== null) {
+    return unusableResponse();
+  }
+  return { soDuVi, duSoDu, soTienThieu };
+}
+
+// `POST /booking/checks` cho Bước 5 (booking F5): ĐỦ 14 khoá của `tomTat`, xếp lớp lên `parseCheckSummary` (Bước 4 không đổi). Mọi số tiền là chuỗi decimal ĐÚNG DẠNG
+// (`readAmount`), giữ nguyên chuỗi. Ba khoá của ví đọc ở `parseWalletFields`. `nguoiKham.moiQuanHe` (B5-07) LUÔN có mặt: `null` khi bản thân (mã quan hệ với bản thân là phản hồi hỏng).
 export function parseCheckConfirmation(raw: unknown): BookingConfirmation {
   const summary = readRecord(readRecord(raw).tomTat);
   const branch = readRecord(summary.chiNhanh);
   const patient = readRecord(summary.nguoiKham);
+  const laBanThan = readFlag(patient.laBanThan);
+  const moiQuanHe =
+    patient.moiQuanHe === null ? null : readCode(patient.moiQuanHe);
+  if (laBanThan && moiQuanHe !== null) return unusableResponse();
   return {
     ...parseCheckSummary(raw),
     chuyenKhoa: readCode(summary.chuyenKhoa),
     chiNhanh: { ten: readCode(branch.ten), diaChi: readText(branch.diaChi) },
-    nguoiKham: {
-      hoTen: readCode(patient.hoTen),
-      laBanThan: readFlag(patient.laBanThan),
-    },
+    nguoiKham: { hoTen: readCode(patient.hoTen), laBanThan, moiQuanHe },
     giaDichVu: readAmount(summary.giaDichVu),
     phuPhi: readAmount(summary.phuPhi),
     giaApDung: readAmount(summary.giaApDung),
     tienCoc: readAmount(summary.tienCoc),
     chinhSachHoan: readRefundPolicy(summary.chinhSachHoan),
-    soDuVi: summary.soDuVi === null ? null : readAmount(summary.soDuVi),
+    ...parseWalletFields(summary),
   };
 }
 

@@ -106,17 +106,19 @@ const TOMTAT_KEYS = [
   'chinhSachHoan',
   'chuyenKhoa',
   'dichVu',
+  'duSoDu',
   'giaApDung',
   'giaDichVu',
   'nguoiKham',
   'phuPhi',
   'soDuVi',
+  'soTienThieu',
   'thoiGian',
   'tienCoc',
 ];
 
 describe('POST /booking/checks: đường thành công (DL-24, BCK-11)', () => {
-  it('DL-24, BCK-11 200 (không phải 201) với ĐÚNG hai khoá gốc, đúng 12 khoá tomTat, thoiGianMayChu ISO có mili giây, không khoá thừa', async () => {
+  it('DL-24, BCK-11 200 (không phải 201) với ĐÚNG hai khoá gốc, đúng 14 khoá tomTat, thoiGianMayChu ISO có mili giây, không khoá thừa', async () => {
     const w = await world();
 
     const res = await w.checkSlot(0, w.token);
@@ -132,6 +134,10 @@ describe('POST /booking/checks: đường thành công (DL-24, BCK-11)', () => {
     );
     expect(resultOf(res).tomTat.thoiGian).toBe('2026-11-10T01:00:00.000Z');
     expect(resultOf(res).tomTat.soDuVi).toBeNull();
+    // Cọc 0 ⇒ ba khoá của ví cùng null; `nguoiKham` có `moiQuanHe` null (bản thân)
+    expect(resultOf(res).tomTat.duSoDu).toBeNull();
+    expect(resultOf(res).tomTat.soTienThieu).toBeNull();
+    expect(resultOf(res).tomTat.nguoiKham.moiQuanHe).toBeNull();
   });
 
   it('DL-24, BCK-05 thân JSON không lộ id nội bộ, email, SĐT, mã lịch hay lý do khám', async () => {
@@ -229,6 +235,9 @@ describe('POST /booking/checks: đường thành công (DL-24, BCK-11)', () => {
     expect(res.status).toBe(200);
     expect(Object.keys(resultOf(res).tomTat).sort()).toStrictEqual(TOMTAT_KEYS);
     expect(resultOf(res).tomTat.soDuVi).toBe('0.00');
+    // UITT-04: ví rỗng, cọc 50.000 ⇒ thiếu cả số cọc (chuỗi do máy chủ tính)
+    expect(resultOf(res).tomTat.duSoDu).toBe(false);
+    expect(resultOf(res).tomTat.soTienThieu).toBe('50000.00');
 
     // `null` CHỈ khi không có hàng ví (E5): xoá hàng ví của Bệnh nhân (chưa có bảng con nào trỏ tới nó)
     await h.db.query('DELETE FROM vi_noi_bo WHERE benh_nhan_id = ?', [
@@ -241,6 +250,38 @@ describe('POST /booking/checks: đường thành công (DL-24, BCK-11)', () => {
       TOMTAT_KEYS,
     );
     expect(resultOf(noWallet).tomTat.soDuVi).toBeNull();
+    // Không có hàng ví ⇒ chưa biết số dư: KHÔNG suy ra thiếu tiền
+    expect(resultOf(noWallet).tomTat.duSoDu).toBeNull();
+    expect(resultOf(noWallet).tomTat.soTienThieu).toBeNull();
+  });
+
+  // UITT-04 (B5-02, 02/12/2026) qua HTTP: đủ và thiếu theo số dư của cổng; biên bằng là đủ.
+  it('UITT-04 cọc 50.000: số dư 49.999,99 ⇒ duSoDu false và soTienThieu "0.01"; đúng 50.000 ⇒ duSoDu true, soTienThieu null; 120.000 ⇒ đủ', async () => {
+    const w = await world();
+    const wallet = portOf<WalletBalancePort>(WALLET_BALANCE_PORT);
+    const available = vi.spyOn(wallet, 'available');
+    await h.db.query(
+      'UPDATE dich_vu_kham SET muc_dat_coc = ? WHERE dich_vu_kham_id = ?',
+      ['50000.00', w.dichVuKhamId],
+    );
+
+    available.mockResolvedValue('49999.99');
+    const short = resultOf(await w.checkSlot(0, w.token)).tomTat;
+    expect(short).toMatchObject({
+      soDuVi: '49999.99',
+      duSoDu: false,
+      soTienThieu: '0.01',
+    });
+
+    for (const soDu of ['50000.00', '120000.00']) {
+      available.mockResolvedValue(soDu);
+      const enough = resultOf(await w.checkSlot(0, w.token)).tomTat;
+      expect(enough).toMatchObject({
+        soDuVi: soDu,
+        duSoDu: true,
+        soTienThieu: null,
+      });
+    }
   });
 
   it('DL-24 chỉ ĐỌC: gọi nhiều lần không đổi lịch hẹn, trạng thái khung giờ hay thông báo', async () => {
@@ -276,6 +317,8 @@ describe('POST /booking/checks: hồ sơ, quyền, thân (QB-01, QB-02, QB-03, D
     expect(ofOther.text).toBe(missing.text);
     expect(mine.status).toBe(200);
     expect(resultOf(mine).tomTat.nguoiKham.laBanThan).toBe(false);
+    // UITT-14 (B5-07): hồ sơ người thân mang mã quan hệ của fixture ('Con')
+    expect(resultOf(mine).tomTat.nguoiKham.moiQuanHe).toBe('Con');
   });
 
   it('DL-11 hồ sơ của mình đã ngừng ⇒ 409 HO_SO_NGUOI_THAN_DA_NGUNG', async () => {

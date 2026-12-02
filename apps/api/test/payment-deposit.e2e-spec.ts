@@ -32,6 +32,7 @@ const PREVIEW_KEYS = [
   'soDuKhaDung',
   'soDuSauThanhToan',
   'soTienCan',
+  'soTienThieu',
   'thoiGianMayChu',
 ];
 
@@ -77,15 +78,15 @@ const preview = (code: string, accessToken?: string) => {
   return accessToken ? req.set('Authorization', `Bearer ${accessToken}`) : req;
 };
 
-/** Thế giới (Bệnh nhân A có ví 350.000 và một lịch chờ thanh toán cọc 100.000; Bệnh nhân B; mọi vai trò khác) kèm token. */
-async function world() {
+/** Thế giới (Bệnh nhân A có ví `soDu` (mặc định 350.000) và một lịch chờ thanh toán cọc 100.000; Bệnh nhân B; mọi vai trò khác) kèm token. */
+async function world(soDu = '350000.00') {
   const w = await statusWorld(h.db, fx);
   const lich = await w.booked('ChoThanhToan', 0, { coc: COC });
   const wallet = await h.db.query<{ id: string }[]>(
     'SELECT CAST(vi_noi_bo_id AS CHAR) AS id FROM vi_noi_bo WHERE benh_nhan_id = ?',
     [w.patientId],
   );
-  await wf.fundWallet(wallet[0]!.id, '350000.00');
+  await wf.fundWallet(wallet[0]!.id, soDu);
   return {
     code: lich.maLichHen,
     a: await tokenOf(w.patientId),
@@ -119,7 +120,7 @@ describe('TLK-01, TLK-04, TLK-15, QTT-12 thanh toán qua HTTP', () => {
     });
   });
 
-  it('GET …/payment-preview: 200 đúng sáu khoá, no-store, số do máy chủ tính', async () => {
+  it('GET …/payment-preview: 200 đúng bảy khoá, no-store, số do máy chủ tính', async () => {
     const t = await world();
     const res = await preview(t.code, t.a);
     expect(res.status).toBe(200);
@@ -130,6 +131,33 @@ describe('TLK-01, TLK-04, TLK-15, QTT-12 thanh toán qua HTTP', () => {
       soDuKhaDung: '350000.00',
       soDuSauThanhToan: '250000.00',
       duSoDu: true,
+      soTienThieu: null,
+    });
+  });
+
+  // UITT-06 (TT-06, 02/12/2026): thiếu tiền ⇒ `soTienThieu` là chuỗi dương do máy chủ tính; `POST …/payment` vẫn 409 SO_DU_KHONG_DU với `chiTiet` hai khoá như cũ.
+  it('UITT-06 ví 40.000 cho cọc 100.000: preview 200 bảy khoá, duSoDu false, soDuSauThanhToan null, soTienThieu "60000.00"; POST vẫn 409 SO_DU_KHONG_DU, chiTiet không thêm khoá', async () => {
+    const t = await world('40000.00');
+
+    const res = await preview(t.code, t.a);
+
+    expect(res.status).toBe(200);
+    expect(Object.keys(res.body as object).toSorted()).toEqual(PREVIEW_KEYS);
+    expect(res.body).toMatchObject({
+      soTienCan: COC,
+      soDuKhaDung: '40000.00',
+      soDuSauThanhToan: null,
+      duSoDu: false,
+      soTienThieu: '60000.00',
+    });
+    const pay = expectErrorResponse(
+      await post(t.code, {}, t.a),
+      409,
+      'SO_DU_KHONG_DU',
+    );
+    expect(pay.chiTiet).toEqual({
+      soDuKhaDung: '40000.00',
+      soTienCan: COC,
     });
   });
 

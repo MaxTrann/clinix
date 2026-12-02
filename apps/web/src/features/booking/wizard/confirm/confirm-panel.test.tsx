@@ -10,7 +10,7 @@ import {
   renderConfirmPanel,
   type ConfirmHarnessOptions,
 } from '../../testing/confirm-step-harness';
-import { makeCheckResult } from '../../testing/fake-booking-api';
+import { WALLET_ENOUGH, makeCheckResult } from '../../testing/fake-booking-api';
 
 // booking F5: giao diện Bước 5 "Xác nhận" (Figma `451:2`) với API giả, phần ĐỌC và HIỂN THỊ. WZ-04, WZ-05 (nhãn nút), WZ-06, WZ-07 (lỗi `checks`), WZ-08 (phần Bước 5), WZ-14 (phần Bước 5) của
 // PLAN booking 7.15; XNS-01…XNS-09 là [đề xuất] (mục 7.40). Phần GỬI (`POST /booking/appointments`) ở `confirm-create.test.tsx` (XNA).
@@ -57,7 +57,7 @@ describe('booking F5 — tóm tắt Bước 5 (WZ-04)', () => {
           chuyenKhoa: 'Nội tim mạch',
           thoiGian: '2026-10-19T17:30:00.000Z',
           chinhSachHoan: [T24, T2, T0],
-          soDuVi: '350000.00',
+          ...WALLET_ENOUGH,
         });
       },
     });
@@ -120,12 +120,16 @@ describe('booking F5 — tóm tắt Bước 5 (WZ-04)', () => {
     expect(api.bookingWrites()).toEqual([]);
   });
 
-  it('XNS-01 người thân: dòng phụ "Người thân" (từ `tomTat`, không từ bản nháp) và `checks` theo đúng hồ sơ trong bản nháp', async () => {
+  it('XNS-01 người thân: dòng phụ "Người thân · <quan hệ>" (từ `tomTat`, không từ bản nháp; UITT-14 đổi có chủ ý từ "Người thân") và `checks` theo đúng hồ sơ trong bản nháp', async () => {
     const { api } = await ready({
       draft: { ...DEFAULT_DRAFT, hoSoNguoiThanId: '101' },
       before: (fake) => {
         fake.check = makeCheckResult({
-          nguoiKham: { hoTen: 'Nguyễn Thị Bích', laBanThan: false },
+          nguoiKham: {
+            hoTen: 'Nguyễn Thị Bích',
+            laBanThan: false,
+            moiQuanHe: 'Con',
+          },
         });
       },
     });
@@ -135,7 +139,9 @@ describe('booking F5 — tóm tắt Bước 5 (WZ-04)', () => {
     expect(row(detailsRegion(), 'Người khám')).toHaveTextContent(
       'Nguyễn Thị Bích',
     );
-    expect(row(detailsRegion(), 'Người khám')).toHaveTextContent('Người thân');
+    expect(row(detailsRegion(), 'Người khám')).toHaveTextContent(
+      'Người thân · Con',
+    );
     expect(row(detailsRegion(), 'Người khám')).not.toHaveTextContent(
       'Bản thân',
     );
@@ -150,6 +156,8 @@ describe('booking F5 — tóm tắt Bước 5 (WZ-04)', () => {
           giaApDung: '9007199254740993.10',
           tienCoc: '1234567.00',
           soDuVi: '0.10',
+          duSoDu: false,
+          soTienThieu: '1234566.90',
         });
       },
     });
@@ -175,7 +183,12 @@ describe('booking F5 — tóm tắt Bước 5 (WZ-04)', () => {
 
   it('XNS-02 số dư ví "0.00" vẫn hiện "0đ" (khác `null`)', async () => {
     await ready({
-      before: (fake) => (fake.check = makeCheckResult({ soDuVi: '0.00' })),
+      before: (fake) =>
+        (fake.check = makeCheckResult({
+          soDuVi: '0.00',
+          duSoDu: false,
+          soTienThieu: '100000.00',
+        })),
     });
     expect(row(costRegion(), 'Số dư ví hiện tại')).toHaveTextContent('0đ');
   });

@@ -11,6 +11,8 @@ export {
   type DepositPaymentPanelProps,
 } from './deposit/deposit-payment-panel';
 export type { DepositPaymentResult } from './deposit/deposit-api';
+// TT-07: liên kết quay lại thanh toán lịch đang giữ chỗ; trang ví của `features/wallet` gắn vào (qua file này, như hai thành phần nạp ví ở trên).
+export { ResumePaymentLink } from './resume/resume-payment-link';
 // F4: hộp "Thu tiền & tiếp đón" của Lễ tân; trang chi tiết Lễ tân của booking mở hộp và tải lại chi tiết qua `onChanged`. Booking chỉ import qua file này (BWZ-08, Q19).
 export {
   CashCollectDialog,

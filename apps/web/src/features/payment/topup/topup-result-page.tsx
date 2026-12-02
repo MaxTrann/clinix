@@ -7,6 +7,7 @@ import { formatVnd } from '../../../shared/money/format-vnd';
 import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
+import { ResumePaymentLink } from '../resume/resume-payment-link';
 import { getTopupStatus, type TopupStatus } from './topup-api';
 import { POLL_DELAYS_MS } from './topup-form';
 import { TOPUP_TEXT } from './topup-text';
@@ -171,6 +172,8 @@ export function TopupResultPage() {
         ) : (
           <NotFound />
         )}
+        {/* TT-07: mọi trạng thái kết quả (thành công, thất bại, đang xử lý, không tìm thấy) đều có đường quay lại lịch đang giữ chỗ nếu có */}
+        <ResumePaymentLink />
       </div>
     </section>
   );

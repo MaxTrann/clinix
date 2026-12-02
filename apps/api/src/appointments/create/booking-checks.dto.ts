@@ -31,7 +31,7 @@ export class BookingChecksDto {
   hoSoNguoiThanId?: string | null;
 }
 
-/** `tomTat` của Bước 5: đúng 12 khoá (11 khoá của PLAN 5.9 và `giaDichVu`, câu (d)); không có id nội bộ, email, SĐT hay lý do khám. */
+/** `tomTat` của Bước 5: đúng 14 khoá (11 khoá của PLAN 5.9, `giaDichVu` ở câu (d) của B7, thêm `duSoDu` và `soTienThieu` ở PR số dư ví và thanh toán cọc 02/12/2026); không có id nội bộ, email, SĐT hay lý do khám. */
 export interface BookingSummary {
   dichVu: { ten: string; thoiLuongPhut: number };
   chuyenKhoa: string;
@@ -40,7 +40,8 @@ export interface BookingSummary {
   chiNhanh: { ten: string; diaChi: string };
   /** Giờ bắt đầu khung giờ, ISO 8601 UTC */
   thoiGian: string;
-  nguoiKham: { hoTen: string; laBanThan: boolean };
+  /** `moiQuanHe`: `null` khi bản thân; mã ENUM `ho_so_nguoi_than.moi_quan_he` khi người thân (Cha, Me, Vo, Chong, Con, AnhChiEm, OngBa, Khac) */
+  nguoiKham: { hoTen: string; laBanThan: boolean; moiQuanHe: string | null };
   /** `dich_vu_kham.gia_mac_dinh` (chuỗi decimal) */
   giaDichVu: string;
   /** Chỉ để hiển thị (Q46); `giaApDung = giaDichVu + phuPhi` */
@@ -49,9 +50,16 @@ export interface BookingSummary {
   tienCoc: string;
   /** `null` khi cọc 0; `[]` khi cọc > 0 chưa có mốc (không hoàn); mảng giảm dần khi có mốc */
   chinhSachHoan: RefundTierView[] | null;
-  /** Chỉ hỏi cổng ví khi cọc > 0; `null` khi cọc 0 hoặc chưa có ví thật. Khoá LUÔN có mặt */
+  /** Chỉ hỏi cổng ví khi cọc > 0; `null` khi cọc 0 hoặc chưa có ví thật. Khoá LUÔN có mặt. `null` KHÔNG có nghĩa là thiếu tiền */
   soDuVi: string | null;
+  /** Số dư khả dụng có đủ cọc không (đúng bằng là đủ); `null` khi không đánh giá được (cùng lúc với `soDuVi = null`). Khoá LUÔN có mặt */
+  duSoDu: boolean | null;
+  /** Số còn thiếu (chuỗi decimal dương) khi `duSoDu = false`; `null` ở mọi trường hợp khác. Một nguồn với `payment-preview` (`shortfallMoney`). Khoá LUÔN có mặt */
+  soTienThieu: string | null;
 }
+
+/** Ba khoá của `tomTat` đến từ cổng ví (chạy ngoài giao dịch): `BookingSummaryReader` không có chúng, `BookingChecksService` thêm sau. */
+export type WalletSummaryKey = 'soDuVi' | 'duSoDu' | 'soTienThieu';
 
 export interface BookingCheckResult {
   tomTat: BookingSummary;

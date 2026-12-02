@@ -91,7 +91,20 @@ export const RELATIVES = {
   ],
 };
 
-// `tomTat` ĐỦ 12 khoá của B7 (kèm giá, cọc, chi nhánh mà Bước 4 KHÔNG được chép); khung giờ 09:00 ngày 20/10/2026 giờ Việt Nam = 02:00 UTC
+// Ba khoá ví NHẤT QUÁN như máy chủ trả (khớp cọc mặc định 100.000đ của `makeCheckResult`): đủ tiền, và thiếu 80.000đ. Test dùng nguyên khối để không dựng dữ liệu mâu thuẫn
+// (bộ đọc từ chối dữ liệu mâu thuẫn, UITT-07); số thiếu là con số GIẢ của máy chủ giả, web không được tự tính ra nó.
+export const WALLET_ENOUGH = {
+  soDuVi: '350000.00',
+  duSoDu: true,
+  soTienThieu: null,
+};
+export const WALLET_SHORT = {
+  soDuVi: '20000.00',
+  duSoDu: false,
+  soTienThieu: '80000.00',
+};
+
+// `tomTat` ĐỦ 14 khoá của B7 và B5-02 (kèm giá, cọc, chi nhánh mà Bước 4 KHÔNG được chép; ba khoá của ví `soDuVi`, `duSoDu`, `soTienThieu` mặc định cùng `null`); khung giờ 09:00 ngày 20/10/2026 giờ Việt Nam = 02:00 UTC
 export function makeCheckResult(tomTat: Record<string, unknown> = {}) {
   return {
     tomTat: {
@@ -103,13 +116,15 @@ export function makeCheckResult(tomTat: Record<string, unknown> = {}) {
         diaChi: '123 Nguyễn Thị Minh Khai',
       },
       thoiGian: '2026-10-20T02:00:00.000Z',
-      nguoiKham: { hoTen: 'Nguyễn Văn A', laBanThan: true },
+      nguoiKham: { hoTen: 'Nguyễn Văn A', laBanThan: true, moiQuanHe: null },
       giaDichVu: '300000.00',
       phuPhi: '0.00',
       giaApDung: '300000.00',
       tienCoc: '100000.00',
       chinhSachHoan: null,
       soDuVi: null,
+      duSoDu: null,
+      soTienThieu: null,
       ...tomTat,
     },
     thoiGianMayChu: '2026-10-19T03:00:00.000Z',

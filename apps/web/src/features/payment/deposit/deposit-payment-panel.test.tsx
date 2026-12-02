@@ -60,12 +60,17 @@ describe('DepositPaymentPanel (payment F3)', () => {
         soDuKhaDung: '40000.00',
         soDuSauThanhToan: null,
         duSoDu: false,
+        soTienThieu: '60000.00',
       }),
     });
     renderPanel();
     expect(await payButton()).toBeDisabled();
+    // UITT-10 TT-06 (đổi có chủ ý từ "Số dư ví không đủ để thanh toán. Hãy nạp thêm tiền."): nêu số thiếu của máy chủ
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Số dư ví không đủ để thanh toán. Hãy nạp thêm tiền.',
+      'Số dư ví không đủ (thiếu 60.000đ)',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Nạp thêm 60.000đ để thanh toán.',
     );
     expect(
       screen.getByRole('link', { name: 'Nạp tiền vào ví' }),
@@ -73,6 +78,73 @@ describe('DepositPaymentPanel (payment F3)', () => {
     expect(screen.queryByText('Số dư sau thanh toán')).toBeNull();
     fireEvent.click(await payButton());
     expect(posts(api)).toEqual([]);
+  });
+
+  it('UITT-10 TT-05 số dư ví màu ĐỎ khi máy chủ báo thiếu (`duSoDu` false), không xanh', async () => {
+    const api = installFakeDepositApi();
+    api.handlers.preview = () => ({
+      body: previewBody({
+        soDuKhaDung: '40000.00',
+        soDuSauThanhToan: null,
+        duSoDu: false,
+        soTienThieu: '60000.00',
+      }),
+    });
+    renderPanel();
+    await payButton();
+    expect(screen.getByText('40.000đ')).toHaveClass('text-danger');
+    expect(screen.getByText('40.000đ')).not.toHaveClass('text-success');
+  });
+
+  it('UITT-10 TT-05 đủ tiền ⇒ số dư màu xanh; số dư sau thanh toán không đỏ', async () => {
+    installFakeDepositApi();
+    renderPanel();
+    await payButton();
+    expect(screen.getByText('350.000đ')).toHaveClass('text-success');
+    expect(screen.getByText('350.000đ')).not.toHaveClass('text-danger');
+    expect(screen.getByText('250.000đ')).not.toHaveClass('text-danger');
+  });
+
+  it('UITT-10 TT-06 đủ tiền ⇒ KHÔNG có hộp "Số dư ví không đủ"', async () => {
+    installFakeDepositApi();
+    renderPanel();
+    await payButton();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(document.body).not.toHaveTextContent('không đủ');
+  });
+
+  it('UITT-10 TT-06 số thiếu hiện đúng số của máy chủ (cố ý khác phép trừ 100.000 − 40.000 = 60.000), có phần thập phân', async () => {
+    const api = installFakeDepositApi();
+    api.handlers.preview = () => ({
+      body: previewBody({
+        soDuKhaDung: '40000.00',
+        soDuSauThanhToan: null,
+        duSoDu: false,
+        soTienThieu: '59999.99',
+      }),
+    });
+    renderPanel();
+    await payButton();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Số dư ví không đủ (thiếu 59.999,99đ)',
+    );
+    expect(screen.getByRole('alert')).not.toHaveTextContent('60.000đ');
+  });
+
+  it('UITT-10 phản hồi mâu thuẫn (thiếu tiền mà không có số thiếu) ⇒ câu lỗi chung, KHÔNG nút thanh toán', async () => {
+    const api = installFakeDepositApi();
+    api.handlers.preview = () => ({
+      body: previewBody({
+        duSoDu: false,
+        soDuSauThanhToan: null,
+        soTienThieu: null,
+      }),
+    });
+    renderPanel();
+    expect(
+      await screen.findByRole('button', { name: 'Thử lại' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: /^Thanh toán/ })).toBeNull();
   });
 
   it('WTT-03 ★ bấm thanh toán: nút vô hiệu khi gửi, BẤM ĐÚP chỉ một lời gọi, thân rỗng', async () => {

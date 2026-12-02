@@ -3,7 +3,7 @@ import { DataSource } from 'typeorm';
 import { SystemConfigService } from '../../admin/system-config/system-config.service.js';
 import { nowVN, toSecond } from '../../common/time/time.js';
 import { runReadOnly } from '../../common/transaction/read-only-tx.js';
-import { toCents } from '../../pricing/money.js';
+import { shortfallMoney, toCents } from '../../pricing/money.js';
 import { BookabilityReader } from '../slots/bookability.reader.js';
 import { evaluateBookability } from '../slots/bookability.rules.js';
 import { readVisitProfile } from '../visit-profile.query.js';
@@ -14,6 +14,7 @@ import {
 import type {
   BookingCheckResult,
   BookingSummary,
+  WalletSummaryKey,
 } from './booking-checks.dto.js';
 import {
   bookingFailureException,
@@ -24,7 +25,7 @@ import { BookingSummaryReader } from './booking-summary.reader.js';
 
 /** Kết quả CÓ KIỂU trong giao dịch: không ném bên trong `runReadOnly` (nếp B1, B2); đổi sang `AppException` sau khi giao dịch đóng. */
 type CheckOutcome =
-  | { ok: true; summary: Omit<BookingSummary, 'soDuVi'> }
+  | { ok: true; summary: Omit<BookingSummary, WalletSummaryKey> }
   | { ok: false; failure: BookingFailure };
 
 export interface BookingChecksInput {
@@ -121,9 +122,14 @@ export class BookingChecksService {
       toCents(outcome.summary.tienCoc) > 0n
         ? await this.wallet.available(accountId)
         : null;
+    // Đủ hay thiếu và số thiếu do MÁY CHỦ tính (web không cộng trừ tiền; PR số dư ví và thanh toán cọc 02/12/2026). Chưa biết số dư (`soDuVi = null`: cọc 0 hoặc chưa có ví thật)
+    // thì cả hai là `null`: `null` KHÔNG có nghĩa thiếu tiền. Cùng hàm `shortfallMoney` với `payment-preview` nên hai màn nêu cùng một số.
+    const soTienThieu =
+      soDuVi === null ? null : shortfallMoney(outcome.summary.tienCoc, soDuVi);
+    const duSoDu = soDuVi === null ? null : soTienThieu === null;
 
     return {
-      tomTat: { ...outcome.summary, soDuVi },
+      tomTat: { ...outcome.summary, soDuVi, duSoDu, soTienThieu },
       // Giờ máy chủ lấy SAU cùng, gần lúc gửi nhất, để giao diện bù lệch đồng hồ (như B2); giữ mili giây
       thoiGianMayChu: nowVN().toISOString(),
     };

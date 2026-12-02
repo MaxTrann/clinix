@@ -77,6 +77,7 @@ describe('BookingSummaryReader trên MySQL thật (BCK-05)', () => {
     expect(summary.nguoiKham).toStrictEqual({
       hoTen: w.patient.account.hoTen,
       laBanThan: true,
+      moiQuanHe: null,
     });
     expect(summary.giaDichVu).toBe('100000.00');
     expect(summary.phuPhi).toBe('0.00');
@@ -143,11 +144,31 @@ describe('BookingSummaryReader trên MySQL thật (BCK-05)', () => {
     expect(self.nguoiKham).toStrictEqual({
       hoTen: w.patient.account.hoTen,
       laBanThan: true,
+      moiQuanHe: null,
     });
+    // Fixture `relative` chèn mối quan hệ 'Con'
     expect(relative.nguoiKham).toStrictEqual({
       hoTen: 'Người Thân Tóm Tắt',
       laBanThan: false,
+      moiQuanHe: 'Con',
     });
+  });
+
+  // UITT-14 (B5-07, Đại đổi quyết định 02/12/2026): mã ENUM của `ho_so_nguoi_than.moi_quan_he` đi nguyên văn qua câu SQL thật.
+  it('UITT-14 moiQuanHe là mã ENUM của hồ sơ người thân đã chọn (không lẫn hồ sơ khác của cùng chủ)', async () => {
+    const w = await world();
+    const grandparent = await fx.relative(w.patientId, { hoTen: 'Ông Bà' });
+    const other = await fx.relative(w.patientId, { hoTen: 'Hồ sơ khác' });
+    await db.query(
+      "UPDATE ho_so_nguoi_than SET moi_quan_he = 'OngBa' WHERE ho_so_nguoi_than_id = ?",
+      [grandparent],
+    );
+
+    const ofGrandparent = await w.read(grandparent);
+    const ofOther = await w.read(other);
+
+    expect(ofGrandparent.nguoiKham.moiQuanHe).toBe('OngBa');
+    expect(ofOther.nguoiKham.moiQuanHe).toBe('Con');
   });
 
   it('BCK-05 hồ sơ người thân của NGƯỜI KHÁC không bao giờ lộ tên (phạm vi chủ sở hữu trong SQL): reader ném lỗi thay vì trả tên', async () => {

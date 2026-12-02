@@ -7,7 +7,7 @@ import type { BookabilityReader } from '../slots/bookability.reader.js';
 import type { BookabilityRead } from '../slots/bookability.reader.js';
 import { bookabilityFacts } from '../testing/bookability-facts.js';
 import { FakeWalletBalancePort } from '../testing/fake-ports.js';
-import type { BookingSummary } from './booking-checks.dto.js';
+import type { BookingSummary, WalletSummaryKey } from './booking-checks.dto.js';
 import { BookingChecksService } from './booking-checks.service.js';
 import type { BookingSummaryReader } from './booking-summary.reader.js';
 
@@ -41,13 +41,13 @@ const DB = { id: 'datasource' } as unknown as DataSource;
 const ACCOUNT = '77';
 const SLOT_ID = '10';
 
-const SUMMARY: Omit<BookingSummary, 'soDuVi'> = {
+const SUMMARY: Omit<BookingSummary, WalletSummaryKey> = {
   dichVu: { ten: 'Khám nội', thoiLuongPhut: 30 },
   chuyenKhoa: 'Nội',
   bacSi: { hoTen: 'Bác sĩ A', chucDanh: 'BS' },
   chiNhanh: { ten: 'Chi nhánh 1', diaChi: '1 Đường Mẫu' },
   thoiGian: '2026-11-10T01:00:00.000Z',
-  nguoiKham: { hoTen: 'Bệnh Nhân A', laBanThan: true },
+  nguoiKham: { hoTen: 'Bệnh Nhân A', laBanThan: true, moiQuanHe: null },
   giaDichVu: '150000.00',
   phuPhi: '0.00',
   giaApDung: '150000.00',
@@ -125,15 +125,20 @@ const codeOf = (error: AppException) =>
   (error.getResponse() as { maLoi: string }).maLoi;
 
 describe('BookingChecksService: đường thành công (DL-24)', () => {
-  it('BCK-06 trả đúng hai khoá gốc; tomTat đủ 12 khoá (11 của reader cộng soDuVi, luôn có mặt)', async () => {
+  it('BCK-06 trả đúng hai khoá gốc; tomTat đủ 14 khoá (11 của reader cộng soDuVi, duSoDu, soTienThieu, luôn có mặt)', async () => {
     const result = await service.check(ACCOUNT, input());
 
     expect(Object.keys(result).sort()).toStrictEqual([
       'thoiGianMayChu',
       'tomTat',
     ]);
-    expect(Object.keys(result.tomTat)).toHaveLength(12);
-    expect(result.tomTat).toStrictEqual({ ...SUMMARY, soDuVi: null });
+    expect(Object.keys(result.tomTat)).toHaveLength(14);
+    expect(result.tomTat).toStrictEqual({
+      ...SUMMARY,
+      soDuVi: null,
+      duSoDu: null,
+      soTienThieu: null,
+    });
   });
 
   it('BCK-08 thứ tự: cấu hình (ngoài giao dịch) → mở giao dịch → no-show → khung giờ → tóm tắt → đóng giao dịch', async () => {
@@ -413,5 +418,95 @@ describe('BookingChecksService: soDuVi qua cổng ví (BCK-06)', () => {
     expect(hoisted.events.indexOf('ví')).toBeGreaterThan(
       hoisted.events.indexOf('tx:đóng'),
     );
+  });
+
+  // UITT-02 (PR số dư ví và thanh toán cọc, 02/12/2026): `duSoDu` và `soTienThieu` do máy chủ tính bằng `shortfallMoney`, cùng nguồn với `payment-preview`.
+  describe('UITT-02 duSoDu và soTienThieu', () => {
+    it.each([
+      // [cọc, số dư của cổng, duSoDu, soTienThieu]
+      ['100000.00', '40000.00', false, '60000.00'],
+      ['100000.00', '0.00', false, '100000.00'],
+      ['100000.00', '99999.99', false, '0.01'],
+      // Biên: đúng bằng là ĐỦ (không phải "thiếu 0.00")
+      ['100000.00', '100000.00', true, null],
+      ['100000.00', '100000.01', true, null],
+      ['100000.00', '350000.00', true, null],
+      // So theo giá trị, không so chuỗi
+      ['100000', '100000.00', true, null],
+      ['0.10', '0.2', true, null],
+      // Số lớn hơn 2^53 đơn vị 0,01
+      ['90071992547409.93', '90071992547409.92', false, '0.01'],
+    ])(
+      'UITT-02 cọc %s, số dư %s ⇒ duSoDu %s, soTienThieu %s (số do máy chủ tính)',
+      async (tienCoc, soDu, duSoDu, soTienThieu) => {
+        withDeposit(tienCoc);
+        wallet.availableCall.returns(soDu);
+
+        const result = await service.check(ACCOUNT, input());
+
+        expect(result.tomTat.soDuVi).toBe(soDu);
+        expect(result.tomTat.duSoDu).toBe(duSoDu);
+        expect(result.tomTat.soTienThieu).toBe(soTienThieu);
+      },
+    );
+
+    it('UITT-02 cọc 0 ⇒ cả ba khoá của ví là null (không hỏi cổng), khoá vẫn có mặt', async () => {
+      withDeposit('0.00');
+      wallet.availableCall.returns('999.00');
+
+      const result = await service.check(ACCOUNT, input());
+
+      expect(wallet.availableCall.calls).toHaveLength(0);
+      for (const key of ['soDuVi', 'duSoDu', 'soTienThieu'] as const) {
+        expect(key in result.tomTat).toBe(true);
+        expect(result.tomTat[key]).toBeNull();
+      }
+    });
+
+    it('UITT-02 cổng trả null (chưa có ví thật) dù cọc > 0 ⇒ duSoDu và soTienThieu cũng null: KHÔNG suy ra "thiếu tiền"', async () => {
+      withDeposit('50000.00');
+      wallet.availableCall.returns(null);
+
+      const result = await service.check(ACCOUNT, input());
+
+      expect(result.tomTat.soDuVi).toBeNull();
+      expect(result.tomTat.duSoDu).toBeNull();
+      expect(result.tomTat.soTienThieu).toBeNull();
+    });
+
+    it('UITT-02 bất biến trên mọi tổ hợp: duSoDu=false ⇔ soTienThieu là chuỗi dương; còn lại soTienThieu null', async () => {
+      for (const soDu of ['0.00', '49999.99', '50000.00', '50000.01']) {
+        withDeposit('50000.00');
+        wallet.availableCall.returns(soDu);
+
+        const { tomTat } = await service.check(ACCOUNT, input());
+
+        expect(tomTat.duSoDu === false).toBe(tomTat.soTienThieu !== null);
+        if (tomTat.soTienThieu !== null) {
+          expect(tomTat.soTienThieu).toMatch(/^\d+\.\d{2}$/);
+          expect(tomTat.soTienThieu).not.toBe('0.00');
+        }
+      }
+    });
+
+    it('UITT-14 người thân: moiQuanHe do reader trả đi nguyên văn; bản thân là null', async () => {
+      readSummary.mockImplementation(() =>
+        Promise.resolve({
+          ...SUMMARY,
+          nguoiKham: {
+            hoTen: 'Người Thân B',
+            laBanThan: false,
+            moiQuanHe: 'Cha',
+          },
+        }),
+      );
+
+      const relative = await service.check(ACCOUNT, input('9'));
+      expect(relative.tomTat.nguoiKham).toStrictEqual({
+        hoTen: 'Người Thân B',
+        laBanThan: false,
+        moiQuanHe: 'Cha',
+      });
+    });
   });
 });
