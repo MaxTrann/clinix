@@ -2,8 +2,7 @@ import type { TrendSpan } from '../api/dashboard-api';
 import { pointLabel, type TrendUnit } from './trend-scale';
 
 // Bảng số thay thế cho biểu đồ theo thời gian (dashboard F2; PLAN 5.11, DBD-02): cùng dữ liệu, mọi điểm một hàng, có tiêu đề cột. F6 (02/12/2026): cột số
-// do khối gọi truyền vào để biểu đồ ba nút và biểu đồ khung giờ dùng chung.
-// Khung `overflow-x-auto` để bảng cuộn TRONG khung, không đẩy trang tràn ngang ở 375 px (DBD-04).
+// do khối gọi truyền vào; bỏ nút "Xem bảng số" cho giống Figma (quyết định của Trung), bảng CHỈ dành cho trình đọc màn hình (`sr-only`), không hiện ra màn.
 
 export interface TrendColumn {
   header: string;
@@ -12,26 +11,18 @@ export interface TrendColumn {
 }
 
 export function TrendTable({
-  id,
   caption,
   points,
   unit,
   columns,
-  hidden,
 }: {
-  id: string;
   caption: string;
   points: readonly TrendSpan[];
   unit: TrendUnit;
   columns: readonly TrendColumn[];
-  hidden: boolean;
 }) {
   return (
-    <div
-      id={id}
-      hidden={hidden}
-      className="mt-3 max-h-72 overflow-auto rounded-xl border border-gray-100"
-    >
+    <div className="sr-only">
       <table className="w-full text-left text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="sticky top-0 bg-gray-50 text-xs text-gray-600">

@@ -9,7 +9,7 @@ import {
   labelledIndexes,
   pointLabel,
   sumMoney,
-  trendSummary,
+  monotonePath,
   visitsSummary,
 } from './trend-scale';
 
@@ -75,33 +75,79 @@ describe('dashboard F2 — nhãn (DBD-03)', () => {
 });
 
 describe('dashboard F2 — tên truy cập (DBD-02)', () => {
-  it('DBD-02: chuỗi D0 ⇒ tổng 9 và ngày cao nhất 01/12 (điểm đầu khi bằng nhau)', () => {
-    const d0 = [3, 2, 1, 2, 0, 0, 1].map((n, i) => day(`2026-12-0${i + 1}`, n));
-    expect(trendSummary(d0, 'Ngay')).toBe(
-      'Xu hướng đăng ký khám theo ngày: tổng 9 lịch đặt mới; cao nhất 3 lịch, ngày 01/12/2026.',
+  // F6 (02/12/2026): biểu đồ bỏ chuỗi "Lịch đặt mới"; tên truy cập của chuỗi "Số lượt khám" giữ đúng các ý của DBD-02
+  const visits = (tuNgay: string, n: number) => day(tuNgay, 0, n);
+
+  it('DBD-02: chuỗi (3, 2, 1, 2, 0, 0, 1) ⇒ tổng 9 và ngày cao nhất 01/12 (điểm đầu khi bằng nhau)', () => {
+    const d0 = [3, 2, 1, 2, 0, 0, 1].map((n, i) =>
+      visits(`2026-12-0${i + 1}`, n),
+    );
+    expect(visitsSummary(d0, 'Ngay')).toBe(
+      'Số lượt khám theo ngày: tổng 9 lượt khám hoàn thành; cao nhất 3 lượt, ngày 01/12/2026.',
     );
     expect(
-      trendSummary([day('2026-12-01', 2), day('2026-12-02', 2)], 'Ngay'),
+      visitsSummary([visits('2026-12-01', 2), visits('2026-12-02', 2)], 'Ngay'),
     ).toContain('ngày 01/12/2026');
   });
 
   it('DBD-02: theo tuần ⇒ nêu tuần cao nhất; toàn 0 hay không điểm ⇒ câu "chưa có"', () => {
     expect(
-      trendSummary(
+      visitsSummary(
         [
-          { ...day('2026-11-30', 1200), denNgay: '2026-12-06' },
-          { ...day('2026-12-07', 5), denNgay: '2026-12-13' },
+          { ...visits('2026-11-30', 1200), denNgay: '2026-12-06' },
+          { ...visits('2026-12-07', 5), denNgay: '2026-12-13' },
         ],
         'Tuan',
       ),
     ).toBe(
-      'Xu hướng đăng ký khám theo tuần: tổng 1.205 lịch đặt mới; cao nhất 1.200 lịch, tuần 30/11/2026 – 06/12/2026.',
+      'Số lượt khám theo tuần: tổng 1.205 lượt khám hoàn thành; cao nhất 1.200 lượt, tuần 30/11/2026 – 06/12/2026.',
     );
-    expect(trendSummary([day('2026-12-01', 0)], 'Ngay')).toBe(
-      'Xu hướng đăng ký khám theo ngày: chưa có lịch đặt mới nào.',
+    expect(visitsSummary([visits('2026-12-01', 0)], 'Ngay')).toBe(
+      'Số lượt khám theo ngày: chưa có lượt khám hoàn thành nào.',
     );
-    expect(trendSummary([], 'Tuan')).toBe(
-      'Xu hướng đăng ký khám theo tuần: chưa có lịch đặt mới nào.',
+    expect(visitsSummary([], 'Tuan')).toBe(
+      'Số lượt khám theo tuần: chưa có lượt khám hoàn thành nào.',
+    );
+  });
+});
+
+describe('dashboard F6 — đường cong của biểu đồ đường `[đề xuất]`', () => {
+  /** Mọi số trong lệnh `d` (toạ độ điểm và điểm điều khiển) */
+  const numbers = (d: string) =>
+    (d.match(/-?\d+(\.\d+)?(e-?\d+)?/g) ?? []).map(Number);
+
+  it('DWB-20 `[đề xuất]`: không điểm ⇒ rỗng; một điểm ⇒ chỉ `M`; nhiều điểm ⇒ `M` rồi một đoạn `C` cho mỗi khoảng, đi qua đúng các điểm', () => {
+    expect(monotonePath([])).toBe('');
+    expect(monotonePath([{ x: 50, y: 20 }])).toBe('M50,20');
+    const d = monotonePath([
+      { x: 10, y: 100 },
+      { x: 30, y: 40 },
+      { x: 50, y: 70 },
+    ]);
+    expect(d.startsWith('M10,100')).toBe(true);
+    expect(d.match(/C/g)).toHaveLength(2);
+    expect(d.endsWith('30,40') || d.includes(' 30,40 C')).toBe(true);
+    expect(d.endsWith('50,70')).toBe(true);
+  });
+
+  it('DWB-20 `[đề xuất]`: đường đơn điệu: điểm điều khiển không vượt khỏi khoảng y của các điểm (không vẽ xuống dưới 0, không có đỉnh giả); đoạn phẳng giữ phẳng', () => {
+    const points = [
+      { x: 5, y: 100 },
+      { x: 15, y: 0 },
+      { x: 25, y: 100 },
+      { x: 35, y: 100 },
+      { x: 45, y: 30 },
+    ];
+    const values = numbers(monotonePath(points));
+    // Cặp (x, y) xen kẽ: lấy các y
+    const ys = values.filter((_, i) => i % 2 === 1);
+    for (const y of ys) {
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(100);
+    }
+    // Đoạn từ 25 tới 35 (cùng y 100) không võng
+    expect(monotonePath(points)).toContain(
+      'C28.333333333333332,100 31.666666666666668,100 35,100',
     );
   });
 });

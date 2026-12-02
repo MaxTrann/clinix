@@ -6,7 +6,8 @@ import type {
 } from '../api/dashboard-api';
 import { formatCount } from '../format';
 
-// Hàm thuần của biểu đồ "Xu hướng đăng ký khám" (dashboard F2; PLAN dashboard 5.6 (6), 5.11; Q5, Q8). Tách khỏi component để test không cần vẽ.
+// Hàm thuần của các biểu đồ theo thời gian ở trang Tổng quan Quản trị viên (dashboard F2, F6; PLAN dashboard 5.6, 5.11; Q5, Q8). Tách khỏi component để test
+// không cần vẽ. F6 (02/12/2026) bỏ chuỗi "Lịch đặt mới" khỏi trang (như Figma) nên bỏ luôn `trendSummary`.
 // Web KHÔNG gom ngày thành tuần hay tự đếm: máy chủ đã trả đủ điểm (kể cả 0) và `donVi` (B2). Ở đây chỉ tính thang trục và chữ hiển thị.
 
 export type TrendUnit = AdminDashboard['xuHuong']['donVi'];
@@ -64,25 +65,6 @@ export function labelledIndexes(count: number, maxLabels = 7): number[] {
 }
 
 /**
- * Tên truy cập của biểu đồ (DBD-02): đơn vị, tổng và điểm cao nhất (điểm đầu tiên nếu bằng nhau).
- * Tổng ở đây là phép cộng để ĐỌC tóm tắt hình vẽ, không thay một số nào máy chủ trả.
- */
-export function trendSummary(points: TrendPoint[], unit: TrendUnit): string {
-  const per = unit === 'Ngay' ? 'theo ngày' : 'theo tuần';
-  const total = points.reduce((sum, point) => sum + point.soLuong, 0);
-  if (total === 0)
-    return `Xu hướng đăng ký khám ${per}: chưa có lịch đặt mới nào.`;
-  const peak = points.reduce((best, point) =>
-    point.soLuong > best.soLuong ? point : best,
-  );
-  const peakAt =
-    unit === 'Ngay'
-      ? `ngày ${pointLabel(peak, unit)}`
-      : pointLabel(peak, unit).toLowerCase();
-  return `Xu hướng đăng ký khám ${per}: tổng ${formatCount(total)} lịch đặt mới; cao nhất ${formatCount(peak.soLuong)} lịch, ${peakAt}.`;
-}
-
-/**
  * Nhãn gọn cho trục tiền (F6; như Make `fmtShort`, dấu phẩy thập phân kiểu Việt): 440000 ⇒ "440K", 1200000 ⇒ "1,2M", 3500000000 ⇒ "3,5 tỷ".
  * Chỉ dùng cho VẠCH TRỤC (số tròn do `axisScale` chọn); số tiền thật luôn hiện bằng `formatVnd` trên chuỗi.
  */
@@ -105,7 +87,7 @@ export function sumMoney(amounts: readonly string[]): string {
   return `${text.slice(0, -2)}.${text.slice(-2)}`;
 }
 
-/** Tên truy cập của biểu đồ "Số lượt khám" (F6): như `trendSummary` nhưng đếm lượt khám hoàn thành. */
+/** Tên truy cập của biểu đồ "Số lượt khám" (F6): đơn vị, tổng lượt khám hoàn thành và điểm cao nhất (điểm đầu tiên nếu bằng nhau). */
 export function visitsSummary(points: TrendPoint[], unit: TrendUnit): string {
   const per = unit === 'Ngay' ? 'theo ngày' : 'theo tuần';
   const total = points.reduce((sum, point) => sum + point.hoanThanh, 0);
@@ -137,4 +119,57 @@ function peakLabel(point: TrendSpan, unit: TrendUnit): string {
   return unit === 'Ngay'
     ? `ngày ${pointLabel(point, unit)}`
     : pointLabel(point, unit).toLowerCase();
+}
+
+/**
+ * Đường cong đơn điệu qua các điểm (kiểu "monotone" của Make/Recharts, phương pháp Fritsch–Carlson): giữa hai điểm, đường không vọt cao hơn hay thấp hơn
+ * hai đầu, nên không vẽ ra số âm hay đỉnh giả. Trả lệnh `d` của SVG (`M` rồi các đoạn `C`); một điểm ⇒ chỉ `M`, không điểm ⇒ chuỗi rỗng.
+ */
+export function monotonePath(
+  points: readonly { x: number; y: number }[],
+): string {
+  const n = points.length;
+  const first = points[0];
+  if (first === undefined) return '';
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const at = (list: number[], i: number) => list[i] ?? 0;
+  // Độ dốc từng đoạn, rồi tiếp tuyến tại mỗi điểm: 0 ở đỉnh hay đáy (hai đoạn đổi chiều), trung bình ở chỗ khác
+  const slopes: number[] = [];
+  for (let i = 0; i < n - 1; i += 1)
+    slopes.push((at(ys, i + 1) - at(ys, i)) / (at(xs, i + 1) - at(xs, i)));
+  const tangents = ys.map((_, i) => {
+    if (i === 0) return at(slopes, 0);
+    if (i === n - 1) return at(slopes, n - 2);
+    const before = at(slopes, i - 1);
+    const after = at(slopes, i);
+    return before * after <= 0 ? 0 : (before + after) / 2;
+  });
+  // Giới hạn tiếp tuyến để giữ đơn điệu (điều kiện α² + β² ≤ 9)
+  for (let i = 0; i < n - 1; i += 1) {
+    const slope = at(slopes, i);
+    if (slope === 0) {
+      tangents[i] = 0;
+      tangents[i + 1] = 0;
+      continue;
+    }
+    const a = at(tangents, i) / slope;
+    const b = at(tangents, i + 1) / slope;
+    const sum = a * a + b * b;
+    if (sum > 9) {
+      const k = 3 / Math.sqrt(sum);
+      tangents[i] = k * a * slope;
+      tangents[i + 1] = k * b * slope;
+    }
+  }
+  let d = `M${first.x},${first.y}`;
+  for (let i = 0; i < n - 1; i += 1) {
+    const x0 = at(xs, i);
+    const x1 = at(xs, i + 1);
+    const y0 = at(ys, i);
+    const y1 = at(ys, i + 1);
+    const third = (x1 - x0) / 3;
+    d += ` C${x0 + third},${y0 + at(tangents, i) * third} ${x1 - third},${y1 - at(tangents, i + 1) * third} ${x1},${y1}`;
+  }
+  return d;
 }
