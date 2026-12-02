@@ -1,10 +1,7 @@
 import {
-  CalendarCheck,
-  CalendarDays,
   ChartColumn,
   CircleArrowDown,
   CircleArrowUp,
-  Stethoscope,
   TrendingDown,
   Users,
   Wallet,
@@ -13,7 +10,7 @@ import { useSearchParams } from 'react-router';
 import { ApiError } from '../../../shared/api/errors';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { formatVnd } from '../../../shared/money/format-vnd';
-import { formatDate, todayVn } from '../../../shared/schedule/week';
+import { todayVn } from '../../../shared/schedule/week';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { OfflineBanner } from '../../../shared/ui/offline-banner';
@@ -47,7 +44,7 @@ import { VisitResultCard } from './visit-result-card';
 
 // Trang Tổng quan của Quản trị viên tại `/admin` (dashboard F1; Figma `507:2` Toàn hệ thống, `587:2` Chi nhánh; PLAN dashboard 5.11).
 // Bố cục bám Figma và mã Make `AdminDashboard` (rà lại 02/12/2026). NỘI DUNG theo PLAN: không so sánh kỳ trước, không danh sách chờ, không ô lọc dịch vụ (L10);
-// F6 (đề xuất mở L10, quyết định của Trung 02/12/2026, Đại duyệt khi review) thêm thẻ "Tiền khám đã thu", biểu đồ ba nút, "Dịch vụ được sử dụng nhiều" và
+// F6 (đề xuất mở L10, quyết định của Trung 02/12/2026, Đại duyệt khi review) thêm thẻ "Tiền khám đã thu", biểu đồ đường hai nút, "Dịch vụ được sử dụng nhiều" và
 // "Tỷ lệ sử dụng khung giờ" theo ngày. Biểu đồ ở `chart/`. Mọi số là của máy chủ (T5): trang chỉ định dạng.
 // URL là nguồn duy nhất của bộ lọc (T11); `useRemote` huỷ yêu cầu cũ khi bộ lọc đổi nên phản hồi cũ về sau không đè kết quả mới (DWB-08).
 
@@ -60,10 +57,6 @@ function ratioNote(ratio: Ratio, what: string): string {
     ? 'Chưa đủ dữ liệu'
     : `${formatCount(ratio.tuSo)} trên ${formatCount(ratio.mauSo)} ${what}`;
 }
-
-/** Bốn thẻ hàng 1 (5/20 cột) và năm thẻ hàng 2 (4/20 cột) ở màn rộng. */
-const WIDE = 'lg:col-span-5';
-const NARROW = 'lg:col-span-4';
 
 /** "n khoản; tiền mặt tại quầy …" (phần còn lại là cọc qua ví). */
 function feeNote(fees: AdminDashboard['tienKham']): string {
@@ -189,104 +182,70 @@ function OverviewContent({
           {EMPTY_TEXT}
         </p>
       )}
-      {/* Hai khối có tiêu đề cho trình đọc màn hình; `contents` để chín thẻ chảy chung một lưới. Hàng 1 là bốn thẻ của Make đúng chỗ (Tiền khám đã thu, Lượt
-          khám hoàn thành, Vắng mặt, Khung giờ), mỗi thẻ 5/20 cột; hàng 2 là năm thẻ còn lại của PLAN 5.11, mỗi thẻ 4/20 cột (F6, 02/12/2026) */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-20">
-        <section aria-labelledby="dashboard-period" className="contents">
-          <h2 id="dashboard-period" className="sr-only">
-            Trong khoảng đã chọn
-          </h2>
-          <ul className="contents">
-            <MetricCard
-              label="Tiền khám đã thu trong kỳ"
-              value={formatVnd(data.tienKham.tongTien)}
-              icon={Wallet}
-              tone="blue"
-              note={feeNote(data.tienKham)}
-              className={WIDE}
-            />
-            <MetricCard
-              label="Lượt khám hoàn thành"
-              value={formatCount(data.trongKhoang.hoanThanh)}
-              icon={Users}
-              tone="cyan"
-              note={period}
-              className={WIDE}
-            />
-            <MetricCard
-              label="Tỷ lệ vắng mặt (no-show)"
-              value={formatPercent(data.vangMat.phanTram)}
-              icon={TrendingDown}
-              tone="red"
-              note={ratioNote(data.vangMat, 'lịch đã có kết quả')}
-              className={WIDE}
-            />
-            <MetricCard
-              label="Tỷ lệ sử dụng khung giờ"
-              value={formatPercent(data.khungGio.phanTram)}
-              icon={ChartColumn}
-              tone="indigo"
-              note={ratioNote(
-                data.khungGio,
-                'khung giờ đã phát ra (trừ nghỉ phép đã duyệt)',
-              )}
-              className={WIDE}
-            />
-            <MetricCard
-              label="Lịch khám trong kỳ"
-              value={formatCount(data.trongKhoang.lichKham)}
-              icon={CalendarDays}
-              tone="blue"
-              note={period}
-              className={NARROW}
-            />
-            <MetricCard
-              label="Tiền cọc thu trong kỳ"
-              value={formatVnd(data.tienCoc.tongTien)}
-              icon={CircleArrowDown}
-              tone="emerald"
-              note={`${formatCount(data.tienCoc.soKhoan)} khoản cọc qua ví`}
-              className={NARROW}
-            />
-            <MetricCard
-              label="Đã hoàn vào ví trong kỳ"
-              value={formatVnd(data.hoanTien.tongTien)}
-              icon={CircleArrowUp}
-              tone="orange"
-              note={`${formatCount(data.hoanTien.soKhoan)} khoản hoàn`}
-              className={NARROW}
-              warning={
-                failing > 0
-                  ? `${formatCount(failing)} khoản hoàn đang lỗi, chưa vào ví`
-                  : undefined
-              }
-            />
-          </ul>
-        </section>
-        <section aria-labelledby="dashboard-today" className="contents">
-          <h2 id="dashboard-today" className="sr-only">
-            Hôm nay
-          </h2>
-          <ul className="contents">
-            <MetricCard
-              label="Lịch khám hôm nay"
-              value={formatCount(data.homNay.lichKham)}
-              icon={CalendarCheck}
-              tone="cyan"
-              note="Chưa gồm lịch chờ thanh toán"
-              className={NARROW}
-            />
-            <MetricCard
-              label="Ca hoàn thành hôm nay"
-              value={formatCount(data.homNay.hoanThanh)}
-              icon={Stethoscope}
-              tone="blue"
-              note={`Hôm nay, ${formatDate(data.homNay.ngay)}`}
-              className={NARROW}
-            />
-          </ul>
-        </section>
-      </div>
+      {/* Như Figma `507:2` và Make (quyết định của Trung 02/12/2026, bỏ ba thẻ "Lịch khám trong kỳ", "Lịch khám hôm nay", "Ca hoàn thành hôm nay" mà Figma
+          không có; số vẫn có trong API): hàng 1 bốn thẻ, hàng 2 cọc và đã hoàn, mỗi thẻ nửa bề ngang. Một khối có tiêu đề cho trình đọc màn hình (PLAN 5.11) */}
+      <section
+        aria-labelledby="dashboard-period"
+        className="flex flex-col gap-4"
+      >
+        <h2 id="dashboard-period" className="sr-only">
+          Trong khoảng đã chọn
+        </h2>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <MetricCard
+            label="Tiền khám đã thu trong kỳ"
+            value={formatVnd(data.tienKham.tongTien)}
+            icon={Wallet}
+            tone="blue"
+            note={feeNote(data.tienKham)}
+          />
+          <MetricCard
+            label="Lượt khám hoàn thành"
+            value={formatCount(data.trongKhoang.hoanThanh)}
+            icon={Users}
+            tone="cyan"
+            note={period}
+          />
+          <MetricCard
+            label="Tỷ lệ vắng mặt (no-show)"
+            value={formatPercent(data.vangMat.phanTram)}
+            icon={TrendingDown}
+            tone="red"
+            note={ratioNote(data.vangMat, 'lịch đã có kết quả')}
+          />
+          <MetricCard
+            label="Tỷ lệ sử dụng khung giờ"
+            value={formatPercent(data.khungGio.phanTram)}
+            icon={ChartColumn}
+            tone="indigo"
+            note={ratioNote(
+              data.khungGio,
+              'khung giờ đã phát ra (trừ nghỉ phép đã duyệt)',
+            )}
+          />
+        </ul>
+        <ul className="grid gap-4 sm:grid-cols-2">
+          <MetricCard
+            label="Tiền cọc thu trong kỳ"
+            value={formatVnd(data.tienCoc.tongTien)}
+            icon={CircleArrowDown}
+            tone="emerald"
+            note={`${formatCount(data.tienCoc.soKhoan)} khoản cọc qua ví`}
+          />
+          <MetricCard
+            label="Đã hoàn vào ví trong kỳ"
+            value={formatVnd(data.hoanTien.tongTien)}
+            icon={CircleArrowUp}
+            tone="orange"
+            note={`${formatCount(data.hoanTien.soKhoan)} khoản hoàn`}
+            warning={
+              failing > 0
+                ? `${formatCount(failing)} khoản hoàn đang lỗi, chưa vào ví`
+                : undefined
+            }
+          />
+        </ul>
+      </section>
       {/* Như Figma `507:460` và Make: hàng 1 biểu đồ cạnh "Việc cần xử lý" (`lg:grid-cols-10`, 7/3); hàng 2 "Kết quả lịch khám" cạnh "Dịch vụ được sử dụng
           nhiều" (nửa mỗi bên); hàng 3 "Tỷ lệ sử dụng khung giờ" cả bề ngang (F6) */}
       <div className="grid gap-5 lg:grid-cols-10">

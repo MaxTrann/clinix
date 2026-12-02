@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import type { AdminDashboard } from '../api/dashboard-api';
 import { formatCount, formatPercent } from '../format';
 import { BarPlot } from './bar-plot';
@@ -7,7 +7,8 @@ import { TrendTable } from './trend-table';
 
 // Khối "Tỷ lệ sử dụng khung giờ" theo ngày, cả bề ngang cuối trang (dashboard F6, đề xuất mở L10 ngày 02/12/2026; Make `AdminDashboard`, Q25).
 // Cùng định nghĩa Q2 với thẻ tổng: khung đã đặt trên khung đã phát ra của ca trong ngày, trừ ca bị nghỉ phép đã duyệt. Phần trăm do MÁY CHỦ tính (T5);
-// điểm không có ca (mẫu 0) không có cột và ghi "Chưa có ca". Trục dọc cố định 0 đến 100 %. Có bảng số như biểu đồ F2.
+// điểm không có ca (mẫu 0) không có cột và ghi "Chưa có ca". Trục dọc cố định 0 đến 100 %. Như Make, không có nút "Xem bảng số"; bảng số chỉ cho trình
+// đọc màn hình (DBD-02).
 
 export const SLOT_USAGE_EMPTY_TEXT =
   'Chưa có ca làm việc trong khoảng đã chọn.';
@@ -21,8 +22,6 @@ export function SlotUsageChart({
   usage: AdminDashboard['khungGioTheoNgay'];
   className?: string;
 }) {
-  const [showTable, setShowTable] = useState(false);
-  const tableId = useId();
   const titleId = useId();
   const points = usage.diem;
   const unit = usage.donVi;
@@ -51,25 +50,14 @@ export function SlotUsageChart({
       aria-labelledby={titleId}
       className={`min-w-0 rounded-2xl border border-gray-100 bg-white p-5 ${className}`}
     >
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <h2 id={titleId} className="text-sm font-semibold text-text-primary">
-            Tỷ lệ sử dụng khung giờ
-          </h2>
-          <p className="mt-0.5 text-xs text-text-muted">
-            Khung giờ đã đặt trên khung giờ đã phát ra theo lịch làm việc {per},
-            trừ ca nghỉ phép đã duyệt.
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-expanded={showTable}
-          aria-controls={tableId}
-          onClick={() => setShowTable((shown) => !shown)}
-          className="min-h-11 shrink-0 self-start rounded-xl border border-gray-200 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
-        >
-          {showTable ? 'Ẩn bảng số' : 'Xem bảng số'}
-        </button>
+      <div>
+        <h2 id={titleId} className="text-sm font-semibold text-text-primary">
+          Tỷ lệ sử dụng khung giờ
+        </h2>
+        <p className="mt-0.5 text-xs text-text-muted">
+          Khung giờ đã đặt trên khung giờ đã phát ra theo lịch làm việc {per},
+          trừ ca nghỉ phép đã duyệt.
+        </p>
       </div>
 
       <BarPlot
@@ -90,7 +78,6 @@ export function SlotUsageChart({
       />
 
       <TrendTable
-        id={tableId}
         caption={`Tỷ lệ sử dụng khung giờ ${per}`}
         points={points}
         unit={unit}
@@ -106,7 +93,6 @@ export function SlotUsageChart({
           },
           { header: 'Tỷ lệ', cell: percentText },
         ]}
-        hidden={!showTable}
       />
     </section>
   );

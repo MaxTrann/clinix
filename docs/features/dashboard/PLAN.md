@@ -488,6 +488,8 @@ Không bảng tổng hợp, không bộ nhớ đệm ở bản đầu. Khoảng 
 
 ### 5.11 Giao diện Quản trị viên (F1, F2)
 
+> **Cập nhật 02/12/2026 (quyết định của Trung, cần báo Đại; dòng 02/12/2026 ở TRACKING):** trang bám Figma `507:2` và Make. Bỏ ba thẻ "Lịch khám trong kỳ", "Lịch khám hôm nay", "Ca hoàn thành hôm nay" và khối "Hôm nay" (số vẫn có trong API: `trongKhoang.lichKham`, `homNay`); còn sáu thẻ: hàng 1 tiền khám, lượt hoàn thành, vắng mặt, khung giờ; hàng 2 cọc, đã hoàn. Biểu đồ là ĐƯỜNG SVG tự vẽ, hai nút "Tiền khám đã thu", "Số lượt khám"; bỏ chuỗi "Lịch đặt mới" (Q5: `xuHuong.diem[].soLuong` vẫn trả nhưng không hiện). Bỏ nút "Xem bảng số" ở cả hai biểu đồ; bảng số vẫn có nhưng chỉ cho trình đọc màn hình (`sr-only`, DBD-02). Các gạch đầu dòng dưới đây khác phần này thì theo phần này.
+
 - Tiêu đề "Tổng quan"; dòng phạm vi (Chi nhánh: tên chi nhánh).
 - **Bộ lọc:** "Từ ngày", "Đến ngày" (`input type="date"`), "Chi nhánh" chỉ khi Toàn hệ thống (mặc định "Tất cả chi nhánh"), nút "Áp dụng" và "Tải lại". Kiểm tại chỗ trước khi gọi (thiếu, đảo ngược, quá 366 ngày). Giá trị ở URL (T11). Chi nhánh: **không** gửi `chiNhanhId`. *(Đã làm ở F1, 28/11/2026: hai ô ngày dùng `DateField` dùng chung, dd/mm/yyyy, vì luật UX1-61 cấm `input type="date"` ngoài nó; thêm bốn nút kỳ "7 ngày", "30 ngày", "Tháng này", "Năm nay" của Figma `507:2`, làm sớm mục "làm sau" ở 6.5 theo quyết định của Trung; bố cục bám Figma `507:2`, nội dung theo hợp đồng 5.7, khác Figma ghi ở TRACKING.)*
 - **Khối "Hôm nay":** hai thẻ (lịch khám, ca hoàn thành).
