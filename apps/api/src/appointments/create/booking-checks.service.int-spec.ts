@@ -123,7 +123,7 @@ const lockNoShow = (accountId: string) =>
   );
 
 describe('đường thành công và CHỈ ĐỌC (DL-24, BCK-05, BCK-09)', () => {
-  it('DL-24, BCK-05 trả đủ tomTat (12 khoá) và thoiGianMayChu; KHÔNG đổi dữ liệu (lịch hẹn, khung giờ, thông báo, cờ no-show trước và sau bằng nhau)', async () => {
+  it('DL-24, BCK-05 trả đủ tomTat (14 khoá) và thoiGianMayChu; KHÔNG đổi dữ liệu (lịch hẹn, khung giờ, thông báo, cờ no-show trước và sau bằng nhau)', async () => {
     const w = await world();
     const before = await dataState();
 
@@ -133,19 +133,25 @@ describe('đường thành công và CHỈ ĐỌC (DL-24, BCK-05, BCK-09)', () =
       'thoiGianMayChu',
       'tomTat',
     ]);
-    expect(Object.keys(result.tomTat)).toHaveLength(12);
+    expect(Object.keys(result.tomTat)).toHaveLength(14);
     expect(result.tomTat).toMatchObject({
       dichVu: { thoiLuongPhut: 30 },
       bacSi: { hoTen: w.doctor.account.hoTen, chucDanh: 'BS' },
       chiNhanh: { ten: w.branch.ten, diaChi: w.branch.diaChi },
       thoiGian: '2026-11-10T01:00:00.000Z',
-      nguoiKham: { hoTen: w.patient.account.hoTen, laBanThan: true },
+      nguoiKham: {
+        hoTen: w.patient.account.hoTen,
+        laBanThan: true,
+        moiQuanHe: null,
+      },
       giaDichVu: '100000.00',
       phuPhi: '0.00',
       giaApDung: '100000.00',
       tienCoc: '0.00',
       chinhSachHoan: null,
       soDuVi: null,
+      duSoDu: null,
+      soTienThieu: null,
     });
     // đồng hồ giả: 08:00 ngày 02/11/2026 giờ Việt Nam = 01:00Z
     expect(result.thoiGianMayChu).toBe('2026-11-02T01:00:00.000Z');
@@ -224,6 +230,45 @@ describe('đường thành công và CHỈ ĐỌC (DL-24, BCK-05, BCK-09)', () =
 
     expect('soDuVi' in result.tomTat).toBe(true);
     expect(result.tomTat.soDuVi).toBeNull();
+  });
+
+  // UITT-02 trên DB thật (PR số dư ví và thanh toán cọc, 02/12/2026): cọc đọc từ `dich_vu_kham.muc_dat_coc` thật, số dư từ cổng; đủ/thiếu và số thiếu do máy chủ tính.
+  it.each([
+    ['120000.00', true, null],
+    ['50000.00', true, null],
+    ['49999.99', false, '0.01'],
+    ['0.00', false, '50000.00'],
+  ])(
+    'UITT-02 cọc 50000.00, số dư %s ⇒ duSoDu %s, soTienThieu %s',
+    async (soDu, duSoDu, soTienThieu) => {
+      const w = await world();
+      await setDeposit(w.dichVuKhamId, '50000.00');
+      w.wallet.availableCall.returns(soDu);
+
+      const result = await w.check(0);
+
+      expect(result.tomTat.soDuVi).toBe(soDu);
+      expect(result.tomTat.duSoDu).toBe(duSoDu);
+      expect(result.tomTat.soTienThieu).toBe(soTienThieu);
+    },
+  );
+
+  it('UITT-02 số dư là của TÀI KHOẢN đặt: hồ sơ bản thân và người thân cho cùng duSoDu và soTienThieu; cọc 0 thì ba khoá của ví đều null', async () => {
+    const w = await world();
+    await setDeposit(w.dichVuKhamId, '50000.00');
+    w.wallet.availableCall.returns('10000.00');
+
+    const self = await w.check(0);
+    const relative = await w.check(0, w.relativeId);
+
+    for (const result of [self, relative]) {
+      expect(result.tomTat.duSoDu).toBe(false);
+      expect(result.tomTat.soTienThieu).toBe('40000.00');
+    }
+    await setDeposit(w.dichVuKhamId, '0.00');
+    const free = await w.check(0);
+    expect(free.tomTat.duSoDu).toBeNull();
+    expect(free.tomTat.soTienThieu).toBeNull();
   });
 });
 
@@ -381,9 +426,11 @@ describe('hồ sơ đi khám (DL-11, DL-12) và id lớn hơn 2^53', () => {
     const below = await failureOf(w.check(0, '9007199254740992'));
     const above = await failureOf(w.check(0, '9007199254740994'));
 
+    // Fixture `relative` chèn mối quan hệ 'Con'
     expect(found.tomTat.nguoiKham).toStrictEqual({
       hoTen: 'Người Thân Số Lớn',
       laBanThan: false,
+      moiQuanHe: 'Con',
     });
     expect(below.body.maLoi).toBe('KHONG_TIM_THAY');
     expect(above.body.maLoi).toBe('KHONG_TIM_THAY');

@@ -411,6 +411,7 @@ describe('WPF6 thanh toán và chuyển sang Bước 6', () => {
           duSoDu: false,
           soDuSauThanhToan: null,
           soDuKhaDung: '20000.00',
+          soTienThieu: '80000.00',
         });
       },
     });
@@ -422,6 +423,13 @@ describe('WPF6 thanh toán và chuyển sang Bước 6', () => {
     expect(
       screen.getByRole('link', { name: 'Nạp tiền vào ví' }),
     ).toBeInTheDocument();
+    // UITT-10 TT-06: số thiếu là con số của máy chủ (100.000 − 20.000 do máy chủ tính), nêu cả ở tiêu đề lẫn câu hướng dẫn
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Số dư ví không đủ (thiếu 80.000đ)',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Nạp thêm 80.000đ để thanh toán.',
+    );
   });
 });
 

@@ -79,7 +79,9 @@ const DETAIL_KEYS = [
   'chiNhanh',
   'choPhepDoiLich',
   'choPhepHuy',
+  'chucDanhBacSi',
   'chuyenKhoa',
+  'diaChiChiNhanh',
   'dichVu',
   'giaSnapshot',
   'hanThanhToan',
@@ -153,7 +155,7 @@ async function world() {
 }
 
 describe('GET /patient/appointments/:maLichHen', () => {
-  it('LSH-10, LSH-14, HDL-11 chi tiết: đúng mười chín khoá (booking B19: thêm `moc`; reschedule B5: thêm `choPhepDoiLich`, `yeuCauDoiLich`); thanhToan là đối tượng của cổng thanh toán THẬT (payment B7: chưa thu đồng nào), hoanTien là null (RefundPort THẬT từ payment B9, nhưng lịch dựng không có khoản cọc qua ví nên findRefund trả null); lyDoKham và thoiGianMayChu đúng; không khoá nào lộ id, không lyDoHuy, không email, SĐT, băm', async () => {
+  it('LSH-10, LSH-14, HDL-11 chi tiết: đúng hai mươi mốt khoá (booking B19: thêm `moc`; reschedule B5: thêm `choPhepDoiLich`, `yeuCauDoiLich`; UI6: thêm `chucDanhBacSi`, `diaChiChiNhanh`); thanhToan là đối tượng của cổng thanh toán THẬT (payment B7: chưa thu đồng nào), hoanTien là null (RefundPort THẬT từ payment B9, nhưng lịch dựng không có khoản cọc qua ví nên findRefund trả null); lyDoKham và thoiGianMayChu đúng; không khoá nào lộ id, không lyDoHuy, không email, SĐT, băm', async () => {
     const w = await world();
     const res = await get(MINE, w.token);
     expect(res.status).toBe(200);
@@ -162,7 +164,14 @@ describe('GET /patient/appointments/:maLichHen', () => {
       maLichHen: MINE,
       trangThai: 'DaXacNhan',
       bacSi: 'Bác Sĩ Chi Tiết',
-      nguoiKham: { hoTen: 'Bệnh Nhân Chi Tiết', laBanThan: true },
+      nguoiKham: {
+        hoTen: 'Bệnh Nhân Chi Tiết',
+        laBanThan: true,
+        moiQuanHe: null,
+      },
+      // Fixture: `AdminFixtures.doctor` đặt chức danh `BS`, `AdminFixtures.branch` đặt địa chỉ "Địa chỉ minh họa"
+      chucDanhBacSi: 'BS',
+      diaChiChiNhanh: 'Địa chỉ minh họa',
       choPhepHuy: true,
       lyDoKham: 'Đau đầu ba ngày',
       // payment B7 (TRACKING booking 3.47.4): TRƯỚC là `null` (cổng Noop); lớp thật `PaymentSummaryReader.findPayment` trả `null` CHỈ khi không có lịch (Q21), lịch chưa thu đồng nào là đối tượng
@@ -259,7 +268,12 @@ describe('GET /patient/appointments/:maLichHen', () => {
     const rel = detailOf(await get(MINE_REL, w.token));
     expect(rel).toMatchObject({
       trangThai: 'HoanThanh',
-      nguoiKham: { hoTen: 'Người Thân Chi Tiết', laBanThan: false },
+      nguoiKham: {
+        hoTen: 'Người Thân Chi Tiết',
+        laBanThan: false,
+        // `fx.relative` chèn hồ sơ với quan hệ mặc định `Con`
+        moiQuanHe: 'Con',
+      },
       choPhepHuy: false,
       lyDoKham: null,
     });
@@ -269,6 +283,48 @@ describe('GET /patient/appointments/:maLichHen', () => {
     expect(pending.hanThanhToan).toBe(
       new Date(T0.getTime() + 15 * 60 * 1000).toISOString(),
     );
+  });
+
+  it('UI6-07 chức danh, địa chỉ và quan hệ qua HTTP đúng cột DB: bác sĩ BS_CKII, địa chỉ chi nhánh, hồ sơ người thân `Me` ra đúng mã; bản thân moiQuanHe null; danh sách KHÔNG có ba khoá này', async () => {
+    const w = await world();
+    await h.db.query('UPDATE bac_si SET chuc_danh = ? WHERE tai_khoan_id = ?', [
+      'BS_CKII',
+      w.doctor.account.taiKhoanId,
+    ]);
+    await h.db.query(
+      'UPDATE chi_nhanh SET dia_chi = ? WHERE chi_nhanh_id = ?',
+      ['45 Lê Lợi, Quận 1', w.branch.chiNhanhId],
+    );
+    await h.db.query(
+      'UPDATE ho_so_nguoi_than SET moi_quan_he = ? WHERE ho_so_nguoi_than_id = ?',
+      ['Me', w.relativeId],
+    );
+
+    const own = detailOf(await get(MINE, w.token));
+    expect(own.chucDanhBacSi).toBe('BS_CKII');
+    expect(own.diaChiChiNhanh).toBe('45 Lê Lợi, Quận 1');
+    expect(own.nguoiKham.moiQuanHe).toBeNull();
+    const rel = detailOf(await get(MINE_REL, w.token));
+    expect(rel.nguoiKham).toStrictEqual({
+      hoTen: 'Người Thân Chi Tiết',
+      laBanThan: false,
+      moiQuanHe: 'Me',
+    });
+
+    // Ca âm: danh sách giữ mười hai khoá, không lọt khoá mới của chi tiết
+    const list = await request(h.app.getHttpServer())
+      .get(BASE)
+      .set('Authorization', `Bearer ${w.token}`);
+    expect(list.status).toBe(200);
+    const text = JSON.stringify(list.body);
+    for (const leak of [
+      'chucDanhBacSi',
+      'diaChiChiNhanh',
+      'moiQuanHe',
+      'BS_CKII',
+      '45 Lê Lợi',
+    ])
+      expect(text).not.toContain(leak);
   });
 
   it('QB-09 chữ thường, lẫn lộn và khoảng trắng hai đầu được chuẩn hoá: 200, cùng lịch, maLichHen trả về là chữ hoa', async () => {

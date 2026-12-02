@@ -68,7 +68,8 @@ function toRescheduleRequest(
 }
 
 /**
- * Chi tiết = mười hai khoá của `toItem` cộng bảy khoá (`lyDoKham`, `thanhToan`, `hoanTien`, `thoiGianMayChu`, `moc`, `choPhepDoiLich`, `yeuCauDoiLich`). `serverTime` do người gọi lấy (đồng hồ giả
+ * Chi tiết = mười hai khoá của `toItem` cộng chín khoá (`lyDoKham`, `thanhToan`, `hoanTien`, `thoiGianMayChu`, `moc`, `choPhepDoiLich`, `yeuCauDoiLich`, và booking UI6: `chucDanhBacSi`,
+ * `diaChiChiNhanh`), đồng thời `nguoiKham` có thêm `moiQuanHe` (`null` khi `laBanThan`). `serverTime` do người gọi lấy (đồng hồ giả
  * được trong test); ISO 8601 UTC, GIỮ mili giây (3.15.1, câu (d)). Hai khoá đổi lịch (reschedule B5) do `RescheduleDetailReader` quyết.
  */
 export function toDetail(
@@ -83,8 +84,13 @@ export function toDetail(
     };
   },
 ): PatientAppointmentDetail {
+  const item = toItem(row);
   return {
-    ...toItem(row),
+    ...item,
+    // Ghi đè khoá `nguoiKham` của dòng danh sách (giữ nguyên vị trí khoá): chi tiết thêm quan hệ để phiếu hẹn ghi "<tên> · <quan hệ>"
+    nguoiKham: { ...item.nguoiKham, moiQuanHe: row.moiQuanHe },
+    chucDanhBacSi: row.chucDanhBacSi,
+    diaChiChiNhanh: row.diaChiChiNhanh,
     lyDoKham: row.lyDoKham,
     thanhToan: toPayment(extras.thanhToan),
     hoanTien: toRefund(extras.hoanTien),

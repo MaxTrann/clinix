@@ -21,6 +21,11 @@ export interface DepositPreview {
   /** `null` khi `duSoDu = false` (máy chủ không trả "số dư âm"). */
   soDuSauThanhToan: string | null;
   duSoDu: boolean;
+  /**
+   * Số còn thiếu do MÁY CHỦ tính (TT-06, 02/12/2026): chuỗi decimal DƯƠNG khi `duSoDu = false`, `null` khi đủ. Web chỉ hiện, KHÔNG tự trừ (cùng nguồn `shortfallMoney` với
+   * `POST /booking/checks`, nên Bước 5 và trang này nêu cùng một số).
+   */
+  soTienThieu: string | null;
   hanThanhToan: string | null;
   thoiGianMayChu: string;
 }
@@ -34,15 +39,25 @@ export interface DepositPaymentResult {
   daXuLyTruocDo: boolean;
 }
 
+// Số tiền dương trên CHUỖI (không `Number`): không dấu trừ và có ít nhất một chữ số khác 0 ("0.00" không phải số thiếu)
+const isPositiveAmount = (value: string): boolean =>
+  !value.startsWith('-') && /[1-9]/.test(value);
+
 export function parseDepositPreview(raw: unknown): DepositPreview {
   const body = readRecord(raw);
   const duSoDu = readBoolean(body.duSoDu);
+  const soTienThieu =
+    body.soTienThieu === null ? null : readAmount(body.soTienThieu);
+  // Bất biến của máy chủ: đủ ⇒ không có số thiếu; thiếu ⇒ có số thiếu DƯƠNG. Dữ liệu mâu thuẫn là phản hồi hỏng (đóng khi lỗi), không vẽ cảnh báo theo một nửa dữ liệu.
+  if (duSoDu ? soTienThieu !== null : soTienThieu === null) return invalid();
+  if (soTienThieu !== null && !isPositiveAmount(soTienThieu)) return invalid();
   return {
     soTienCan: readAmount(body.soTienCan),
     soDuKhaDung: readAmount(body.soDuKhaDung),
     soDuSauThanhToan:
       body.soDuSauThanhToan === null ? null : readAmount(body.soDuSauThanhToan),
     duSoDu,
+    soTienThieu,
     hanThanhToan:
       body.hanThanhToan === null ? null : readIso(body.hanThanhToan),
     thoiGianMayChu: readIso(body.thoiGianMayChu),

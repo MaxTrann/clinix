@@ -49,6 +49,9 @@ function row(
     hanThanhToan: null,
     lichHenId: '9001',
     lyDoKham: null,
+    chucDanhBacSi: 'ThS_BS',
+    diaChiChiNhanh: '12 Nguyễn Huệ, Quận 1',
+    moiQuanHe: null,
     thoiDiemXacNhan: null,
     thoiDiemTiepDon: null,
     thoiDiemHoanThanh: null,
@@ -111,11 +114,12 @@ describe('LSH-10 chi tiết: một lần runReadOnly, hàng và hai cổng chung
     ]);
   });
 
-  it('LSH-10 cổng mặc định (như Noop) trả null ⇒ thanhToan và hoanTien là null; đủ mười chín khoá (có `moc`, `choPhepDoiLich`, `yeuCauDoiLich`); không lichHenId', async () => {
+  it('LSH-10 cổng mặc định (như Noop) trả null ⇒ thanhToan và hoanTien là null; đủ hai mươi mốt khoá (có `moc`, `choPhepDoiLich`, `yeuCauDoiLich`, UI6-03: `chucDanhBacSi`, `diaChiChiNhanh`); không lichHenId và không khoá kết thúc bằng Id', async () => {
     const detail = await service.detail(PATIENT, CODE);
     expect(detail.thanhToan).toBeNull();
     expect(detail.hoanTien).toBeNull();
-    expect(Object.keys(detail)).toHaveLength(19);
+    expect(Object.keys(detail)).toHaveLength(21);
+    expect(Object.keys(detail).filter((key) => key.endsWith('Id'))).toEqual([]);
     expect(detail.moc).toStrictEqual({
       xacNhan: null,
       tiepDon: null,

@@ -29,6 +29,20 @@ export const statusBody = (patch: Record<string, unknown> = {}) => ({
   ...patch,
 });
 
+// Một dòng của `GET /patient/appointments` (chỉ các khoá liên kết TT-07 đọc, thêm vài khoá thừa như máy chủ thật): lịch đang giữ chỗ, hạn thanh toán là tham số
+export const heldItem = (
+  maLichHen: string,
+  hanThanhToan: string | null,
+  patch: Record<string, unknown> = {},
+) => ({
+  maLichHen,
+  trangThai: 'ChoThanhToan',
+  hanThanhToan,
+  tienCoc: '100000.00',
+  choPhepHuy: true,
+  ...patch,
+});
+
 export const apiError = (status: number, maLoi: string): TopupReply => ({
   status,
   body: { maLoi, thongBao: 'câu của máy chủ' },
@@ -95,8 +109,12 @@ export function installFakeTopupApi() {
     status: (id: string): TopupReply => ({
       body: statusBody({ maGiaoDich: id }),
     }),
+    // TT-07: `GET /patient/appointments?trangThai=ChoThanhToan` của liên kết "Tiếp tục thanh toán lịch đang giữ chỗ"; mặc định không có lịch nào đang giữ chỗ
+    held: (): TopupReply => ({ body: { items: [] } }),
   };
   const fake = installFakePaymentFetch((method, path) => {
+    if (method === 'GET' && path === '/patient/appointments')
+      return handlers.held();
     const match = /^\/patient\/wallet\/topups\/(.+)$/.exec(path);
     if (method === 'POST' && path === '/patient/wallet/topups')
       return handlers.create();

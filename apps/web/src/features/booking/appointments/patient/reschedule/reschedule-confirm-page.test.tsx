@@ -154,7 +154,11 @@ describe('nhánh tự đổi, `loai = TuDoi` (WDH-34)', () => {
           bacSi: 'Trần Thị B',
           chuyenKhoa: 'Da liễu',
           chiNhanh: 'CLINIX Thủ Đức',
-          nguoiKham: { hoTen: 'Lê Văn C', laBanThan: false },
+          nguoiKham: {
+            hoTen: 'Lê Văn C',
+            laBanThan: false,
+            moiQuanHe: 'Con',
+          },
         });
       },
     });

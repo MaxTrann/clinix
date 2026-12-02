@@ -1,7 +1,7 @@
 import { jsonResponse } from './fake-appointment-list-api';
 
 // API giả của HAI điểm cuối thanh toán cọc mà `DepositPaymentPanel` gọi (booking F6; hợp đồng B5 của `payment`), để test Bước Thanh toán chạy panel THẬT qua `fetch` giả:
-//   GET  /patient/appointments/:maLichHen/payment-preview  xem trước ⇒ `gateway.preview` (6 khoá)
+//   GET  /patient/appointments/:maLichHen/payment-preview  xem trước ⇒ `gateway.preview` (7 khoá)
 //   POST /patient/appointments/:maLichHen/payment          thanh toán ⇒ `gateway.paid` (5 khoá)
 // Bọc `delegate` như `createFakeAppointmentDetailApi`: đường dẫn khác chuyển cho `delegate`. `testing/` của booking KHÔNG import `features/payment/testing/*` (BWZ-08 cấm import sâu), nên hợp đồng
 // được viết lại ở đây; lệch hợp đồng thật sẽ lộ ở test tích hợp qua panel thật. Ghi thân POST để test khẳng định "đúng một POST, thân `{}`". Chỉ test dùng; KHÔNG gọi backend thật; dữ liệu giả.
@@ -19,6 +19,7 @@ export const previewBody = (patch: Record<string, unknown> = {}) => ({
   soDuKhaDung: '350000.00',
   soDuSauThanhToan: '250000.00',
   duSoDu: true,
+  soTienThieu: null,
   hanThanhToan: '2026-11-23T08:15:00.000Z',
   thoiGianMayChu: '2026-11-23T08:00:00.000Z',
   ...patch,

@@ -117,6 +117,7 @@ function AmountCard({
   // Sau khi thanh toán: số dư hiện tại lấy từ kết quả của máy chủ, bỏ dòng "sau thanh toán" (đã xảy ra)
   const balance = paid?.soDuKhaDung ?? preview.soDuKhaDung;
   const after = paid === null ? preview.soDuSauThanhToan : null;
+  // TT-05 (02/12/2026): số dư màu đỏ khi KHÔNG ĐỦ (cờ `duSoDu` của máy chủ), để không ai tưởng đủ tiền vì màu xanh; đã thanh toán thì luôn đủ
   return (
     <div className="rounded-[15px] border border-gray-200 bg-white p-[22.5px]">
       <p className="text-[13px] leading-[19.5px] text-gray-600">
@@ -129,7 +130,9 @@ function AmountCard({
         <MoneyRow
           label={DEPOSIT_TEXT.currentBalance}
           value={formatVnd(balance)}
-          valueClass="text-success"
+          valueClass={
+            paid === null && !preview.duSoDu ? 'text-danger' : 'text-success'
+          }
         />
         {after !== null && (
           <MoneyRow
@@ -195,12 +198,19 @@ export function DepositPaymentPanel({
     <div>
       <AmountCard preview={preview} paid={paid} />
 
-      {!preview.duSoDu && paid === null && outcome?.kind !== 'blocked' && (
-        <Notice tone="warning">
-          {DEPOSIT_TEXT.insufficient}
-          <TopupLink />
-        </Notice>
-      )}
+      {preview.soTienThieu !== null &&
+        paid === null &&
+        outcome?.kind !== 'blocked' && (
+          <Notice tone="warning">
+            <p className="font-semibold text-gray-900">
+              {DEPOSIT_TEXT.insufficientTitle(formatVnd(preview.soTienThieu))}
+            </p>
+            <p>
+              {DEPOSIT_TEXT.insufficientBody(formatVnd(preview.soTienThieu))}
+            </p>
+            <TopupLink />
+          </Notice>
+        )}
       {outcome?.kind === 'blocked' && (
         <Notice tone="danger">
           {outcome.message}

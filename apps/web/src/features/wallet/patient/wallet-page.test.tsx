@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
@@ -517,4 +523,80 @@ describe('trang Ví của tôi (payment F1)', () => {
     for (const button of buttons) expect(button).toBeDisabled();
     await historyTable();
   });
+});
+
+// TT-07 (Đại chốt 02/12/2026): liên kết quay lại lịch đang giữ chỗ ở đầu trang ví. UITT-13 là [đề xuất]. Mốc "bây giờ" đặt cố định để hạn giữ chỗ còn hạn.
+describe('trang Ví của tôi — liên kết lịch đang giữ chỗ (UITT-13)', () => {
+  const LINK = { name: 'Tiếp tục thanh toán lịch đang giữ chỗ' };
+  const held = (maLichHen: string, hanThanhToan: string | null) => ({
+    maLichHen,
+    trangThai: 'ChoThanhToan',
+    hanThanhToan,
+  });
+  const fixNow = () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.parse('2026-12-02T03:00:00.000Z'));
+  };
+  afterEach(() => vi.useRealTimers());
+
+  it('UITT-13 có lịch đang giữ chỗ còn hạn ⇒ liên kết tới trang thanh toán của lịch có hạn gần nhất, đứng giữa tiêu đề và các thẻ số dư; hỏi máy chủ đúng một lần, không dùng storage (WVI-06)', async () => {
+    fixNow();
+    const api = installFakeWalletApi();
+    api.handlers.held = () => ({
+      body: {
+        items: [
+          held('CX-XA', '2026-12-02T03:09:00.000Z'),
+          held('CX-XB', '2026-12-02T03:04:00.000Z'),
+        ],
+      },
+    });
+    renderPage();
+    const link = await screen.findByRole('link', LINK);
+    expect(link).toHaveAttribute('href', '/dat-lich/thanh-toan/CX-XB');
+    const cards = await balances();
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(
+      title.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      link.compareDocumentPosition(cards) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      api.requests.filter((r) => r.path === '/patient/appointments'),
+    ).toEqual([
+      expect.objectContaining({
+        method: 'GET',
+        query: { page: '1', trangThai: 'ChoThanhToan' },
+      }),
+    ]);
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it.each([
+    ['không có lịch nào đang giữ chỗ', () => ({ body: { items: [] } })],
+    [
+      'lịch giữ chỗ đã quá hạn',
+      () => ({ body: { items: [held('CX-XA', '2026-12-02T02:59:00.000Z')] } }),
+    ],
+    ['máy chủ lỗi 500', serverError],
+  ])(
+    'UITT-13 %s ⇒ không có liên kết, không có thông báo lỗi; số dư và lịch sử vẫn hiện bình thường',
+    async (_name, reply) => {
+      fixNow();
+      const api = installFakeWalletApi();
+      api.handlers.held = reply;
+      renderPage();
+      await balances();
+      await historyTable();
+      await waitFor(() =>
+        expect(
+          api.requests.filter((r) => r.path === '/patient/appointments'),
+        ).toHaveLength(1),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(screen.queryByRole('link', LINK)).toBeNull();
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
 });

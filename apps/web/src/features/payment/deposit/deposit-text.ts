@@ -10,7 +10,12 @@ export const DEPOSIT_TEXT = {
   // [đề xuất] Trạng thái chưa có frame
   loading: 'Đang tải thông tin thanh toán...',
   submitting: 'Đang thanh toán...',
-  insufficient: 'Số dư ví không đủ để thanh toán. Hãy nạp thêm tiền.',
+  // TT-06 (Đại chốt 02/12/2026): Figma `452:2` nêu số thiếu. `shortfall` là số máy chủ trả đã qua `formatVnd`. Nửa sau câu Figma ("Sau khi nạp, bạn sẽ được đưa về đúng lịch hẹn này…") bỏ vì
+  // ứng dụng không tự đưa về (chỉ có liên kết "Tiếp tục thanh toán lịch đang giữ chỗ" ở trang ví, TT-07)
+  insufficientTitle: (shortfall: string) =>
+    `Số dư ví không đủ (thiếu ${shortfall})`,
+  insufficientBody: (shortfall: string) =>
+    `Nạp thêm ${shortfall} để thanh toán.`,
   topupLink: 'Nạp tiền vào ví',
   paid: 'Thanh toán thành công. Lịch hẹn đã được xác nhận.',
   paidBefore: 'Lịch hẹn này đã được thanh toán trước đó. Ví không bị trừ thêm.',

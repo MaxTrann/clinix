@@ -46,7 +46,7 @@ export async function postCheck(
   );
 }
 
-// Cùng lời gọi `checks` cho Bước 5 (booking F5): đọc ĐỦ 12 khoá của `tomTat` (giá, cọc, chính sách hoàn, chi nhánh…) thay vì ba khoá của Bước 4.
+// Cùng lời gọi `checks` cho Bước 5 (booking F5): đọc ĐỦ 14 khoá của `tomTat` (giá, cọc, chính sách hoàn, chi nhánh, số dư ví…) thay vì ba khoá của Bước 4.
 export async function postCheckConfirmation(
   khungGioId: string,
   hoSoNguoiThanId: string | null,

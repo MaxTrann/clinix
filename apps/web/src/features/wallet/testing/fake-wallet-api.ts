@@ -91,6 +91,8 @@ export function installFakeWalletApi() {
       void body;
       return { body: CREATED_WITHDRAWAL, status: 201 };
     },
+    // TT-07: `GET /patient/appointments?trangThai=ChoThanhToan` của liên kết "Tiếp tục thanh toán lịch đang giữ chỗ"; mặc định không có lịch nào đang giữ chỗ
+    held: (): FakeReply => ({ body: { items: [] } }),
   };
 
   const fetchMock = vi.fn(
@@ -114,6 +116,8 @@ export function installFakeWalletApi() {
       else if (path === '/patient/wallet') reply = handlers.overview();
       else if (path === '/patient/wallet/transactions')
         reply = handlers.transactions(query);
+      else if (method === 'GET' && path === '/patient/appointments')
+        reply = handlers.held();
       else
         reply = {
           body: { maLoi: 'KHONG_TIM_THAY', thongBao: 'x' },
