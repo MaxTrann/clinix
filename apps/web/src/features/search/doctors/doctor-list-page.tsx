@@ -82,7 +82,7 @@ export function DoctorListPage() {
         </div>
       ) : (
         <>
-          <BookingSlotBanner />
+          {service && <BookingSlotBanner mucDatCoc={service.mucDatCoc} />}
           <div className="mt-6">
             <DoctorFilters
               values={search.values}

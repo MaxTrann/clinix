@@ -5063,6 +5063,83 @@ Bộ chạy script Python NGOÀI repo: sao lưu kèm SHA-256 và khôi phục tr
 | M16 | thoiLuongPhut = 0 | BẮT: PBC-01 (10:30 + 45 phút), PBC-02 | **BẮT** | 2 đỏ, 31 đạt (`pending-branch-changes.rules.spec.ts`) | PBC-01 bảng ví dụ vùng bị loại (CG-06, DL-18; admin Q6, Q48) vượt giờ đóng mới: 10:30 + 45 phút = 11:15 |
 | M17 | bookability.reader truyền ca cố định CaSang | BẮT: PBC-08 (ô chiều) | **BẮT** | 1 đỏ, 33 đạt (`bookability.reader.int-spec.ts`) | BKR-06 cổng nghỉ phép và đổi chi nhánh (H5, H6, 5.10) PBC-08 (B16b) khung giờ ca CHIỀU: cổng đổi chi nhánh nhận `ca: CaChieu` và ngayGio đúng giờ chiề |
 
+### 3.51 Sửa giao diện đặt lịch bước 3 đến 5 (chưa có issue; Đại chốt 01/12/2026 các mục B3-01, B3-08, B4-01, B5-01, B4-06, C-02, C-03; làm 01 đến 02/12/2026; chỉ web; chờ Đại commit và mở PR, Trung review)
+
+Nguồn chốt: `ra_ui_dat_lich_quyet_dinh_2026-12-01.json` (ngoài repo). Claude Code (Claude Sonnet 5.5), nhánh `feat/booking-ui-buoc-3-5` từ `origin/main` `9a6ad42`, plan-first: phiên kiểm độc lập duyệt kỹ thuật theo ủy quyền của Đại, Đại trả lời phần sản phẩm bằng hộp câu hỏi ngày 02/12/2026. Không sửa API, không đổi `package.json` hay lock.
+
+**Câu đã trả lời trong khi làm (02/12/2026):**
+
+| Câu | Chốt | Ai |
+|---|---|---|
+| Đ1 | Sửa **một dòng** `search/doctors/doctor-list-page.tsx` (ngoài phạm vi duyệt sẵn, module `search` của Trung) để câu báo Bước 3 nhận mức cọc | Đại |
+| Đ2 | Nút của nhóm lỗi "Khung giờ không đặt được" ghi "Chọn lại bác sĩ & giờ" | Đại |
+| Đ3 | Vào Bước 4 không qua Bước 3 (trang chuyên khoa, Đội ngũ bác sĩ, thẻ của Trợ lý AI, liên kết cũ): giữ như trước, về Bước 1 với chữ "Chọn lại dịch vụ" | Đại |
+| Đ4 | "Quản lý lịch hẹn" mở tab mới (lý do khám đang gõ chỉ ở bộ nhớ trang); "Xem lịch hẹn của tôi" (đã bị khoá) mở cùng tab | Đại |
+| K3 | Khối ngày không có khung giờ áp **mọi nơi** (Bước 3, trang chuyên khoa, Đội ngũ, ba chỗ đổi lịch dùng `SlotPicker`), gồm cả ngày danh sách rỗng (thêm câu phụ có sẵn "Vui lòng chọn ngày khác") | Đại |
+| K1, K2, K4 | `slot-cell` đọc `useParams()`; thanh bước ở Bước 5 để nguyên trong lúc đang gửi; ẩn câu báo Bước 3 cho tới khi biết dịch vụ | Phiên kiểm |
+| B3-08 | Câu chính `font-semibold` (600) đúng ảnh dựng thử | Phiên kiểm |
+
+**Cách làm:**
+
+| Mục | Nội dung |
+|---|---|
+| B4-01, B5-01 | URL Bước 4, 5 mang thêm `nhomId`, `dichVuId` (`shared/routes/booking-paths.ts`; API không nhận hai khoá này). Ô giờ ở Bước 3 gắn chúng từ `useParams()`; `wizard/booking-choice.ts` đọc lại (đủ cả hai id BIGINT dương mới dùng). Liên kết đầu trang và `Quay lại` ở Bước 4 về Bước 3; `Sửa` dịch vụ về Bước 2, `Sửa` bác sĩ và ngày giờ về Bước 3; thanh bước bấm được các bước đã qua (`booking-stepper.tsx` không đổi). Tải lại Bước 4 còn nguyên; tải lại Bước 5 về Bước 4 giữ hai tham số; qua đăng nhập `from` giữ cả query. Đóng câu để ngỏ F3 (k) ở mục 3.22 và trả ý (a) của TECH_DEBT 121 |
+| B3-01 | `BookingSlotBanner` nhận `mucDatCoc`; cọc "0.00" dùng câu nguyên văn đã chốt |
+| B3-08 | `SlotDayNotice`: khối giữa cột, nền gray-100, biểu tượng 36 px, câu chính 15 px 600 gray-700, câu phụ 13 px gray-600; cột phải của thẻ bác sĩ tô cùng nền (`has-[[data-slot-empty]]`); ở trang chuyên khoa, Đội ngũ, chữ gray-500 đổi gray-600 khi ngày rỗng (gray-500 trên gray-100 tính được 4,39:1) |
+| B4-06 | `flex-col-reverse sm:flex-row sm:justify-end`: dưới 640 px nút rộng cả hàng, nút chính ở trên; thứ tự trong mã không đổi |
+| C-02 | `wizard/blocker.ts` (`maLoi` ra một trong bốn nhóm; nhóm khung giờ theo `scope` có sẵn) và `wizard/booking-blocker-notice.tsx` (tiêu đề, một nút); áp ở cổng A4, dưới thẻ hồ sơ và khối bên phải của Bước 4, lỗi kiểm và lỗi tạo của Bước 5. `describeCreateFailure` thêm khoá `blocker`; lỗi khung giờ không còn liên kết `reselect` (nút thay), 404 giữ nguyên. Không làm "Liên hệ CLINIX" |
+| C-03 | `wizard-frame.tsx`: `py-8` thành `py-10` |
+
+**Test mới** (mã `UI35-nn` [đề xuất], 62 ca):
+
+| Mã | Nội dung | File | Số ca |
+|---|---|---|---|
+| UI35-01 | đường dẫn có và không có lựa chọn, mã hoá ký tự đặc biệt | `shared/routes/booking-paths.test.ts` | 3 |
+| UI35-02 | đọc `nhomId`, `dichVuId`: thiếu, lặp, sai dạng, vượt BIGINT, lớn hơn 2^53 | `wizard/back-to-steps.test.tsx` | 2 |
+| UI35-03 | ô giờ mang tham số ở route Bước 3, không mang ở route khác, ô dạng nút không đổi | `search/slots/slot-choice-link.test.tsx` | 6 |
+| UI35-04 đến 06 | Bước 4 và 5 quay về đúng bước; không có lựa chọn thì như cũ; tải lại, đăng nhập | `wizard/back-to-steps.test.tsx` | 8 |
+| UI35-07 | đi thật Bước 3, bấm giờ, Bước 4, `Quay lại` | `wizard/back-to-steps.test.tsx` | 1 |
+| UI35-08, 09 | bốn nhóm lỗi ở từng chỗ; lỗi ngoài nhóm không đổi (3 ca mang cả hai mã) | `wizard/booking-blocker-notice.test.tsx` | 27 |
+| UI35-10 | câu báo Bước 3 theo mức cọc; chưa tải xong và tải lỗi thì không có | `search/slots/booking-slot-banner.test.tsx` | 4 |
+| UI35-11 | khối ngày rỗng bốn dạng; ngày hết trống giữ nguyên; lớp ở thẻ và khung | `search/slots/slot-day-block.test.tsx` | 8 |
+| UI35-12 | bố cục nút Bước 4, 5 và `py-10` | `wizard/step-layout.test.tsx` | 3 |
+
+**Test cũ sửa vì hành vi đổi:** XNA-09 (ba dòng danh sách liên kết thêm nút C-02), XNE-01 (thêm `blocker`, bỏ `reselect` ở lỗi khung giờ, so bằng `toStrictEqual`) và XNE-04, `eligibility-gate.test.tsx` (dựng trong router vì hộp khoá có liên kết). Ca không mang lựa chọn (BIS-07, BIS-09, XNA-08, SLT-55, SLT-85) không sửa.
+
+**Kết quả ở máy (02/12/2026, một worker, đo RAM trước mỗi lệnh):**
+
+| Kiểm | Kết quả |
+|---|---|
+| `tsc -p tsconfig.app.json --noEmit` | exit 0 |
+| ESLint trên 32 file đổi | exit 0 |
+| Prettier | file mới đã `--write`; file sửa đạt `--check --end-of-line auto` (sau khi sửa tay 2 chỗ) |
+| Cả bộ web (6 nhóm không chồng nhau) | 618 file, 10.394 ca: 10.392 đạt, **2 đỏ** đều là `DWB-02` (`features/dashboard/admin/overview-page.test.tsx`). Bản nền sạch `9a6ad42` đỏ đúng 2 ca đó (chạy riêng ở worktree đỏ 1/20): lỗi có sẵn, chập chờn, ngoài phạm vi |
+| `npm run build` | exit 0; `dist` xoá sau khi chạy |
+| `jscpd`, gitleaks | không chạy tay (CI đo) |
+
+**Đột biến** (đối chứng xanh 48/48; sao lưu ngoài repo, khôi phục đúng byte, `git diff` trước và sau trùng băm):
+
+| Ca | Đột biến | Kết quả |
+|---|---|---|
+| M1 | ô giờ bỏ lựa chọn khi dựng liên kết | BỊ BẮT, 2/17 đỏ (UI35-03, 07) |
+| M2 | `Sửa` dịch vụ trỏ sang Bước 3 | BỊ BẮT, 1/11 đỏ (UI35-05) |
+| M3 | bỏ mã trùng giờ khỏi bốn nhóm | BỊ BẮT, 4/27 đỏ (UI35-08) |
+| M4 | đảo điều kiện cọc 0đ của câu báo | BỊ BẮT, 2/4 đỏ (UI35-10; chạy với `--testTimeout=30000` vì `asyncUtilTimeout` 5.000 ms bằng hạn mặc định của ca) |
+
+**Đo ở Chromium** (Vite cổng 5199, `/api/**` giả hết, proxy trỏ cổng đóng; 390, 640, 1440 px; thanh cuộn ẩn): không tràn ngang với dữ liệu thường; từ đầu trang đến thanh bước 37,5 px ở cả Bước 3, 4, 5; khối ngày rỗng lệch tâm cột tối đa 0,4 px, biểu tượng 36 px, chữ 15 px 600 và 13 px, tương phản 9,36 và 6,87 (biểu tượng 4,39); 390 px hai nút rộng cả hàng, nút chính trên; từ 640 px nằm ngang canh phải; đường "Chọn lại", `Quay lại`, ba nút `Sửa`, thanh bước, tải lại Bước 4 và 5: 11/11 đúng đích. Yêu cầu không phải GET chỉ có `auth/refresh` và `booking/checks`, đều bị giả; không gọi ra ngoài.
+
+**Hạn chế và việc để lại:**
+
+- Chuỗi dài viết liền (tên người khám, dịch vụ, bác sĩ; mã lịch 40 ký tự) làm tràn ngang Bước 3 đến 5. **Có sẵn:** bản nền `9a6ad42` đo cùng dữ liệu, cùng phông cho số trùng khít (390 px: 405, 678, 2.787 px ở Bước 3, 4, 5; 35 px với mã 40 ký tự). Không sửa ở đây.
+- Về lại Bước 3 thì ngày về hôm nay và bộ lọc về mặc định (chỉ ở state, đã duyệt 17/11/2026).
+- Thanh bước ở Bước 5 vẫn bấm được trong lúc đang gửi tạo lịch (K2; trước đây đã vậy với bước 1, 4, nay thêm 2, 3); các liên kết trong thân trang vẫn khoá.
+- Trang thanh toán vẫn chỉ nối Bước 1. Lối vào không qua Bước 3 vẫn về Bước 1 (Đ3).
+- Dưới 640 px thứ tự Tab đi từ nút dưới lên nút trên (do `flex-col-reverse`, đúng mã thiết kế).
+- Tiêu đề lỗi viết "khóa" (bảng chốt), câu lỗi có sẵn viết "khoá".
+- Chưa làm: B5-02 (cần API), A-01, A-04 (chờ PR #825), thanh toán, Bước 6.
+- Nhánh `feat/booking-ui-buoc-1` cùng sửa `doctor-list-page.tsx`: thử `git merge-file` trên bản đang làm của nhánh đó ra 0 xung đột; sau khi PR kia merge, gộp `main` vào nhánh này rồi chạy lại kiểm.
+- `[ĐỒNG BỘ TL]` (lệch Figma có chủ ý): câu cọc 0đ (B3-01), kiểu khối ngày rỗng (B3-08).
+
 ## 4. Ghi chú AI
 
 - Lần lập kế hoạch này dùng Claude Code (model Claude Sonnet 5.5) ngày 08/11/2026: **đã ghi dòng #61 ở `AI_USAGE_LOG.md` bảng 1** (08/11/2026; số PR chưa có thì ghi ở PR kế tiếp). Đã gộp `origin/main` `3143568` (PR 221, patient B7): dòng #60 của main đứng trước dòng #61 này, không sửa chữ dòng nào. Nếu bản nháp dòng AI log của patient B7 cũng dùng số 61 thì báo Đại để đổi số một bên.

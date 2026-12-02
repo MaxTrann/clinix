@@ -3,6 +3,7 @@ import {
   BOOKING_PATH,
   bookingInfoPath,
 } from '../../../shared/routes/booking-paths';
+import { earlierStepLinks, useBookingChoice } from './booking-choice';
 import { BookingNotice } from './booking-notice';
 import { useBookingDraft } from './booking-draft-context';
 import { EligibilityGate } from './eligibility-gate';
@@ -16,7 +17,8 @@ import { WizardFrame } from './wizard-frame';
 // Bốn trang của Bước 4–6. Mỗi trang = khung (thanh bước, đọc id, cổng, bản nháp) của F3 + MỘT thân ở `steps/` của F4 đến F7.
 // KHÔNG trang nào gọi API ghi hay giữ chỗ khi vừa mở: chỉ F5 gọi `POST /booking/appointments`, và chỉ khi người dùng bấm nút (A1/1–8).
 
-// Liên kết về Bước 1: luôn dựng được. Bước 2, 3 chưa có (URL chỉ mang `khungGioId`, TRACKING 3.22 (k)).
+// Liên kết về Bước 1: luôn dựng được. Bước 4 và 5 thêm Bước 2, 3 khi URL mang nhóm và dịch vụ (`earlierStepLinks`); Thanh toán thì URL chỉ có
+// mã lịch hẹn.
 const BACK_TO_START = { 1: BOOKING_PATH } as const;
 
 function InvalidSlotNotice() {
@@ -37,8 +39,9 @@ function useSlotId(): string | null {
 // Bước 4 "Người khám": đúng khung giờ trên URL, rồi cổng A4
 export function BookingInfoPage() {
   const khungGioId = useSlotId();
+  const choice = useBookingChoice();
   return (
-    <WizardFrame step={4} links={BACK_TO_START}>
+    <WizardFrame step={4} links={earlierStepLinks(choice)}>
       {khungGioId === null ? (
         <InvalidSlotNotice />
       ) : (
@@ -53,23 +56,23 @@ export function BookingInfoPage() {
 // Bước 5 "Xác nhận": cần bản nháp của Bước 4 cho ĐÚNG khung giờ này. Mở thẳng hay tải lại thì không có (chỉ ở bộ nhớ) ⇒ về Bước 4.
 export function BookingConfirmPage() {
   const khungGioId = useSlotId();
+  const choice = useBookingChoice();
   const { draft } = useBookingDraft();
 
   if (khungGioId === null) {
     return (
-      <WizardFrame step={5} links={BACK_TO_START}>
+      <WizardFrame step={5} links={earlierStepLinks(choice)}>
         <InvalidSlotNotice />
       </WizardFrame>
     );
   }
+  // Giữ nhóm và dịch vụ khi đưa về Bước 4, để tải lại Bước 5 không mất đường về Bước 2, 3
+  const infoPath = bookingInfoPath(khungGioId, choice);
   if (draft === null || draft.khungGioId !== khungGioId) {
-    return <Navigate to={bookingInfoPath(khungGioId)} replace />;
+    return <Navigate to={infoPath} replace />;
   }
   return (
-    <WizardFrame
-      step={5}
-      links={{ ...BACK_TO_START, 4: bookingInfoPath(khungGioId) }}
-    >
+    <WizardFrame step={5} links={{ ...earlierStepLinks(choice), 4: infoPath }}>
       <ConfirmStep khungGioId={khungGioId} draft={draft} />
     </WizardFrame>
   );

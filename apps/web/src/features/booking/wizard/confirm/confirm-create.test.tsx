@@ -434,7 +434,7 @@ describe('booking F5 — lỗi nghiệp vụ khi tạo (WZ-06, WZ-07)', () => {
       'A3 vượt số lịch tối đa',
       () => failure(409, 'VUOT_SO_LICH_HEN_TOI_DA', { toiDa: 3 }),
       'Hồ sơ này đã có 3 lịch hẹn đang hoạt động, là mức tối đa.',
-      ['Sửa thông tin người khám'],
+      ['Quản lý lịch hẹn (mở trong tab mới)', 'Sửa thông tin người khám'],
     ],
     [
       'A3 trùng thời gian',
@@ -443,7 +443,7 @@ describe('booking F5 — lỗi nghiệp vụ khi tạo (WZ-06, WZ-07)', () => {
           maLichHen: 'CLX-20261019-7K3M9',
         }),
       'Hồ sơ này đã có lịch hẹn CLX-20261019-7K3M9 trùng thời gian.',
-      ['Sửa thông tin người khám'],
+      ['Quản lý lịch hẹn (mở trong tab mới)', 'Sửa thông tin người khám'],
     ],
     [
       'A3 hồ sơ vừa ngừng',
@@ -495,7 +495,7 @@ describe('booking F5 — lỗi nghiệp vụ khi tạo (WZ-06, WZ-07)', () => {
       'A4 khoá no-show',
       () => failure(403, 'DAT_LICH_BI_KHOA_NO_SHOW'),
       'Tài khoản đang bị khoá đặt lịch trực tuyến do vắng mặt nhiều lần. Vui lòng liên hệ Lễ tân hoặc Quản trị viên.',
-      [],
+      ['Xem lịch hẹn của tôi'],
     ],
     [
       '403 không đủ quyền',

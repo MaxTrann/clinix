@@ -3,12 +3,14 @@ import { RequestAbortedError } from '../../../shared/api/errors';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import {
+  BOOKING_ERROR_CODES,
   knownBookingError,
   eligibilityBlockMessage,
 } from '../api/booking-errors';
 import { getEligibility } from '../api/booking-service';
 import type { EligibilityResult } from '../api/booking-types';
-import { BookingNotice } from './booking-notice';
+import { blockerOfError } from './blocker';
+import { BookingBlockerNotice } from './booking-blocker-notice';
 
 type GateState =
   | { status: 'loading' }
@@ -85,15 +87,27 @@ export function EligibilityGate({ children }: { children: ReactNode }) {
       return <ErrorState error={state.error} onRetry={retry} />;
     }
     return (
-      <BookingNotice message={known.message}>
+      <BookingBlockerNotice
+        blocker={blockerOfError(state.error)}
+        message={known.message}
+      >
         {known.retryable && <RetryButton onRetry={retry} />}
-      </BookingNotice>
+      </BookingBlockerNotice>
     );
   }
 
   if (!isAllowed(state.data)) {
+    const reason = state.data?.lyDo;
     return (
-      <BookingNotice message={eligibilityBlockMessage(state.data?.lyDo)} />
+      <BookingBlockerNotice
+        // Chỉ lý do khoá vắng mặt có tiêu đề và nút; lý do khác hay vắng là câu chung
+        blocker={
+          reason === BOOKING_ERROR_CODES.LOCKED_NO_SHOW
+            ? 'noShowLock'
+            : undefined
+        }
+        message={eligibilityBlockMessage(reason)}
+      />
     );
   }
   return <>{children}</>;

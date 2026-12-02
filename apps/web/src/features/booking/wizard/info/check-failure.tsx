@@ -1,12 +1,11 @@
-import { Link } from 'react-router';
-import { BOOKING_PATH } from '../../../../shared/routes/booking-paths';
 import { ListFailure } from '../../appointments/common/list-failure';
 import { knownBookingError } from '../../api/booking-errors';
-import { BookingNotice } from '../booking-notice';
+import { blockerOfError } from '../blocker';
+import { BookingBlockerNotice } from '../booking-blocker-notice';
 
 // Thông báo khi `POST /booking/checks` lỗi (Bước 4; F5 dùng lại cho Bước 5): chọn câu theo `maLoi` ở bảng chung `knownBookingError` (A2, A3, A6, ngừng hồ sơ, A4), KHÔNG
-// theo mã HTTP. Lỗi của KHUNG GIỜ có thêm liên kết chọn lại (đổi hồ sơ không cứu được); lỗi đáng thử lại có `Thử lại`. Lỗi không có trong bảng (mạng, quá giờ, 5xx,
-// thân lạ, mã lạ, phiên hết hạn) dùng câu chung của `ListFailure` (kèm `Thử lại`, trừ phiên hết hạn và không đủ quyền).
+// theo mã HTTP. Bốn nhóm lỗi chặn có tiêu đề và nút (lỗi của KHUNG GIỜ: nút chọn lại, đổi hồ sơ không cứu được); lỗi đáng thử lại có `Thử lại`. Lỗi không có trong bảng
+// (mạng, quá giờ, 5xx, thân lạ, mã lạ, phiên hết hạn) dùng câu chung của `ListFailure` (kèm `Thử lại`, trừ phiên hết hạn và không đủ quyền).
 export function CheckFailure({
   error,
   onRetry,
@@ -19,7 +18,10 @@ export function CheckFailure({
     return <ListFailure error={error} onRetry={onRetry} />;
   }
   return (
-    <BookingNotice message={known.message}>
+    <BookingBlockerNotice
+      blocker={blockerOfError(error)}
+      message={known.message}
+    >
       {known.retryable && (
         <button
           type="button"
@@ -29,11 +31,6 @@ export function CheckFailure({
           Thử lại
         </button>
       )}
-      {known.scope === 'slot' && (
-        <Link to={BOOKING_PATH} className="mt-2 block font-medium underline">
-          Chọn lại dịch vụ
-        </Link>
-      )}
-    </BookingNotice>
+    </BookingBlockerNotice>
   );
 }

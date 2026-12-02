@@ -9,9 +9,11 @@ import {
   adminAppointmentDetailPath,
   BOOKING_CONFIRM_PATH,
   BOOKING_DONE_ROUTE,
+  BOOKING_GROUP_PARAM,
   BOOKING_INFO_PATH,
   BOOKING_PATH,
   BOOKING_PAYMENT_ROUTE,
+  BOOKING_SERVICE_PARAM,
   BOOKING_SLOT_PARAM,
   bookingConfirmPath,
   bookingDonePath,
@@ -433,5 +435,38 @@ describe('reschedule F1 — đường dẫn đổi lịch của Bệnh nhân', (
     ];
     expect(taken).not.toContain(PATIENT_APPOINTMENT_RESCHEDULE_ROUTE);
     expect(taken).not.toContain(PATIENT_APPOINTMENT_RESCHEDULE_CONFIRM_ROUTE);
+  });
+});
+
+// booking, B4-01 và B5-01 (Đại chốt 01/12/2026). Mã UI35-01 là [đề xuất] (TRACKING booking, mục sửa giao diện bước 3 đến 5).
+describe('đặt lịch — nhóm và dịch vụ đi cùng khung giờ trên đường dẫn', () => {
+  it('UI35-01 có lựa chọn ⇒ thêm `nhomId`, `dichVuId` sau `khungGioId` ở cả Bước 4 và 5', () => {
+    expect(BOOKING_GROUP_PARAM).toBe('nhomId');
+    expect(BOOKING_SERVICE_PARAM).toBe('dichVuId');
+    const choice = { groupId: '1', serviceId: '20' };
+    expect(bookingInfoPath('12', choice)).toBe(
+      '/dat-lich/thong-tin?khungGioId=12&nhomId=1&dichVuId=20',
+    );
+    expect(bookingConfirmPath('12', choice)).toBe(
+      '/dat-lich/xac-nhan?khungGioId=12&nhomId=1&dichVuId=20',
+    );
+  });
+
+  it('UI35-01 `null` hay vắng ⇒ đường dẫn y như trước (chỉ `khungGioId`)', () => {
+    for (const path of [bookingInfoPath, bookingConfirmPath]) {
+      expect(path('12', null)).toBe(path('12'));
+      expect(path('12', undefined)).toBe(path('12'));
+      expect(path('12')).not.toContain(BOOKING_GROUP_PARAM);
+    }
+  });
+
+  it('UI35-01 id có ký tự đặc biệt không chèn thêm được tham số hay hash', () => {
+    const path = bookingInfoPath('12', {
+      groupId: '1&khungGioId=9',
+      serviceId: 'a#b',
+    });
+    expect(path).toBe(
+      '/dat-lich/thong-tin?khungGioId=12&nhomId=1%26khungGioId%3D9&dichVuId=a%23b',
+    );
   });
 });
