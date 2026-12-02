@@ -66,7 +66,10 @@ describe('WPF6 mở trang và đếm xuống', () => {
     expect(screen.getByText(PAY_CODE, { selector: 'dd' })).toBeInTheDocument();
     const details = screen.getByRole('region', { name: 'Chi tiết lịch hẹn' });
     expect(within(details).getByText('Khám tim mạch')).toBeInTheDocument();
-    expect(within(details).getByText('Nguyễn Minh Anh')).toBeInTheDocument();
+    // Booking UI6 (B6-02): thẻ dùng chung với Bước 6 nên bác sĩ có chức danh (`makeDetail`: ThS_BS)
+    expect(
+      within(details).getByText('ThS.BS. Nguyễn Minh Anh'),
+    ).toBeInTheDocument();
     expect(within(details).getByText('CLINIX Quận 1')).toBeInTheDocument();
     expect(within(details).getByText('Thứ 3, 20/10/2026')).toBeInTheDocument();
     const cost = screen.getByRole('region', { name: PAYMENT_TEXT.costTitle });

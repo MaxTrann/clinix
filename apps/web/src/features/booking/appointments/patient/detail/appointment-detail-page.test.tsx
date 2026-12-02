@@ -183,7 +183,11 @@ describe('trang chi tiết theo trạng thái', () => {
     renderDetailPage({
       before: (api) => {
         api.detail = makeDetail({
-          nguoiKham: { hoTen: 'Bùi Minh Khoa', laBanThan: false },
+          nguoiKham: {
+            hoTen: 'Bùi Minh Khoa',
+            laBanThan: false,
+            moiQuanHe: 'Con',
+          },
           lyDoKham: null,
         });
       },

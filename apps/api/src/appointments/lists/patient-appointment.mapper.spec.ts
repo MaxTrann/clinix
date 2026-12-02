@@ -28,6 +28,9 @@ function row(
     hanThanhToan: null,
     lichHenId: '9001',
     lyDoKham: 'Đau đầu ba ngày',
+    chucDanhBacSi: 'ThS_BS',
+    diaChiChiNhanh: '12 Nguyễn Huệ, Quận 1',
+    moiQuanHe: null,
     thoiDiemXacNhan: null,
     thoiDiemTiepDon: null,
     thoiDiemHoanThanh: null,
@@ -58,6 +61,8 @@ const ITEM_KEYS = [
 const DETAIL_KEYS = [
   ...ITEM_KEYS,
   'choPhepDoiLich',
+  'chucDanhBacSi',
+  'diaChiChiNhanh',
   'hoanTien',
   'lyDoKham',
   'moc',
@@ -119,14 +124,15 @@ describe('LSH-13 choPhepHuy từ ma trận P1', () => {
   });
 });
 
-describe('LSH-10 toDetail: đúng mười chín khoá (HDL-11)', () => {
-  it('mười hai khoá đầu GIỐNG HỆT toItem (cùng hàm ánh xạ), cộng bảy khoá của chi tiết (booking B19: thêm `moc`; reschedule B5: thêm `choPhepDoiLich`, `yeuCauDoiLich`)', () => {
+describe('LSH-10 toDetail: đúng hai mươi mốt khoá (HDL-11)', () => {
+  it('mười hai khoá đầu GIỐNG HỆT toItem (cùng hàm ánh xạ), cộng chín khoá của chi tiết (booking B19: thêm `moc`; reschedule B5: thêm `choPhepDoiLich`, `yeuCauDoiLich`; UI6: thêm `chucDanhBacSi`, `diaChiChiNhanh`)', () => {
     const detail = toDetail(row(), NO_EXTRAS);
     expect(Object.keys(detail).sort()).toStrictEqual(DETAIL_KEYS);
-    expect(DETAIL_KEYS).toHaveLength(19);
+    expect(DETAIL_KEYS).toHaveLength(21);
     const item = toItem(row());
     expect(Object.keys(item).sort()).toStrictEqual(ITEM_KEYS);
-    for (const key of ITEM_KEYS)
+    // `nguoiKham` của chi tiết có thêm `moiQuanHe` (UI6-01) nên so riêng; mười một khoá còn lại giống hệt
+    for (const key of ITEM_KEYS.filter((name) => name !== 'nguoiKham'))
       expect(detail[key as keyof typeof detail]).toStrictEqual(
         item[key as keyof typeof item],
       );
@@ -163,7 +169,53 @@ describe('LSH-10 toDetail: đúng mười chín khoá (HDL-11)', () => {
     expect(detail.nguoiKham).toStrictEqual({
       hoTen: 'Người Khám',
       laBanThan: true,
+      moiQuanHe: null,
     });
+  });
+});
+
+// Booking UI6 (B6-02, B6-03): ba khoá mới của chi tiết cho phiếu hẹn Bước 6. Mã ENUM thô, không nhãn (nhãn là việc của giao diện).
+describe('UI6-01 toDetail: chức danh bác sĩ, địa chỉ chi nhánh, quan hệ người khám', () => {
+  it('UI6-01 hai khoá mới đi thẳng từ hàng thô, không đổi chữ', () => {
+    const detail = toDetail(
+      row({ chucDanhBacSi: 'BS_CKII', diaChiChiNhanh: '  45 Lê Lợi  ' }),
+      NO_EXTRAS,
+    );
+    expect(detail.chucDanhBacSi).toBe('BS_CKII');
+    expect(detail.diaChiChiNhanh).toBe('  45 Lê Lợi  ');
+  });
+
+  it('UI6-01 lịch của chính mình: moiQuanHe là null; lịch người thân: đúng mã của hàng, hoTen vẫn là tên người thân', () => {
+    expect(toDetail(row(), NO_EXTRAS).nguoiKham.moiQuanHe).toBeNull();
+    const relative = toDetail(
+      row({ laBanThan: 0, nguoiKham: 'Bùi Minh Khoa', moiQuanHe: 'AnhChiEm' }),
+      NO_EXTRAS,
+    );
+    expect(relative.nguoiKham).toStrictEqual({
+      hoTen: 'Bùi Minh Khoa',
+      laBanThan: false,
+      moiQuanHe: 'AnhChiEm',
+    });
+  });
+
+  it('UI6-02 ca âm: danh sách (toItem) vẫn mười hai khoá và `nguoiKham` chỉ { hoTen, laBanThan }, không lọt khoá mới của chi tiết', () => {
+    const item = toItem(
+      row({
+        laBanThan: 0,
+        moiQuanHe: 'Con',
+        chucDanhBacSi: 'TS_BS',
+        diaChiChiNhanh: 'Địa chỉ',
+      }),
+    );
+    expect(Object.keys(item)).toHaveLength(12);
+    expect(item.nguoiKham).toStrictEqual({
+      hoTen: 'Người Khám',
+      laBanThan: false,
+    });
+    const text = JSON.stringify(item);
+    expect(text).not.toContain('TS_BS');
+    expect(text).not.toContain('Địa chỉ');
+    expect(text).not.toContain('Con');
   });
 });
 

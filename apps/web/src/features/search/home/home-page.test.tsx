@@ -397,6 +397,17 @@ it('UIS-05, THE-03 (search F14, G3; B1-03): thẻ nhóm dịch vụ theo Figma 2
   expect(card).toHaveClass('relative', 'p-6');
   expect(comingSoon).toHaveClass('absolute', 'top-6', 'right-6');
   expect(comingSoon.parentElement).toBe(card);
+  // UI6-15 (mục kèm UI6): hộp biểu tượng của nhóm sắp triển khai xám (#e5e7eb), nhóm đang mở vẫn xanh nhạt
+  const comingBox = within(services).getByRole('heading', {
+    name: 'Nhóm sắp mở',
+  }).previousElementSibling;
+  expect(comingBox).toHaveClass('size-14', 'bg-gray-200');
+  expect(comingBox).not.toHaveClass('bg-brand-soft');
+  const openBox = within(services).getByRole('heading', {
+    name: 'Khám chuyên khoa',
+  }).previousElementSibling;
+  expect(openBox).toHaveClass('size-14', 'bg-brand-soft');
+  expect(openBox).not.toHaveClass('bg-gray-200');
   // Trong mã: tên đứng TRƯỚC nhãn để trình đọc màn hình đọc tên trước
   expect(
     within(services)

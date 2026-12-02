@@ -12,6 +12,7 @@ import {
   formatVietnamWeekdayDate,
 } from '../../appointments/common/appointment-format';
 import type { PatientAppointmentDetail } from '../../appointments/patient/api/patient-appointment-types';
+import { doctorFullName, examineeLine } from './done-labels';
 import { DONE_TEXT } from './done-messages';
 
 // Một hàng của thẻ: biểu tượng, nhãn nhỏ phía trên, giá trị đậm, dòng phụ tuỳ chọn (Figma `453:2`)
@@ -43,17 +44,15 @@ function Row({
   );
 }
 
-// Thẻ "Chi tiết lịch hẹn" của phiếu (booking F7; Figma `453:2`): năm hàng từ chi tiết `GET /patient/appointments/:maLichHen`. Khác Figma vì API không có khoá tương ứng:
-// bác sĩ không có chức danh ("ThS.BS."), chi nhánh không có địa chỉ (`[cần điền]`). KHÔNG có "Lý do khám" (Figma không có; dữ liệu sức khoẻ). Ngày và giờ theo GIỜ VIỆT NAM,
+// Thẻ "Chi tiết lịch hẹn" của phiếu (booking F7; Figma `453:2`): năm hàng từ chi tiết `GET /patient/appointments/:maLichHen`. Booking UI6 (B6-02, B6-03) bổ sung đúng Figma: bác sĩ có chức danh
+// ("ThS.BS. Nguyễn Minh Anh"), chi nhánh có dòng địa chỉ (ẩn khi rỗng), người khám ghi "<tên> · <quan hệ>". KHÔNG có "Lý do khám" (Figma không có; dữ liệu sức khoẻ). Ngày và giờ theo GIỜ VIỆT NAM,
 // không theo múi giờ của máy (hàm của F1).
 export function DoneDetailsCard({
   detail,
 }: {
   detail: PatientAppointmentDetail;
 }) {
-  const who = detail.nguoiKham.laBanThan
-    ? DONE_TEXT.ownPerson
-    : DONE_TEXT.relativePerson;
+  const address = detail.diaChiChiNhanh.trim();
   return (
     <section
       aria-labelledby="done-details-title"
@@ -70,9 +69,13 @@ export function DoneDetailsCard({
           {detail.dichVu}
         </Row>
         <Row icon={UserRound} label={DONE_TEXT.doctor} note={detail.chuyenKhoa}>
-          {detail.bacSi}
+          {doctorFullName(detail.chucDanhBacSi, detail.bacSi)}
         </Row>
-        <Row icon={MapPin} label={DONE_TEXT.branch}>
+        <Row
+          icon={MapPin}
+          label={DONE_TEXT.branch}
+          note={address === '' ? undefined : address}
+        >
           {detail.chiNhanh}
         </Row>
         <Row
@@ -83,7 +86,7 @@ export function DoneDetailsCard({
           {formatVietnamWeekdayDate(detail.thoiGian)}
         </Row>
         <Row icon={Users} label={DONE_TEXT.person}>
-          {`${detail.nguoiKham.hoTen} · ${who}`}
+          {examineeLine(detail.nguoiKham)}
         </Row>
       </dl>
     </section>
