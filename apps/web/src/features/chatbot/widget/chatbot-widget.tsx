@@ -3,7 +3,10 @@ import { useCallback, useId, useRef, useState } from 'react';
 import { useLocation } from 'react-router';
 import { useMediaQuery } from '../../../shared/hooks/use-media-query';
 import {
+  CHATBOT_LAUNCHER_BOTTOM,
+  FLOATING_LAUNCHER_SIZE,
   FLOATING_LAUNCHER_WIDE_WIDTH,
+  floatingLauncherNarrowClass,
   useExclusiveFloatingPanel,
 } from '../../../shared/ui/floating-panels';
 import { useAuth } from '../../auth';
@@ -108,8 +111,9 @@ export function ChatbotWidget({ api = httpChatbotApi }: ChatbotWidgetProps) {
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => (open ? close() : setOpenKey(key))}
-        // Nút tròn 48 px ở góc dưới phải, `z-30` dưới mọi lớp phủ và hộp thoại của trang; từ 640 px có thêm chữ
-        className={`fixed right-4 bottom-4 z-30 inline-flex size-[48px] items-center justify-center gap-2 rounded-full bg-brand-strong text-white shadow-lg hover:bg-cyan-800 ${FLOATING_LAUNCHER_WIDE_WIDTH} sm:px-4`}
+        // Nút tròn 48 px ở góc dưới phải, `z-30` dưới mọi lớp phủ và hộp thoại của trang; từ 640 px có thêm chữ.
+        // Ẩn dưới 640 px từ Bước 4 của đặt lịch (A-04)
+        className={`fixed right-4 ${CHATBOT_LAUNCHER_BOTTOM} z-30 inline-flex ${FLOATING_LAUNCHER_SIZE} items-center justify-center gap-2 rounded-full bg-brand-strong text-white shadow-lg hover:bg-cyan-800 ${FLOATING_LAUNCHER_WIDE_WIDTH} sm:px-4 ${floatingLauncherNarrowClass(pathname)}`}
       >
         <Bot aria-hidden="true" className="size-6 shrink-0" />
         <span className="hidden text-sm font-medium sm:inline">

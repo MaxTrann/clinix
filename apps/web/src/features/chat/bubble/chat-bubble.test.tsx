@@ -408,3 +408,49 @@ describe('bong bóng Tin nhắn — Bệnh nhân', () => {
     expect(bubble()).toHaveAttribute('aria-expanded', 'false');
   });
 });
+
+// booking, A-04 (Đại chốt 01/12/2026). Mã ca NUT-nn là [đề xuất]. Vitest chạy `css: false`: ở đây khoá LỚP, ẩn thật dưới 640 px đo bằng Chromium.
+describe('bong bóng Tin nhắn — ẩn trên điện thoại từ Bước 4 của đặt lịch', () => {
+  const LATE_STEPS = [
+    '/dat-lich/thong-tin?khungGioId=5',
+    '/dat-lich/xac-nhan?khungGioId=5',
+    '/dat-lich/thanh-toan/CP1',
+    '/dat-lich/hoan-tat/CP1',
+  ];
+  const OTHER_PAGES = [
+    '/',
+    '/dat-lich',
+    '/dat-lich/nhom/1',
+    '/dat-lich/nhom/1/dich-vu/2',
+  ];
+
+  it('NUT-05 khách và Bệnh nhân: Bước 4, 5, Thanh toán, 6 mang lớp ẩn màn hẹp; Bước 1 đến 3 và trang thường thì không', async () => {
+    for (const role of ['guest', 'BenhNhan'] as const) {
+      for (const path of LATE_STEPS) {
+        await renderAt(path, role);
+        expect(bubble(), `${role} ${path}`).toHaveClass('max-sm:hidden');
+        cleanup();
+      }
+      for (const path of OTHER_PAGES) {
+        await renderAt(path, role);
+        expect(bubble(), `${role} ${path}`).not.toHaveClass('max-sm:hidden');
+        cleanup();
+      }
+    }
+  });
+
+  it('NUT-05 đổi trang khi bong bóng đang gắn: vào Bước 4 thì thêm lớp, quay về Bước 3 thì bỏ', async () => {
+    const router = await renderAt('/dat-lich/nhom/1/dich-vu/2');
+    expect(bubble()).not.toHaveClass('max-sm:hidden');
+    await act(async () => {
+      await router.navigate('/dat-lich/thong-tin?khungGioId=5');
+    });
+    await flush();
+    expect(bubble()).toHaveClass('max-sm:hidden');
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await flush();
+    expect(bubble()).not.toHaveClass('max-sm:hidden');
+  });
+});

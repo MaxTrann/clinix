@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -119,5 +120,23 @@ describe('bong bóng Tin nhắn gắn ở RootLayout', () => {
 
   it('CBR-04 hằng chép `/kich-hoat` khớp `STAFF_ACTIVATION_PATH` thật (chat không import `features/staff-activation`)', () => {
     expect(STAFF_ACTIVATION_PATH_COPY).toBe(STAFF_ACTIVATION_PATH);
+  });
+
+  // booking, A-04. Mã ca NUT-07 là [đề xuất]
+  it('NUT-07 Bước 5 qua bảng route thật: cả hai nút nổi mang lớp ẩn màn hẹp; trang chủ thì không', async () => {
+    stubApi();
+    setAuth('BenhNhan');
+    const router = renderAt('/dat-lich/xac-nhan?khungGioId=5');
+    expect(await screen.findByRole('button', ASSISTANT)).toHaveClass(
+      'max-sm:hidden',
+    );
+    expect(screen.getByRole('button', BUBBLE)).toHaveClass('max-sm:hidden');
+    await act(async () => {
+      await router.navigate('/');
+    });
+    expect(screen.getByRole('button', ASSISTANT)).not.toHaveClass(
+      'max-sm:hidden',
+    );
+    expect(screen.getByRole('button', BUBBLE)).not.toHaveClass('max-sm:hidden');
   });
 });
