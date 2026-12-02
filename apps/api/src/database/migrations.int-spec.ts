@@ -17,6 +17,7 @@ import { TaoBangChat1794225600000 } from './migrations/1794225600000-tao-bang-ch
 import { ChiMucTinNhanNguoiGui1794312000000 } from './migrations/1794312000000-chi-muc-tin-nhan-nguoi-gui.js';
 import { TaoBangBaiViet1794398400000 } from './migrations/1794398400000-tao-bang-bai-viet.js';
 import { AnhDaiDienBaiViet1794484800000 } from './migrations/1794484800000-anh-dai-dien-bai-viet.js';
+import { MoTaNhomVaDichVu1794571200000 } from './migrations/1794571200000-mo-ta-nhom-va-dich-vu.js';
 import { TaoBangMocHoanTien1793534400000 } from './migrations/1793534400000-tao-bang-moc-hoan-tien.js';
 import { TaoBangNghiPhep1793275200000 } from './migrations/1793275200000-tao-bang-nghi-phep.js';
 import { NhatKyPhanCongNghiPhep1793361600000 } from './migrations/1793361600000-nhat-ky-phan-cong-nghi-phep.js';
@@ -143,6 +144,7 @@ const CHAT_NAME = TaoBangChat1794225600000.name;
 const CHI_MUC_TIN_NHAN_NAME = ChiMucTinNhanNguoiGui1794312000000.name;
 const ARTICLE_NAME = TaoBangBaiViet1794398400000.name;
 const ANH_DAI_DIEN_NAME = AnhDaiDienBaiViet1794484800000.name;
+const MO_TA_NAME = MoTaNhomVaDichVu1794571200000.name;
 const settings = readTestDbSettings(process.env, 'clinix_migration_test');
 let dataSource: DataSource;
 
@@ -740,6 +742,7 @@ describe('vòng đời migration', () => {
     // chat P2 (đổi): migration chỉ mục tin_nhan đứng sau, cũng được hoàn tác trước (down chỉ xoá chỉ mục).
     // article B1 (đổi): migration bốn bảng bài viết đứng sau, cũng được hoàn tác trước (down chỉ chặn khi bai_viet hay hashtag còn dòng; ở đây rỗng).
     // article B4 (đổi): migration ảnh đại diện bài viết đứng sau cùng, cũng được hoàn tác trước (down chỉ chặn khi anh_tai_len còn ảnh mục đích BaiViet; ở đây rỗng).
+    // search B1-01, B2-01 (đổi): migration mô tả đứng sau cùng, cũng được hoàn tác trước (down chỉ chặn khi còn mô tả; ở đây rỗng).
     expect(later).toEqual([
       NTC_NAME,
       DOI_LICH_NAME,
@@ -749,6 +752,7 @@ describe('vòng đời migration', () => {
       CHI_MUC_TIN_NHAN_NAME,
       ARTICLE_NAME,
       ANH_DAI_DIEN_NAME,
+      MO_TA_NAME,
     ]);
     const MOC_COLUMNS = [
       'thoi_diem_xac_nhan',
@@ -1654,8 +1658,9 @@ describe('vòng đời migration', () => {
       await runPendingMigrations(dataSource);
       // article B1 (đổi): trước là `expect(later).toEqual([])` vì chat P2 là migration cuối; nay migration bài viết đứng sau và được hoàn tác trước
       // article B4 (đổi): migration ảnh đại diện bài viết đứng sau nữa, cũng được hoàn tác trước
+      // search B1-01, B2-01 (đổi): thêm migration mô tả sau cùng
       const later = await revertAfter(CHI_MUC_TIN_NHAN_NAME);
-      expect(later).toEqual([ARTICLE_NAME, ANH_DAI_DIEN_NAME]);
+      expect(later).toEqual([ARTICLE_NAME, ANH_DAI_DIEN_NAME, MO_TA_NAME]);
       expect(await indexColumns()).toEqual(['nguoi_gui_id', 'thoi_diem_gui']);
       const upState = await showTinNhan();
       const queryRunner = dataSource.createQueryRunner();
@@ -1715,7 +1720,7 @@ describe('vòng đời migration', () => {
 
       // article B4 (đổi): migration ảnh đại diện đứng sau B1 nên được hoàn tác trước (down của nó không chặn: không có ảnh BaiViet)
       const later = await revertAfter(ARTICLE_NAME);
-      expect(later).toEqual([ANH_DAI_DIEN_NAME]);
+      expect(later).toEqual([ANH_DAI_DIEN_NAME, MO_TA_NAME]);
       expect(await revertLastMigration(dataSource)).toBe(ARTICLE_NAME);
       expect(await listTables(dataSource)).toEqual(otherTables);
 
@@ -1850,6 +1855,8 @@ describe('vòng đời migration', () => {
 
     it('ABI-01: up, down, up khi bảng rỗng: down gỡ cột, UNIQUE, khóa ngoại và đưa CHECK về chỉ ChuyenKhoa (bốn CHECK khác nguyên văn), cột cũ anh_dai_dien còn; up lại giống hệt', async () => {
       await runPendingMigrations(dataSource);
+      // search B1-01, B2-01 (đổi): migration mô tả đứng sau B4 nên được hoàn tác trước (down của nó không chặn: chưa có mô tả)
+      const later = await revertAfter(ANH_DAI_DIEN_NAME);
       const upArticle = await showTable('bai_viet');
       const upImage = await showTable('anh_tai_len');
       const upChecks = await checks();
@@ -1872,6 +1879,7 @@ describe('vòng đời migration', () => {
 
       expect(await runPendingMigrations(dataSource)).toEqual([
         ANH_DAI_DIEN_NAME,
+        ...later,
       ]);
       expect(await showTable('bai_viet')).toBe(upArticle);
       expect(await showTable('anh_tai_len')).toBe(upImage);
@@ -1879,6 +1887,7 @@ describe('vòng đời migration', () => {
 
     it('ABI-01: down TỪ CHỐI khi còn ảnh mục đích BaiViet (kể cả ảnh chưa gắn): không đổi gì, migration vẫn được ghi là đã chạy; ảnh ChuyenKhoa thì KHÔNG cản down', async () => {
       await runPendingMigrations(dataSource);
+      const later = await revertAfter(ANH_DAI_DIEN_NAME);
       const imageId = '2f5d8c1a-6b0e-4a3f-9d21-7c4e8b1a0f33';
       await insertWithoutForeignKeys(imageInsert(imageId, 'BaiViet'));
 
@@ -1887,10 +1896,11 @@ describe('vòng đời migration', () => {
       );
       expect(await shape()).toEqual(PRESENT);
       expect((await checks()).chk_anh_muc_dich).toContain('BaiViet');
-      expect((await listMigrations(dataSource)).at(-1)).toEqual({
-        name: ANH_DAI_DIEN_NAME,
-        executed: true,
-      });
+      expect(
+        (await listMigrations(dataSource)).find(
+          (item) => item.name === ANH_DAI_DIEN_NAME,
+        ),
+      ).toEqual({ name: ANH_DAI_DIEN_NAME, executed: true });
       expect(await countRows('anh_tai_len')).toBe(1);
 
       await dataSource.query(
@@ -1905,6 +1915,7 @@ describe('vòng đời migration', () => {
 
       expect(await runPendingMigrations(dataSource)).toEqual([
         ANH_DAI_DIEN_NAME,
+        ...later,
       ]);
       await dataSource.query(
         'DELETE FROM anh_tai_len WHERE anh_tai_len_id = ?',
@@ -1914,6 +1925,7 @@ describe('vòng đời migration', () => {
 
     it('ABI-01: up trên DB ĐÃ CÓ dữ liệu (ba ảnh chuyên khoa ChuaGan, DaGan, ChoXoa; một chuyên khoa trỏ ảnh; một bài viết cũ có URL ở anh_dai_dien): dữ liệu nguyên vẹn, khóa ngoại cũ còn chặn, rồi down và up lại vẫn nguyên', async () => {
       await runPendingMigrations(dataSource);
+      const later = await revertAfter(ANH_DAI_DIEN_NAME);
       expect(await revertLastMigration(dataSource)).toBe(ANH_DAI_DIEN_NAME);
       const [pending, assigned, waiting] = [
         '11111111-aaaa-4aaa-8aaa-000000000001',
@@ -1941,6 +1953,7 @@ describe('vòng đời migration', () => {
 
       expect(await runPendingMigrations(dataSource)).toEqual([
         ANH_DAI_DIEN_NAME,
+        ...later,
       ]);
       expect(await shape()).toEqual(PRESENT);
       expect(await checksum('anh_tai_len')).toBe(before.image);
@@ -1971,6 +1984,7 @@ describe('vòng đời migration', () => {
       await insertWithoutForeignKeys(imageInsert(articleImage, 'BaiViet'));
 
       // Down trên DB có dữ liệu: bị từ chối khi còn ảnh BaiViet, qua được khi đã gỡ; dữ liệu cũ không đổi
+      await revertAfter(ANH_DAI_DIEN_NAME);
       await expect(revertLastMigration(dataSource)).rejects.toThrow(
         /còn ảnh mục đích BaiViet/,
       );
@@ -1983,6 +1997,7 @@ describe('vòng đời migration', () => {
       expect(await checksum('chuyen_khoa')).toBe(before.specialty);
       expect(await runPendingMigrations(dataSource)).toEqual([
         ANH_DAI_DIEN_NAME,
+        ...later,
       ]);
       expect(await checksum('anh_tai_len')).toBe(before.image);
 
@@ -1990,6 +2005,111 @@ describe('vòng đời migration', () => {
       await dataSource.query('DELETE FROM chuyen_khoa');
       await dataSource.query('DELETE FROM anh_tai_len');
     });
+  });
+
+  // search B1-01, B2-01: MOTA-11 (up, down, up trên DB đã có dòng; down TỪ CHỐI khi còn mô tả). Chữ DDL (MOTA-06) ở migration-source.spec.ts, SHOW CREATE TABLE ở
+  // schema-parity.int-spec.ts.
+  describe('search B1-01, B2-01: cột mo_ta của nhom_dich_vu và dich_vu_kham', () => {
+    const TABLES = ['nhom_dich_vu', 'dich_vu_kham'] as const;
+    const GROUP = 'MOTA11';
+    const SERVICE = 'MOTA11 dịch vụ';
+    const NAME_OF = { nhom_dich_vu: GROUP, dich_vu_kham: SERVICE } as const;
+    const hasColumn = async (table: string): Promise<boolean> =>
+      (
+        (await dataSource.query(
+          "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'mo_ta'",
+          [table],
+        )) as unknown[]
+      ).length > 0;
+    const insertRows = async (): Promise<void> => {
+      await dataSource.query(
+        'INSERT INTO nhom_dich_vu (ten, thu_tu_hien_thi) VALUES (?, 3)',
+        [GROUP],
+      );
+      await dataSource.query(
+        'INSERT INTO dich_vu_kham (nhom_dich_vu_id, ten, thoi_luong, gia_mac_dinh) SELECT nhom_dich_vu_id, ?, 30, 200000 FROM nhom_dich_vu WHERE ten = ?',
+        [SERVICE, GROUP],
+      );
+    };
+    const description = async (
+      table: (typeof TABLES)[number],
+    ): Promise<unknown> =>
+      (
+        (await dataSource.query(
+          `SELECT mo_ta AS moTa FROM \`${table}\` WHERE ten = ?`,
+          [NAME_OF[table]],
+        )) as { moTa: string | null }[]
+      )[0]?.moTa;
+    // Dựng lại mọi migration và dọn hai dòng SAU MỖI ca (kể cả ca đỏ giữa chừng): mô tả còn sót làm down từ chối và kéo đỏ ca "hoàn tác hết" ở dưới
+    afterEach(async () => {
+      await runPendingMigrations(dataSource);
+      await dataSource.query('DELETE FROM dich_vu_kham WHERE ten = ?', [
+        SERVICE,
+      ]);
+      await dataSource.query('DELETE FROM nhom_dich_vu WHERE ten = ?', [GROUP]);
+    });
+
+    it('MOTA-11: down gỡ đúng hai cột; up trên DB đã có nhóm và dịch vụ giữ nguyên dòng cũ, mo_ta nhận NULL', async () => {
+      await runPendingMigrations(dataSource);
+      const later = await revertAfter(MO_TA_NAME);
+      expect(await revertLastMigration(dataSource)).toBe(MO_TA_NAME);
+      for (const table of TABLES) expect(await hasColumn(table)).toBe(false);
+      await insertRows();
+      const read = async (): Promise<unknown[]> => [
+        await dataSource.query(
+          'SELECT ten, thu_tu_hien_thi FROM nhom_dich_vu WHERE ten = ?',
+          [GROUP],
+        ),
+        await dataSource.query(
+          'SELECT ten, thoi_luong, gia_mac_dinh, muc_dat_coc FROM dich_vu_kham WHERE ten = ?',
+          [SERVICE],
+        ),
+      ];
+      const before = await read();
+
+      expect(await runPendingMigrations(dataSource)).toEqual([
+        MO_TA_NAME,
+        ...later,
+      ]);
+
+      expect(await read()).toEqual(before);
+      for (const table of TABLES) {
+        expect(await hasColumn(table)).toBe(true);
+        expect(await description(table), table).toBeNull();
+      }
+    });
+
+    it.each(TABLES)(
+      'MOTA-11: down TỪ CHỐI khi %s còn mô tả: hai cột và mô tả còn nguyên, migration vẫn ghi là đã chạy; xoá mô tả thì down được',
+      async (table) => {
+        await runPendingMigrations(dataSource);
+        const later = await revertAfter(MO_TA_NAME);
+        await insertRows();
+        await dataSource.query(
+          `UPDATE \`${table}\` SET mo_ta = 'Mô tả cần giữ' WHERE ten = ?`,
+          [NAME_OF[table]],
+        );
+
+        await expect(revertLastMigration(dataSource)).rejects.toThrow(
+          new RegExp(`bảng ${table} còn mô tả`),
+        );
+        for (const name of TABLES) expect(await hasColumn(name)).toBe(true);
+        expect(await description(table)).toBe('Mô tả cần giữ');
+        expect(
+          (await listMigrations(dataSource)).find(
+            (item) => item.name === MO_TA_NAME,
+          )?.executed,
+        ).toBe(true);
+
+        await dataSource.query(`UPDATE \`${table}\` SET mo_ta = NULL`);
+        expect(await revertLastMigration(dataSource)).toBe(MO_TA_NAME);
+        for (const name of TABLES) expect(await hasColumn(name)).toBe(false);
+        expect(await runPendingMigrations(dataSource)).toEqual([
+          MO_TA_NAME,
+          ...later,
+        ]);
+      },
+    );
   });
 
   // chat P1 (đổi): hạ rồi nâng lại cả 18 migration mất khoảng 23 giây khi chạy riêng, vượt 30 giây mặc định khi chạy cùng cả bộ (đo 27/11/2026): nới riêng ca này (article B1: nay 19 migration)

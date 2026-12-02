@@ -12,4 +12,7 @@ export class NhomDichVu {
 
   @Column({ name: 'thu_tu_hien_thi', type: 'int', default: 0 })
   thuTuHienThi!: number;
+
+  @Column({ name: 'mo_ta', type: 'varchar', length: 255, nullable: true })
+  moTa!: string | null;
 }

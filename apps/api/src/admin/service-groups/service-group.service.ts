@@ -41,13 +41,22 @@ export class ServiceGroupService {
     return this.write(async (manager) => {
       const name = normalizeGroupName(input.ten);
       if (await this.groups.nameExists(manager, name)) throw duplicateName();
-      return this.groups.create(manager, name, input.thuTuHienThi ?? 0);
+      return this.groups.create(
+        manager,
+        name,
+        input.thuTuHienThi ?? 0,
+        input.moTa ?? null,
+      );
     });
   }
 
   update(scope: AdminScope, id: string, input: UpdateServiceGroupDto) {
     this.policy.assertToanHeThong(scope);
-    if (input.ten === undefined && input.thuTuHienThi === undefined)
+    if (
+      input.ten === undefined &&
+      input.thuTuHienThi === undefined &&
+      input.moTa === undefined
+    )
       throw new AppException(400, 'DU_LIEU_KHONG_HOP_LE');
     return this.write(async (manager) => {
       await this.lockOrThrow(manager, id);
@@ -61,6 +70,7 @@ export class ServiceGroupService {
       return this.groups.update(manager, id, {
         ten: name,
         thuTuHienThi: input.thuTuHienThi,
+        moTa: input.moTa,
       });
     });
   }

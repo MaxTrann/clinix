@@ -10,28 +10,33 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { PageQueryDto } from '../../common/paging/page-query.dto.js';
+import { CatalogDescription } from './catalog-description.js';
 
 export const normalizeGroupName = (value: string): string =>
   value.trim().replace(/\s+/gu, ' ');
 const cleanName = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? normalizeGroupName(value) : value;
 
-class GroupOrderDto {
+/** Hai trường không bắt buộc, dùng chung cho thân tạo và sửa. */
+class GroupOptionalFieldsDto {
   @ValidateIf((_object, value: unknown) => value !== undefined)
   @IsInt({ message: 'THU_TU_HIEN_THI_KHONG_HOP_LE' })
   @Min(0, { message: 'THU_TU_HIEN_THI_KHONG_HOP_LE' })
   @Max(2147483647, { message: 'THU_TU_HIEN_THI_KHONG_HOP_LE' })
   thuTuHienThi?: number;
+
+  @CatalogDescription()
+  moTa?: string | null;
 }
 
-export class CreateServiceGroupDto extends GroupOrderDto {
+export class CreateServiceGroupDto extends GroupOptionalFieldsDto {
   @Transform(cleanName)
   @IsString({ message: 'TEN_NHOM_DICH_VU_KHONG_HOP_LE' })
   @Length(1, 100, { message: 'TEN_NHOM_DICH_VU_KHONG_HOP_LE' })
   ten!: string;
 }
 
-export class UpdateServiceGroupDto extends GroupOrderDto {
+export class UpdateServiceGroupDto extends GroupOptionalFieldsDto {
   @ValidateIf((_object, value: unknown) => value !== undefined)
   @Transform(cleanName)
   @IsString({ message: 'TEN_NHOM_DICH_VU_KHONG_HOP_LE' })

@@ -66,6 +66,7 @@ describe('B2 DV — HTTP AppModule/auth/C1/MySQL thật', () => {
       nhomDichVuId: expect.any(String),
       ten: 'Khám tổng quát',
       thuTuHienThi: 0,
+      moTa: null,
     });
     expect(
       (await patch(id, { thuTuHienThi: 3 }).expect(200)).body,
@@ -258,10 +259,39 @@ describe('B2 DV — HTTP AppModule/auth/C1/MySQL thật', () => {
       items: [{ ten: 'C 50%_!' }],
     });
   });
-  // PR3-A06: GET danh sách có soDichVu (số), cả hai phạm vi Admin thấy cùng số; POST vẫn trả đúng ba khoá
+  it('MOTA-13: moTa qua HTTP: cắt hai đầu, có ở danh sách, xoá được; sai kiểu hay quá dài là 400 kèm đúng mã ô; Admin chi nhánh gửi moTa là 403', async () => {
+    const created = await post({
+      ten: 'Có mô tả',
+      moTa: ' Khám theo chuyên khoa  ',
+    }).expect(201);
+    const id = String(created.body.nhomDichVuId);
+    expect(created.body.moTa).toBe('Khám theo chuyên khoa');
+    expect((await get().expect(200)).body.items[0]).toMatchObject({
+      moTa: 'Khám theo chuyên khoa',
+    });
+    for (const [moTa, ma] of [
+      ['a'.repeat(256), 'MO_TA_QUA_DAI'],
+      [['a'], 'MO_TA_KHONG_HOP_LE'],
+    ] as const) {
+      const rejected = await patch(id, { moTa });
+      expectErrorResponse(rejected, 400, 'DU_LIEU_KHONG_HOP_LE');
+      expect(rejected.body.loi).toEqual([{ truong: 'moTa', ma }]);
+    }
+    expectErrorResponse(
+      await patch(id, { moTa: 'Chi nhánh' }, branchToken),
+      403,
+      'KHONG_DU_QUYEN',
+    );
+    expect((await get(branchToken).expect(200)).body.items[0]).toMatchObject({
+      moTa: 'Khám theo chuyên khoa',
+    });
+    expect((await patch(id, { moTa: null }).expect(200)).body.moTa).toBeNull();
+  });
+  // PR3-A06: GET danh sách có soDichVu (số), cả hai phạm vi Admin thấy cùng số; POST trả đúng bốn khoá (search B1-01 thêm moTa)
   it('PR3-A06: GET trả soDichVu kiểu số (0 cho nhóm rỗng), Admin Chi nhánh thấy cùng số, POST không có soDichVu', async () => {
     const empty = await post({ ten: 'Rỗng', thuTuHienThi: 0 }).expect(201);
     expect(Object.keys(empty.body).sort()).toEqual([
+      'moTa',
       'nhomDichVuId',
       'ten',
       'thuTuHienThi',
@@ -282,12 +312,14 @@ describe('B2 DV — HTTP AppModule/auth/C1/MySQL thật', () => {
           nhomDichVuId: empty.body.nhomDichVuId,
           ten: 'Rỗng',
           thuTuHienThi: 0,
+          moTa: null,
           soDichVu: 0,
         },
         {
           nhomDichVuId: used.body.nhomDichVuId,
           ten: 'Có hai dịch vụ',
           thuTuHienThi: 1,
+          moTa: null,
           soDichVu: 2,
         },
       ],

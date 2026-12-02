@@ -4,13 +4,25 @@ import { validateGroupInput, validateServiceInput } from './catalog-validation';
 
 describe('validateGroupInput (AF3-11)', () => {
   it('AF3-11 hợp lệ: trả giá trị đã đổi kiểu', () => {
-    const result = validateGroupInput('Khám tổng quát', '3');
+    const result = validateGroupInput('Khám tổng quát', '3', '');
     expect(result.errors).toEqual({});
-    expect(result.value).toEqual({ ten: 'Khám tổng quát', thuTuHienThi: 3 });
+    expect(result.value).toEqual({
+      ten: 'Khám tổng quát',
+      thuTuHienThi: 3,
+      moTa: null,
+    });
+  });
+
+  it.each([
+    ['  Khám theo bệnh lý \n', 'Khám theo bệnh lý'],
+    ['', null],
+    [' \n\t ', null],
+  ])('MOTA-15 mô tả nhóm %j gửi đi là %j', (typed, sent) => {
+    expect(validateGroupInput('Nhóm', '1', typed).value?.moTa).toBe(sent);
   });
 
   it.each([[''], ['   ']])('AF3-11 tên %j ⇒ lỗi ở ô tên', (name) => {
-    const result = validateGroupInput(name, '1');
+    const result = validateGroupInput(name, '1', '');
     expect(result.errors).toEqual({ ten: 'Vui lòng nhập tên nhóm.' });
     expect(result.value).toBeUndefined();
   });
@@ -18,7 +30,7 @@ describe('validateGroupInput (AF3-11)', () => {
   it.each([[''], ['-1'], ['1.5'], ['1e2'], ['abc'], ['99999999999999999999']])(
     'AF3-11 thứ tự %j ⇒ lỗi ở ô thứ tự (trống không còn bị coi là 0)',
     (order) => {
-      const result = validateGroupInput('Nhóm', order);
+      const result = validateGroupInput('Nhóm', order, '');
       expect(result.errors).toEqual({
         thuTuHienThi: 'Thứ tự phải là số nguyên không âm.',
       });
@@ -27,14 +39,15 @@ describe('validateGroupInput (AF3-11)', () => {
   );
 
   it('AF3-11 biên: thứ tự 0 hợp lệ', () => {
-    expect(validateGroupInput('Nhóm', '0').value).toEqual({
+    expect(validateGroupInput('Nhóm', '0', '').value).toEqual({
       ten: 'Nhóm',
       thuTuHienThi: 0,
+      moTa: null,
     });
   });
 
   it('AF3-11 lỗi ở cả hai ô cùng lúc', () => {
-    expect(validateGroupInput('', '').errors).toEqual({
+    expect(validateGroupInput('', '', '').errors).toEqual({
       ten: 'Vui lòng nhập tên nhóm.',
       thuTuHienThi: 'Thứ tự phải là số nguyên không âm.',
     });
@@ -46,6 +59,7 @@ const valid = {
   groupId: '2',
   duration: '30',
   priceDigits: '150000',
+  description: '',
 };
 
 describe('validateServiceInput (AF3-12)', () => {
@@ -57,7 +71,17 @@ describe('validateServiceInput (AF3-12)', () => {
       ten: 'Khám nội tổng quát',
       thoiLuong: 30,
       giaMacDinh: '150000',
+      moTa: null,
     });
+  });
+
+  it.each([
+    ['  Khám bệnh tim mạch  ', 'Khám bệnh tim mạch'],
+    ['   ', null],
+  ])('MOTA-16 mô tả dịch vụ %j gửi đi là %j', (description, sent) => {
+    expect(validateServiceInput({ ...valid, description }).value?.moTa).toBe(
+      sent,
+    );
   });
 
   it.each([[''], ['   ']])('AF3-12 tên %j ⇒ lỗi ở ô tên', (name) => {
@@ -118,6 +142,7 @@ describe('validateServiceInput (AF3-12)', () => {
       groupId: '',
       duration: '0',
       priceDigits: '',
+      description: '',
     });
     expect(Object.keys(result.errors)).toEqual([
       'ten',

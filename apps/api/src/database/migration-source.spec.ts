@@ -63,6 +63,10 @@ import {
   ANH_DAI_DIEN_BAI_VIET_SQL,
   AnhDaiDienBaiViet1794484800000,
 } from './migrations/1794484800000-anh-dai-dien-bai-viet.js';
+import {
+  MO_TA_NHOM_VA_DICH_VU_SQL,
+  MoTaNhomVaDichVu1794571200000,
+} from './migrations/1794571200000-mo-ta-nhom-va-dich-vu.js';
 import { ARTICLE_TABLES } from '../article/article.constants.js';
 import { getMetadataArgsStorage } from 'typeorm';
 import { ThongBao } from '../admin/entities/thong-bao.entity.js';
@@ -74,10 +78,12 @@ import {
   splitSqlStatements,
   targetTable,
   isAnhDaiDienBaiVietStatement,
+  isMoTaDanhMucStatement,
   maskAnhDaiDienBaiViet,
   maskAuditEnums,
   maskLichHenDoiLich,
   maskLichHenMoc,
+  maskMoTaDanhMuc,
   maskNghiTheoCaNhieuNgay,
   maskThongBaoChiMucTaiKhoan,
   maskThongBaoDoiLich,
@@ -115,8 +121,10 @@ const OPERATIONS_TABLES = [
 
 describe('migration P1 khớp schema SQL chính thức', () => {
   it('sao chép đúng từng câu DDL, cùng thứ tự, từ clinix_mysql.sql', () => {
-    const official =
-      officialStatementsFor(CATALOG_TABLES).map(normalizeStatement);
+    // Hai câu ALTER thêm `mo_ta` đến sau (search B1-01, B2-01): được che, xem MOTA-06
+    const official = maskMoTaDanhMuc(officialStatementsFor(CATALOG_TABLES)).map(
+      normalizeStatement,
+    );
     expect(official.length).toBeGreaterThan(0);
     expect(
       [
@@ -1259,6 +1267,62 @@ describe('migration article B4 (ảnh đại diện bài viết) khớp schema S
         1794484800000,
       );
     expect(AnhDaiDienBaiViet1794484800000.name).toMatch(/1794484800000$/);
+  });
+});
+
+// search B1-01, B2-01: MOTA-06 phần chữ DDL (không cần DB), mặt nạ và thứ tự mốc. SHOW CREATE TABLE ở schema-parity.int-spec.ts, vòng đời up/down ở migrations.int-spec.ts, dbml ở
+// dbml-parity.spec.ts.
+describe('migration mô tả nhóm dịch vụ và dịch vụ khám khớp schema SQL chính thức', () => {
+  const official = officialStatementsFor([
+    'nhom_dich_vu',
+    'dich_vu_kham',
+  ]).filter(isMoTaDanhMucStatement);
+  const migration = MO_TA_NHOM_VA_DICH_VU_SQL.map(normalizeStatement);
+
+  it('MOTA-06: hai câu ALTER trùng từng câu, cùng thứ tự, với clinix_mysql.sql; ca âm: đổi một ký tự, bỏ một câu hay đảo thứ tự thì không còn trùng', () => {
+    expect(official).toHaveLength(2);
+    expect(migration).toEqual(official.map(normalizeStatement));
+    expect(
+      migration.map((sql) => sql.replace('varchar(255)', 'varchar(256)')),
+    ).not.toEqual(official);
+    expect(migration.slice(1)).not.toEqual(official);
+    expect([...migration].reverse()).not.toEqual(official);
+  });
+
+  it('MOTA-06: mỗi câu thêm đúng một cột `mo_ta varchar(255) NULL` có COMMENT vào cuối bảng (không AFTER, không DEFAULT khác NULL); mặt nạ bỏ đúng hai câu, câu na ná không bị che', () => {
+    expect(migration.map(targetTable)).toEqual([
+      'nhom_dich_vu',
+      'dich_vu_kham',
+    ]);
+    for (const sql of migration)
+      expect(sql).toMatch(
+        /^ALTER TABLE `\w+` ADD COLUMN `mo_ta` varchar\(255\) NULL COMMENT '[^';]+'$/,
+      );
+    const everything = officialStatementsFor([
+      'nhom_dich_vu',
+      'dich_vu_kham',
+      'chuyen_khoa',
+    ]);
+    const masked = maskMoTaDanhMuc(everything);
+    expect(masked).toHaveLength(everything.length - 2);
+    expect(everything.filter((sql) => !masked.includes(sql))).toEqual(official);
+    for (const lookalike of [
+      'ALTER TABLE `chuyen_khoa` ADD COLUMN `mo_ta` text',
+      'ALTER TABLE `nhom_dich_vu` ADD COLUMN `mo_ta_khac` int',
+      'ALTER TABLE `dich_vu_kham` ADD COLUMN `khac` int',
+    ])
+      expect(maskMoTaDanhMuc([lookalike]), lookalike).toEqual([lookalike]);
+  });
+
+  it('MOTA-06: mốc 1794571200000 đứng ngay sau article B4, lớn hơn mọi mốc trước, tên lớp kết thúc bằng mốc', () => {
+    const index = MIGRATIONS.indexOf(MoTaNhomVaDichVu1794571200000);
+    expect(index).toBeGreaterThan(0);
+    expect(MIGRATIONS[index - 1]).toBe(AnhDaiDienBaiViet1794484800000);
+    for (const earlier of MIGRATIONS.slice(0, index))
+      expect(Number(/(\d{13})$/.exec(earlier.name)?.[1])).toBeLessThan(
+        1794571200000,
+      );
+    expect(MoTaNhomVaDichVu1794571200000.name).toMatch(/1794571200000$/);
   });
 });
 

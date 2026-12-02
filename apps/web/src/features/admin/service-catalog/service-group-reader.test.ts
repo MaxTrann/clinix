@@ -7,6 +7,7 @@ const item = (overrides: Record<string, unknown> = {}) => ({
   nhomDichVuId: '1',
   ten: 'Khám tổng quát',
   thuTuHienThi: 1,
+  moTa: null,
   soDichVu: 3,
   ...overrides,
 });
@@ -16,7 +17,7 @@ const page = (
 ) => ({ items, total: items.length, page: 1, pageSize: 20, ...overrides });
 
 describe('readServiceGroupPage (PR3-W01)', () => {
-  it('PR3-W01 đọc đủ bốn khoá của mỗi nhóm, kể cả nhóm 0 dịch vụ và id bigint dạng chuỗi', () => {
+  it('PR3-W01 đọc đủ năm khoá của mỗi nhóm, kể cả nhóm 0 dịch vụ và id bigint dạng chuỗi', () => {
     const result = readServiceGroupPage(
       page(
         [
@@ -33,12 +34,14 @@ describe('readServiceGroupPage (PR3-W01)', () => {
           nhomDichVuId: '9007199254740993',
           ten: 'Khám tổng quát',
           thuTuHienThi: 1,
+          moTa: null,
           soDichVu: 0,
         },
         {
           nhomDichVuId: '2',
           ten: 'Xét nghiệm',
           thuTuHienThi: 0,
+          moTa: null,
           soDichVu: 3,
         },
       ],
@@ -46,6 +49,31 @@ describe('readServiceGroupPage (PR3-W01)', () => {
       page: 3,
       pageSize: 2,
     });
+  });
+
+  it('MOTA-14 mô tả là chuỗi thì chép nguyên văn, null thì giữ null', () => {
+    const result = readServiceGroupPage(
+      page([
+        item({ moTa: 'Khám theo từng bệnh lý' }),
+        item({ nhomDichVuId: '2', moTa: null }),
+      ]),
+    );
+
+    expect(result.items.map((row) => row.moTa)).toEqual([
+      'Khám theo từng bệnh lý',
+      null,
+    ]);
+  });
+
+  it.each<[string, unknown]>([
+    ['thiếu khoá moTa', item({ moTa: undefined })],
+    ['moTa là số', item({ moTa: 5 })],
+    ['moTa là mảng', item({ moTa: [] })],
+    ['moTa là object', item({ moTa: {} })],
+  ])('MOTA-14 ca âm, từ chối: %s', (_label, row) => {
+    expect(() => readServiceGroupPage(page([row]))).toThrow(
+      UnexpectedResponseError,
+    );
   });
 
   it('PR3-W01 danh sách rỗng là hợp lệ', () => {
@@ -69,6 +97,7 @@ describe('readServiceGroupPage (PR3-W01)', () => {
       'total',
     ]);
     expect(Object.keys(result.items[0]!).sort()).toEqual([
+      'moTa',
       'nhomDichVuId',
       'soDichVu',
       'ten',
@@ -87,7 +116,7 @@ describe('readServiceGroupPage (PR3-W01)', () => {
     ['một dòng là chuỗi', page(['x'])],
     [
       'thiếu soDichVu',
-      page([{ nhomDichVuId: '1', ten: 'A', thuTuHienThi: 1 }]),
+      page([{ nhomDichVuId: '1', ten: 'A', thuTuHienThi: 1, moTa: null }]),
     ],
     ['soDichVu là chuỗi "3"', page([item({ soDichVu: '3' })])],
     ['soDichVu âm', page([item({ soDichVu: -1 })])],

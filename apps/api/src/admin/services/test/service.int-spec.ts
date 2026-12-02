@@ -278,6 +278,62 @@ describe('B3 DV — MySQL thật', () => {
     ).resolves.toMatchObject({ giaMacDinh: '9999999999.00' });
   });
 
+  describe('MOTA-09: mô tả dịch vụ khám (search B2-01)', () => {
+    const stored = async (id: string) =>
+      (
+        (await db.query(
+          'SELECT mo_ta AS moTa FROM dich_vu_kham WHERE dich_vu_kham_id=?',
+          [id],
+        )) as { moTa: string | null }[]
+      )[0]!.moTa;
+    const described = (ten: string, moTa: string | null) =>
+      service.create(system, {
+        nhomDichVuId: groupId,
+        ten,
+        thoiLuong: 30,
+        giaMacDinh: '100000',
+        moTa,
+      });
+
+    it('tạo kèm mô tả: lưu đúng, trả ở phản hồi, chi tiết và danh sách; không gửi thì NULL', async () => {
+      const row = await described('Tim mạch', 'Khám bệnh tim mạch, huyết áp');
+      const bare = await create('Không mô tả');
+
+      expect(row.moTa).toBe('Khám bệnh tim mạch, huyết áp');
+      expect(bare.moTa).toBeNull();
+      expect(await stored(row.dichVuKhamId)).toBe(row.moTa);
+      await expect(service.get(system, row.dichVuKhamId)).resolves.toEqual(row);
+      expect(
+        (await service.list(system, query({ q: 'Tim mạch' }))).items,
+      ).toEqual([row]);
+    });
+
+    it('sửa: không gửi moTa thì giữ nguyên; gửi chuỗi thì thay; null thì xoá về NULL', async () => {
+      const { dichVuKhamId: id } = await described('Dịch vụ', 'Cũ');
+
+      await expect(
+        service.update(system, id, { ten: 'Dịch vụ đổi' }),
+      ).resolves.toMatchObject({ moTa: 'Cũ' });
+      await expect(
+        service.update(system, id, { moTa: 'Mới' }),
+      ).resolves.toMatchObject({ ten: 'Dịch vụ đổi', moTa: 'Mới' });
+      expect(await stored(id)).toBe('Mới');
+      await expect(
+        service.update(system, id, { moTa: null }),
+      ).resolves.toMatchObject({ moTa: null, giaMacDinh: '100000.00' });
+      expect(await stored(id)).toBeNull();
+    });
+
+    it('ca biên: 255 emoji lưu và đọc lại đủ; ô tìm q không khớp theo mô tả', async () => {
+      const moTa = '😀'.repeat(255);
+      const row = await described('Dài', moTa);
+
+      expect(row.moTa).toBe(moTa);
+      expect(await stored(row.dichVuKhamId)).toBe(moTa);
+      expect((await service.list(system, query({ q: '😀' }))).total).toBe(0);
+    });
+  });
+
   it('DV-07/13: bigint ID lớn hơn Number.MAX_SAFE_INTEGER được giữ nguyên', async () => {
     await db.query('ALTER TABLE dich_vu_kham AUTO_INCREMENT=9007199254740993');
     const row = await create('Bigint');

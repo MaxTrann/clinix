@@ -11,17 +11,18 @@ export interface ServiceGroup {
   nhomDichVuId: string;
   ten: string;
   thuTuHienThi: number;
+  moTa: string | null;
 }
-/** Một dòng của DANH SÁCH: thêm số dịch vụ khám thuộc nhóm (POST/PATCH nhóm vẫn trả `ServiceGroup` ba khoá). */
+/** Một dòng của DANH SÁCH: thêm số dịch vụ khám thuộc nhóm (POST/PATCH nhóm chỉ trả `ServiceGroup`, không có số này). */
 export interface ServiceGroupListItem extends ServiceGroup {
   soDichVu: number;
 }
 const SELECT_GROUP =
-  'SELECT CAST(nhom_dich_vu_id AS CHAR) AS nhomDichVuId,ten,thu_tu_hien_thi AS thuTuHienThi FROM nhom_dich_vu';
+  'SELECT CAST(nhom_dich_vu_id AS CHAR) AS nhomDichVuId,ten,thu_tu_hien_thi AS thuTuHienThi,mo_ta AS moTa FROM nhom_dich_vu';
 // Đếm trong CÙNG câu có LIMIT (không N+1; PR3 admin catalog). LEFT JOIN để nhóm rỗng vẫn có dòng; đếm `d.dich_vu_kham_id`
 // chứ không `COUNT(*)` vì nhóm rỗng có một dòng `d` toàn NULL (COUNT(*) ra 1). Chỉ mục `dich_vu_kham_index_nhom_ten` phục vụ phép nối.
 const SELECT_GROUP_WITH_COUNT =
-  'SELECT CAST(g.nhom_dich_vu_id AS CHAR) AS nhomDichVuId, g.ten, g.thu_tu_hien_thi AS thuTuHienThi, COUNT(d.dich_vu_kham_id) AS soDichVu FROM nhom_dich_vu g LEFT JOIN dich_vu_kham d ON d.nhom_dich_vu_id = g.nhom_dich_vu_id';
+  'SELECT CAST(g.nhom_dich_vu_id AS CHAR) AS nhomDichVuId, g.ten, g.thu_tu_hien_thi AS thuTuHienThi, g.mo_ta AS moTa, COUNT(d.dich_vu_kham_id) AS soDichVu FROM nhom_dich_vu g LEFT JOIN dich_vu_kham d ON d.nhom_dich_vu_id = g.nhom_dich_vu_id';
 
 @Injectable()
 export class ServiceGroupRepository {
@@ -40,7 +41,7 @@ export class ServiceGroupRepository {
     return this.db.transaction('REPEATABLE READ', async (manager) => {
       const rows: (ServiceGroup & { soDichVu: string | number })[] =
         await manager.query(
-          `${SELECT_GROUP_WITH_COUNT}${itemsWhere} GROUP BY g.nhom_dich_vu_id, g.ten, g.thu_tu_hien_thi ORDER BY g.thu_tu_hien_thi ASC, g.ten ASC, g.nhom_dich_vu_id ASC LIMIT ? OFFSET ?`,
+          `${SELECT_GROUP_WITH_COUNT}${itemsWhere} GROUP BY g.nhom_dich_vu_id, g.ten, g.thu_tu_hien_thi, g.mo_ta ORDER BY g.thu_tu_hien_thi ASC, g.ten ASC, g.nhom_dich_vu_id ASC LIMIT ? OFFSET ?`,
           [...parameters, input.pageSize, input.offset],
         );
       // COUNT là BIGINT nên driver có thể trả chuỗi: ép về số như `total`
@@ -101,10 +102,11 @@ export class ServiceGroupRepository {
     manager: EntityManager,
     name: string,
     order: number,
+    description: string | null,
   ): Promise<ServiceGroup> {
     await manager.query(
-      'INSERT INTO nhom_dich_vu (ten,thu_tu_hien_thi) VALUES (?,?)',
-      [name, order],
+      'INSERT INTO nhom_dich_vu (ten,thu_tu_hien_thi,mo_ta) VALUES (?,?,?)',
+      [name, order, description],
     );
     // Không dùng insertId dạng number: bigint có thể vượt Number.MAX_SAFE_INTEGER.
     const ids: { id: string }[] = await manager.query(
@@ -127,6 +129,11 @@ export class ServiceGroupRepository {
     if (input.thuTuHienThi !== undefined) {
       fields.push('thu_tu_hien_thi=?');
       parameters.push(input.thuTuHienThi);
+    }
+    // `null` là xoá mô tả; chỉ `undefined` (không gửi khoá) mới giữ nguyên
+    if (input.moTa !== undefined) {
+      fields.push('mo_ta=?');
+      parameters.push(input.moTa);
     }
     await manager.query(
       `UPDATE nhom_dich_vu SET ${fields.join(',')} WHERE nhom_dich_vu_id=?`,

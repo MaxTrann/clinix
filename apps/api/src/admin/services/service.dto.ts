@@ -10,6 +10,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { PageQueryDto } from '../../common/paging/page-query.dto.js';
+import { CatalogDescription } from '../service-groups/catalog-description.js';
 
 export const normalizeServiceName = (value: string): string =>
   value.trim().replace(/\s+/gu, ' ');
@@ -57,6 +58,9 @@ export class CreateServiceDto {
     },
   })
   giaMacDinh!: string;
+
+  @CatalogDescription()
+  moTa?: string | null;
 }
 
 export class UpdateServiceDto {
@@ -92,6 +96,9 @@ export class UpdateServiceDto {
     },
   })
   giaMacDinh?: string;
+
+  @CatalogDescription()
+  moTa?: string | null;
 }
 
 export class ServiceListDto extends PageQueryDto {

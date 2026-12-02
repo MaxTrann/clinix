@@ -449,6 +449,7 @@ Table nhom_dich_vu {
   nhom_dich_vu_id bigint [pk, increment]
   ten varchar(100) [not null, unique, note: 'Ví dụ: Khám chuyên khoa, Khám tổng quát, Khám từ xa, Xét nghiệm y học, Sức khỏe tinh thần, Khám nha khoa']
   thu_tu_hien_thi int [not null, default: 0, note: '[đề xuất] Thứ tự hiển thị trên màn điều hướng']
+  mo_ta varchar(255) [note: 'Mô tả ngắn hiện dưới tên nhóm (bước 1 đặt lịch, Trang chủ, trang quản trị), NULL thì không hiện']
 
   Note: 'Chỉ để phân loại và điều hướng, không dùng trực tiếp để đặt lịch hay tính giá.'
 }
@@ -460,6 +461,7 @@ Table dich_vu_kham {
   thoi_luong int [not null, note: 'phút']
   gia_mac_dinh decimal(12,2) [not null]
   muc_dat_coc decimal(12,2) [not null, default: 0, note: 'Mức cọc cố định theo dịch vụ; 0 = không đặt cọc']
+  mo_ta varchar(255) [note: 'Mô tả ngắn trên thẻ dịch vụ ở bước 2 đặt lịch (tối đa 2 dòng), NULL thì không hiện']
 
   indexes {
     (nhom_dich_vu_id, ten) [unique]

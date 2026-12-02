@@ -21,6 +21,7 @@ const GROUPS: ServiceGroupItem[] = [
     soDichVu: 8,
     giaTu: '200000.00',
     sapTrienKhai: false,
+    moTa: null,
   },
   {
     nhomDichVuId: '2',
@@ -28,6 +29,7 @@ const GROUPS: ServiceGroupItem[] = [
     soDichVu: 2,
     giaTu: '500000.00',
     sapTrienKhai: false,
+    moTa: null,
   },
   {
     nhomDichVuId: '3',
@@ -35,6 +37,7 @@ const GROUPS: ServiceGroupItem[] = [
     soDichVu: 0,
     giaTu: null,
     sapTrienKhai: true,
+    moTa: null,
   },
 ];
 const SERVICES: ServiceItem[] = [
@@ -46,6 +49,7 @@ const SERVICES: ServiceItem[] = [
     giaMacDinh: '300000.00',
     mucDatCoc: '100000.00',
     soBacSi: 2,
+    moTa: null,
   },
   {
     dichVuKhamId: '11',
@@ -55,6 +59,7 @@ const SERVICES: ServiceItem[] = [
     giaMacDinh: '200000.00',
     mucDatCoc: '0.00',
     soBacSi: 1,
+    moTa: null,
   },
 ];
 
@@ -101,7 +106,7 @@ function openServices() {
 }
 
 describe('Đặt lịch bước 1 "Nhóm dịch vụ" theo Figma 444:2 (UIS-11)', () => {
-  it('UIS-11 H1 22,5 đậm, mô tả cách H1 3,75, lưới cách mô tả 22,5; ba cột, khe 15', async () => {
+  it('UIS-11, THE-01: H1 22,5 đậm, mô tả cách H1 3,75, lưới cách mô tả 22,5; 1 cột, 2 cột từ sm, 3 cột từ lg; khe 15', async () => {
     openGroups();
     const h1 = await screen.findByRole('heading', {
       name: 'Đặt lịch khám bệnh',
@@ -117,7 +122,15 @@ describe('Đặt lịch bước 1 "Nhóm dịch vụ" theo Figma 444:2 (UIS-11)'
       .getByText('Khám chuyên khoa')
       .closest('ul') as HTMLElement;
     expect(grid.parentElement).toHaveClass('mt-6');
-    expect(grid).toHaveClass('grid', 'gap-4', 'md:grid-cols-3');
+    // search B1-02: máy tính bảng hai cột (640 đến 1023 px), không còn lên ba cột ở 768 px
+    expect(grid).toHaveClass(
+      'grid',
+      'grid-cols-1',
+      'gap-4',
+      'sm:grid-cols-2',
+      'lg:grid-cols-3',
+    );
+    expect(grid).not.toHaveClass('md:grid-cols-3');
     expect(grid).not.toHaveClass('gap-5');
   });
 
@@ -174,7 +187,7 @@ describe('Đặt lịch bước 1 "Nhóm dịch vụ" theo Figma 444:2 (UIS-11)'
     );
   });
 
-  it('UIS-11 nhóm "Sắp triển khai": thẻ xám LIỀN (không viền đứt, khác Trang chủ), không phải liên kết; chip xám đậm, ghi chú neo đáy', async () => {
+  it('UIS-11, THE-02: nhóm "Sắp triển khai": thẻ xám LIỀN (không viền đứt, khác Trang chủ), không phải liên kết; chip xám đậm ở góc phải trên, ghi chú neo đáy', async () => {
     openGroups();
     const title = await screen.findByRole('heading', {
       name: 'Tầm soát ung thư',
@@ -194,13 +207,22 @@ describe('Đặt lịch bước 1 "Nhóm dịch vụ" theo Figma 444:2 (UIS-11)'
     expect(within(card).queryByRole('link')).toBeNull();
     expect(title).toHaveClass('text-gray-600');
     expect(title).not.toHaveClass('text-gray-900');
-    expect(within(card).getByText('Sắp triển khai')).toHaveClass(
+    const chip = within(card).getByText('Sắp triển khai');
+    expect(chip).toHaveClass(
       'bg-gray-200',
       'rounded-full',
       'px-2',
       'py-0.5',
       'text-xs',
       'font-medium',
+    );
+    // search B1-03: góc phải trên, đỉnh ngang đỉnh biểu tượng (cùng 18,75 px với đệm thẻ); không chiếm chỗ trong luồng
+    expect(card).toHaveClass('relative', 'p-5');
+    expect(chip).toHaveClass('absolute', 'top-5', 'right-5');
+    expect(chip).not.toHaveClass('mt-2');
+    // Trong mã: tên đứng TRƯỚC nhãn để trình đọc màn hình đọc tên trước
+    expect(title.compareDocumentPosition(chip)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
     );
     expect(
       within(card).getByText('Chưa thể đặt lịch online cho nhóm này.'),
@@ -235,14 +257,16 @@ describe('Đặt lịch bước 2 "Dịch vụ khám" theo Figma 445:2 (UIS-11)'
     expect(h1).not.toHaveClass('text-3xl');
   });
 
-  it('UIS-11 lưới hai cột khe 15; thẻ dịch vụ bo 15, cột dọc; tên 16,875 semibold cách hàng giá 15', async () => {
+  it('UIS-11, THE-04: lưới hai cột từ sm, khe 15; thẻ dịch vụ bo 15, cột dọc; tên 16,875 semibold cách hàng giá 15', async () => {
     openServices();
     const title = await screen.findByRole('heading', {
       name: 'Tim mạch',
       level: 2,
     });
     const grid = title.closest('ul') as HTMLElement;
-    expect(grid).toHaveClass('grid', 'gap-4', 'md:grid-cols-2');
+    // search B2-04: hai cột từ 640 px
+    expect(grid).toHaveClass('grid', 'gap-4', 'sm:grid-cols-2');
+    expect(grid).not.toHaveClass('md:grid-cols-2');
     expect(grid).not.toHaveClass('gap-5');
     const card = title.closest('a') as HTMLElement;
     expect(card).toHaveClass('flex', 'h-full', 'flex-col', 'rounded-[15px]');
@@ -273,6 +297,8 @@ describe('Đặt lịch bước 2 "Dịch vụ khám" theo Figma 445:2 (UIS-11)'
       'text-[14px]',
       'leading-[21px]',
     );
+    // search B2-04 (THE-04): thẻ hẹp ở hai cột nên hàng giá phải có khe giữa "Giá dịch vụ" và "Cọc" (mã thiết kế `gap-3`)
+    expect(row).toHaveClass('gap-3');
     expect(row).not.toHaveClass('mt-4');
     expect(row).not.toHaveClass('text-sm');
     expect(within(card).getByText('300.000đ')).toHaveClass('text-gray-900');

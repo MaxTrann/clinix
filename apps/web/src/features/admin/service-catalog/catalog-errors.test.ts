@@ -92,6 +92,17 @@ describe('feedbackFor: lỗi không gắn ô thì có banner (AF3-10)', () => {
     expect(feedback).toEqual({ message, fields: {} });
   });
 
+  it.each([
+    ['MO_TA_QUA_DAI', 'Mô tả tối đa 255 ký tự.'],
+    ['MO_TA_KHONG_HOP_LE', 'Mô tả không hợp lệ.'],
+  ])('MOTA-16 %s: chữ chỉ ở ô mô tả, không banner', (ma, text) => {
+    const feedback = feedbackFor(
+      apiError('DU_LIEU_KHONG_HOP_LE', 400, [{ truong: 'moTa', ma }]),
+    );
+
+    expect(feedback).toEqual({ message: '', fields: { moTa: text } });
+  });
+
   it('AF3-10 mất kết nối và hết giờ: banner theo câu chung của API client', () => {
     expect(feedbackFor(new NetworkError())).toEqual({
       message: 'Không có kết nối mạng. Vui lòng kiểm tra và thử lại.',

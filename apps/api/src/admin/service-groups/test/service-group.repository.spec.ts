@@ -33,6 +33,7 @@ describe('B2 repository — PR3-A04 số dịch vụ theo nhóm', () => {
     nhomDichVuId: String(id),
     ten: `Nhóm ${id}`,
     thuTuHienThi: id,
+    moTa: null,
     soDichVu,
   });
 
@@ -52,6 +53,7 @@ describe('B2 repository — PR3-A04 số dịch vụ theo nhóm', () => {
       nhomDichVuId: '1',
       ten: 'Nhóm 1',
       thuTuHienThi: 1,
+      moTa: null,
       soDichVu: 3,
     });
   });
@@ -81,8 +83,9 @@ describe('B2 repository — PR3-A04 số dịch vụ theo nhóm', () => {
       'FROM nhom_dich_vu g LEFT JOIN dich_vu_kham d ON d.nhom_dich_vu_id = g.nhom_dich_vu_id',
     );
     expect(items.sql).toContain('COUNT(d.dich_vu_kham_id) AS soDichVu');
+    expect(items.sql).toContain('g.mo_ta AS moTa');
     expect(items.sql).toContain(
-      'GROUP BY g.nhom_dich_vu_id, g.ten, g.thu_tu_hien_thi',
+      'GROUP BY g.nhom_dich_vu_id, g.ten, g.thu_tu_hien_thi, g.mo_ta',
     );
     expect(items.sql).toMatch(
       /ORDER BY g\.thu_tu_hien_thi ASC, g\.ten ASC, g\.nhom_dich_vu_id ASC LIMIT \? OFFSET \?$/u,

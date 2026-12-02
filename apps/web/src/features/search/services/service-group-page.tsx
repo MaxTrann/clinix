@@ -40,21 +40,27 @@ function GroupCard({
         <Icon className="size-6" />
       </span>
       <h2
-        className={`mt-3 text-lg font-semibold ${
+        className={`mt-3 text-lg font-semibold break-words ${
           item.sapTrienKhai ? 'text-gray-600' : 'text-gray-900'
         }`}
       >
         {item.ten}
       </h2>
+      {/* Góc phải trên, ngang biểu tượng (search B1-03, khác Figma có chủ ý). Trong mã đứng SAU tên để trình đọc màn hình đọc tên trước */}
+      {item.sapTrienKhai && (
+        <span className="absolute top-5 right-5 rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700">
+          {COMING_SOON_LABEL}
+        </span>
+      )}
+      {item.moTa && (
+        <p className="mt-1 text-base leading-relaxed break-words text-gray-600">
+          {item.moTa}
+        </p>
+      )}
       {item.sapTrienKhai ? (
-        <>
-          <span className="mt-2 inline-block self-start rounded-full bg-gray-200 px-2 py-0.5 text-xs font-medium text-gray-700">
-            {COMING_SOON_LABEL}
-          </span>
-          <p className="mt-auto pt-4 text-sm font-medium text-gray-600">
-            {COMING_SOON_NOTE}
-          </p>
-        </>
+        <p className="mt-auto pt-4 text-sm font-medium text-gray-600">
+          {COMING_SOON_NOTE}
+        </p>
       ) : (
         <div className="mt-auto flex items-center justify-between pt-4 text-sm font-medium text-gray-700">
           <span>
@@ -82,7 +88,7 @@ function GroupCard({
     return (
       <li
         aria-disabled="true"
-        className="flex flex-col rounded-[15px] border border-gray-200 bg-gray-50 p-5"
+        className="relative flex flex-col rounded-[15px] border border-gray-200 bg-gray-50 p-5"
       >
         {body}
       </li>
@@ -129,7 +135,7 @@ export function ServiceGroupPage() {
         )}
         {state.status === 'ready' && state.data.items.length > 0 && (
           <>
-            <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {state.data.items.map((item, index) => (
                 <GroupCard
                   key={item.nhomDichVuId}

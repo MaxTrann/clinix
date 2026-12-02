@@ -25,6 +25,7 @@ const row = (id: number, soDichVu: number): ServiceGroupListItem => ({
   nhomDichVuId: String(id),
   ten: `Nhóm ${id}`,
   thuTuHienThi: id,
+  moTa: null,
   soDichVu,
 });
 
@@ -37,7 +38,12 @@ const page = (items: unknown[], overrides: Record<string, unknown> = {}) => ({
 });
 
 // Thiếu `soDichVu`: dạng của API TRƯỚC PR3 (hoặc một proxy trả thân cũ)
-const oldShapeRow = { nhomDichVuId: '1', ten: 'Nhóm 1', thuTuHienThi: 1 };
+const oldShapeRow = {
+  nhomDichVuId: '1',
+  ten: 'Nhóm 1',
+  thuTuHienThi: 1,
+  moTa: null,
+};
 
 function renderPage(scope: AdminMe = { phamVi: 'ToanHeThong' }) {
   return render(

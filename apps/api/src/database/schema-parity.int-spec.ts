@@ -10,6 +10,7 @@ import {
   maskAuditEnums,
   maskLichHenDoiLich,
   maskLichHenMoc,
+  maskMoTaDanhMuc,
   maskNghiTheoCaNhieuNgay,
   maskThongBaoChiMucTaiKhoan,
   maskThongBaoDoiLich,
@@ -312,8 +313,10 @@ describe('migration khớp schema chính thức (docs/database/clinix_mysql.sql)
   });
 
   it('văn bản DDL danh mục trùng TỪNG CÂU, cùng thứ tự, với file SQL chính thức', () => {
-    const official =
-      officialStatementsFor(CATALOG_TABLES).map(normalizeStatement);
+    // Hai câu ALTER thêm `mo_ta` đến sau (search B1-01, B2-01): được che; trạng thái cuối so bằng SHOW CREATE TABLE ở test phía trên và MOTA-12
+    const official = maskMoTaDanhMuc(officialStatementsFor(CATALOG_TABLES)).map(
+      normalizeStatement,
+    );
     expect(official.length).toBeGreaterThan(0);
     expect(
       [
@@ -402,4 +405,26 @@ describe('P7 — canonical SQL ảnh Cloudinary', () => {
       expected.map(normalizeStatement),
     );
   });
+});
+
+describe('search B1-01, B2-01 — cột mô tả của hai bảng dịch vụ', () => {
+  it.each(['nhom_dich_vu', 'dich_vu_kham'])(
+    'MOTA-12: %s.mo_ta là varchar(255) NULL, mặc định NULL, đứng CUỐI bảng, có COMMENT (để phép so SHOW CREATE TABLE phía trên không rỗng)',
+    async (table) => {
+      const columns = (await migrated.query(
+        `SELECT COLUMN_NAME AS name, COLUMN_TYPE AS type, IS_NULLABLE AS nullable, COLUMN_DEFAULT AS def, COLUMN_COMMENT AS comment
+           FROM information_schema.COLUMNS
+          WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?
+          ORDER BY ORDINAL_POSITION`,
+        [table],
+      )) as Record<string, string | null>[];
+      expect(columns.at(-1)).toEqual({
+        name: 'mo_ta',
+        type: 'varchar(255)',
+        nullable: 'YES',
+        def: null,
+        comment: expect.stringContaining('NULL thì không hiện'),
+      });
+    },
+  );
 });
