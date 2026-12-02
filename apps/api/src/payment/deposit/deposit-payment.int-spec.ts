@@ -385,6 +385,7 @@ describe('TLK-11, TLK-12 payment-preview và cọc chụp', () => {
       soDuKhaDung: '300000.00',
       soDuSauThanhToan: '200000.00',
       duSoDu: true,
+      soTienThieu: null,
       hanThanhToan: expect.stringMatching(/Z$/) as string,
       thoiGianMayChu: '2026-11-02T01:00:00.000Z',
     });
@@ -401,7 +402,75 @@ describe('TLK-11, TLK-12 payment-preview và cọc chụp', () => {
       soDuKhaDung: '50000.00',
       soDuSauThanhToan: null,
       duSoDu: false,
+      soTienThieu: '50000.00',
     });
+  });
+
+  // UITT-05 (TT-06, 02/12/2026): `soTienThieu` do máy chủ tính (`shortfallMoney`) trên số KHẢ DỤNG; đúng một trong `soDuSauThanhToan` và `soTienThieu` khác null.
+  it('UITT-05 thiếu tính trên số KHẢ DỤNG: ví 350.000 nhưng đang giữ 300.000 cho yêu cầu rút ⇒ khả dụng 50.000, thiếu 50.000 (không dùng so_du)', async () => {
+    const { w, lich } = await setup('350000.00', '300000.00');
+
+    const preview = await depositStack(db).service.preview(
+      w.patientId,
+      lich.maLichHen,
+    );
+
+    expect(preview).toMatchObject({
+      soDuKhaDung: '50000.00',
+      duSoDu: false,
+      soDuSauThanhToan: null,
+      soTienThieu: '50000.00',
+    });
+  });
+
+  it('UITT-05 biên: khả dụng đúng bằng cọc ⇒ ĐỦ (duSoDu true, soTienThieu null, sau thanh toán "0.00"); thiếu 0,01 ⇒ soTienThieu "0.01"', async () => {
+    const equal = await setup('100000.00');
+    expect(
+      await depositStack(db).service.preview(
+        equal.w.patientId,
+        equal.lich.maLichHen,
+      ),
+    ).toMatchObject({
+      duSoDu: true,
+      soDuSauThanhToan: '0.00',
+      soTienThieu: null,
+    });
+  });
+
+  it('UITT-05 thiếu 0,01 ⇒ soTienThieu "0.01" (không làm tròn)', async () => {
+    const nearly = await setup('99999.99');
+    expect(
+      await depositStack(db).service.preview(
+        nearly.w.patientId,
+        nearly.lich.maLichHen,
+      ),
+    ).toMatchObject({
+      duSoDu: false,
+      soDuSauThanhToan: null,
+      soTienThieu: '0.01',
+    });
+  });
+
+  it('UITT-05 ví không có hàng (đọc ra null) tính như số dư 0 như cũ ⇒ thiếu cả số cọc; một trong hai khoá sau/thiếu khác null', async () => {
+    // Không nạp tiền (`0.00`): ví còn chưa có giao dịch nào tham chiếu nên xoá được hàng ví
+    const { w, lich } = await setup('0.00');
+    await db.query('DELETE FROM vi_noi_bo WHERE benh_nhan_id = ?', [
+      w.patientId,
+    ]);
+
+    const preview = await depositStack(db).service.preview(
+      w.patientId,
+      lich.maLichHen,
+    );
+
+    expect(preview).toMatchObject({
+      soDuKhaDung: '0.00',
+      duSoDu: false,
+      soTienThieu: COC,
+    });
+    expect(
+      [preview.soDuSauThanhToan, preview.soTienThieu].filter((v) => v !== null),
+    ).toHaveLength(1);
   });
 
   it('TLK-11 preview không ghi gì và từ chối lịch không còn chờ (409) hay cọc 0đ', async () => {

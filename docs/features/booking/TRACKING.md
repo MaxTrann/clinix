@@ -5140,6 +5140,132 @@ Nguồn chốt: `ra_ui_dat_lich_quyet_dinh_2026-12-01.json` (ngoài repo). Claud
 - Nhánh `feat/booking-ui-buoc-1` cùng sửa `doctor-list-page.tsx`: thử `git merge-file` trên bản đang làm của nhánh đó ra 0 xung đột; sau khi PR kia merge, gộp `main` vào nhánh này rồi chạy lại kiểm.
 - `[ĐỒNG BỘ TL]` (lệch Figma có chủ ý): câu cọc 0đ (B3-01), kiểu khối ngày rỗng (B3-08).
 
+### 3.52 Sửa giao diện và API số dư ví, thanh toán cọc (chưa có issue; Đại chốt 01 và 02/12/2026 các mục B5-02, B5-07, TT-03, TT-05, TT-06, TT-07; làm 02/12/2026; API và web; chờ Đại commit và mở PR, Trung review)
+
+Nguồn chốt: `ra_ui_dat_lich_quyet_dinh_2026-12-01.json` (ngoài repo). Claude Code (Claude Sonnet 5.5), nhánh `feat/booking-ui-thanh-toan` từ `6875165` (sau #827), plan-first: phiên kiểm độc lập duyệt kỹ thuật theo ủy quyền của Đại, Đại trả lời phần sản phẩm bằng hộp câu hỏi. Không đổi `package.json`, lock, schema DB, migration. Chạm hai module: `appointments/create` (booking, của Đại) và `payment/deposit` (của Trung, thêm đúng một khoá vào phản hồi); `pricing/money.ts` thêm một hàm (Đại cho phép).
+
+**Câu đã trả lời trong khi làm (02/12/2026):**
+
+| Câu | Chốt | Ai |
+|---|---|---|
+| B5-07 | **Làm** "Người thân · <quan hệ>" (đổi quyết định "giữ" ngày 01/12; API chỉ cần thêm một khoá chữ) | Đại |
+| Chữ ở hộp thiếu tiền (B5-02, TT-06) | Cắt nửa SAI của Figma, giữ nửa ĐÚNG: bỏ "Khung giờ chưa được giữ cho đến khi…" (Bước 5) và "Sau khi nạp, bạn sẽ được đưa về đúng lịch hẹn này…" (trang thanh toán) vì ứng dụng tạo lịch và giữ chỗ ngay, và không tự đưa về | Đại |
+| `pricing/money.ts` | Cho phép thêm `shortfallMoney` (một nguồn số thiếu cho cả hai API) | Đại |
+| Nút "Nạp tiền vào ví" ở Bước 5 | Mở **tab mới** (hồ sơ và lý do khám đang nhập chỉ ở bộ nhớ trang, nếp Đ4 của mục 3.51) | Đại |
+| Cách TT-07 biết lịch đang giữ chỗ | Hỏi máy chủ (`GET /patient/appointments?trangThai=ChoThanhToan`); bỏ bộ nhớ trang, tham số URL, `sessionStorage` (nạp VNPay là chuyển nguyên trang; `localStorage` và `sessionStorage` bị cấm, WVI-06, WZ-09) | Phiên kiểm |
+| DB cho test tích hợp | Chỉ dùng `clinix_ui_b1_test` (không `clinix`, `clinix_test`, không seed) | Đại |
+
+**Hợp đồng API (mọi khoá chỉ THÊM):**
+
+| API | Trước | Sau |
+|---|---|---|
+| `POST /booking/checks` → `tomTat` | 12 khoá | **14 khoá**: thêm `duSoDu` (`boolean`, `null` khi chưa biết số dư) và `soTienThieu` (chuỗi decimal dương, đúng 2 số lẻ, hoặc `null`); `nguoiKham` thêm `moiQuanHe` (mã ENUM quan hệ khi là người thân, `null` khi bản thân) |
+| `GET /patient/appointments/:maLichHen/payment-preview` | 6 khoá | **7 khoá**: thêm `soTienThieu` (chuỗi decimal dương khi `duSoDu = false`, `null` khi đủ) |
+| `POST …/payment`, mã lỗi `SO_DU_KHONG_DU` | không đổi | không đổi (`chiTiet` vẫn `soDuKhaDung`, `soTienCan`) |
+
+Bất biến máy chủ bảo đảm; web đọc chặt và coi phản hồi mâu thuẫn là hỏng (đóng khi lỗi, `UnexpectedResponseError`): `duSoDu = null` ⇔ `soDuVi = null`; `duSoDu = false` ⇔ `soTienThieu` dương; còn lại `soTienThieu = null`; bản thân ⇒ `moiQuanHe = null`; ở `payment-preview` `duSoDu` ⇒ `soTienThieu = null`, không đủ ⇒ `soTienThieu` dương. **`null` KHÔNG có nghĩa "không đủ tiền".** Số thiếu tính bằng `shortfallMoney(cọc, khả dụng)` (BigInt theo đơn vị 0,01; bằng nhau là ĐỦ), cả hai API cùng gọi nên Bước 5 và trang thanh toán luôn nêu cùng một số; "khả dụng" là `so_du − so_tien_dang_giu`. Web không cộng trừ tiền (chỉ `formatVnd`).
+
+**Cách làm:**
+
+| Mục | Nội dung |
+|---|---|
+| B5-02 | `cost-card.tsx`: số dư đỏ khi `duSoDu === false`; `shortfall-notice.tsx` (mới): hộp `role="status"` "Ví còn thiếu {số}", "Nạp thêm tiền vào ví để thanh toán cọc.", nút "Nạp tiền vào ví" tới `PATIENT_WALLET_PATH`, `target="_blank" rel="noopener noreferrer"`, kèm "(mở trong tab mới)" cho trình đọc màn hình. **Chỉ cảnh báo**: nút xác nhận vẫn bấm được, lịch vẫn được tạo và giữ chỗ (khác Figma có chủ ý) |
+| B5-07 | `appointment-details-card.tsx`: "Bản thân"; "Người thân · Cha/Mẹ/Vợ/Chồng/Con/Anh/Chị/Em/Ông/Bà/Khác"; mã lạ hay vắng chỉ "Người thân". `booking-summary.reader.ts` thêm `hs.moi_quan_he` (bản thân luôn `null`) |
+| TT-03 | `hold-timer.tsx`: biểu tượng đồng hồ, số `text-5xl` màu `brand-strong` (từ 60 giây đổi `warning`), câu "Hết giờ mà chưa thanh toán, lịch hẹn tự hủy và khung giờ được trả lại."; giữ "Sắp hết thời gian giữ chỗ" ở 60 giây; không thanh thời gian (TT-04: Đại chốt giữ như ứng dụng, thanh cần API trả tổng thời gian giữ chỗ) |
+| TT-05 | `deposit-payment-panel.tsx`: số dư đỏ khi `duSoDu = false` (cờ của máy chủ) |
+| TT-06 | hộp "Số dư ví không đủ (thiếu {số})" và "Nạp thêm {số} để thanh toán." (`deposit-text.ts`); giữ hộp vàng (`Notice`) và liên kết "Nạp tiền vào ví" có sẵn |
+| TT-07 | `payment/resume/` (mới): `held-appointment-api.ts` (một lời gọi, trang 1, chọn lịch có hạn GẦN NHẤT còn trong tương lai, bỏ lịch không hạn và quá hạn; bằng hạn lấy lịch đứng trước), `resume-payment-link.tsx` (đang tải, lỗi, không có lịch ⇒ không hiện gì, không báo lỗi). Gắn ở đầu trang ví và dưới kết quả nạp (mọi trạng thái); `payment/index.ts` xuất `ResumePaymentLink`, `wallet` import qua đó. Chỉ là liên kết cùng tab tới `bookingPaymentPath`, không tự chuyển trang |
+
+**Tệp thêm hay đổi (API LF, web CRLF):** API: `pricing/money.ts`, `appointments/create/booking-checks.{dto,service}.ts`, `booking-summary.reader.ts`, `payment/deposit/deposit.dto.ts`, `deposit-payment.service.ts` và các tệp test cạnh chúng. Web: `booking/api/booking-{types,readers}.ts`, `wizard/confirm/{cost-card,appointment-details-card,shortfall-notice}.tsx`, `wizard/payment/{hold-timer.tsx,payment-messages.ts}`, `payment/deposit/{deposit-api,deposit-text}.ts`, `deposit-payment-panel.tsx`, `payment/resume/*` (mới), `payment/index.ts`, `payment/topup/topup-result-page.tsx`, `wallet/patient/wallet-page.tsx` và các giả lập `testing/*` (chỉ THÊM khoá; không đụng `DoneDetailsCard`, `done-details-card.tsx`, `done-cost-card.tsx` của PR hoàn tất).
+
+**Test mới** (mã `UITT-nn` [đề xuất]; đếm từ báo cáo JSON của vitest, mỗi dòng `it.each` bung từng ca; **115 ca mang mã**, trong đó một ca là ca cũ đổi tên):
+
+| Mã | Nội dung | Tệp | Số ca |
+|---|---|---|---|
+| UITT-01 | `shortfallMoney`: bằng ⇒ đủ, thiếu 0,01, thập phân "0.10", số lớn hơn 2^53, chuỗi sai ném lỗi | `pricing/money.spec.ts` | 10 |
+| UITT-02 | `tomTat`: bảng đủ/thiếu/bằng, cọc 0 ⇒ ba khoá `null` và không gọi cổng ví, cổng `null`, bất biến | `booking-checks.service.spec.ts` (13), `booking-checks.service.int-spec.ts` (5, MySQL thật) | 18 |
+| UITT-03 | cổng ví thật: số dư giữ chỗ trừ ra khỏi "khả dụng", ví không có hàng | `payment-wallet.real-ports.int-spec.ts` | 1 |
+| UITT-04, 06 | 14 và 7 khoá qua HTTP; `POST …/payment` vẫn 409 `SO_DU_KHONG_DU` | `booking-checks.e2e-spec.ts`, `payment-deposit.e2e-spec.ts` | 1 + 1 |
+| UITT-05 | preview 7 khoá trên MySQL thật: đủ, thiếu, bằng, ví không có hàng | `deposit-payment.int-spec.ts` | 4 |
+| UITT-07 | bộ đọc `checks` (14 khoá, chuỗi nguyên văn, ba khoá ví nhất quán, `moiQuanHe`): các ca XNR-01, XNR-02, XNR-04 của `booking-confirmation.test.ts` mang mã trong chú thích, không có ca riêng trong tiêu đề | `booking-confirmation.test.ts` | (đếm theo XNR) |
+| UITT-08, 09 | Bước 5: đỏ và hộp khi thiếu (số máy chủ cố ý khác phép trừ), liên kết tab mới, vẫn tạo lịch đúng một lần; đủ/bằng/`null` không hộp; mâu thuẫn ⇒ lỗi và nút tắt | `confirm-shortfall.test.tsx` | 7 + 4 |
+| UITT-10 | trang thanh toán: bộ đọc 7 khoá, đỏ/xanh, số thiếu của máy chủ, mâu thuẫn ⇒ lỗi | `deposit-api.test.ts` (9), `deposit-payment-panel.test.tsx` (5) | 14 |
+| UITT-11 | đồng hồ: biểu tượng, câu, màu số theo mốc 60 giây, không thanh thời gian | `hold-timer.test.tsx` | 8 |
+| UITT-12 | chọn lịch giữ chỗ: gần nhất, bằng hạn, quá hạn, không hạn, biên, một lời gọi `GET`, hỏng ⇒ `null` | `held-appointment-api.test.ts` | 18 |
+| UITT-13 | liên kết ở trang ví và kết quả nạp (mọi trạng thái), im lặng khi lỗi, không dùng storage | `resume-payment-link.test.tsx` (10), `wallet-page.test.tsx` (4), `topup-result-page.test.tsx` (5) | 19 |
+| UITT-14 | B5-07: tám mã quan hệ, mã lạ, bản thân; API: `moiQuanHe` | `confirm-shortfall.test.tsx` (10), `confirm-panel.test.tsx` (1), `booking-checks.service.spec.ts` (1), `booking-summary.reader.spec.ts` (2), `booking-summary.reader.int-spec.ts` (1) | 15 |
+
+**Ca cũ ĐỔI kỳ vọng có chủ ý (nguyên văn trước và sau):**
+
+| Ca | Trước | Sau |
+|---|---|---|
+| BCK-06 (`booking-checks.service.spec.ts`) | `tomTat` đúng 12 khoá | 14 khoá, `duSoDu` và `soTienThieu` `null` khi chưa biết số dư |
+| BCK-05 (`booking-summary.reader.spec.ts`) và ca `nguoiKham` của reader | `{ hoTen, laBanThan }`, soDuVi do service thêm | thêm `moiQuanHe` (`null` / `'Cha'`); `duSoDu`, `soTienThieu` cũng do service thêm |
+| `payment-deposit.e2e-spec.ts` "GET …/payment-preview: 200 đúng sáu khoá…" và các ca có sẵn so khớp phản hồi preview ở `deposit-payment.int-spec.ts` | sáu khoá | bảy khoá (`soTienThieu`: `null` khi đủ, chuỗi dương khi thiếu) |
+| XNR-01, XNR-02, XNR-04 (web) | 12 khoá; `makeCheckResult({ soDuVi })` | 14 khoá; ba khoá ví đi nguyên khối (`WALLET_ENOUGH`, `WALLET_SHORT`); hai ca cũ `nguoiKham` thêm `moiQuanHe: null` để vẫn thử đúng điều chúng nói |
+| XNS-01 (người thân), XNS-01 (số tiền), XNS-02 | "Người thân"; `soDuVi: '0.10'` không kèm cờ | "Người thân · Con"; kèm `duSoDu`, `soTienThieu` |
+| WPF6-33, WTT-02 | "Số dư ví không đủ để thanh toán. Hãy nạp thêm tiền." | "Số dư ví không đủ (thiếu {số})" và "Nạp thêm {số} để thanh toán." |
+| các ca đếm lời gọi bằng `statusCalls` ở `topup-result-page.test.tsx` (kể cả WNT-05, WNT-07) | đếm mọi `GET` | chỉ `GET /patient/wallet/topups/…` (trang kết quả nạp gọi thêm một `GET /patient/appointments` cho liên kết TT-07) |
+| `deposit-payment.int-spec.ts`, ca "ví không có hàng" | xoá hàng `vi_noi_bo` ngay | `setup('0.00')` trước khi xoá (hàng ví còn được `giao_dich_thanh_toan` tham chiếu; lỗi FK bắt được ở lần chạy int đầu dưới `TZ=UTC`, xem AI-BUG nháp) |
+
+**Kết quả ở máy (02/12/2026; một worker, RAM tự đo từ 2,8 GB, các lane nặng xin phiên kiểm trước; số đếm lấy từ báo cáo JSON):**
+
+| Lệnh | Kết quả |
+|---|---|
+| api `oxlint --type-aware src/ test/`, `prettier --check` (15 tệp), `tsc -p tsconfig.build.json --noEmit` | 0 lỗi, sạch, 0 lỗi |
+| api `tsc -p tsconfig.json` (cả test) | 6 lỗi ở 5 tệp PR này KHÔNG đổi (`chat`, `notification`, `payment` architecture.spec, `chat-socket-send` e2e): có sẵn |
+| web `tsc -p tsconfig.app.json --noEmit`, `eslint --max-warnings 0` (33 tệp), `prettier --check --end-of-line crlf` | 0 lỗi, 0 cảnh báo, sạch |
+| api unit (các thư mục đã chạm) | 325 ca xanh (25 ca mang mã UITT); đối chứng 75 ca |
+| web `payment` + `wallet` | 201/201 xanh (51 ca UITT) |
+| web `booking` api + wizard | 651 ca xanh (77 ca UITT, gồm cả các tệp payment trong cùng lần chạy) |
+| **cả bộ web** (6 nhóm `--shard=n/6`, một worker, `--testTimeout 30000`, 130 đến 190 giây mỗi nhóm) | **625 tệp, 10.525 ca: 10.523 đạt, 2 đỏ chập chờn có sẵn** (xem dưới) |
+| api `test:int` (`clinix_ui_b1_test`) | 82/82 dưới `TZ=Asia/Ho_Chi_Minh` và 82/82 dưới `TZ=UTC` (lần `TZ=UTC` đầu đỏ 1 ca do lỗi của chính ca UITT-05 mới viết, đã sửa, chạy lại xanh) |
+| api `test:e2e` | 43/43 |
+
+**Ca chập chờn có sẵn, thấy ở cả bộ web:** (1) `DWB-02` (`dashboard/admin/overview-page.test.tsx`, nhóm 3, 1 lần). (2) `AU-70` (`auth/auth-routes.test.tsx`, đăng xuất ở khung Bác sĩ, nhóm 5): so xen kẽ cùng điều kiện 20 cặp, mã PR đỏ 5/20 và bản nền `6875165` (`git archive` sạch) đỏ 3/20; cộng các lần chạy riêng và nhóm 5 thì PR 9/25, nền 4/25. Chênh nhỏ, mẫu ít, **chưa đủ để kết luận PR làm ca này chập chờn hơn**; ca nằm ở khung Bác sĩ và không render mã nào của PR (chưa xác định nguyên nhân). Đỏ khi `getAllByRole('button', { name: 'Đăng xuất' })` chưa thấy nút sau khi khung Bác sĩ dựng; chạy lại khi xanh khi đỏ ở cả hai cây.
+
+**Đột biến (cố ý làm hỏng mã rồi chạy test; bộ chạy ngoài repo, sao lưu và khôi phục kiểm SHA-256 trước và sau, đều khôi phục ĐÚNG; "hết giờ" không tính là bắt):**
+
+| Mã | Đột biến | Kết quả | Ca bắt được |
+|---|---|---|---|
+| M1 | `shortfallMoney`: `gap > 0n` → `gap >= 0n` (bằng nhau coi là thiếu) | BẮT | 4 ca (UITT-01, UITT-02) |
+| M2A | Bước 5 tự trừ `tienCoc − soDuVi` thay vì dùng số máy chủ | BẮT | 1 (UITT-08) |
+| M2B | trang thanh toán tự trừ `soTienCan − soDuKhaDung` | BẮT | 1 (UITT-10) |
+| M3 | đồng hồ: màu số ở mốc 60 giây không đổi | BẮT | 2 (UITT-11) |
+| M4A | liên kết chọn lịch XA hạn nhất | BẮT | 4 (UITT-12) |
+| M4B | bỏ lọc hạn đã qua | BẮT | 5 (UITT-12) |
+| M5A | bộ đọc `checks` bỏ kiểm "số thiếu dương" | BẮT | 1 (XNR-02) |
+| M5B | bộ đọc `checks` bỏ kiểm "số dư `null` ⇔ `duSoDu` `null`" | BẮT | 2 |
+| M5C | bộ đọc preview bỏ kiểm `duSoDu` ⇔ `soTienThieu` | BẮT | 2 (UITT-10) |
+
+Không có đột biến sống. M1 chỉ chạy ở mức unit (UITT-05 trên MySQL thật không được chạy lại với đột biến). Kế hoạch ban đầu có một đột biến không quan sát được ở web; đã thay bằng M3.
+
+**Tương phản màu (script ngoài repo đọc `oklch` của token; hiệu chuẩn khớp số đã biết của repo; ngưỡng 4,5:1):** số dư đỏ `text-danger` (red-600) trên trắng 4,76; số dư xanh `text-success` (green-700) 4,94; tiêu đề hộp thiếu (gray-900) trên `danger-soft` 16,25; câu hướng dẫn (`danger-strong`) 5,88; chữ trắng trên nút `brand-strong` 5,28; hộp trang thanh toán: tiêu đề trên `warning-soft` 17,11, câu hướng dẫn (`warning`) 4,87; đồng hồ: số `brand-strong` trên `brand-soft` 5,07, số `warning` trên `warning-soft` 4,87, câu giải thích (gray-700) 9,90 và 9,94; chữ liên kết TT-07 (`brand-strong` trên `brand-soft`) 5,07. Tất cả đạt.
+
+**Đo trên Chromium (02/12/2026; Vite dev, proxy trỏ cổng đóng, `page.route` chỉ cho đường `/api/` với dữ liệu giả, mọi `POST/PUT/PATCH/DELETE` bị chặn và đếm: 0 lần ghi; trang rộng 390, 640, 1440 px; ở 390 px Chromium trừ thanh cuộn dọc 15 px nên đo ở 375 px hiệu dụng, lề trái 15 và phải 14,6 đối xứng):**
+
+| Cảnh | Kết quả |
+|---|---|
+| Bước 5: thiếu (20.000đ so với cọc 100.000đ), đủ (350.000đ), ví 0đ, số dư chưa biết (`null`), người thân "Người thân · Mẹ" | không tràn ngang ở cả ba bề rộng; số dư đỏ, hộp và nút đúng (ca `null` không có hộp do UITT-09 phủ ở test) |
+| Bước 5: số tiền lớn (12 chữ số, vượt `decimal(12,2)`) | không tràn ở 390 px |
+| Trang Thanh toán: thiếu, đủ, ví 0đ, số tối đa thật 9.999.999.999,99đ | không tràn ở 390 px cho cả bốn ca (thiếu còn đo thêm 640 và 1440 px, đủ thêm 1440 px, số tối đa thêm 640 px); chữ "Số dư ví không đủ (thiếu 9.999.999.999,99đ)" và "Nạp thêm … để thanh toán." đúng |
+| Đồng hồ | 14:58: số 45 px `oklch(0.52 0.105 223.128)` (`brand-strong`); 00:43: `oklch(0.555 0.163 48.998)` (`warning`) và có "Sắp hết thời gian giữ chỗ"; số dư thiếu `oklch(0.577 0.245 27.325)`, đủ `oklch(0.527 0.154 150.069)` |
+| Ví và kết quả nạp (`ThanhCong`, `DangXuLy`, `ThatBai`) | liên kết có (href `/dat-lich/thanh-toan/<mã>`) khi có lịch giữ chỗ, không có khi danh sách rỗng; trang ví đo ở 390, 640, 1440 px và trang kết quả nạp ở 390 px (cả ba trạng thái) và 1440 px (`ThanhCong`): không tràn |
+| Số tiền 20 chữ số ở trang Thanh toán (ngoài thực tế) | phần tử "Số tiền cần thanh toán" CÓ SẴN (`text-[33.75px]`) tràn tới 536 px ở 375 px; không phải mã của PR, không sửa |
+| **Chữ dài viết liền** ở thẻ chi tiết Bước 5 (người khám, bác sĩ, tên và địa chỉ chi nhánh, dịch vụ, chuyên khoa) | **tràn ngang** 2055 đến 4922 px ở 390 px; bản nền `6875165` tràn y hệt ở cùng dữ liệu (1898 đến 4528 px) ⇒ **lỗi có sẵn của thẻ chi tiết Bước 5**, đã ghi ở mục 3.51, không do PR này (xem TECH_DEBT 413 nháp) |
+
+Ảnh so sánh với Figma (khung `451:2`, `452:2`) và ảnh chụp nằm ngoài repo (thư mục tạm của phiên); không đưa vào repo.
+
+**Hạn chế và việc để lại:**
+
+- Số dư ở Bước 5 là ảnh chụp lúc kiểm: nạp tiền ở tab mới xong, tab Bước 5 KHÔNG tự cập nhật (phải tải lại Bước 5; bản nháp vẫn còn). Nạp xong dùng liên kết "Tiếp tục thanh toán lịch đang giữ chỗ" để sang trang thanh toán (có preview mới).
+- Đua giữa preview và `POST …/payment` (số dư đổi ở giữa): `POST` trả `SO_DU_KHONG_DU` thì thông báo vẫn là câu chung không nêu số (không đổi API này); tải lại trang thanh toán sẽ có số thiếu mới.
+- Liên kết TT-07 chỉ xét trang 1 của danh sách (20 lịch) và so hạn bằng đồng hồ máy: máy lệch giờ nhiều có thể ẩn hay hiện liên kết sai; trang thanh toán vẫn do máy chủ quyết hết hạn hay chưa.
+- **Thứ tự triển khai:** API trước, web sau. Web mới đọc chặt 14 khoá và 7 khoá: web mới gặp API cũ thì Bước 5 và trang thanh toán báo lỗi chung (không vẽ dữ liệu thiếu). Cửa sổ lệch chỉ có khi hai bên triển khai không cùng lúc.
+- Chưa làm (không thuộc đợt này): thanh thời gian (TT-04, Đại chốt giữ như ứng dụng), tự quay về trang thanh toán sau khi nạp, mọi mục UI khác của file quyết định, chức danh/địa chỉ/quan hệ ở thẻ chi tiết trang Thanh toán (thuộc PR hoàn tất, B6-02, B6-03, B6-05).
+- Chênh Figma về KIỂU DÁNG mà quyết định của Đại không nhắc nên chưa đổi: hộp "Ví còn thiếu" của Figma có biểu tượng cảnh báo, nền hồng và nút rộng cả hàng (ứng dụng: hộp hồng không biểu tượng ở Bước 5, hộp vàng cũ ở trang Thanh toán). Nếu Đại muốn khớp hẳn thì là một việc nhỏ riêng.
+- **[ĐỒNG BỘ TL] nhắc người dùng:** khung Figma `451:2` (hộp "Ví còn thiếu": bỏ câu thứ hai; bấm xác nhận vẫn tạo lịch và giữ chỗ), `452:2` (bỏ nửa sau câu "Nạp thêm …"; chưa có thanh thời gian) và đặc tả 2.4 cần cập nhật theo ứng dụng; tôi không sửa tài liệu thiết kế gốc.
+
 ## 4. Ghi chú AI
 
 - Lần lập kế hoạch này dùng Claude Code (model Claude Sonnet 5.5) ngày 08/11/2026: **đã ghi dòng #61 ở `AI_USAGE_LOG.md` bảng 1** (08/11/2026; số PR chưa có thì ghi ở PR kế tiếp). Đã gộp `origin/main` `3143568` (PR 221, patient B7): dòng #60 của main đứng trước dòng #61 này, không sửa chữ dòng nào. Nếu bản nháp dòng AI log của patient B7 cũng dùng số 61 thì báo Đại để đổi số một bên.

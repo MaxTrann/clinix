@@ -42,3 +42,13 @@ export function subtractMoney(a: string, b: string): string {
   if (result < 0n) throw new Error(`Kết quả phép trừ tiền âm: ${a} − ${b}`);
   return fromCents(result);
 }
+
+/**
+ * Số tiền CÒN THIẾU = cần − có, hoặc `null` khi đủ (có ≥ cần: đúng bằng là đủ). Là NGUỒN DUY NHẤT của "số còn thiếu" ở máy chủ: Bước 5 (`POST /booking/checks`) và trang thanh toán
+ * (`payment-preview`) cùng gọi hàm này, nên hai màn luôn nêu một số (web không tự cộng trừ tiền). Kết quả là chuỗi dương đúng 2 chữ số thập phân, không bao giờ âm hay "0.00";
+ * chuỗi không phải số tiền không âm ⇒ ném lỗi như `toCents`.
+ */
+export function shortfallMoney(need: string, available: string): string | null {
+  const gap = toCents(need) - toCents(available);
+  return gap > 0n ? fromCents(gap) : null;
+}

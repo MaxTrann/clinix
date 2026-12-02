@@ -2,6 +2,7 @@ import {
   addMoney,
   compareMoney,
   fromCents,
+  shortfallMoney,
   subtractMoney,
   toCents,
 } from './money.js';
@@ -103,5 +104,49 @@ describe('hàm tiền cũ không đổi (Đóng khi của P2)', () => {
     expect(fromCents(20000050n)).toBe('200000.50');
     expect(addMoney('200000', '0.5')).toBe('200000.50');
     expect(() => toCents('-1')).toThrow();
+  });
+});
+
+// UITT-01: "số còn thiếu" của Bước 5 và trang thanh toán (PR số dư ví và thanh toán cọc, 02/12/2026): MỘT hàm cho cả hai màn.
+describe('UITT-01 shortfallMoney', () => {
+  it.each([
+    // [cần, có, thiếu]
+    ['100000.00', '40000.00', '60000.00'],
+    ['100000.00', '0.00', '100000.00'],
+    ['100000', '99999.99', '0.01'],
+    ['0.10', '0.09', '0.01'],
+    // Chuỗi không đủ hai chữ số lẻ vẫn so theo GIÁ TRỊ (không so chuỗi)
+    ['0.10', '0.2', null],
+    ['0.2', '0.10', '0.10'],
+  ])('cần %s, có %s ⇒ thiếu %s', (need, available, expected) => {
+    expect(shortfallMoney(need, available)).toBe(expected);
+  });
+
+  it('đúng bằng là ĐỦ (null, không phải "0.00"); thừa cũng null', () => {
+    expect(shortfallMoney('100000.00', '100000.00')).toBeNull();
+    expect(shortfallMoney('100000.00', '100000')).toBeNull();
+    expect(shortfallMoney('100000.00', '350000.00')).toBeNull();
+    expect(shortfallMoney('0.00', '0.00')).toBeNull();
+  });
+
+  it('số lớn hơn 2^53 đơn vị 0,01 vẫn đúng từng đơn vị (bản dùng số thực sai ở đây)', () => {
+    expect(shortfallMoney('90071992547409.93', '90071992547409.92')).toBe(
+      '0.01',
+    );
+    expect(shortfallMoney('90071992547409.92', '90071992547409.93')).toBeNull();
+    expect(shortfallMoney('90071992547409.95', '0.02')).toBe(
+      '90071992547409.93',
+    );
+  });
+
+  it('kết quả là chuỗi đúng hai chữ số thập phân', () => {
+    expect(shortfallMoney('2', '1')).toBe('1.00');
+    expect(shortfallMoney('2.5', '1')).toMatch(/^\d+\.\d{2}$/);
+  });
+
+  it('đầu vào không phải số tiền không âm ⇒ ném lỗi (kể cả số dư rỗng hay âm)', () => {
+    expect(() => shortfallMoney('abc', '0.00')).toThrow();
+    expect(() => shortfallMoney('100000.00', '')).toThrow();
+    expect(() => shortfallMoney('100000.00', '-1.00')).toThrow();
   });
 });

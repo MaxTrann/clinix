@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { EntityManager } from 'typeorm';
 import type { ChucDanhBacSi } from '../../admin/entities/enums.js';
 import { ExamPriceReader } from '../../pricing/exam-price.reader.js';
-import type { BookingSummary } from './booking-checks.dto.js';
+import type { BookingSummary, WalletSummaryKey } from './booking-checks.dto.js';
 import {
   RefundPolicyReader,
   toRefundPolicyView,
@@ -37,6 +37,7 @@ interface SummaryRow {
   giaMacDinh: string;
   mucDatCoc: string;
   nguoiThanHoTen: string | null;
+  nguoiThanMoiQuanHe: string | null;
   benhNhanHoTen: string;
 }
 
@@ -45,7 +46,7 @@ interface SummaryRow {
 // Thứ tự tham số theo vị trí `?`: bệnh nhân (tên), hồ sơ người thân, bệnh nhân (chủ hồ sơ), bác sĩ.
 const READ_SUMMARY_SQL = `SELECT CAST(dv.dich_vu_kham_id AS CHAR) AS dichVuKhamId, dv.ten AS dichVu, dv.thoi_luong AS thoiLuong, ck.ten AS chuyenKhoa,
   tbs.ho_ten AS bacSiHoTen, bs.chuc_danh AS chucDanh, bs.so_nam_kinh_nghiem AS soNamKinhNghiem, cn.ten AS chiNhanhTen, cn.dia_chi AS chiNhanhDiaChi,
-  CAST(dv.gia_mac_dinh AS CHAR) AS giaMacDinh, CAST(dv.muc_dat_coc AS CHAR) AS mucDatCoc, hs.ho_ten AS nguoiThanHoTen, tbn.ho_ten AS benhNhanHoTen
+  CAST(dv.gia_mac_dinh AS CHAR) AS giaMacDinh, CAST(dv.muc_dat_coc AS CHAR) AS mucDatCoc, hs.ho_ten AS nguoiThanHoTen, hs.moi_quan_he AS nguoiThanMoiQuanHe, tbn.ho_ten AS benhNhanHoTen
 FROM bac_si bs
 JOIN tai_khoan tbs ON tbs.tai_khoan_id = bs.tai_khoan_id
 JOIN chuyen_khoa ck ON ck.chuyen_khoa_id = bs.chuyen_khoa_id
@@ -86,13 +87,13 @@ export class BookingSummaryReader {
   ) {}
 
   /**
-   * `tomTat` MINUS `soDuVi`: số dư ví lấy từ cổng ngoài giao dịch (`WalletBalancePort` không nhận `em`), nên do `BookingChecksService` thêm sau. Không có hàng bác sĩ trong cùng ảnh chụp
+   * `tomTat` MINUS ba khoá của ví (`soDuVi`, `duSoDu`, `soTienThieu`): số dư ví lấy từ cổng ngoài giao dịch (`WalletBalancePort` không nhận `em`), nên do `BookingChecksService` thêm sau. Không có hàng bác sĩ trong cùng ảnh chụp
    * với luật là điều không thể xảy ra (luật vừa đọc đúng bác sĩ đó): ném lỗi thay vì trả tóm tắt rỗng.
    */
   async read(
     em: EntityManager,
     input: SummaryInput,
-  ): Promise<Omit<BookingSummary, 'soDuVi'>> {
+  ): Promise<Omit<BookingSummary, WalletSummaryKey>> {
     const row = (
       await em.query<SummaryRow[]>(READ_SUMMARY_SQL, [
         input.benhNhanId,
@@ -120,7 +121,12 @@ export class BookingSummaryReader {
       bacSi: { hoTen: row.bacSiHoTen, chucDanh: row.chucDanh },
       chiNhanh: { ten: row.chiNhanhTen, diaChi: row.chiNhanhDiaChi },
       thoiGian: input.thoiGian.toISOString(),
-      nguoiKham: { hoTen: hoTenNguoiKham, laBanThan },
+      // `moiQuanHe` chỉ có khi người thân (B5-07, Đại đổi quyết định 02/12/2026): mã ENUM, web đổi sang nhãn; bản thân là `null`
+      nguoiKham: {
+        hoTen: hoTenNguoiKham,
+        laBanThan,
+        moiQuanHe: laBanThan ? null : row.nguoiThanMoiQuanHe,
+      },
       giaDichVu: row.giaMacDinh,
       phuPhi: price.phuPhi,
       giaApDung: price.giaKham,

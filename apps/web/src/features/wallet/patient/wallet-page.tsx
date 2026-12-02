@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
-import { TopupPanel } from '../../payment';
+import { ResumePaymentLink, TopupPanel } from '../../payment';
 import { getWalletOverview } from '../api/wallet-api';
 import type { CreatedWithdrawal } from '../api/wallet-types';
 import { BalanceCards } from './balance-cards';
@@ -59,6 +59,8 @@ export function WalletPage() {
       <p className="pt-[4px] text-[13px] leading-[19.5px] text-gray-500">
         {WALLET_TEXT.subtitle}
       </p>
+      {/* TT-07: chỉ hiện khi có lịch đang giữ chỗ còn hạn; đứng trên các thẻ để người vừa nạp thấy ngay */}
+      <ResumePaymentLink />
 
       <div className="pt-[20px]">
         {overview.status === 'loading' && (

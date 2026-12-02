@@ -14,6 +14,7 @@ export const previewBody = (patch: Record<string, unknown> = {}) => ({
   soDuKhaDung: '350000.00',
   soDuSauThanhToan: '250000.00',
   duSoDu: true,
+  soTienThieu: null,
   hanThanhToan: '2026-11-20T03:15:00.000Z',
   thoiGianMayChu: '2026-11-20T03:00:02.000Z',
   ...patch,

@@ -16,6 +16,9 @@ export const PAYMENT_TEXT = {
 
   // Figma `452:2`
   timerLabel: 'Thời gian giữ chỗ còn lại',
+  // Figma (mã thiết kế dòng 155–176), Đại chốt 02/12/2026 (TT-03): đúng với hệ thống, hết hạn giữ chỗ thì huỷ lịch hẹn và trả khung giờ (booking PLAN, nhóm HLH)
+  timerNote:
+    'Hết giờ mà chưa thanh toán, lịch hẹn tự hủy và khung giờ được trả lại.',
 
   // [đề xuất]
   title: 'Thanh toán cọc',

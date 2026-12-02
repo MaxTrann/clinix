@@ -20,6 +20,7 @@ interface SummaryRow {
   giaMacDinh: string;
   mucDatCoc: string;
   nguoiThanHoTen: string | null;
+  nguoiThanMoiQuanHe: string | null;
   benhNhanHoTen: string;
 }
 
@@ -36,6 +37,7 @@ const ROW: SummaryRow = {
   giaMacDinh: '150000.00',
   mucDatCoc: '0.00',
   nguoiThanHoTen: null,
+  nguoiThanMoiQuanHe: null,
   benhNhanHoTen: 'Bệnh Nhân A',
 };
 
@@ -66,7 +68,7 @@ const INPUT = {
 };
 
 describe('BookingSummaryReader: từng khoá của tomTat (BCK-05, DL-24)', () => {
-  it('BCK-05 đúng 11 khoá (soDuVi do service thêm sau, vì cổng ví chạy ngoài giao dịch), đúng nguồn và đúng kiểu', async () => {
+  it('BCK-05 đúng 11 khoá (soDuVi, duSoDu, soTienThieu do service thêm sau, vì cổng ví chạy ngoài giao dịch), đúng nguồn và đúng kiểu', async () => {
     const { reader, em } = build();
 
     const summary = await reader.read(em, INPUT);
@@ -92,7 +94,7 @@ describe('BookingSummaryReader: từng khoá của tomTat (BCK-05, DL-24)', () =
       bacSi: { hoTen: 'Bác sĩ Mẫu', chucDanh: 'BS_CKI' },
       chiNhanh: { ten: 'Chi nhánh 1', diaChi: '1 Đường Mẫu' },
       thoiGian: '2026-11-10T01:00:00.000Z',
-      nguoiKham: { hoTen: 'Bệnh Nhân A', laBanThan: true },
+      nguoiKham: { hoTen: 'Bệnh Nhân A', laBanThan: true, moiQuanHe: null },
       giaDichVu: '150000.00',
       phuPhi: '0.00',
       giaApDung: '150000.00',
@@ -199,7 +201,9 @@ describe('BookingSummaryReader: từng khoá của tomTat (BCK-05, DL-24)', () =
 
   it('BCK-05 người khám: bản thân lấy tên tài khoản; người thân lấy tên hồ sơ người thân và laBanThan = false', async () => {
     const self = build();
-    const relative = build({ summary: { nguoiThanHoTen: 'Người Thân B' } });
+    const relative = build({
+      summary: { nguoiThanHoTen: 'Người Thân B', nguoiThanMoiQuanHe: 'Cha' },
+    });
 
     const ofSelf = await self.reader.read(self.em, INPUT);
     const ofRelative = await relative.reader.read(relative.em, {
@@ -210,11 +214,54 @@ describe('BookingSummaryReader: từng khoá của tomTat (BCK-05, DL-24)', () =
     expect(ofSelf.nguoiKham).toStrictEqual({
       hoTen: 'Bệnh Nhân A',
       laBanThan: true,
+      moiQuanHe: null,
     });
     expect(ofRelative.nguoiKham).toStrictEqual({
       hoTen: 'Người Thân B',
       laBanThan: false,
+      moiQuanHe: 'Cha',
     });
+  });
+
+  // UITT-14 (B5-07, Đại đổi quyết định 02/12/2026): `moiQuanHe` chỉ có khi người thân; bản thân luôn `null` kể cả khi dòng đọc có sẵn một mã (không lẫn hồ sơ).
+  it('UITT-14 bản thân ⇒ moiQuanHe null dù dòng đọc mang mã; người thân ⇒ đúng mã ENUM của hồ sơ', async () => {
+    const self = build({ summary: { nguoiThanMoiQuanHe: 'Me' } });
+    const ofSelf = await self.reader.read(self.em, INPUT);
+    expect(ofSelf.nguoiKham.moiQuanHe).toBeNull();
+
+    for (const code of [
+      'Cha',
+      'Me',
+      'Vo',
+      'Chong',
+      'Con',
+      'AnhChiEm',
+      'OngBa',
+      'Khac',
+    ]) {
+      const relative = build({
+        summary: { nguoiThanHoTen: 'B', nguoiThanMoiQuanHe: code },
+      });
+      const result = await relative.reader.read(relative.em, {
+        ...INPUT,
+        hoSoNguoiThanId: '9',
+      });
+      expect(result.nguoiKham.moiQuanHe).toBe(code);
+    }
+  });
+
+  it('UITT-14 câu SQL tóm tắt đọc cột moi_quan_he của hồ sơ người thân (cùng LEFT JOIN, không câu thứ hai)', async () => {
+    const { reader, em, query } = build({
+      summary: { nguoiThanHoTen: 'B', nguoiThanMoiQuanHe: 'Cha' },
+    });
+
+    await reader.read(em, { ...INPUT, hoSoNguoiThanId: '9' });
+
+    const sqls = query.mock.calls
+      .map(([sql]) => sql)
+      .filter((sql) => sql.includes('hs.moi_quan_he'));
+    expect(sqls).toHaveLength(1);
+    expect(sqls[0]).toContain('LEFT JOIN ho_so_nguoi_than hs');
   });
 
   it('BCK-05 hồ sơ người thân vào câu SQL kèm benh_nhan_id của chủ (phạm vi chủ sở hữu trong SQL, H3)', async () => {

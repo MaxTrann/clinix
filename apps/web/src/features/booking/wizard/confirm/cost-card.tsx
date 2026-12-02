@@ -6,11 +6,14 @@ import {
 } from '../../appointments/common/appointment-format';
 import { DetailRow } from '../../appointments/common/detail-card';
 import { refundPolicyLines } from './refund-policy-lines';
+import { ShortfallNotice } from './shortfall-notice';
 
 // Thẻ "Chi phí" của Bước 5 (booking F5; Figma `451:2`, Q46). QUY TẮC: mọi số tiền là CHUỖI decimal của API qua `formatVnd` NGUYÊN VĂN: không `Number`, không cộng, không trừ ở client.
 //  - "Giá dịch vụ" = `giaDichVu`; "Tổng giá khám" = `giaApDung` (đã GỒM phụ phí, hiện đúng số của API);
 //  - "Phụ phí bác sĩ" = `phuPhi`, CHỈ để hiển thị và chỉ khi lớn hơn 0 (Figma không có dòng khi bằng 0) [đề xuất];
 //  - "Cọc cần thanh toán" = `tienCoc` chỉ khi cọc > 0; "Số dư ví hiện tại" = `soDuVi` chỉ khi KHÁC `null` (`null` không có nghĩa "không đủ tiền");
+//  - B5-02 (Đại chốt 01/12/2026): số dư màu đỏ khi MÁY CHỦ báo `duSoDu === false`, và hộp "Ví còn thiếu {soTienThieu}" (`shortfall-notice.tsx`) kèm nút nạp tiền. Chỉ cảnh báo, vẫn cho đặt;
+//    web không tự so số dư với cọc (đủ hay thiếu, số thiếu đều do máy chủ trả);
 //  - KHÔNG có số "Còn lại tại quầy" (Figma có nhưng là phép trừ tiền, việc của `payment`, Q20): chỉ giữ câu chữ [đề xuất];
 //  - chính sách hoàn (Figma chưa có, nhóm bổ sung) và câu giữ chỗ KHÔNG nêu số phút (số đó là cấu hình `thoi_gian_giu_cho` mà `checks` không trả) [cần điền].
 const NOTE_CLASS = 'mt-3 text-sm text-gray-700';
@@ -41,7 +44,11 @@ export function CostCard({ data }: { data: BookingConfirmation }) {
         )}
         {data.soDuVi !== null && (
           <DetailRow label="Số dư ví hiện tại">
-            <span className="text-success">{formatVnd(data.soDuVi)}</span>
+            <span
+              className={data.duSoDu === false ? 'text-danger' : 'text-success'}
+            >
+              {formatVnd(data.soDuVi)}
+            </span>
           </DetailRow>
         )}
       </dl>
@@ -62,6 +69,9 @@ export function CostCard({ data }: { data: BookingConfirmation }) {
       <p className={NOTE_CLASS}>
         Phần còn lại thanh toán tại quầy trước khi tiếp đón.
       </p>
+      {data.soTienThieu !== null && (
+        <ShortfallNotice shortfall={data.soTienThieu} />
+      )}
       {hasDeposit && (
         <>
           <p className="mt-3 flex gap-2 text-sm text-gray-700">

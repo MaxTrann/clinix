@@ -10,7 +10,11 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { BookingChoice } from '../../../../shared/routes/booking-paths';
-import { doctorDisplayName } from '../../api/booking-labels';
+import {
+  UNKNOWN_RELATIONSHIP_LABEL,
+  doctorDisplayName,
+  relationshipLabel,
+} from '../../api/booking-labels';
 import type { BookingConfirmation } from '../../api/booking-types';
 import {
   formatVietnamTime,
@@ -66,6 +70,20 @@ function SummaryRow({
 }
 
 const strong = (text: string) => <span className="font-semibold">{text}</span>;
+
+// Dòng phụ của hàng "Người khám" (Figma `451:2`: "Người thân · <quan hệ>"; B5-07, Đại đổi quyết định 02/12/2026): bản thân là "Bản thân"; người thân có mã quan hệ thì nối nhãn tiếng Việt; mã lạ hay
+// vắng thì chỉ "Người thân" (không "Người thân · Người thân", không lộ mã thô)
+function visitorNote({
+  laBanThan,
+  moiQuanHe,
+}: BookingConfirmation['nguoiKham']): string {
+  if (laBanThan) return 'Bản thân';
+  if (moiQuanHe === null) return UNKNOWN_RELATIONSHIP_LABEL;
+  const label = relationshipLabel(moiQuanHe);
+  return label === UNKNOWN_RELATIONSHIP_LABEL
+    ? UNKNOWN_RELATIONSHIP_LABEL
+    : `${UNKNOWN_RELATIONSHIP_LABEL} · ${label}`;
+}
 
 export function AppointmentDetailsCard({
   data,
@@ -130,7 +148,7 @@ export function AppointmentDetailsCard({
         <SummaryRow
           icon={Users}
           label="Người khám"
-          note={data.nguoiKham.laBanThan ? 'Bản thân' : 'Người thân'}
+          note={visitorNote(data.nguoiKham)}
           edit={{ to: infoPath, label: 'Sửa người khám' }}
           busy={busy}
         >

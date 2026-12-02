@@ -10,6 +10,7 @@ import { nowVN, toSecond } from '../../common/time/time.js';
 import {
   compareMoney,
   fromCents,
+  shortfallMoney,
   subtractMoney,
   toCents,
 } from '../../pricing/money.js';
@@ -107,12 +108,15 @@ export class DepositPaymentService {
     this.assertPayable(row, false);
     const need = money(row.tienCoc);
     const available = (await this.balance.available(accountId)) ?? ZERO;
-    const enough = compareMoney(available, need) >= 0;
+    // Số thiếu do máy chủ tính bằng `shortfallMoney` (một nguồn với `POST /booking/checks`); đủ ⇔ không thiếu
+    const shortfall = shortfallMoney(need, available);
+    const enough = shortfall === null;
     return {
       soTienCan: need,
       soDuKhaDung: available,
       soDuSauThanhToan: enough ? subtractMoney(available, need) : null,
       duSoDu: enough,
+      soTienThieu: shortfall,
       hanThanhToan: row.hanThanhToan?.toISOString() ?? null,
       thoiGianMayChu: now.toISOString(),
     };

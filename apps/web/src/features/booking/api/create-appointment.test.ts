@@ -7,6 +7,7 @@ import {
   UnexpectedResponseError,
 } from '../../../shared/api/errors';
 import {
+  WALLET_ENOUGH,
   createFakeBookingApi,
   makeCheckResult,
   makeCreatedDone,
@@ -146,8 +147,8 @@ describe('booking F5 — client tạo lịch hẹn (XNR-04)', () => {
     await outcome;
   });
 
-  it('XNR-04 postCheckConfirmation: cùng POST tới booking/checks, thân ĐÚNG hai khoá (không `lyDoKham`), đọc đủ 12 khoá', async () => {
-    api.check = makeCheckResult({ soDuVi: '350000.00' });
+  it('XNR-04 postCheckConfirmation: cùng POST tới booking/checks, thân ĐÚNG hai khoá (không `lyDoKham`), đọc đủ 14 khoá', async () => {
+    api.check = makeCheckResult(WALLET_ENOUGH);
     const result = await postCheckConfirmation('5', '101');
     expect(api.requests).toEqual([{ method: 'POST', path: '/booking/checks' }]);
     expect(api.checkBodies).toStrictEqual([
