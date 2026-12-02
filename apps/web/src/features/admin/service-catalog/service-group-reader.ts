@@ -36,12 +36,18 @@ function readText(value: unknown): string {
   return value;
 }
 
+// Chuỗi hoặc `null`; THIẾU khoá cũng là phản hồi sai hình dạng (API luôn trả `moTa`)
+function readNullableText(value: unknown): string | null {
+  return value === null ? null : readText(value);
+}
+
 function readItem(raw: unknown): ServiceGroupListItem {
   const row = readRecord(raw);
   return {
     nhomDichVuId: readId(row.nhomDichVuId),
     ten: readText(row.ten),
     thuTuHienThi: readCount(row.thuTuHienThi),
+    moTa: readNullableText(row.moTa),
     soDichVu: readCount(row.soDichVu),
   };
 }

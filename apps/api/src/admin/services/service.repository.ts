@@ -15,6 +15,7 @@ export interface ServiceItem {
   ten: string;
   thoiLuong: number;
   giaMacDinh: string;
+  moTa: string | null;
 }
 
 export interface LockedService {
@@ -28,7 +29,7 @@ export interface LockedService {
 }
 
 const SELECT_SERVICE =
-  'SELECT CAST(s.dich_vu_kham_id AS CHAR) AS dichVuKhamId, CAST(s.nhom_dich_vu_id AS CHAR) AS nhomDichVuId, g.ten AS tenNhom, s.ten, s.thoi_luong AS thoiLuong, CAST(s.gia_mac_dinh AS CHAR) AS giaMacDinh FROM dich_vu_kham s INNER JOIN nhom_dich_vu g ON g.nhom_dich_vu_id=s.nhom_dich_vu_id';
+  'SELECT CAST(s.dich_vu_kham_id AS CHAR) AS dichVuKhamId, CAST(s.nhom_dich_vu_id AS CHAR) AS nhomDichVuId, g.ten AS tenNhom, s.ten, s.thoi_luong AS thoiLuong, CAST(s.gia_mac_dinh AS CHAR) AS giaMacDinh, s.mo_ta AS moTa FROM dich_vu_kham s INNER JOIN nhom_dich_vu g ON g.nhom_dich_vu_id=s.nhom_dich_vu_id';
 
 @Injectable()
 export class ServiceRepository {
@@ -132,8 +133,14 @@ export class ServiceRepository {
     name: string,
   ): Promise<ServiceItem> {
     await manager.query(
-      'INSERT INTO dich_vu_kham (nhom_dich_vu_id,ten,thoi_luong,gia_mac_dinh) VALUES (?,?,?,?)',
-      [input.nhomDichVuId, name, input.thoiLuong, input.giaMacDinh],
+      'INSERT INTO dich_vu_kham (nhom_dich_vu_id,ten,thoi_luong,gia_mac_dinh,mo_ta) VALUES (?,?,?,?,?)',
+      [
+        input.nhomDichVuId,
+        name,
+        input.thoiLuong,
+        input.giaMacDinh,
+        input.moTa ?? null,
+      ],
     );
     const ids: { id: string }[] = await manager.query(
       'SELECT CAST(LAST_INSERT_ID() AS CHAR) AS id',
@@ -161,6 +168,11 @@ export class ServiceRepository {
     if (input.giaMacDinh !== undefined) {
       fields.push('gia_mac_dinh=?');
       parameters.push(input.giaMacDinh);
+    }
+    // `null` là xoá mô tả; chỉ `undefined` (không gửi khoá) mới giữ nguyên
+    if (input.moTa !== undefined) {
+      fields.push('mo_ta=?');
+      parameters.push(input.moTa);
     }
     await manager.query(
       `UPDATE dich_vu_kham SET ${fields.join(',')} WHERE dich_vu_kham_id=?`,

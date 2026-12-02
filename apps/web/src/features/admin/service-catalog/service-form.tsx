@@ -53,6 +53,7 @@ export function ServiceForm({
     service ? parseApiPrice(service.giaMacDinh) : null,
   );
   const [name, setName] = useState(service?.ten ?? '');
+  const [description, setDescription] = useState(service?.moTa ?? '');
   const [groupId, setGroupId] = useState(service?.nhomDichVuId ?? '');
   const [duration, setDuration] = useState(
     service ? String(service.thoiLuong) : '',
@@ -69,6 +70,8 @@ export function ServiceForm({
   const groupError = errors.nhomDichVuId ?? feedback?.fields.nhomDichVuId;
   const durationError = errors.thoiLuong ?? feedback?.fields.thoiLuong;
   const priceError = errors.giaMacDinh ?? feedback?.fields.giaMacDinh;
+  // Mô tả không bắt buộc nên chỉ có lỗi từ máy chủ
+  const descriptionError = feedback?.fields.moTa;
   const legacyHint =
     legacyPrice?.hasFraction && price === legacyPrice.digits
       ? `Giá cũ ${formatThousands(legacyPrice.digits)},${legacyPrice.fraction}đ có phần lẻ; lưu sẽ lưu thành ${formatThousands(legacyPrice.digits)}đ.`
@@ -96,6 +99,7 @@ export function ServiceForm({
       groupId,
       duration,
       priceDigits: price,
+      description,
     });
     setErrors(result.errors);
     if (!result.value) {
@@ -155,6 +159,41 @@ export function ServiceForm({
           {nameError && (
             <span id={`${id}-name-error`} role="alert" className={ERROR_CLASS}>
               {nameError}
+            </span>
+          )}
+        </label>
+        <label
+          className="text-[11.25px] font-medium text-[#364153] sm:col-span-2"
+          htmlFor={`${id}-description`}
+        >
+          Mô tả
+          <textarea
+            id={`${id}-description`}
+            className={FIELD_CLASS}
+            value={description}
+            onChange={(event) => setDescription(event.currentTarget.value)}
+            maxLength={255}
+            rows={2}
+            placeholder="Ví dụ: Khám và điều trị các bệnh tim mạch, huyết áp"
+            aria-invalid={Boolean(descriptionError)}
+            aria-describedby={
+              descriptionError
+                ? `${id}-description-error`
+                : `${id}-description-help`
+            }
+          />
+          {descriptionError ? (
+            <span
+              id={`${id}-description-error`}
+              role="alert"
+              className={ERROR_CLASS}
+            >
+              {descriptionError}
+            </span>
+          ) : (
+            <span id={`${id}-description-help`} className={HINT_CLASS}>
+              Không bắt buộc, tối đa 255 ký tự. Bước chọn dịch vụ hiện tối đa 2
+              dòng.
             </span>
           )}
         </label>

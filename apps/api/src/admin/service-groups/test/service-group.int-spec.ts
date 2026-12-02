@@ -39,6 +39,7 @@ describe('B2 DV — MySQL thật', () => {
       nhomDichVuId: expect.any(String),
       ten: 'Khám chuyên khoa',
       thuTuHienThi: 0,
+      moTa: null,
     });
     expect(
       await service.update(system, row.nhomDichVuId, {
@@ -341,6 +342,7 @@ describe('B2 DV — MySQL thật', () => {
           nhomDichVuId: '9007199254740993',
           ten: 'Bigint đếm',
           thuTuHienThi: 0,
+          moTa: null,
           soDichVu: 2,
         },
       ]);
@@ -380,9 +382,11 @@ describe('B2 DV — MySQL thật', () => {
       },
     );
 
-    it('create/update vẫn trả đúng ba khoá, không có soDichVu', async () => {
-      const row = await create('Ba khoá', 4);
+    // search B1-01 (đổi): thêm khoá `moTa`; vẫn không có soDichVu
+    it('create/update vẫn trả đúng bốn khoá, không có soDichVu', async () => {
+      const row = await create('Bốn khoá', 4);
       expect(Object.keys(row).sort()).toEqual([
+        'moTa',
         'nhomDichVuId',
         'ten',
         'thuTuHienThi',
@@ -390,10 +394,85 @@ describe('B2 DV — MySQL thật', () => {
       expect(
         Object.keys(
           await service.update(system, row.nhomDichVuId, {
-            ten: 'Ba khoá đổi',
+            ten: 'Bốn khoá đổi',
           }),
         ).sort(),
-      ).toEqual(['nhomDichVuId', 'ten', 'thuTuHienThi']);
+      ).toEqual(['moTa', 'nhomDichVuId', 'ten', 'thuTuHienThi']);
+    });
+  });
+
+  describe('MOTA-08: mô tả nhóm dịch vụ (search B1-01)', () => {
+    const stored = async (id: string) =>
+      (
+        (await db.query(
+          'SELECT mo_ta AS moTa FROM nhom_dich_vu WHERE nhom_dich_vu_id=?',
+          [id],
+        )) as { moTa: string | null }[]
+      )[0]!.moTa;
+
+    it('tạo kèm mô tả: lưu đúng, trả ở phản hồi và ở danh sách; nhóm không mô tả là NULL', async () => {
+      const described = await service.create(system, {
+        ten: 'Có mô tả',
+        moTa: 'Khám với bác sĩ chuyên khoa\ntheo từng bệnh lý',
+      });
+      const bare = await create('Không mô tả', 1);
+
+      expect(described.moTa).toBe(
+        'Khám với bác sĩ chuyên khoa\ntheo từng bệnh lý',
+      );
+      expect(await stored(described.nhomDichVuId)).toBe(described.moTa);
+      expect(await stored(bare.nhomDichVuId)).toBeNull();
+      expect(
+        (await service.list(system, query())).items.map((item) => [
+          item.ten,
+          item.moTa,
+        ]),
+      ).toEqual([
+        ['Có mô tả', described.moTa],
+        ['Không mô tả', null],
+      ]);
+    });
+
+    it('sửa: không gửi moTa thì giữ nguyên; gửi chuỗi thì thay; null thì xoá về NULL', async () => {
+      const row = await service.create(system, { ten: 'Nhóm', moTa: 'Cũ' });
+      const id = row.nhomDichVuId;
+
+      await expect(
+        service.update(system, id, { ten: 'Nhóm đổi' }),
+      ).resolves.toMatchObject({ moTa: 'Cũ' });
+      await expect(
+        service.update(system, id, { moTa: 'Mới' }),
+      ).resolves.toMatchObject({ ten: 'Nhóm đổi', moTa: 'Mới' });
+      expect(await stored(id)).toBe('Mới');
+      await expect(
+        service.update(system, id, { moTa: null }),
+      ).resolves.toMatchObject({ ten: 'Nhóm đổi', moTa: null });
+      expect(await stored(id)).toBeNull();
+    });
+
+    it('ca biên: 255 emoji (mỗi ký tự 4 byte) lưu và đọc lại đủ 255 ký tự', async () => {
+      const moTa = '😀'.repeat(255);
+      const row = await service.create(system, { ten: 'Dài', moTa });
+
+      expect(row.moTa).toBe(moTa);
+      const [size] = (await db.query(
+        'SELECT CHAR_LENGTH(mo_ta) AS n FROM nhom_dich_vu WHERE nhom_dich_vu_id=?',
+        [row.nhomDichVuId],
+      )) as { n: string | number }[];
+      expect(Number(size!.n)).toBe(255);
+    });
+
+    it('trùng tên khi sửa kèm mô tả thì rollback cả mô tả', async () => {
+      await create('Đã có');
+      const row = await service.create(system, { ten: 'Khác', moTa: 'Giữ' });
+
+      await expect(
+        service.update(system, row.nhomDichVuId, {
+          ten: 'Đã có',
+          moTa: 'Không được lưu',
+        }),
+      ).rejects.toMatchObject({ maLoi: 'TEN_NHOM_DICH_VU_TRUNG' });
+      expect(await stored(row.nhomDichVuId)).toBe('Giữ');
     });
   });
 });

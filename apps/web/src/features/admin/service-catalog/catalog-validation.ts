@@ -17,9 +17,13 @@ export interface ServiceFieldErrors {
   giaMacDinh?: string;
 }
 
+// Mô tả không bắt buộc: cắt khoảng trắng hai đầu, để trống là `null` (API cũng làm đúng như vậy). Độ dài do ô nhập chặn (`maxLength`) và API kiểm lại.
+const toDescription = (raw: string): string | null => raw.trim() || null;
+
 export function validateGroupInput(
   name: string,
   order: string,
+  description: string,
 ): { errors: GroupFieldErrors; value?: ServiceGroupInput } {
   const errors: GroupFieldErrors = {};
   if (!name.trim()) errors.ten = 'Vui lòng nhập tên nhóm.';
@@ -28,7 +32,14 @@ export function validateGroupInput(
   if (!Number.isSafeInteger(parsedOrder))
     errors.thuTuHienThi = 'Thứ tự phải là số nguyên không âm.';
   if (Object.keys(errors).length > 0) return { errors };
-  return { errors, value: { ten: name, thuTuHienThi: parsedOrder } };
+  return {
+    errors,
+    value: {
+      ten: name,
+      thuTuHienThi: parsedOrder,
+      moTa: toDescription(description),
+    },
+  };
 }
 
 export function validateServiceInput(draft: {
@@ -36,6 +47,7 @@ export function validateServiceInput(draft: {
   groupId: string;
   duration: string;
   priceDigits: string;
+  description: string;
 }): { errors: ServiceFieldErrors; value?: ServiceInput } {
   const errors: ServiceFieldErrors = {};
   if (!draft.name.trim()) errors.ten = 'Vui lòng nhập tên dịch vụ.';
@@ -59,6 +71,7 @@ export function validateServiceInput(draft: {
       ten: draft.name,
       thoiLuong: duration,
       giaMacDinh: draft.priceDigits,
+      moTa: toDescription(draft.description),
     },
   };
 }

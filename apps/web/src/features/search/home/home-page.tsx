@@ -150,7 +150,8 @@ export function HomePage({ handbookSlot }: { handbookSlot?: ReactNode } = {}) {
           )}
           {groups.state.status === 'ready' &&
             (groups.state.data.items.length ? (
-              <ul className="grid gap-5 md:grid-cols-3">
+              // `grid-cols-1`: cột là `minmax(0,1fr)` nên mô tả dài không khoảng trắng không kéo cả lưới phình ra dưới 768 px
+              <ul className="grid grid-cols-1 gap-5 md:grid-cols-3">
                 {groups.state.data.items.map((item, index) => (
                   <HomeServiceCard
                     key={item.nhomDichVuId}

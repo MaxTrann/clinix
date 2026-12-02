@@ -1043,3 +1043,60 @@ Vite `127.0.0.1:5199 --strictPort` (KHÔNG 5173, 3307, không đụng project `c
 ### 10.13 Quyết định của Đại về `AI_USAGE_LOG.md` và `TECH_DEBT.md` (hộp câu hỏi 17/11/2026, sau lượt "RẢNH (C2-3)")
 
 **Đại chọn:** (1) ghi **hàng 145** vào `AI_USAGE_LOG.md` bảng 1 **và AI-BUG-061** vào bảng 2 (lỗi quy trình: đổi chữ hiển thị đã chốt, tiêu đề Bước 3, mà chưa `grep` chữ cũ trong mọi test, nên ca UIS-11 của `service-sizes.test.tsx` chỉ đỏ ở lượt hồi quy cả thư mục); (2) **KHÔNG ghi** `docs/TECH_DEBT.md` (ba điểm "khung chờ không giữ chỗ cho lưới đầy", "báo lỗi lặp ở từng thẻ khi API khung giờ lỗi", "ca `cancel-box` chập chờn có sẵn dưới tải" là giới hạn thiết kế hoặc việc có sẵn, đã ghi ở 10.9 và 10.12, không phải lối tắt). **Đã ghi:** `AI_USAGE_LOG.md` thêm đúng 2 dòng, 0 dòng xoá (`git diff -U0` đã đọc), CRLF nguyên vẹn, hàng 145 đủ 10 cột và AI-BUG-061 đủ 6 cột như hàng mẫu; hàng 133 đến 143 KHÔNG đụng; ô Commit/PR của hàng 145 và ô Commit sửa của AI-BUG-061 để `[cần điền]`. `docs/TECH_DEBT.md` không đổi. **`[cần điền]` còn lại (chỉ điền khi Đại báo đã có):** số PR, mã squash, kết quả CI, Trung approve; chữ "Chi nhánh nghỉ vào Thứ …" là `[đề xuất]` đã duyệt (phiên kiểm, 17/11/2026), chưa có chữ chốt của Figma.
+
+## 11. Giao diện đặt lịch bước 1, 2 theo Figma: B1-01, B1-02, B1-03, B2-01 đến B2-04 (01 đến 02/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review; nhánh `feat/booking-ui-buoc-1` trên `origin/main` `9a6ad42`; chạm `admin`, `search`, CSDL; ĐỔI SCHEMA)
+
+Mục này THAY quyết định "không làm mô tả nhóm dịch vụ và dịch vụ" (mục 6, D6 và câu (e)); `PLAN.md` không sửa ở PR này nên các dòng cũ ở đó còn nói theo quyết định cũ.
+
+### 11.1 Quyết định
+
+- **Đại chốt 01/12/2026** (rà giao diện đặt lịch): B1-01 mô tả nhóm dịch vụ (cột, API, trang quản trị, thẻ bước 1 và Trang chủ); B1-02 bước 1 hai cột từ 640 px, ba cột từ 1024 px; B1-03 nhãn "Sắp triển khai" ở góc phải trên (bước 1 và Trang chủ, khác Figma có chủ ý); B2-01 mô tả riêng của từng dịch vụ, tối đa 2 dòng ở bước 2, không nối chuyên khoa (giữ Q10); B2-02 quay lại bước 2 thì dịch vụ đã chọn được đánh dấu; B2-03 câu nhóm trống theo Figma, chỉ ở bước 2; B2-04 bước 2 hai cột từ 640 px.
+- **Đại trả lời kế hoạch (hộp câu hỏi, cả sáu theo đề xuất):** duyệt hai câu DDL, mốc `1794571200000`, `down` từ chối khi còn mô tả; cho DB `clinix_ui_b1_test`, `clinix_ref_test`, `clinix_migration_test`; cho sửa ba e2e ở `apps/api/test/`; chữ mô tả `gray-500` thay `gray-400` ở thẻ "Sắp triển khai" Trang chủ và bảng quản trị, bảng cắt một dòng, nhãn đỉnh ngang đỉnh biểu tượng, chữ giao diện; gộp B2-02 đến B2-04, thêm `chosen-service.ts`; chọn lại đúng nhóm cũ ở bước 1 thì còn đánh dấu (khác mã thiết kế).
+- **Phiên kiểm duyệt kỹ thuật:** đếm độ dài `moTa` theo điểm mã; mã lỗi `MO_TA_KHONG_HOP_LE`, `MO_TA_QUA_DAI`; `PATCH` gửi `null` là xoá; bộ đọc web chặt; giữ lựa chọn bằng biến trong bộ nhớ.
+
+### 11.2 Hợp đồng và cách làm
+
+- `moTa`: chuỗi hoặc `null`; cắt khoảng trắng hai đầu; rỗng hay `null` lưu NULL; `PATCH` không gửi khoá thì giữ nguyên; tối đa 255 điểm mã, sai là 400 `DU_LIEU_KHONG_HOP_LE` kèm mã ô. Có ở phản hồi `admin/service-groups`, `admin/services`, `public/service-groups`, `public/services`.
+- Không dùng `@MaxLength(255)`: đo class-validator 0.15.1 nhận chuỗi 400 điểm mã `'a️' x 200` (`validator` bỏ qua U+FE0F).
+- B2-02: `search/services/chosen-service.ts` giữ `{groupId, serviceId}` trong bộ nhớ; bước 3 ghi, bước 2 đọc. Phủ liên kết "Chọn lại dịch vụ khám", vòng số 2, nút Back, mở thẳng bước 3, và đường từ bước 4, 5 mà không sửa `booking/wizard`. Tải lại trang ở bước 2 thì mất dấu.
+- File: một migration và hai entity; `admin/service-groups/*` (thêm `catalog-description.ts`), `admin/services/*`, `search/services/public-service.*`; web `admin/service-catalog/*`, `search/api/search-types.ts`, `search/services/*`, `search/home/{home-cards,home-page}.tsx`, `search/doctors/doctor-list-page.tsx`; ba file `docs/database/*` (quy tắc service 71).
+
+### 11.3 Kiểm ở máy (số đo thật; một worker)
+
+| Lượt | Kết quả |
+|---|---|
+| API unit cả bộ (3 phần) | 526 file, 10.561/10.561 (CI `main` `9a6ad42`: 524 file, 10.465; thêm 96 ca) |
+| Int MySQL, `TZ=UTC` và `TZ=Asia/Ho_Chi_Minh` | mỗi múi 96/96: `schema-parity` 14, ba int-spec module 47, `migrations` 35 (thêm 14 ca) |
+| E2E bốn file (ba file sửa và `payment-policy`) | 49/49 (thêm 3 ca) |
+| Web: `features/search`, `features/admin`, `src/styles`, 27 file ngoài ba thư mục này có nhập module đã sửa | trước ba chỗ sửa bố cục ở 11.5: 39 file 420, 73 file 1.553, 30 file 493. Sau khi sửa: `search` + `styles` 42 file 460/460; 27 file ngoài 455/455. Cả bộ web không chạy ở máy (CI) |
+| Ca web thêm | 40 (`vitest list`, 15 file sửa và mới: `main` 211, nhánh 251) |
+| `eslint` web, `oxlint` api, `prettier` file đã đổi (web so với `--end-of-line auto`), `nest build`, `vite build` | đạt |
+| `tsc` web (`tsconfig.app.json`) | 0 lỗi. `tsc` api gồm cả test: 7 lỗi ở 5 file PR này không sửa (`chat`, `notification`, `payment`) |
+
+`node_modules` của worktree cũ hơn lock (web thiếu `socket.io-client`, 6 gói khác bản; api `oxlint` 1.89): đã `npm ci` ở `apps/web`, `apps/api`; `package.json` và lock không đổi. Hai file `admin/{patient-accounts,staff-accounts}/*-access.test.tsx` thỉnh thoảng in `AggregateError ECONNREFUSED ::1:80` mà ca vẫn đạt; bản `main` cũng vậy (mỗi file 2/5 lần; nhánh 3/5), PR không sửa. Lô 27 file chạy lại cũng in một lỗi cùng loại (lần trước không), chưa truy file.
+
+### 11.4 Đột biến (mỗi ca một file test, đối chứng xanh, khôi phục và so SHA-256; dự đoán ghi trước)
+
+| Ca | Đổi | Dự đoán | Đo |
+|---|---|---|---|
+| M1 | repository nhóm bỏ nhánh ghi `mo_ta` khi sửa | 2 đỏ MOTA-04 | 2/11 đỏ |
+| M2 | bỏ `moTa` khỏi danh sách trắng dịch vụ công khai | 1 đỏ MOTA-05 | 1/9 đỏ |
+| M3 | lưới bước 1 về `md:grid-cols-3` | 1 đỏ THE-01 | 1/10 đỏ |
+| M4 | bỏ vị trí góc phải của nhãn ở Trang chủ | 1 đỏ THE-03 | 1/21 đỏ |
+| M5 | bước 3 không ghi lựa chọn | 6 đỏ CHON-02 đến CHON-04 | 6/7 đỏ |
+
+M3, M4, M5 chạy trước ba chỗ sửa ở 11.5; ba chỗ đó không đổi chuỗi đột biến.
+
+### 11.5 Đo Chromium (Vite `127.0.0.1:5199`, `/api` giả bằng `page.route`, proxy trỏ cổng chết, không yêu cầu ghi hay ra ngoài; 390, 700, 900, 1440 px, riêng bước 2 thêm 640 px; `devicePixelRatio` 1,0)
+
+- **Ba lỗi bố cục thấy khi đo, đã sửa trong PR:** (1) Trang chủ dưới 768 px, mô tả 255 ký tự liền nhau kéo lưới phình ra, trang 390 px cuộn ngang 2.723 px → thêm `grid-cols-1`; (2) tên 100 ký tự liền nhau làm cuộn ngang ở bước 1, bước 2, Trang chủ (phần tên có từ trước) → `break-words`, tên ở bước 2 thêm `min-w-0`; (3) B2-04 làm thẻ hẹp, hàng giá dính chữ "200.000đCọc:" ở 700 px → thêm `gap-3` như mã thiết kế.
+- **Sau khi sửa:** số cột bước 1 là 1, 2, 2, 3; bước 2 là 1, 2, 2, 2, 2 (640 px đã hai cột); cuộn ngang 0 px; nhãn lệch đỉnh biểu tượng 0 px, không đè tên hay biểu tượng; mô tả bước 2 tối đa 2 dòng; đúng một thẻ được đánh dấu; khe giữa giá và "Cọc" ít nhất 11,25 px.
+- Ở 640 và 700 px, hàng giá của một số thẻ xuống hai dòng (đọc được, không tràn).
+- **So thiết kế:** bước 1, bước 2 so với ảnh Figma `444:2`, `445:2` và ảnh dựng thử B1-03. Trang chủ, hai form quản trị và trạng thái thẻ đã chọn (ảnh Figma không có dấu tích) chỉ so với mã thiết kế.
+- **Khác còn thấy, có từ trước, PR không sửa:** thẻ "Sắp triển khai" giữ biểu tượng nền xanh (Figma nền xám); bảng quản trị rộng tối thiểu 700 px nên khi vùng bảng hẹp hơn (đo ở 390, 700, 900 px) form sửa phải cuộn ngang; tên nhóm 100 ký tự liền nhau làm bảng quản trị rộng ra.
+
+### 11.6 Còn mở
+
+- `PLAN.md` search (mục 4.4, dòng UIS-05, UIS-11) chưa cập nhật; tài liệu thiết kế CSDL (Word) và Class Diagram thiếu `moTa` ở `NhomDichVu`, `DichVuKham`.
+- Tên nhóm, tên dịch vụ dùng `@Length(1, 100)` cùng cách đếm bỏ qua U+FE0F (suy ra có thể lọt chuỗi dài hơn cột; chưa đo trên MySQL).
+- Sau merge: staging chạy migration lúc API khởi động; dữ liệu cũ chưa có mô tả nên phải nhập ở trang quản trị.

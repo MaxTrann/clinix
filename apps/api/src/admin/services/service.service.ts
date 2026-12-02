@@ -58,7 +58,8 @@ export class ServiceService {
       input.nhomDichVuId === undefined &&
       input.ten === undefined &&
       input.thoiLuong === undefined &&
-      input.giaMacDinh === undefined
+      input.giaMacDinh === undefined &&
+      input.moTa === undefined
     )
       throw new AppException(400, 'DU_LIEU_KHONG_HOP_LE');
 

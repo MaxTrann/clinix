@@ -82,6 +82,7 @@ describe('B3 DV — HTTP AppModule/auth/C1/MySQL thật', () => {
       ten: 'Khám tổng quát',
       thoiLuong: 30,
       giaMacDinh: '250.00',
+      moTa: null,
     });
     expect(created.body).not.toHaveProperty('mucDatCoc');
     expect((await getOne(id).expect(200)).body).toEqual(created.body);
@@ -95,6 +96,49 @@ describe('B3 DV — HTTP AppModule/auth/C1/MySQL thật', () => {
       page: 1,
       pageSize: 20,
     });
+  });
+
+  it('MOTA-13: moTa qua HTTP: cắt hai đầu, sửa, xoá; sai kiểu hay quá dài là 400 kèm đúng mã ô; Admin chi nhánh gửi moTa là 403', async () => {
+    const payload = {
+      nhomDichVuId: groupId,
+      ten: 'Mô tả',
+      thoiLuong: 30,
+      giaMacDinh: '100000',
+    };
+    const created = await post({
+      ...payload,
+      moTa: '  Khám bệnh tim mạch ',
+    }).expect(201);
+    const id = String(created.body.dichVuKhamId);
+    expect(created.body.moTa).toBe('Khám bệnh tim mạch');
+    expect(
+      (await patch(id, { moTa: 'Đã sửa' }).expect(200)).body,
+    ).toMatchObject({ ten: 'Mô tả', moTa: 'Đã sửa' });
+
+    for (const [moTa, ma] of [
+      ['a'.repeat(256), 'MO_TA_QUA_DAI'],
+      ['a️'.repeat(128), 'MO_TA_QUA_DAI'],
+      [5, 'MO_TA_KHONG_HOP_LE'],
+    ] as const) {
+      const rejected = await patch(id, { moTa });
+      expectErrorResponse(rejected, 400, 'DU_LIEU_KHONG_HOP_LE');
+      expect(rejected.body.loi).toEqual([{ truong: 'moTa', ma }]);
+    }
+    expectErrorResponse(
+      await post({ ...payload, ten: 'Khoá lạ', mo_ta: 'x' }),
+      400,
+      'DU_LIEU_KHONG_HOP_LE',
+    );
+    expectErrorResponse(
+      await patch(id, { moTa: 'Chi nhánh' }, branchToken),
+      403,
+      'KHONG_DU_QUYEN',
+    );
+    // Các lần bị từ chối không ghi gì; Admin chi nhánh vẫn ĐỌC được mô tả
+    expect((await getOne(id, branchToken).expect(200)).body.moTa).toBe(
+      'Đã sửa',
+    );
+    expect((await patch(id, { moTa: '   ' }).expect(200)).body.moTa).toBeNull();
   });
 
   it('DV-08/09/10/11/18: validation, field lạ, group not found và ID', async () => {

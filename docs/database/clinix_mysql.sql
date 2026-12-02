@@ -1561,3 +1561,7 @@ ALTER TABLE `bai_viet` ADD UNIQUE KEY `uq_bai_viet_anh` (`anh_tai_len_id`);
 ALTER TABLE `bai_viet` ADD CONSTRAINT `fk_bai_viet_anh` FOREIGN KEY (`anh_tai_len_id`) REFERENCES `anh_tai_len` (`anh_tai_len_id`) ON DELETE RESTRICT;
 ALTER TABLE `anh_tai_len` DROP CHECK `chk_anh_muc_dich`;
 ALTER TABLE `anh_tai_len` ADD CONSTRAINT `chk_anh_muc_dich` CHECK (`muc_dich` IN ('ChuyenKhoa','BaiViet'));
+
+-- search B1-01, B2-01 (01/12/2026, giao diện đặt lịch theo Figma): mô tả ngắn của nhóm dịch vụ và của dịch vụ khám. Cột nullable đứng cuối bảng; NULL thì giao diện không hiện dòng mô tả.
+ALTER TABLE `nhom_dich_vu` ADD COLUMN `mo_ta` varchar(255) NULL COMMENT 'Mô tả ngắn hiện dưới tên nhóm (bước 1 đặt lịch, Trang chủ, trang quản trị), NULL thì không hiện';
+ALTER TABLE `dich_vu_kham` ADD COLUMN `mo_ta` varchar(255) NULL COMMENT 'Mô tả ngắn trên thẻ dịch vụ ở bước 2 đặt lịch (tối đa 2 dòng), NULL thì không hiện';

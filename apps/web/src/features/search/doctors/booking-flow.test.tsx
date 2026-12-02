@@ -41,6 +41,7 @@ const GROUPS: ServiceGroupItem[] = [
     soDichVu: 8,
     giaTu: '200000.00',
     sapTrienKhai: false,
+    moTa: null,
   },
   {
     nhomDichVuId: '6',
@@ -48,6 +49,7 @@ const GROUPS: ServiceGroupItem[] = [
     soDichVu: 0,
     giaTu: null,
     sapTrienKhai: true,
+    moTa: null,
   },
 ];
 
@@ -60,6 +62,7 @@ const SERVICES: ServiceItem[] = [
     giaMacDinh: '300000.00',
     mucDatCoc: '100000.00',
     soBacSi: 1,
+    moTa: null,
   },
   {
     dichVuKhamId: '21',
@@ -69,6 +72,7 @@ const SERVICES: ServiceItem[] = [
     giaMacDinh: '200000.00',
     mucDatCoc: '0.00',
     soBacSi: 0,
+    moTa: null,
   },
 ];
 

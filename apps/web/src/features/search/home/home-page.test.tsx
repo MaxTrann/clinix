@@ -87,6 +87,7 @@ beforeEach(() => {
         soDichVu: 3,
         giaTu: '200000.00',
         sapTrienKhai: false,
+        moTa: null,
       },
       {
         nhomDichVuId: '6',
@@ -94,6 +95,7 @@ beforeEach(() => {
         soDichVu: 0,
         giaTu: null,
         sapTrienKhai: true,
+        moTa: null,
       },
     ],
   });
@@ -315,6 +317,7 @@ it('UIS-03: chip gợi ý = hai nhóm dịch vụ đầu đang cung cấp (bỏ 
         soDichVu: 0,
         giaTu: null,
         sapTrienKhai: true,
+        moTa: null,
       },
       ...['Khám chuyên khoa', 'Khám tổng quát', 'Khám từ xa'].map(
         (ten, index) => ({
@@ -323,6 +326,7 @@ it('UIS-03: chip gợi ý = hai nhóm dịch vụ đầu đang cung cấp (bỏ 
           soDichVu: 2,
           giaTu: '200000.00',
           sapTrienKhai: false,
+          moTa: null,
         }),
       ),
     ],
@@ -366,6 +370,7 @@ it('UIS-03: chưa có nhóm dịch vụ nào, hoặc chỉ có nhóm sắp tri�
         soDichVu: 0,
         giaTu: null,
         sapTrienKhai: true,
+        moTa: null,
       },
     ],
   });
@@ -374,7 +379,7 @@ it('UIS-03: chưa có nhóm dịch vụ nào, hoặc chỉ có nhóm sắp tri�
   expect(heroChips().map((chip) => chip.textContent)).toEqual(['Chuyên khoa']);
 });
 
-it('UIS-05 (search F14, G3): thẻ nhóm dịch vụ theo Figma 257:120, 257:169: dòng giá `text-xs`, nhóm sắp triển khai có viền ĐỨT và chip xám', async () => {
+it('UIS-05, THE-03 (search F14, G3; B1-03): thẻ nhóm dịch vụ theo Figma 257:120, 257:169: dòng giá `text-xs`, nhóm sắp triển khai có viền ĐỨT và chip xám ở góc phải trên', async () => {
   openHome();
   const services = screen.getByRole('region', { name: 'Chọn dịch vụ khám' });
   const comingSoon = await within(services).findByText('Sắp triển khai');
@@ -386,14 +391,90 @@ it('UIS-05 (search F14, G3): thẻ nhóm dịch vụ theo Figma 257:120, 257:169
     'text-xs',
     'font-medium',
   );
-  expect(comingSoon.closest('li')?.firstElementChild).toHaveClass(
-    'border-dashed',
-    'bg-gray-50',
-    'rounded-2xl',
-  );
+  const card = comingSoon.closest('li')?.firstElementChild;
+  expect(card).toHaveClass('border-dashed', 'bg-gray-50', 'rounded-2xl');
+  // search B1-03: góc phải trên, đỉnh ngang đỉnh biểu tượng (cùng khoảng cách với đệm thẻ `p-6`); không chiếm chỗ trong luồng
+  expect(card).toHaveClass('relative', 'p-6');
+  expect(comingSoon).toHaveClass('absolute', 'top-6', 'right-6');
+  expect(comingSoon.parentElement).toBe(card);
+  // Trong mã: tên đứng TRƯỚC nhãn để trình đọc màn hình đọc tên trước
+  expect(
+    within(services)
+      .getByRole('heading', { name: 'Nhóm sắp mở' })
+      .compareDocumentPosition(comingSoon),
+  ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   const price = within(services).getByText('200.000đ');
   expect(price).toHaveClass('font-medium');
   expect(price.parentElement).toHaveClass('text-xs');
+});
+
+it('MOTA-20 (search B1-01): thẻ nhóm ở Trang chủ hiện mô tả dưới tên, cả nhóm "Sắp triển khai"; nhóm chưa có mô tả không thêm dòng', async () => {
+  vi.mocked(api.getServiceGroups).mockResolvedValue({
+    items: [
+      {
+        nhomDichVuId: '5',
+        ten: 'Khám chuyên khoa',
+        soDichVu: 3,
+        giaTu: '200000.00',
+        sapTrienKhai: false,
+        moTa: 'Khám với bác sĩ chuyên khoa theo từng bệnh lý',
+      },
+      {
+        nhomDichVuId: '6',
+        ten: 'Nhóm sắp mở',
+        soDichVu: 0,
+        giaTu: null,
+        sapTrienKhai: true,
+        moTa: 'Gói xét nghiệm tầm soát sớm',
+      },
+      {
+        nhomDichVuId: '7',
+        ten: 'Nhóm chưa mô tả',
+        soDichVu: 1,
+        giaTu: '100000.00',
+        sapTrienKhai: false,
+        moTa: null,
+      },
+    ],
+  });
+  openHome();
+  const services = screen.getByRole('region', { name: 'Chọn dịch vụ khám' });
+  const heading = (name: string) =>
+    within(services).getByRole('heading', { name });
+  await within(services).findByText('Nhóm chưa mô tả');
+
+  for (const [name, text] of [
+    ['Khám chuyên khoa', 'Khám với bác sĩ chuyên khoa theo từng bệnh lý'],
+    ['Nhóm sắp mở', 'Gói xét nghiệm tầm soát sớm'],
+  ] as const) {
+    const description = within(services).getByText(text);
+    expect(description.tagName).toBe('P');
+    expect(description).toHaveClass(
+      'mt-1',
+      'text-sm',
+      'break-words',
+      'text-gray-500',
+    );
+    expect(heading(name).closest('li')).toContainElement(description);
+    expect(
+      heading(name).compareDocumentPosition(description) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  }
+  // Nhãn đứng giữa tên và mô tả trong mã (trình đọc màn hình: tên, "Sắp triển khai", mô tả)
+  expect(heading('Nhóm sắp mở').nextElementSibling).toHaveTextContent(
+    'Sắp triển khai',
+  );
+  // Chưa có mô tả: ngay sau tên là dòng "N dịch vụ", không có đoạn trống
+  const bare = heading('Nhóm chưa mô tả').nextElementSibling;
+  expect(bare).toHaveTextContent('1 dịch vụ');
+  // Ca biên (đo Chromium 02/12/2026): thiếu `grid-cols-1` thì chữ dài không khoảng trắng kéo cả lưới phình ra dưới 768 px
+  expect(heading('Khám chuyên khoa').closest('ul')).toHaveClass(
+    'grid',
+    'grid-cols-1',
+    'md:grid-cols-3',
+  );
+  expect(heading('Khám chuyên khoa')).toHaveClass('break-words');
 });
 
 it('UIS-05: thẻ chuyên khoa theo Figma 257:199: mô tả `text-xs` luôn chừa 30 px (kể cả khi trống), "N bác sĩ" là chip kèm mũi tên', async () => {

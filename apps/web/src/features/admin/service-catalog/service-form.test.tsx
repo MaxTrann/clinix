@@ -9,8 +9,8 @@ import type { ServiceCatalogItem, ServiceGroup } from './service-catalog-types';
 // admin PR2 mục 6.2 và 6.3.
 
 const groups: ServiceGroup[] = [
-  { nhomDichVuId: '1', ten: 'Khám tổng quát', thuTuHienThi: 1 },
-  { nhomDichVuId: '2', ten: 'Xét nghiệm', thuTuHienThi: 2 },
+  { nhomDichVuId: '1', ten: 'Khám tổng quát', thuTuHienThi: 1, moTa: null },
+  { nhomDichVuId: '2', ten: 'Xét nghiệm', thuTuHienThi: 2, moTa: null },
 ];
 
 function renderForm(props: Partial<ComponentProps<typeof ServiceForm>> = {}) {
@@ -159,6 +159,7 @@ describe('ServiceForm: lỗi phía form (AF3-12)', () => {
       ten: 'Khám tim mạch',
       thoiLuong: 30,
       giaMacDinh: '150000',
+      moTa: null,
     });
     expect(alertTexts()).toEqual([]);
   });
@@ -361,6 +362,79 @@ describe('ServiceForm: ô giá (AF3-13)', () => {
   });
 });
 
+const descriptionInput = () => screen.getByLabelText(/^Mô tả/);
+
+describe('ServiceForm: ô Mô tả (MOTA-16, search B2-01)', () => {
+  const service: ServiceCatalogItem = {
+    dichVuKhamId: '9',
+    nhomDichVuId: '1',
+    tenNhom: 'Khám tổng quát',
+    ten: 'Tim mạch',
+    thoiLuong: 30,
+    giaMacDinh: '150000.00',
+    moTa: 'Mô tả đang lưu',
+  };
+
+  it('MOTA-16 không bắt buộc: tối đa 255 ký tự, hai dòng, gợi ý về giới hạn 2 dòng ở bước chọn dịch vụ', () => {
+    renderForm();
+    const input = descriptionInput();
+
+    expect(input.tagName).toBe('TEXTAREA');
+    expect(input).toHaveAttribute('maxlength', '255');
+    expect(input).toHaveAttribute('rows', '2');
+    expect(input).not.toBeRequired();
+    expect(input.closest('label')).not.toHaveTextContent('*');
+    expect(input).toHaveAccessibleDescription(
+      'Không bắt buộc, tối đa 255 ký tự. Bước chọn dịch vụ hiện tối đa 2 dòng.',
+    );
+    expect(input).toHaveAttribute(
+      'placeholder',
+      'Ví dụ: Khám và điều trị các bệnh tim mạch, huyết áp',
+    );
+  });
+
+  it('MOTA-16 thêm dịch vụ kèm mô tả: gửi bản đã cắt khoảng trắng hai đầu', () => {
+    const { onSubmit } = renderForm();
+    fillValid();
+    type(descriptionInput(), '  Khám bệnh tim mạch  ');
+
+    fireEvent.click(saveButton());
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ moTa: 'Khám bệnh tim mạch' }),
+    );
+  });
+
+  it('MOTA-16 sửa dịch vụ: điền sẵn mô tả; xoá trắng thì gửi null', () => {
+    const { onSubmit } = renderForm({ service });
+    expect(descriptionInput()).toHaveValue('Mô tả đang lưu');
+    type(descriptionInput(), '');
+
+    fireEvent.click(saveButton());
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ moTa: null }),
+    );
+  });
+
+  it('MOTA-16 lỗi máy chủ của mô tả: hiện dưới ô, ô nhận focus', () => {
+    renderForm({
+      service,
+      feedback: {
+        message: '',
+        fields: { moTa: 'Mô tả tối đa 255 ký tự.' },
+      },
+    });
+
+    expect(alertTexts()).toEqual(['Mô tả tối đa 255 ký tự.']);
+    expect(descriptionInput()).toHaveAttribute('aria-invalid', 'true');
+    expect(descriptionInput()).toHaveAccessibleDescription(
+      'Mô tả tối đa 255 ký tự.',
+    );
+    expect(descriptionInput()).toHaveFocus();
+  });
+});
+
 describe('ServiceForm: form sửa (AF3-14)', () => {
   const service: ServiceCatalogItem = {
     dichVuKhamId: '9',
@@ -369,6 +443,7 @@ describe('ServiceForm: form sửa (AF3-14)', () => {
     ten: 'Khám nội tổng quát',
     thoiLuong: 30,
     giaMacDinh: '150000.00',
+    moTa: null,
   };
 
   it('AF3-14 giá chẵn "150000.00" nạp đã định dạng "150.000", không có dòng gợi ý giá lẻ', () => {
@@ -388,6 +463,7 @@ describe('ServiceForm: form sửa (AF3-14)', () => {
       ten: 'Khám nội tổng quát',
       thoiLuong: 30,
       giaMacDinh: '150000',
+      moTa: null,
     });
   });
 

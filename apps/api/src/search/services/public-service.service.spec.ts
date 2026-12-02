@@ -21,25 +21,38 @@ async function errorOf(promise: Promise<unknown>): Promise<AppException> {
 }
 
 describe('B3 — PublicServiceService', () => {
-  it('listGroups: chỉ giữ năm trường công khai, truyền chi nhánh đã kiểm', async () => {
-    const findGroups = vi.fn().mockResolvedValue([
-      {
-        nhomDichVuId: '1',
-        ten: 'Khám chuyên khoa',
-        soDichVu: 2,
-        giaTu: '200000.00',
-        sapTrienKhai: false,
-        // Cột thừa từ repository: service phải loại bỏ (danh sách trắng).
-        thuTuHienThi: 3,
-      },
-    ]);
+  it('MOTA-05, listGroups: chỉ giữ sáu trường công khai (có moTa), truyền chi nhánh đã kiểm', async () => {
+    const row = {
+      nhomDichVuId: '1',
+      ten: 'Khám chuyên khoa',
+      soDichVu: 2,
+      giaTu: '200000.00',
+      sapTrienKhai: false,
+      moTa: 'Khám với bác sĩ chuyên khoa',
+      // Cột thừa từ repository: service phải loại bỏ (danh sách trắng).
+      thuTuHienThi: 3,
+    };
+    const findGroups = vi
+      .fn()
+      .mockResolvedValue([row, { ...row, nhomDichVuId: '2', moTa: null }]);
     const query = Object.assign(new PublicServiceGroupQueryDto(), {
       chiNhanhId: '7',
     });
     const { items } = await makeService({ findGroups }).listGroups(query);
     expect(Object.keys(items[0] ?? {}).sort()).toEqual(
-      ['giaTu', 'nhomDichVuId', 'sapTrienKhai', 'soDichVu', 'ten'].sort(),
+      [
+        'giaTu',
+        'moTa',
+        'nhomDichVuId',
+        'sapTrienKhai',
+        'soDichVu',
+        'ten',
+      ].sort(),
     );
+    expect(items.map((item) => item.moTa)).toEqual([
+      'Khám với bác sĩ chuyên khoa',
+      null,
+    ]);
     expect(findGroups).toHaveBeenCalledWith('7');
   });
 
@@ -51,7 +64,7 @@ describe('B3 — PublicServiceService', () => {
     expect(findGroups).toHaveBeenCalledWith(null);
   });
 
-  it('listServices: chỉ giữ bảy trường công khai, truyền chi nhánh và nhóm', async () => {
+  it('MOTA-05, listServices: chỉ giữ tám trường công khai (có moTa), truyền chi nhánh và nhóm', async () => {
     const findServices = vi.fn().mockResolvedValue([
       {
         dichVuKhamId: '9',
@@ -61,6 +74,7 @@ describe('B3 — PublicServiceService', () => {
         giaMacDinh: '200000.00',
         mucDatCoc: '0.00',
         soBacSi: 2,
+        moTa: 'Khám và điều trị bệnh tim mạch',
         tenCotThua: 'x',
       },
     ]);
@@ -73,6 +87,7 @@ describe('B3 — PublicServiceService', () => {
       [
         'dichVuKhamId',
         'giaMacDinh',
+        'moTa',
         'mucDatCoc',
         'nhomDichVu',
         'soBacSi',
@@ -80,6 +95,7 @@ describe('B3 — PublicServiceService', () => {
         'ten',
       ].sort(),
     );
+    expect(items[0]?.moTa).toBe('Khám và điều trị bệnh tim mạch');
     expect(Object.keys(items[0]?.nhomDichVu ?? {}).sort()).toEqual([
       'id',
       'ten',

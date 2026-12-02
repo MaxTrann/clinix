@@ -19,6 +19,7 @@ describe('B3 service — DV-08/14/15/16/20', () => {
     giaMacDinh: '100000.00',
     // payment B10: cọc hiện hành của dịch vụ (0 = không cọc, nên các ca DV-* cũ không bị nhánh GIA_DUOI_MUC_COC chạm tới)
     mucDatCoc: '0.00',
+    moTa: null,
   };
   const manager = {} as EntityManager;
   const transaction = () =>
@@ -191,6 +192,39 @@ describe('B3 service — DV-08/14/15/16/20', () => {
       { nhomDichVuId: '2', thoiLuong: 45 },
       'Khám tổng quát',
     );
+  });
+
+  it.each([{ moTa: 'Mô tả' }, { moTa: null }])(
+    'MOTA-03: PATCH chỉ gửi %j không bị coi là thân rỗng và không kiểm thời lượng',
+    async (body) => {
+      transaction();
+      vi.spyOn(repo, 'lock').mockResolvedValue(current);
+      vi.spyOn(repo, 'lockGroup').mockResolvedValue(true);
+      vi.spyOn(repo, 'nameExists').mockResolvedValue(false);
+      const active = vi.spyOn(repo, 'hasActiveAppointments');
+      const save = vi
+        .spyOn(repo, 'update')
+        .mockResolvedValue({ ...current, tenNhom: 'Nhóm', moTa: body.moTa });
+
+      await service.update(system, '5', body);
+
+      expect(save).toHaveBeenCalledWith(
+        manager,
+        '5',
+        '1',
+        body,
+        'Khám tổng quát',
+      );
+      expect(active).not.toHaveBeenCalled();
+    },
+  );
+
+  it('MOTA-03: Admin chi nhánh gửi mô tả vẫn bị chặn trước transaction', () => {
+    const run = vi.spyOn(repo, 'transaction');
+    expect(() => service.update(branch, '5', { moTa: 'x' })).toThrow(
+      'KHONG_DU_QUYEN',
+    );
+    expect(run).not.toHaveBeenCalled();
   });
 
   // PR3-A02: sửa dịch vụ không đổi giá thì KHÔNG bắt nhập lại giá, và cũng không ghi đè giá cũ (có thể còn phần lẻ trong DB)

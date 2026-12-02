@@ -27,14 +27,19 @@ export function HomeServiceCard({
           aria-hidden="true"
         />
       </span>
-      <h3 className="mt-4 text-lg font-semibold text-gray-900">{item.ten}</h3>
-      {item.sapTrienKhai ? (
-        <p className="mt-3">
-          <span className="inline-block rounded-full bg-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600">
-            Sắp triển khai
-          </span>
-        </p>
-      ) : (
+      <h3 className="mt-4 text-lg font-semibold break-words text-gray-900">
+        {item.ten}
+      </h3>
+      {/* Góc phải trên, ngang biểu tượng (search B1-03, khác Figma có chủ ý). Trong mã đứng SAU tên để trình đọc màn hình đọc tên trước */}
+      {item.sapTrienKhai && (
+        <span className="absolute top-6 right-6 rounded-full bg-gray-200 px-2.5 py-1 text-xs font-medium text-gray-600">
+          Sắp triển khai
+        </span>
+      )}
+      {item.moTa && (
+        <p className="mt-1 text-sm break-words text-gray-500">{item.moTa}</p>
+      )}
+      {!item.sapTrienKhai && (
         <>
           <p className="mt-3 text-xs text-gray-600">
             {item.soDichVu} dịch vụ
@@ -63,7 +68,7 @@ export function HomeServiceCard({
   return (
     <li aria-disabled={item.sapTrienKhai || undefined}>
       {item.sapTrienKhai ? (
-        <div className="h-full rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-6">
+        <div className="relative h-full rounded-2xl border border-dashed border-gray-200 bg-gray-50 p-6">
           {body}
         </div>
       ) : (

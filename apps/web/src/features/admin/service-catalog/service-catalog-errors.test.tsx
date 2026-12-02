@@ -23,8 +23,20 @@ function response(body: unknown, status = 200): Response {
 }
 
 const groups: ServiceGroupListItem[] = [
-  { nhomDichVuId: '1', ten: 'Khám tổng quát', thuTuHienThi: 1, soDichVu: 1 },
-  { nhomDichVuId: '2', ten: 'Xét nghiệm', thuTuHienThi: 2, soDichVu: 0 },
+  {
+    nhomDichVuId: '1',
+    ten: 'Khám tổng quát',
+    thuTuHienThi: 1,
+    moTa: null,
+    soDichVu: 1,
+  },
+  {
+    nhomDichVuId: '2',
+    ten: 'Xét nghiệm',
+    thuTuHienThi: 2,
+    moTa: null,
+    soDichVu: 0,
+  },
 ];
 
 const service: ServiceCatalogItem = {
@@ -34,6 +46,7 @@ const service: ServiceCatalogItem = {
   ten: 'Khám nội tổng quát',
   thoiLuong: 30,
   giaMacDinh: '300000.00',
+  moTa: null,
 };
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -198,6 +211,7 @@ describe('Dịch vụ khám: lỗi một chỗ, giá nguyên đồng (AF3-04, AF
       ten: 'Siêu âm',
       thoiLuong: 20,
       giaMacDinh: '150000',
+      moTa: null,
     });
     // Chờ form đóng và danh sách tải lại xong, để yêu cầu tải lại không rơi vào sau afterEach (fetch thật ⇒ ECONNREFUSED)
     await waitFor(() =>
