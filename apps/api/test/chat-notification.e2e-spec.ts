@@ -13,8 +13,9 @@ import {
 } from './../src/chat/testing/chat-world.js';
 import { resetTables } from './../src/database/testing/test-database.js';
 
-// chat B6 — thông báo tin mới qua HTTP THẬT (AppModule dựng cổng `CHAT_NOTIFIER` thật; PLAN chat 5.10, 7.9): TBC-08 (phần E: Trung tâm thông báo trả liên kết
-// `{ kieu: 'HoiThoai', hoiThoaiId }`), TBC-01 và TBC-03 qua đúng route gửi và đánh dấu đọc của web. Phần W (nút mở trang theo vai trò) là chat F1.
+// chat B6, đổi 01/12/2026 (Trung quyết, chờ Đại duyệt đổi Q11): tin nhắn KHÔNG vào Trung tâm thông báo. Qua HTTP THẬT (AppModule dựng cổng `CHAT_NOTIFIER`
+// đang gắn): gửi tin không tạo thông báo; dòng `TinNhanMoi:` CŨ (ghi trước ngày đổi) không hiện ở danh sách, số đếm, chi tiết; thông báo khác vẫn hiện.
+// Mã ca TBC-10, TBC-11 là `[đề xuất]`.
 let h: RefreshHarness;
 let w: ChatWorld;
 
@@ -43,57 +44,43 @@ const get = (path: string, token: string) =>
 const post = (path: string, body: object, token: string) =>
   server().post(path).send(body).set('Authorization', `Bearer ${token}`);
 
-describe('chat B6 — thông báo tin nhắn mới qua HTTP', () => {
-  it('TBC-08, TBC-01: Bệnh nhân gửi qua REST ⇒ Trung tâm thông báo của Bác sĩ có một mục "Tin nhắn mới", nhóm TinNhan, liên kết HoiThoai đúng id; không nội dung tin', async () => {
+describe('chat B6 — tin nhắn không vào Trung tâm thông báo (01/12/2026)', () => {
+  it('TBC-10: Bệnh nhân gửi qua REST ⇒ Bác sĩ KHÔNG có thông báo nào, số chưa đọc của Trung tâm là 0; không ghi dòng `thong_bao` nào', async () => {
     const patient = await tokenOf(w.patientA);
     const doctor = await tokenOf(w.doctorA);
-    const sent = await post(
-      `/chat/doctors/${w.doctorA.taiKhoanId}/messages`,
-      { noiDung: 'Nội dung riêng của tin', maGui: newSendId() },
-      patient,
-    ).expect(201);
-    const hoiThoaiId = (sent.body as { hoiThoaiId: string }).hoiThoaiId;
-
-    const list = await get('/notifications', doctor).expect(200);
-    const body = list.body as {
-      items: Record<string, unknown>[];
-      total: number;
-    };
-    expect(body.total).toBe(1);
-    expect(body.items[0]).toMatchObject({
-      loai: 'TinNhanMoi',
-      nhom: 'TinNhan',
-      tieuDe: 'Tin nhắn mới',
-      noiDung: 'Bạn có tin nhắn mới từ bệnh nhân Bệnh nhân chỉ A.',
-      daDoc: false,
-      lienKet: { kieu: 'HoiThoai', hoiThoaiId },
-    });
-    expect(JSON.stringify(body)).not.toContain('Nội dung riêng');
-    // Người gửi không tự nhận thông báo
-    const own = await get('/notifications', patient).expect(200);
-    expect((own.body as { total: number }).total).toBe(0);
-  });
-
-  it('TBC-03 (qua HTTP): Bác sĩ đọc hết qua POST /chat/conversations/:id/read ⇒ số chưa đọc của Trung tâm về 0', async () => {
-    const patient = await tokenOf(w.patientA);
-    const doctor = await tokenOf(w.doctorA);
-    const sent = await post(
+    await post(
       `/chat/doctors/${w.doctorA.taiKhoanId}/messages`,
       { noiDung: 'Chào bác sĩ', maGui: newSendId() },
       patient,
     ).expect(201);
-    const { hoiThoaiId, tinNhan } = sent.body as {
-      hoiThoaiId: string;
-      tinNhan: { id: string };
-    };
-    const before = await get('/notifications/unread-count', doctor).expect(200);
-    expect(before.body).toEqual({ soChuaDoc: 1 });
-    await post(
-      `/chat/conversations/${hoiThoaiId}/read`,
-      { tinNhanId: tinNhan.id },
-      doctor,
-    ).expect(200);
-    const after = await get('/notifications/unread-count', doctor).expect(200);
-    expect(after.body).toEqual({ soChuaDoc: 0 });
+    const list = await get('/notifications', doctor).expect(200);
+    expect((list.body as { total: number }).total).toBe(0);
+    const unread = await get('/notifications/unread-count', doctor).expect(200);
+    expect(unread.body).toEqual({ soChuaDoc: 0 });
+    const [{ n }] = (await h.db.query(
+      "SELECT COUNT(*) AS n FROM thong_bao WHERE loai_su_kien LIKE 'TinNhanMoi:%'",
+    )) as { n: string | number }[];
+    expect(Number(n)).toBe(0);
+  });
+
+  it('TBC-11: dòng `TinNhanMoi:` CŨ (chưa đọc) bị ẩn khỏi danh sách, số đếm, chi tiết (404); thông báo loại khác của cùng tài khoản vẫn hiện', async () => {
+    const doctor = await tokenOf(w.doctorA);
+    await h.db.query(
+      `INSERT INTO thong_bao (tai_khoan_id, noi_dung, loai_su_kien, trang_thai_doc, thoi_diem_tao)
+       VALUES (?, 'Bạn có tin nhắn mới.', 'TinNhanMoi:1', 0, NOW()), (?, 'Bạn có thông báo khác.', 'KhoaDatLichNoShow', 0, NOW())`,
+      [w.doctorA.taiKhoanId, w.doctorA.taiKhoanId],
+    );
+    const [{ id: chatId }] = (await h.db.query(
+      "SELECT CAST(thong_bao_id AS CHAR) AS id FROM thong_bao WHERE loai_su_kien = 'TinNhanMoi:1'",
+    )) as { id: string }[];
+    const list = await get('/notifications', doctor).expect(200);
+    const body = list.body as { items: { loai: string }[]; total: number };
+    expect([body.total, body.items.map((item) => item.loai)]).toEqual([
+      1,
+      ['KhoaDatLichNoShow'],
+    ]);
+    const unread = await get('/notifications/unread-count', doctor).expect(200);
+    expect(unread.body).toEqual({ soChuaDoc: 1 });
+    await get(`/notifications/${chatId}`, doctor).expect(404);
   });
 });

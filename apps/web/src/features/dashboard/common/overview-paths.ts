@@ -5,3 +5,6 @@
 export const DOCTOR_SCHEDULE_PATH = '/bac-si-portal/lich-lam-viec';
 /** Nghỉ phép của Bác sĩ (doctor F4). */
 export const DOCTOR_LEAVE_PATH = '/bac-si-portal/lich-lam-viec/nghi-phep';
+
+/** Lịch làm việc bác sĩ của Lễ tân (route của `features/doctor`; dashboard không import chéo nên ghi lại chữ, test so với hằng gốc). */
+export const RECEPTION_SCHEDULE_PATH = '/le-tan/lich-lam-viec-bac-si';

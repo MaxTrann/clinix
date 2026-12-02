@@ -95,6 +95,24 @@ afterEach(() => {
 });
 
 describe('danh sách (WTB-06)', () => {
+  it('WTB-06 NCP-23 tab có số của MÁY CHỦ (Figma 412:2): Tất cả = total, Chưa đọc = số chưa đọc, Đã đọc = hiệu; vào thẳng "Chưa đọc" thì hai tab kia chưa có số', async () => {
+    seed(5, ['4', '5']);
+    renderPage();
+    await rows();
+    expect(tab('Tất cả')).toHaveTextContent('Tất cả5');
+    expect(tab('Chưa đọc')).toHaveTextContent('Chưa đọc2');
+    expect(tab('Đã đọc')).toHaveTextContent('Đã đọc3');
+  });
+
+  it('WTB-06 NCP-24 (biên) mở thẳng `?loc=chua-doc` ⇒ chỉ tab Chưa đọc có số', async () => {
+    seed(5, ['4', '5']);
+    renderPage(`${PATH}?loc=chua-doc`);
+    await rows();
+    expect(tab('Chưa đọc')).toHaveTextContent('Chưa đọc2');
+    expect(tab('Tất cả')).toHaveTextContent(/^Tất cả$/);
+    expect(tab('Đã đọc')).toHaveTextContent(/^Đã đọc$/);
+  });
+
   it('WTB-06 NCP-01 mới nhất trước; hàng chưa đọc có chấm, chữ đậm, tên đọc "Chưa đọc"; hàng đã đọc không; thời gian tương đối và tuyệt đối giờ Việt Nam', async () => {
     seed(3, ['3']);
     renderPage();
@@ -103,11 +121,16 @@ describe('danh sách (WTB-06)', () => {
     expect(second).toHaveTextContent('Tiêu đề 2');
     expect(first).toHaveAccessibleName(/^Chưa đọc\. Tiêu đề 3/);
     expect(within(first!).getByTestId('unread-dot')).toBeInTheDocument();
-    expect(first!.querySelector('.font-bold')).toHaveTextContent('Tiêu đề 3');
+    expect(first!.querySelector('.font-semibold')).toHaveTextContent(
+      'Tiêu đề 3',
+    );
     expect(second).not.toHaveAccessibleName(/Chưa đọc/);
     expect(within(second!).queryByTestId('unread-dot')).toBeNull();
     // 01:00 UTC = 08:00 giờ Việt Nam; NOW là 03:00 UTC
-    expect(first).toHaveTextContent('2 giờ trước · 08:00 20/11/2026');
+    // Hàng hiện thời gian tương đối như Figma 412:2; giờ tuyệt đối ở `title` (rê chuột) và `dateTime`
+    const time = first!.querySelector('time');
+    expect(time).toHaveTextContent('2 giờ trước');
+    expect(time).toHaveAttribute('title', '08:00 20/11/2026');
     expect(listCalls()[0]?.authorization).toBe('Bearer token-gia');
   });
 
@@ -305,7 +328,7 @@ describe('đánh dấu tất cả (WTB-09, WTB-17)', () => {
     expect(markAllButton()).toBeDisabled();
     expect(markAllButton()).toHaveTextContent('Đánh dấu tất cả đã đọc');
     await waitFor(() => expect(listCalls()).toHaveLength(2));
-    expect(screen.getByText('Bạn không có thông báo chưa đọc.')).toBeVisible();
+    expect(screen.getByText('Không có thông báo chưa đọc')).toBeVisible();
   });
 
   it('WTB-09 NCP-13 không còn chưa đọc ⇒ nút vô hiệu ngay', async () => {
@@ -335,7 +358,7 @@ describe('đánh dấu tất cả (WTB-09, WTB-17)', () => {
     seed(25, ['2', '1']);
     renderPage();
     await list();
-    expect(screen.getByText('Bạn có 2 thông báo chưa đọc.')).toBeVisible();
+    expect(screen.getByText('2 thông báo chưa đọc')).toBeVisible();
     expect(markAllButton()).toBeEnabled();
     expect(getUnreadSnapshot().unread).toBe(2);
   });
@@ -470,7 +493,7 @@ describe('màn rộng', () => {
     renderPage();
     await list();
     expect(
-      screen.getByText('Chọn một thông báo để xem chi tiết.'),
+      screen.getByText('Chọn một thông báo để xem nội dung đầy đủ'),
     ).toBeInTheDocument();
     fireEvent.click((await rows())[0]!);
     expect(screen.getByRole('list')).toBeInTheDocument();

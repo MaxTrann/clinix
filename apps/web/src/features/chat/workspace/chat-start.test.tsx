@@ -192,12 +192,18 @@ describe('chat F4 — nhắn lễ tân và nút "Nhắn bác sĩ" (WCH-12)', () 
   const dialog = () =>
     screen.getByRole('dialog', { name: 'Nhắn lễ tân chi nhánh' });
   const radio = (name: RegExp) => within(dialog()).getByRole('radio', { name });
+  // Figma 419:2: "Nhắn lễ tân", "Nhắn bác sĩ" nằm trong menu của nút "Tin nhắn mới" ở đầu cột Hội thoại
+  const newMessage = () => screen.getByRole('button', { name: 'Tin nhắn mới' });
+  const openReceptionPicker = () => {
+    fireEvent.click(newMessage());
+    fireEvent.click(screen.getByRole('button', { name: 'Nhắn lễ tân' }));
+  };
 
   it('WCH-12 CST-07 chi nhánh theo API được chọn sẵn kèm câu gợi ý; đổi được; xác nhận ⇒ `?chiNhanh=` và đầu khung "Lễ tân · …" (không banner)', async () => {
     api.startState.defaultBranch = { chiNhanhId: '2', nguon: 'LichHenSapToi' };
     api.seedBranchStart('3', 'Bình Thạnh');
     const router = await renderChat();
-    fireEvent.click(screen.getByRole('button', { name: 'Nhắn lễ tân' }));
+    openReceptionPicker();
     await flush();
     expect(
       api.callsTo('GET', '/public/branches')[0]!.query.get('pageSize'),
@@ -224,7 +230,7 @@ describe('chat F4 — nhắn lễ tân và nút "Nhắn bác sĩ" (WCH-12)', () 
     setSelectedBranch({ chiNhanhId: '1', nguon: 'NguoiDung' });
     api.replyNext('GET /chat/default-branch', { network: true });
     await renderChat();
-    fireEvent.click(screen.getByRole('button', { name: 'Nhắn lễ tân' }));
+    openReceptionPicker();
     await flush();
     expect(radio(/Quận 1/)).toBeChecked();
     expect(
@@ -235,8 +241,8 @@ describe('chat F4 — nhắn lễ tân và nút "Nhắn bác sĩ" (WCH-12)', () 
   it('WCH-12 CST-09 "Toàn quốc" ⇒ không chọn sẵn, nút xác nhận khoá tới khi chọn; Esc đóng hộp và trả tiêu điểm về nút', async () => {
     setSelectedBranch({ chiNhanhId: null, nguon: 'NguoiDung' });
     await renderChat();
-    const opener = screen.getByRole('button', { name: 'Nhắn lễ tân' });
-    fireEvent.click(opener);
+    const opener = newMessage();
+    openReceptionPicker();
     await flush();
     expect(
       within(dialog())
@@ -269,19 +275,27 @@ describe('chat F4 — nhắn lễ tân và nút "Nhắn bác sĩ" (WCH-12)', () 
     expect(router.state.location.search).toBe('?hoiThoai=901');
   });
 
-  it('WCH-12 CST-11 "Nhắn bác sĩ" dẫn tới trang tra cứu bác sĩ (Q24)', async () => {
+  it('WCH-12 CST-11 "Tin nhắn mới" mở menu có "Nhắn bác sĩ" dẫn tới trang tra cứu bác sĩ (Q24); Esc đóng menu và trả tiêu điểm về nút', async () => {
     await renderChat();
+    expect(newMessage()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('link', { name: 'Nhắn bác sĩ' })).toBeNull();
+    fireEvent.click(newMessage());
+    expect(newMessage()).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('link', { name: 'Nhắn bác sĩ' })).toHaveAttribute(
       'href',
       DOCTOR_SEARCH,
     );
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('link', { name: 'Nhắn bác sĩ' })).toBeNull();
+    expect(newMessage()).toHaveFocus();
   });
 
   it.each(['BacSi', 'LeTan'] as const)(
-    'WCH-12 CST-12 (sai vai trò) %s: không có "Nhắn lễ tân", "Nhắn bác sĩ"; `?bacSi=` không mở khung bắt đầu, không gọi API của Bệnh nhân',
+    'WCH-12 CST-12 (sai vai trò) %s: không có "Tin nhắn mới", "Nhắn lễ tân", "Nhắn bác sĩ"; `?bacSi=` không mở khung bắt đầu, không gọi API của Bệnh nhân',
     async (role) => {
       api.seedDoctorStart('7');
       await renderChat(`${PATH}?bacSi=7`, role);
+      expect(screen.queryByRole('button', { name: 'Tin nhắn mới' })).toBeNull();
       expect(screen.queryByRole('button', { name: 'Nhắn lễ tân' })).toBeNull();
       expect(screen.queryByRole('link', { name: 'Nhắn bác sĩ' })).toBeNull();
       expect(api.callsTo('GET', '/chat/doctors/7')).toHaveLength(0);

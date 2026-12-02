@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 
 // Phản hồi "chưa có gì" của hai nguồn trang Tổng quan Bệnh nhân cho bộ API giả dùng chung (dashboard F5). Từ F5, mở `/benh-nhan` là mở trang Tổng quan, nên
 // mọi test của khung Bệnh nhân (khung, menu, đăng nhập, quay lại sau đăng nhập) gọi hai đường dẫn này; trả thân đúng hình dạng để trang không báo lỗi giữa các
@@ -28,11 +28,18 @@ export const EMPTY_PATIENT_WALLET = {
   congThanhToan: [],
 } as const;
 
+export const EMPTY_PATIENT_RELATIVES = { items: [] } as const;
+
 /**
- * Đợi trang Tổng quan Bệnh nhân (route nạp lười) tải xong CẢ HAI nguồn với phản hồi mặc định ở trên. Gọi trước khi ca kết thúc, để hai lời gọi xong khi
+ * Đợi trang Tổng quan Bệnh nhân (route nạp lười) tải xong CÁC nguồn (lịch sắp tới, lịch sử, ví, người thân) với phản hồi mặc định ở trên. Gọi trước khi ca kết thúc, để hai lời gọi xong khi
  * `fetch` giả còn gắn; nếu không, ca kết thúc, gỡ `fetch` giả rồi lời gọi đi ra localhost thật (thay cho bước đợi nút "Chỉnh sửa" của Hồ sơ người khám).
  */
 export async function findEmptyPatientOverview(): Promise<void> {
-  await screen.findByText('Bạn chưa có lịch hẹn sắp tới.');
-  await screen.findByText('Số dư khả dụng');
+  await screen.findByText('Bạn chưa có lịch hẹn sắp tới');
+  // Thẻ số hiện "…" khi nguồn của nó còn đang tải
+  const stats = await screen.findByRole('region', { name: 'Số liệu' });
+  await waitFor(() => {
+    if (stats.textContent?.includes('…'))
+      throw new Error('Thẻ số còn đang tải');
+  });
 }

@@ -90,7 +90,10 @@ describe('khung Quản trị viên: chuông và mục "Thông báo" (WTB-15)', (
       const router = renderAt(ADMIN_NOTIFICATIONS_PATH);
 
       expect(
-        await screen.findByRole('heading', { level: 1, name: 'Thông báo' }),
+        await screen.findByRole('heading', {
+          level: 1,
+          name: 'Trung tâm thông báo',
+        }),
       ).toBeInTheDocument();
       expect(router.state.location.pathname).toBe(ADMIN_NOTIFICATIONS_PATH);
       const banner = screen.getByRole('banner');

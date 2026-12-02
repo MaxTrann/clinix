@@ -1,9 +1,29 @@
 import { EMPTY_ADMIN_DASHBOARD } from './empty-admin-dashboard';
+
+// Danh sách lịch hẹn rỗng của Bác sĩ, đủ sáu khoá đếm (trang Tổng quan Bác sĩ đọc `demTheoTrangThai`)
+const EMPTY_DOCTOR_APPOINTMENTS = {
+  items: [],
+  total: 0,
+  page: 1,
+  pageSize: 100,
+  demTheoTrangThai: {
+    ChoThanhToan: 0,
+    DaXacNhan: 0,
+    DaTiepDon: 0,
+    HoanThanh: 0,
+    DaHuy: 0,
+    VangMat: 0,
+  },
+};
 import {
   EMPTY_PATIENT_UPCOMING,
+  EMPTY_PATIENT_RELATIVES,
   EMPTY_PATIENT_WALLET,
 } from './empty-patient-overview';
-import { EMPTY_RECEPTION_DASHBOARD } from './empty-reception-dashboard';
+import {
+  EMPTY_RECEPTION_APPOINTMENTS,
+  EMPTY_RECEPTION_DASHBOARD,
+} from './empty-reception-dashboard';
 
 // API xác thực giả cho test của F1. Mô phỏng đúng hai điều dễ sai nhất: cookie đổi sau mỗi lần xoay, và hai làm mới cùng cookie
 // (không xếp hàng) thì bên thua bị coi là dùng lại nên phiên bị thu hồi (TECH_DEBT dòng 11).
@@ -210,10 +230,19 @@ export function createFakeAuthApi(
       // dashboard F3: mở `/le-tan` là mở trang Tổng quan của Lễ tân (cùng lý do)
       if (path === '/reception/dashboard')
         return json(200, EMPTY_RECEPTION_DASHBOARD);
+      if (path === '/reception/appointments')
+        return json(200, EMPTY_RECEPTION_APPOINTMENTS);
+      // dashboard F4 (chỉnh theo Figma 454:2 ngày 01/12/2026): mở `/bac-si-portal` gọi lịch hẹn ba lần (hôm nay, 7 ngày tới, tuần này) và nghỉ phép hai lần
+      if (path === '/doctor/appointments')
+        return json(200, EMPTY_DOCTOR_APPOINTMENTS);
+      if (path === '/doctor/leave-requests')
+        return json(200, { items: [], total: 0, page: 1, pageSize: 1 });
       // dashboard F5: mở `/benh-nhan` là mở trang Tổng quan của Bệnh nhân (cùng lý do): lịch sắp tới và ví rỗng
       if (path === '/patient/appointments')
         return json(200, EMPTY_PATIENT_UPCOMING);
       if (path === '/patient/wallet') return json(200, EMPTY_PATIENT_WALLET);
+      if (path === '/patient/relatives')
+        return json(200, EMPTY_PATIENT_RELATIVES);
       // Đổi mật khẩu (A13): xoay cookie của phiên hiện tại, access token giữ nguyên. Refresh mang cookie cũ về sau thì bị coi là dùng lại.
       if (path === '/auth/change-password') {
         api.cookie = (api.cookie ?? 0) + 1;

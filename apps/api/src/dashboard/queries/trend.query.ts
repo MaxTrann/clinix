@@ -1,7 +1,7 @@
 import type { EntityManager } from 'typeorm';
 import type { DateTimeBounds } from '../filter/date-range.rules.js';
 
-// Số lịch ĐẶT MỚI theo ngày đặt (PLAN dashboard 5.6 (6); Q5). Chỉ đọc; chạy trong `runReadOnly` của service. Điểm ngày và tuần do `buildTrend` gom.
+// Số lịch ĐẶT MỚI theo ngày đặt (PLAN dashboard 5.6 (6); Q5). Chỉ đọc; chạy trong `runReadOnly` của service. Điểm ngày và tuần do `trendBuckets` chia (service).
 //  - `lich_hen_truoc_id IS NULL`: bỏ dòng sinh ra do đổi lịch (đổi lịch tạo dòng mới với `thoi_diem_tao` là lúc đổi, không phải một lượt đăng ký mới).
 //  - MỌI trạng thái, gồm lịch đã huỷ và lịch quá hạn thanh toán (bị huỷ tự động): đếm nhu cầu đăng ký, không đếm lịch còn hiệu lực.
 //  - Lọc nửa mở trên cột (dùng được chỉ mục); `DATE_FORMAT` chỉ ở phần GOM NHÓM, không ở `WHERE`. `thoi_diem_tao` lưu giờ Việt Nam nên ngày gom ra là

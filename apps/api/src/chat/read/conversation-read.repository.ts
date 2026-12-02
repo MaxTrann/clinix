@@ -43,6 +43,13 @@ const SEARCH_NAME_EMAIL = `AND EXISTS (SELECT 1 FROM tai_khoan p WHERE p.tai_kho
   AND (REPLACE(REPLACE(p.ho_ten, 'đ', 'd'), 'Đ', 'D') LIKE ? ESCAPE '!' OR p.email LIKE ? ESCAPE '!'))`;
 const SEARCH_NAME_EMAIL_PHONE = `AND EXISTS (SELECT 1 FROM tai_khoan p WHERE p.tai_khoan_id = h.nguoi_tao_id
   AND (REPLACE(REPLACE(p.ho_ten, 'đ', 'd'), 'Đ', 'D') LIKE ? ESCAPE '!' OR p.email LIKE ? ESCAPE '!' OR p.so_dien_thoai LIKE ? ESCAPE '!'))`;
+// Bệnh nhân tìm theo ĐỐI TÁC hiển thị ở danh sách (Trung chốt 01/12/2026, theo ô "Tìm hội thoại…" của Figma): hội thoại bác sĩ theo họ tên bác sĩ thành viên,
+// hộp thư chung theo tên chi nhánh. Không tìm theo tên chính mình hay nội dung tin. Cùng cách gấp `đ`/`Đ` như trên; hai `?` cùng một mẫu họ tên.
+const SEARCH_PARTNER = `AND ((h.loai = 'BenhNhan_BacSi' AND EXISTS (SELECT 1 FROM tai_khoan_hoi_thoai dq JOIN tai_khoan d ON d.tai_khoan_id = dq.tai_khoan_id
+    WHERE dq.hoi_thoai_id = h.hoi_thoai_id AND dq.tai_khoan_id <> h.nguoi_tao_id
+    AND REPLACE(REPLACE(d.ho_ten, 'đ', 'd'), 'Đ', 'D') LIKE ? ESCAPE '!'))
+  OR (h.loai = 'BenhNhan_LeTan' AND EXISTS (SELECT 1 FROM chi_nhanh c WHERE c.chi_nhanh_id = h.chi_nhanh_id
+    AND REPLACE(REPLACE(c.ten, 'đ', 'd'), 'Đ', 'D') LIKE ? ESCAPE '!')))`;
 
 const PAGE_HEAD = `SELECT h.hoi_thoai_id AS hoiThoaiId, ${LAST_MESSAGE_ID} AS tinCuoiId`;
 const PAGE_HAVING = 'HAVING tinCuoiId IS NOT NULL';
@@ -261,7 +268,8 @@ export class ConversationReadRepository {
     if (filter.unreadOnly) sql.add(UNREAD_EXISTS, viewer);
     const p = filter.patterns;
     if (p === null) return;
-    if (actor.vaiTro === 'BacSi') sql.add(SEARCH_NAME, p.name);
+    if (actor.vaiTro === 'BenhNhan') sql.add(SEARCH_PARTNER, p.name, p.name);
+    else if (actor.vaiTro === 'BacSi') sql.add(SEARCH_NAME, p.name);
     else if (p.phone === null) sql.add(SEARCH_NAME_EMAIL, p.name, p.email);
     else sql.add(SEARCH_NAME_EMAIL_PHONE, p.name, p.email, p.phone);
   }

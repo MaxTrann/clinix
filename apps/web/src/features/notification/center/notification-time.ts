@@ -18,6 +18,23 @@ export function formatAbsolute(iso: string): string {
   return `${parts.hour}:${parts.minute} ${parts.day}/${parts.month}/${parts.year}`;
 }
 
+const DETAIL_PARTS = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  weekday: 'long',
+});
+
+/** Thời điểm ở panel chi tiết như Figma 413:2: "15:15, Thứ Hai 19/10/2026" (giờ Việt Nam). */
+export function formatDetailTime(iso: string): string {
+  const [clock = '', day = ''] = formatAbsolute(iso).split(' ');
+  const weekday = DETAIL_PARTS.format(new Date(iso));
+  // `vi-VN` viết "thứ hai"/"chủ nhật" tuỳ bản ICU: viết hoa chữ đầu mỗi từ cho đồng nhất
+  const titled = weekday.replace(
+    /(^|\s)(\p{L})/gu,
+    (_, space: string, letter: string) => space + letter.toUpperCase(),
+  );
+  return `${clock}, ${titled} ${day}`;
+}
+
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;

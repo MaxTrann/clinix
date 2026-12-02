@@ -14,7 +14,11 @@ import { setAuthState } from '../features/auth/auth-store';
 import { STAFF_ACTIVATION_PATH_COPY } from '../features/chat/bubble/bubble-visibility';
 import { STAFF_ACTIVATION_PATH } from '../features/staff-activation';
 import { PATIENT_CHAT_PATH } from '../shared/routes/chat-paths';
-import { FLOATING_PANEL_WIDE_POSITION } from '../shared/ui/floating-panels';
+import {
+  CHAT_PANEL_WIDE_POSITION,
+  FLOATING_PANEL_WIDE_ANCHOR,
+  FLOATING_PANEL_WIDE_POSITION,
+} from '../shared/ui/floating-panels';
 import { resetFloatingPanelsForTest } from '../shared/ui/floating-panels';
 import { createAppRoutes } from './routes';
 
@@ -88,7 +92,9 @@ describe('bong bóng Tin nhắn gắn ở RootLayout', () => {
     fireEvent.click(screen.getByRole('button', BUBBLE));
     const chatPanel = await screen.findByRole('dialog', { name: 'Tin nhắn' });
     const chatPosition = chatPanel.className;
-    expect(chatPosition).toContain(FLOATING_PANEL_WIDE_POSITION);
+    // Cùng neo (mép phải, đáy, chiều cao); bảng Tin nhắn rộng 680 px, Trợ lý AI 520 px (01/12/2026)
+    expect(chatPosition).toContain(CHAT_PANEL_WIDE_POSITION);
+    expect(chatPosition).toContain(FLOATING_PANEL_WIDE_ANCHOR);
     fireEvent.click(screen.getByRole('button', ASSISTANT));
     expect(
       await screen.findByRole('dialog', { name: 'Trợ lý AI' }),

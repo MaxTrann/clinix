@@ -15,10 +15,16 @@ import { EMPTY_ADMIN_DASHBOARD } from '../../../test/empty-admin-dashboard';
 import { createFakeAuthApi } from '../../../test/fake-auth-api';
 import { resetAuthForTest, restoreSession } from '../../auth/auth-session';
 import type { AdminDashboard } from '../api/dashboard-api';
+import { SLOT_USAGE_EMPTY_TEXT } from '../chart/slot-usage-chart';
 import { BRANCH_NOT_FOUND_TEXT, EMPTY_TEXT } from './overview-page';
+import {
+  SERVICES_EMPTY_FEES,
+  SERVICES_EMPTY_VISITS,
+} from './top-services-card';
+import { VISIT_RESULT_EMPTY_TEXT } from './visit-result-card';
 
 // dashboard F1 — trang Tổng quan Quản trị viên qua ROUTER THẬT (khung `AdminLayout`, `AdminScopeGuard`, `RequireAuth`, `lazy`) với API giả: DWB-01…DWB-11
-// (PLAN dashboard 7.6, mức GỌN). Bộ giả trả `/admin/me` theo phạm vi của ca; `/admin/dashboard` trả qua `failNext` (mặc định của bộ giả là số liệu rỗng).
+// (PLAN dashboard 7.6, mức GỌN); F6 (đề xuất mở L10, 02/12/2026): DWB-18, DWB-19 `[đề xuất]`. Bộ giả trả `/admin/me` theo phạm vi của ca; `/admin/dashboard` trả qua `failNext` (mặc định của bộ giả là số liệu rỗng).
 // Đồng hồ giả chỉ thay `Date`: "hôm nay" của trang là 04/12/2026 giờ Việt Nam. Dữ liệu giả.
 
 const NOW = new Date('2026-12-04T10:00:00+07:00');
@@ -32,7 +38,48 @@ const SAMPLE: AdminDashboard = {
   khungGio: { tuSo: 7, mauSo: 12, phanTram: 58.3 },
   tienCoc: { soKhoan: 9, tongTien: '30000709999.97' },
   hoanTien: { soKhoan: 3, tongTien: '230000.00', soKhoanDangLoi: 1 },
+  tienKham: {
+    soKhoan: 7,
+    tongTien: '790000.00',
+    tienMat: { soKhoan: 1, tongTien: '80000.00' },
+  },
   xuHuong: { donVi: 'Ngay', diem: [] },
+  dichVuNhieu: {
+    theoLuotKham: [
+      { dichVuKhamId: '11', ten: 'Khám nội tổng quát', soLuong: 2 },
+      { dichVuKhamId: '12', ten: 'Khám nhi', soLuong: 1 },
+    ],
+    theoTienKham: [
+      { dichVuKhamId: '11', ten: 'Khám nội tổng quát', tongTien: '700000.00' },
+      { dichVuKhamId: '12', ten: 'Khám nhi', tongTien: '90000.00' },
+    ],
+  },
+  khungGioTheoNgay: {
+    donVi: 'Ngay',
+    diem: [
+      {
+        tuNgay: '2026-12-02',
+        denNgay: '2026-12-02',
+        tuSo: 4,
+        mauSo: 8,
+        phanTram: 50,
+      },
+      {
+        tuNgay: '2026-12-03',
+        denNgay: '2026-12-03',
+        tuSo: 0,
+        mauSo: 0,
+        phanTram: null,
+      },
+      {
+        tuNgay: '2026-12-04',
+        denNgay: '2026-12-04',
+        tuSo: 3,
+        mauSo: 4,
+        phanTram: 75,
+      },
+    ],
+  },
   choDuyet: { nghiPhep: 2, doiLich: 3, thayDoiChiNhanh: 1, rutTien: 2 },
   coDuLieu: true,
 };
@@ -124,6 +171,12 @@ describe('dashboard F1 — mở trang và trạng thái', () => {
       'aria-pressed',
       'true',
     );
+    // Nút khoảng ngày (Figma 507:2) ghi khoảng đang áp dụng; hàng ô ngày đóng sẵn nhưng đã điền đúng
+    expect(
+      screen.getByRole('button', {
+        name: 'Khoảng ngày 05/11/2026 – 04/12/2026',
+      }),
+    ).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByLabelText('Từ ngày')).toHaveValue('05/11/2026');
     expect(screen.getByLabelText('Đến ngày')).toHaveValue('04/12/2026');
   });
@@ -132,9 +185,9 @@ describe('dashboard F1 — mở trang và trạng thái', () => {
     await signIn();
     const release = api.hold('/admin/dashboard');
     renderAt('/admin');
-    expect(await screen.findByText('Đang tải số liệu…')).toBeInTheDocument();
-    // Chữ chờ có từ lúc route còn nạp lười: đợi trang gọi API thật rồi mới trả lời
+    // Chữ chờ có cả lúc route còn nạp lười (phần tử đó bị gỡ khi trang hiện ra): đợi trang gọi API thật rồi mới kiểm chữ chờ CỦA TRANG
     await waitFor(() => expect(dashboardCalls()).toHaveLength(1));
+    expect(screen.getByText('Đang tải số liệu…')).toBeInTheDocument();
     release(500, { maLoi: 'LOI_HE_THONG', thongBao: 'Lỗi' });
     const alert = await screen.findByRole('alert');
     answer(SAMPLE);
@@ -167,8 +220,8 @@ describe('dashboard F1 — mở trang và trạng thái', () => {
       }),
     );
     renderAt('/admin');
-    expect(await screen.findByText('Đang tải số liệu…')).toBeInTheDocument();
     await waitFor(() => expect(dashboardCalls()).toHaveLength(1));
+    expect(screen.getByText('Đang tải số liệu…')).toBeInTheDocument();
     await vi.advanceTimersByTimeAsync(15_100);
     expect(
       await screen.findByText(/mất quá nhiều thời gian/i),
@@ -185,31 +238,57 @@ describe('dashboard F1 — mở trang và trạng thái', () => {
     }).parentElement as HTMLElement;
     expect(within(noShow).getByText('—')).toBeInTheDocument();
     expect(within(noShow).getByText('Chưa đủ dữ liệu')).toBeInTheDocument();
-    expect(screen.getAllByText('0đ')).toHaveLength(2);
+    // Tiền khám, tiền cọc, đã hoàn (F6 thêm thẻ tiền khám)
+    expect(screen.getAllByText('0đ')).toHaveLength(3);
+    expect(screen.getByText('Chưa có thanh toán trong kỳ')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Việc cần xử lý' }),
     ).toBeInTheDocument();
+    // DWB-14 [đề xuất]: "Kết quả lịch khám" tổng 0 ⇒ một câu thay vòng tròn (như Make), không vẽ "Tổng cộng 0"
+    const visits = screen.getByRole('region', { name: 'Kết quả lịch khám' });
+    expect(
+      within(visits).getByText(VISIT_RESULT_EMPTY_TEXT),
+    ).toBeInTheDocument();
+    expect(within(visits).queryByText('Tổng cộng')).toBeNull();
   });
 });
 
 describe('dashboard F2 — biểu đồ xu hướng trên trang', () => {
   it('DBD-01: trang vẽ đúng `xuHuong` máy chủ trả (chuỗi D0, 7 cột) cạnh "Việc cần xử lý"; rỗng A1 vẫn có khối biểu đồ', async () => {
     await signIn();
+    const fees = [
+      '440000.00',
+      '220000.00',
+      '0.00',
+      '80000.00',
+      '0.00',
+      '0.00',
+      '50000.00',
+    ];
     const d0 = [3, 2, 1, 2, 0, 0, 1].map((soLuong, i) => ({
       tuNgay: `2026-12-0${i + 1}`,
       denNgay: `2026-12-0${i + 1}`,
       soLuong,
+      hoanThanh: 0,
+      tienKham: fees[i] ?? '0.00',
     }));
     answer({ ...SAMPLE, xuHuong: { donVi: 'Ngay', diem: d0 } });
     renderAt('/admin');
+    // F6: mặc định "Tiền khám đã thu" như Figma; nút "Lịch đặt mới" vẫn ra chuỗi của F2
     expect(
       await screen.findByRole('img', {
+        name: 'Tiền khám đã thu theo ngày: tổng 790.000đ; cao nhất 440.000đ, ngày 01/12/2026.',
+      }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Lịch đặt mới' }));
+    expect(
+      screen.getByRole('img', {
         name: 'Xu hướng đăng ký khám theo ngày: tổng 9 lịch đặt mới; cao nhất 3 lịch, ngày 01/12/2026.',
       }),
     ).toBeInTheDocument();
     expect(screen.getAllByTestId('trend-bar')).toHaveLength(7);
     // Cùng một lưới với "Việc cần xử lý" (Figma 507:460): biểu đồ đứng trước
-    const chart = screen.getByRole('region', { name: 'Xu hướng đăng ký khám' });
+    const chart = screen.getByRole('region', { name: 'Lịch đặt mới' });
     const pending = screen.getByRole('heading', { name: 'Việc cần xử lý' });
     expect(chart.parentElement).toContainElement(pending);
     expect(
@@ -222,7 +301,7 @@ describe('dashboard F2 — biểu đồ xu hướng trên trang', () => {
     renderAt('/admin');
     expect(await screen.findByText(EMPTY_TEXT)).toBeInTheDocument();
     expect(
-      screen.getByRole('region', { name: 'Xu hướng đăng ký khám' }),
+      screen.getByRole('region', { name: 'Tiền khám đã thu' }),
     ).toBeInTheDocument();
   });
 
@@ -248,6 +327,8 @@ describe('dashboard F1 — bộ lọc', () => {
     answer(SAMPLE);
     const router = renderAt('/admin');
     await screen.findByText('Lịch khám hôm nay');
+    // Hàng ô ngày mở bằng nút khoảng ngày (Figma 518:2)
+    fireEvent.click(screen.getByRole('button', { name: /^Khoảng ngày / }));
     const from = screen.getByLabelText('Từ ngày');
     const to = screen.getByLabelText('Đến ngày');
     const apply = screen.getByRole('button', { name: 'Áp dụng' });
@@ -280,6 +361,56 @@ describe('dashboard F1 — bộ lọc', () => {
       '?tuNgay=2026-12-01&denNgay=2026-12-07',
     );
     expect(screen.queryByRole('alert')).toBeNull();
+    // Áp dụng xong: nút ghi khoảng mới, hàng ô ngày đóng lại
+    expect(
+      await screen.findByRole('button', {
+        name: 'Khoảng ngày 01/12/2026 – 07/12/2026',
+        expanded: false,
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('DWB-12 [đề xuất]: bộ lọc MỘT hàng như Figma 507:2 (phạm vi, ô chi nhánh, nút kỳ, nút khoảng ngày, "Tải lại"); nút khoảng ngày mở, đóng hàng ô ngày (518:2)', async () => {
+    await signIn();
+    answer(SAMPLE);
+    renderAt('/admin');
+    await screen.findByText('Lịch khám hôm nay');
+    const rangeButton = screen.getByRole('button', { name: /^Khoảng ngày / });
+    // Cùng một hàng điều khiển với nhãn phạm vi, nút kỳ và "Tải lại"
+    const row = screen.getByRole('group', { name: 'Chọn nhanh kỳ' })
+      .parentElement as HTMLElement;
+    expect(row).toContainElement(rangeButton);
+    expect(row).toContainElement(screen.getByText('Toàn hệ thống'));
+    expect(row).toContainElement(
+      screen.getByRole('button', { name: 'Tải lại' }),
+    );
+    // Hàng ô ngày ẩn cho tới khi bấm; `aria-controls` trỏ đúng phần tử có thật
+    expect(screen.queryByRole('button', { name: 'Áp dụng' })).toBeNull();
+    const panel = document.getElementById(
+      rangeButton.getAttribute('aria-controls') ?? '',
+    ) as HTMLElement;
+    expect(panel).not.toBeNull();
+    expect(panel).not.toBeVisible();
+    fireEvent.click(rangeButton);
+    expect(rangeButton).toHaveAttribute('aria-expanded', 'true');
+    expect(panel).toBeVisible();
+    expect(
+      within(panel).getByRole('button', { name: 'Áp dụng' }),
+    ).toBeInTheDocument();
+    fireEvent.click(rangeButton);
+    expect(rangeButton).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Áp dụng' })).toBeNull();
+    // Đang mở mà bấm nút kỳ: một lời gọi, nút ghi khoảng mới và hàng ô ngày đóng
+    fireEvent.click(rangeButton);
+    answer(SAMPLE);
+    fireEvent.click(screen.getByRole('button', { name: '7 ngày' }));
+    expect(
+      await screen.findByRole('button', {
+        name: 'Khoảng ngày 28/11/2026 – 04/12/2026',
+        expanded: false,
+      }),
+    ).toBeInTheDocument();
+    expect(dashboardCalls()).toHaveLength(2);
   });
 
   it('nút kỳ (Figma 507:2): "Năm nay" gửi 01/01 đến hôm nay và sáng lên; "7 ngày" gửi bảy ngày', async () => {
@@ -368,6 +499,11 @@ describe('dashboard F1 — bộ lọc', () => {
     expect(dashboardCalls()).toEqual([
       { tuNgay: '2026-12-01', denNgay: '2026-12-07', chiNhanhId: '7' },
     ]);
+    expect(
+      screen.getByRole('button', {
+        name: 'Khoảng ngày 01/12/2026 – 07/12/2026',
+      }),
+    ).toBeInTheDocument();
     expect(screen.getByLabelText('Từ ngày')).toHaveValue('01/12/2026');
     expect(screen.getByLabelText('Đến ngày')).toHaveValue('07/12/2026');
   });
@@ -424,6 +560,140 @@ describe('dashboard F1 — số liệu, việc cần xử lý, lỗi', () => {
     expect(screen.queryByText('58,3%')).toBeNull();
   });
 
+  it('DWB-13 [đề xuất]: thứ tự thẻ số như Make: bốn thẻ của Make ở hàng đầu (F6: "Tiền khám đã thu" đầu tiên), rồi lịch khám trong kỳ, cọc, đã hoàn, hai thẻ hôm nay', async () => {
+    await signIn();
+    answer(SAMPLE);
+    renderAt('/admin');
+    await screen.findByText('Lịch khám hôm nay');
+    expect(
+      screen
+        .getAllByRole('heading', { level: 3 })
+        .map((heading) => heading.textContent),
+    ).toEqual([
+      'Tiền khám đã thu trong kỳ',
+      'Lượt khám hoàn thành',
+      'Tỷ lệ vắng mặt (no-show)',
+      'Tỷ lệ sử dụng khung giờ',
+      'Lịch khám trong kỳ',
+      'Tiền cọc thu trong kỳ',
+      'Đã hoàn vào ví trong kỳ',
+      'Lịch khám hôm nay',
+      'Ca hoàn thành hôm nay',
+    ]);
+    // Hai khối vẫn có tiêu đề cho trình đọc màn hình (PLAN 5.11)
+    expect(
+      screen.getByRole('region', { name: 'Trong khoảng đã chọn' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Hôm nay' })).toBeInTheDocument();
+  });
+
+  it('DWB-18 [đề xuất]: thẻ "Tiền khám đã thu" (tổng, số khoản, tiền mặt); "Dịch vụ được sử dụng nhiều" hai nút; "Tỷ lệ sử dụng khung giờ" theo ngày cả bề ngang', async () => {
+    await signIn();
+    answer(SAMPLE);
+    renderAt('/admin');
+    await screen.findByText('Lịch khám hôm nay');
+    const fee = screen.getByRole('heading', {
+      name: 'Tiền khám đã thu trong kỳ',
+    }).parentElement as HTMLElement;
+    expect(within(fee).getByText('790.000đ')).toBeInTheDocument();
+    expect(
+      within(fee).getByText('7 khoản; tiền mặt tại quầy 80.000đ'),
+    ).toBeInTheDocument();
+
+    // Dịch vụ: mặc định theo lượt khám, thứ tự máy chủ trả; nút "Theo tiền thu" đổi sang tiền
+    const services = screen.getByRole('region', {
+      name: 'Dịch vụ được sử dụng nhiều',
+    });
+    const rows = () =>
+      within(services)
+        .getAllByTestId('service-row')
+        .map((row) => row.textContent);
+    expect(rows()).toEqual(['Khám nội tổng quát: 2 lượt', 'Khám nhi: 1 lượt']);
+    const bars = () =>
+      within(services)
+        .getAllByTestId('service-bar')
+        .map((bar) => bar.style.width);
+    expect(bars()).toEqual(['100%', '50%']);
+    const byFees = within(services).getByRole('button', {
+      name: 'Theo tiền thu',
+    });
+    expect(byFees).toHaveAttribute('aria-pressed', 'false');
+    fireEvent.click(byFees);
+    expect(byFees).toHaveAttribute('aria-pressed', 'true');
+    expect(rows()).toEqual([
+      'Khám nội tổng quát: 700.000đ',
+      'Khám nhi: 90.000đ',
+    ]);
+
+    // "Kết quả lịch khám" và "Dịch vụ được sử dụng nhiều" cùng một hàng; khung giờ theo ngày là khối cuối, ngoài hai lưới trên
+    const visits = screen.getByRole('region', { name: 'Kết quả lịch khám' });
+    expect(visits.parentElement).toBe(services.parentElement);
+    const slots = screen.getByRole('region', {
+      name: 'Tỷ lệ sử dụng khung giờ',
+    });
+    expect(slots.parentElement).not.toBe(services.parentElement);
+    expect(
+      services.compareDocumentPosition(slots) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    // Điểm có ca có cột; 03/12 mẫu 0 không có cột và bảng ghi "Chưa có ca"
+    expect(within(slots).getAllByTestId('slot-bar')).toHaveLength(2);
+    expect(within(slots).getByRole('img')).toHaveAccessibleName(
+      'Tỷ lệ sử dụng khung giờ theo ngày: 2 ngày có ca; cao nhất 75,0%, 04/12/2026.',
+    );
+    fireEvent.click(within(slots).getByRole('button', { name: 'Xem bảng số' }));
+    expect(
+      within(within(slots).getByRole('table'))
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => row.textContent),
+    ).toEqual([
+      '02/12/20264/850,0%',
+      '03/12/20260/0Chưa có ca',
+      '04/12/20263/475,0%',
+    ]);
+  });
+
+  it('DWB-19 [đề xuất]: không có dữ liệu ⇒ khối dịch vụ (cả hai nút) và khối khung giờ có câu rỗng riêng, không vẽ thanh hay cột', async () => {
+    await signIn();
+    answer(EMPTY_ADMIN_DASHBOARD);
+    renderAt('/admin');
+    expect(await screen.findByText(EMPTY_TEXT)).toBeInTheDocument();
+    const services = screen.getByRole('region', {
+      name: 'Dịch vụ được sử dụng nhiều',
+    });
+    expect(
+      within(services).getByText(SERVICES_EMPTY_VISITS),
+    ).toBeInTheDocument();
+    fireEvent.click(
+      within(services).getByRole('button', { name: 'Theo tiền thu' }),
+    );
+    expect(within(services).getByText(SERVICES_EMPTY_FEES)).toBeInTheDocument();
+    expect(within(services).queryByTestId('service-row')).toBeNull();
+    const slots = screen.getByRole('region', {
+      name: 'Tỷ lệ sử dụng khung giờ',
+    });
+    expect(within(slots).getByText(SLOT_USAGE_EMPTY_TEXT)).toBeInTheDocument();
+    expect(within(slots).queryByTestId('slot-bar')).toBeNull();
+  });
+
+  it('DWB-19 [đề xuất]: phản hồi thiếu mảng của khối mới (`dichVuNhieu`, `khungGioTheoNgay`) ⇒ khối lỗi của trang, không vỡ', async () => {
+    for (const broken of [
+      { ...SAMPLE, dichVuNhieu: { theoLuotKham: [] } },
+      { ...SAMPLE, khungGioTheoNgay: { donVi: 'Ngay' } },
+      { ...SAMPLE, tienKham: undefined },
+    ]) {
+      await signIn();
+      answer(broken);
+      renderAt('/admin');
+      const alert = await screen.findByRole('alert');
+      expect(
+        within(alert).getByRole('button', { name: 'Thử lại' }),
+      ).toBeInTheDocument();
+      cleanup();
+    }
+  });
+
   it('DWB-07: đủ bốn dòng việc cần xử lý, liên kết đúng đích; số 0 vẫn hiện', async () => {
     await signIn();
     answer({ ...SAMPLE, choDuyet: { ...SAMPLE.choDuyet, nghiPhep: 0 } });
@@ -447,6 +717,18 @@ describe('dashboard F1 — số liệu, việc cần xử lý, lỗi', () => {
       '/admin/yeu-cau-rut-tien',
     );
     expect(link(/^Xem tất cả/)).toHaveAttribute('href', '/admin/duyet-yeu-cau');
+    // Thứ tự như Make: rút tiền đứng thứ ba, "Thay đổi chi nhánh" ở chỗ dòng "Danh sách chờ" của Figma
+    const pending = screen.getByRole('region', { name: 'Việc cần xử lý' });
+    expect(
+      within(pending)
+        .getAllByRole('link', { name: /^Mở / })
+        .map((item) => item.getAttribute('href')),
+    ).toEqual([
+      '/admin/duyet-yeu-cau/nghi-phep',
+      '/admin/duyet-yeu-cau/doi-lich',
+      '/admin/yeu-cau-rut-tien',
+      '/admin/thong-tin-phong-kham?tab=chi-nhanh',
+    ]);
   });
 
   it('DWB-07: Quản trị viên Chi nhánh (rutTien null) ⇒ KHÔNG có dòng rút tiền; thay đổi chi nhánh ghi "Chờ Quản trị viên Toàn hệ thống duyệt"', async () => {

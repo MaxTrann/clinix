@@ -106,7 +106,24 @@ function seedThread(count = 3, id = '1', extra = {}) {
 }
 
 describe('chat F3 — danh sách hội thoại (WCH-07)', () => {
-  it('WCH-07 CWS-01 tải ⇒ dòng có tên, xem trước, giờ VN, số chưa đọc (99+) và tên truy cập kèm số; Bệnh nhân thấy nhãn loại', async () => {
+  it('WCH-07 CWS-03b Bệnh nhân: ô "Tìm hội thoại…" gửi `q` lên máy chủ khi nhấn Enter (tìm theo tên bác sĩ, chi nhánh); xoá trắng ô ⇒ bỏ `q`', async () => {
+    api.seed('1', { row: { soTinChuaDoc: 0 } });
+    await renderChat();
+    const search = screen.getByRole('searchbox', {
+      name: 'Tìm theo tên bác sĩ hoặc chi nhánh',
+    });
+    expect(search).toHaveAttribute('placeholder', 'Tìm hội thoại…');
+    fireEvent.change(search, { target: { value: '  Trần Bình ' } });
+    expect(listCalls()).toHaveLength(1);
+    fireEvent.submit(search);
+    await flush();
+    expect(listCalls().at(-1)?.query.get('q')).toBe('Trần Bình');
+    fireEvent.change(search, { target: { value: '' } });
+    await flush();
+    expect(listCalls().at(-1)?.query.has('q')).toBe(false);
+  });
+
+  it('WCH-07 CWS-01 tải ⇒ dòng có tên, xem trước, giờ VN, số chưa đọc (99+) và tên truy cập kèm số; tin của đối tác không lặp tên, tin của mình có "Bạn:" (Figma 419:2)', async () => {
     api.seed('1', {
       row: {
         soTinChuaDoc: 100,
@@ -139,13 +156,12 @@ describe('chat F3 — danh sách hội thoại (WCH-07)', () => {
     expect(first).toHaveAccessibleName('BS. Trần Bình, hơn 99 tin chưa đọc');
     expect(first).toHaveTextContent('08:05');
     expect(first).toHaveTextContent('99+');
-    expect(first).toHaveTextContent('BS. Trần Bình: Kết quả xét nghiệm');
-    expect(first).toHaveTextContent('Bác sĩ');
+    expect(first).toHaveTextContent('Kết quả xét nghiệm');
+    expect(first).not.toHaveTextContent('BS. Trần Bình: ');
     expect(first).toHaveTextContent('Đã từng khám');
     expect(second).toHaveAccessibleName('Lễ tân · Chi nhánh Q1');
     expect(second).toHaveTextContent('25/11');
     expect(second).toHaveTextContent('Bạn: [Ảnh]');
-    expect(second).toHaveTextContent('Lễ tân');
   });
 
   it('WCH-07 CWS-02 rỗng ⇒ "Chưa có hội thoại nào."; lỗi mạng ⇒ khối lỗi có Thử lại, thử lại thì tải được', async () => {
@@ -160,7 +176,7 @@ describe('chat F3 — danh sách hội thoại (WCH-07)', () => {
     expect(listCalls()).toHaveLength(2);
   });
 
-  it('WCH-07 CWS-03 tab gửi `loc` lên máy chủ (Bệnh nhân bốn tab, không có ô tìm); web không tự lọc', async () => {
+  it('WCH-07 CWS-03 tab gửi `loc` lên máy chủ (Bệnh nhân bốn tab); web không tự lọc', async () => {
     api.seed('1', { row: { soTinChuaDoc: 0 } });
     await renderChat();
     const tabs = within(
@@ -172,7 +188,6 @@ describe('chat F3 — danh sách hội thoại (WCH-07)', () => {
       'Bác sĩ',
       'Lễ tân',
     ]);
-    expect(screen.queryByRole('search')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Chưa đọc' }));
     expect(screen.getByRole('status')).toHaveTextContent(
       'Đang tải danh sách hội thoại',

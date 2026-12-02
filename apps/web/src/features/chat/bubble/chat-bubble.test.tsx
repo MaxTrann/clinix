@@ -101,7 +101,8 @@ async function renderAt(path = '/', role: 'guest' | VaiTro = 'BenhNhan') {
   return router;
 }
 
-const bubble = () => screen.getByRole('button', { name: /^Tin nhắn/ });
+// Tên bong bóng là "Tin nhắn" hay "Tin nhắn, N hội thoại chưa đọc" (không khớp dòng "Tin nhắn mới" trong bảng)
+const bubble = () => screen.getByRole('button', { name: /^Tin nhắn(,|$)/ });
 const panel = () => screen.getByRole('dialog', { name: 'Tin nhắn' });
 const strip = () =>
   within(panel()).getByRole('navigation', { name: 'Hội thoại của bạn' });
@@ -256,9 +257,11 @@ describe('bong bóng Tin nhắn — Bệnh nhân', () => {
     expect(
       within(panel()).getByRole('heading', { name: 'Lễ tân · Thủ Đức' }),
     ).toBeInTheDocument();
-    expect(chip('Lễ tân')).toHaveAttribute('aria-pressed', 'true');
+    expect(chip('Tin nhắn mới')).toHaveAttribute('aria-pressed', 'true');
     expect(api.callsTo('GET', '/chat/branches/2')).toHaveLength(1);
     expect(branchSends()).toHaveLength(0);
+    // Khung thu nhỏ không có dòng gợi ý phím (01/12/2026); trang Tin nhắn vẫn có (CIB-07)
+    expect(within(panel()).queryByText(/Enter để gửi/)).toBeNull();
     expect(within(panel()).queryByRole('search')).toBeNull();
     expect(
       within(panel()).queryByRole('button', { name: 'Chưa đọc' }),
@@ -268,7 +271,7 @@ describe('bong bóng Tin nhắn — Bệnh nhân', () => {
     ).toBeNull();
   });
 
-  it('CBB-06 đã có hội thoại với lễ tân chi nhánh đang chọn ⇒ mở thẳng hội thoại đó; chip của nó sáng, "Mở trang Tin nhắn" trỏ đúng `?hoiThoai=`', async () => {
+  it('CBB-06 đã có hội thoại với lễ tân chi nhánh đang chọn ⇒ mở thẳng hội thoại đó; dòng của nó sáng, KHÔNG còn dòng "Tin nhắn mới" trùng (01/12/2026), "Mở trang Tin nhắn" trỏ đúng `?hoiThoai=`', async () => {
     setSelectedBranch({ chiNhanhId: '2', nguon: 'NguoiDung' });
     api.seedBranchStart('2', 'Thủ Đức');
     seedReceptionConversation('55', '2');
@@ -279,7 +282,9 @@ describe('bong bóng Tin nhắn — Bệnh nhân', () => {
       within(panel()).getByText('Chi nhánh mở cửa từ 7 giờ.'),
     ).toBeInTheDocument();
     expect(chip('Lễ tân · Thủ Đức')).toHaveAttribute('aria-pressed', 'true');
-    expect(chip('Lễ tân')).toHaveAttribute('aria-pressed', 'false');
+    expect(
+      within(strip()).queryByRole('button', { name: 'Tin nhắn mới' }),
+    ).toBeNull();
     expect(
       within(panel()).getByRole('link', { name: 'Mở trang Tin nhắn' }),
     ).toHaveAttribute('href', `${PATIENT_CHAT_PATH}?hoiThoai=55`);
@@ -324,7 +329,7 @@ describe('bong bóng Tin nhắn — Bệnh nhân', () => {
     ).toHaveAttribute('href', expect.stringContaining('?hoiThoai='));
   });
 
-  it('CBB-08 dải chip chỉ gồm "Lễ tân" và hội thoại ĐÃ CÓ (kèm số chưa đọc); bấm chip mở hội thoại đó, tiêu điểm về tiêu đề; bấm "Lễ tân" quay về khung lễ tân mặc định', async () => {
+  it('CBB-08 cột chỉ gồm "Tin nhắn mới" (chưa có hội thoại lễ tân) và hội thoại ĐÃ CÓ (kèm số chưa đọc); bấm dòng mở hội thoại đó, tiêu điểm về tiêu đề; bấm "Tin nhắn mới" quay về khung lễ tân mặc định', async () => {
     setSelectedBranch({ chiNhanhId: '2', nguon: 'NguoiDung' });
     api.seedBranchStart('2', 'Thủ Đức');
     api.seed('7', {
@@ -345,7 +350,7 @@ describe('bong bóng Tin nhắn — Bệnh nhân', () => {
     expect(
       within(panel()).getByRole('heading', { name: /BS\. Trần Bình/ }),
     ).toHaveFocus();
-    fireEvent.click(chip('Lễ tân'));
+    fireEvent.click(chip('Tin nhắn mới'));
     await flush();
     expect(
       within(panel()).getByRole('heading', { name: 'Lễ tân · Thủ Đức' }),

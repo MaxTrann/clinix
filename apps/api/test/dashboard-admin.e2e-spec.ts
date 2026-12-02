@@ -282,11 +282,23 @@ describe('GET /admin/dashboard — riêng tư', () => {
       'doiLich',
       'thayDoiChiNhanh',
       'rutTien',
+      // B4 (đề xuất mở L10): tiền khám, dịch vụ dùng nhiều (id và tên dịch vụ là danh mục công khai)
+      'tienMat',
+      'tienKham',
+      'theoLuotKham',
+      'theoTienKham',
+      'dichVuKhamId',
+      'ten',
     ]);
     expect(
       collectKeys(body).filter((key) => !allowedKeys.has(key)),
     ).toStrictEqual([]);
-    // Chuỗi duy nhất là ngày, giờ cập nhật, id chi nhánh, đơn vị biểu đồ và tổng tiền: không dữ liệu nào của bệnh nhân, bác sĩ, lịch hay giao dịch
+    // Chuỗi duy nhất là ngày, giờ cập nhật, id chi nhánh, đơn vị biểu đồ, tổng tiền và dịch vụ khám: không dữ liệu nào của bệnh nhân, bác sĩ, lịch hay
+    // giao dịch
+    const service: { ten: string }[] = await h.db.query(
+      'SELECT ten FROM dich_vu_kham WHERE dich_vu_kham_id = ?',
+      [w.d1.profile.dichVuKhamId],
+    );
     const allowedStrings = new Set([
       ...[1, 2, 3, 4, 5, 6, 7].map((day) => `2026-12-0${day}`),
       D0_NOW.toISOString(),
@@ -294,6 +306,15 @@ describe('GET /admin/dashboard — riêng tư', () => {
       'Ngay',
       '620000.00',
       '230000.00',
+      // Tiền khám của chi nhánh A: tổng, tiền mặt, từng ngày (B4)
+      '700000.00',
+      '80000.00',
+      '350000.00',
+      '220000.00',
+      '50000.00',
+      '0.00',
+      String(w.d1.profile.dichVuKhamId),
+      service[0]?.ten,
     ]);
     expect(
       collectStrings(body).filter((s) => !allowedStrings.has(s)),

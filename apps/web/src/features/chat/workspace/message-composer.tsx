@@ -37,9 +37,15 @@ interface MessageComposerProps {
   initialDraft: string;
   onDraftChange: (text: string) => void;
   onSend: (text: string, tep: File | null) => void;
+  /** Chữ gợi ý của ô; mặc định "Nhập tin nhắn…". */
+  placeholder?: string;
+  /** Dòng "Enter để gửi · Shift+Enter xuống dòng"; khung chat thu nhỏ tắt cho gọn (01/12/2026). */
+  showKeyHint?: boolean;
 }
 
 export function MessageComposer({
+  placeholder = 'Nhập tin nhắn…',
+  showKeyHint = true,
   disabled,
   disabledReason,
   initialDraft,
@@ -131,7 +137,10 @@ export function MessageComposer({
       .join(' ') || undefined;
 
   return (
-    <form onSubmit={onSubmit} className="border-t border-gray-200 p-3">
+    <form
+      onSubmit={onSubmit}
+      className="border-t border-gray-200 px-[15px] py-[11.25px]"
+    >
       {file && (
         <div className="mb-2 flex min-w-0 items-center gap-2 rounded-xl border border-gray-200 p-2">
           {isImageType(file.type) ? (
@@ -166,7 +175,7 @@ export function MessageComposer({
       <label htmlFor="chat-composer" className="sr-only">
         Nội dung tin nhắn
       </label>
-      <div className="flex items-end gap-2">
+      <div className="flex items-end gap-[7.5px]">
         <input
           ref={picker}
           type="file"
@@ -182,9 +191,9 @@ export function MessageComposer({
           disabled={disabled}
           onClick={() => picker.current?.click()}
           aria-label="Đính kèm ảnh, PDF hoặc Word"
-          className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-gray-300 disabled:opacity-50"
+          className="flex size-11 shrink-0 items-center justify-center rounded-[13.375px] border border-gray-300 text-gray-500 hover:bg-gray-50 disabled:opacity-50"
         >
-          <Paperclip className="size-5" aria-hidden="true" />
+          <Paperclip className="size-[18px]" aria-hidden="true" />
         </button>
         <textarea
           id="chat-composer"
@@ -195,19 +204,20 @@ export function MessageComposer({
           disabled={disabled}
           aria-describedby={describedBy}
           aria-invalid={tooLong || undefined}
-          placeholder={disabled ? undefined : 'Nhập tin nhắn…'}
+          placeholder={disabled ? undefined : placeholder}
           onChange={(event) => update(event.target.value)}
           onKeyDown={onKeyDown}
-          className="max-h-32 min-h-11 min-w-0 flex-1 resize-none overflow-y-hidden rounded-xl border border-gray-300 px-3 py-[11px] text-sm leading-5 disabled:bg-gray-100"
+          className="max-h-32 min-h-11 min-w-0 flex-1 resize-none overflow-y-hidden rounded-[13.375px] border border-gray-300 px-[15px] py-[11px] text-[13.125px] leading-5 placeholder:text-gray-400 disabled:bg-gray-100"
         />
         {/* Nút biểu tượng giống nút gửi của Trợ lý AI (`chatbot/widget/composer.tsx`): vuông 44 px, tên đọc được qua `aria-label` */}
         <button
           type="submit"
           aria-label="Gửi"
           disabled={disabled || empty || tooLong}
-          className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-strong text-white hover:bg-cyan-800 disabled:opacity-50"
+          // Figma 438:335: nền brand, khoá thì nền cyan nhạt (không chỉ mờ đi)
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded-[13.375px] bg-brand text-white hover:bg-brand-hover disabled:bg-cyan-200"
         >
-          <Send aria-hidden="true" className="size-5" />
+          <Send aria-hidden="true" className="size-[18px]" />
         </button>
       </div>
       {fileError && (
@@ -224,14 +234,24 @@ export function MessageComposer({
           {disabledReason}
         </p>
       ) : (
-        length >= CHAT_COUNTER_FROM && (
-          <p
-            id="chat-composer-counter"
-            className={`mt-1 text-right text-xs ${tooLong ? 'text-danger-strong' : 'text-gray-500'}`}
-          >
-            {length}/{CHAT_CONTENT_MAX}
-            {tooLong && ' · Tin nhắn tối đa 2000 ký tự.'}
-          </p>
+        (showKeyHint || length >= CHAT_COUNTER_FROM) && (
+          <div className="flex items-start gap-2 pt-[5.625px]">
+            {showKeyHint && (
+              // Gợi ý phím (Figma 438:340); chỉ là chữ phụ, không gắn vào `aria-describedby`
+              <p className="text-[11px] leading-[16.5px] text-gray-400">
+                Enter để gửi · Shift+Enter xuống dòng
+              </p>
+            )}
+            {length >= CHAT_COUNTER_FROM && (
+              <p
+                id="chat-composer-counter"
+                className={`ml-auto text-right text-xs ${tooLong ? 'text-danger-strong' : 'text-gray-500'}`}
+              >
+                {length}/{CHAT_CONTENT_MAX}
+                {tooLong && ' · Tin nhắn tối đa 2000 ký tự.'}
+              </p>
+            )}
+          </div>
         )
       )}
     </form>

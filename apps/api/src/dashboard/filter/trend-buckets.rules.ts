@@ -22,30 +22,56 @@ export interface Trend {
   diem: TrendPoint[];
 }
 
-/** `perDay`: số lịch của từng ngày `YYYY-MM-DD` (ngày không có lịch thì không cần có khoá). */
-export function buildTrend(
-  range: DateRange,
-  perDay: ReadonlyMap<string, number>,
-): Trend {
+/** Một điểm của trục thời gian: hai đầu và danh sách ngày `YYYY-MM-DD` nó gồm. */
+export interface TrendBucket {
+  tuNgay: string;
+  denNgay: string;
+  ngay: string[];
+}
+
+/**
+ * Chia khoảng thành các điểm (ngày hay tuần, tuần đầu và cuối cắt theo khoảng). Dùng chung cho mọi chuỗi số theo thời gian của trang (lịch đặt mới,
+ * lượt khám hoàn thành, tiền khám đã thu, khung giờ) để chúng cùng một trục (đề xuất mở L10, 02/12/2026).
+ */
+export function trendBuckets(range: DateRange): {
+  donVi: TrendUnit;
+  buckets: TrendBucket[];
+} {
   const daily = dayCount(range) <= MAX_DAILY_TREND_DAYS;
   const first = epochDay(range.tuNgay);
   const last = epochDay(range.denNgay);
-  const diem: TrendPoint[] = [];
+  const buckets: TrendBucket[] = [];
   let start = first;
   while (start <= last) {
     // Ngày: điểm dài 1 ngày. Tuần: tới Chủ nhật của tuần chứa `start` (thứ ISO 7), nhưng không quá ngày cuối của khoảng
     const end = daily
       ? start
       : Math.min(start + (7 - isoWeekdayOfEpochDay(start)), last);
-    let soLuong = 0;
+    const ngay: string[] = [];
     for (let day = start; day <= end; day += 1)
-      soLuong += perDay.get(formatCalendarDate(day)) ?? 0;
-    diem.push({
+      ngay.push(formatCalendarDate(day));
+    buckets.push({
       tuNgay: formatCalendarDate(start),
       denNgay: formatCalendarDate(end),
-      soLuong,
+      ngay,
     });
     start = end + 1;
   }
-  return { donVi: daily ? 'Ngay' : 'Tuan', diem };
+  return { donVi: daily ? 'Ngay' : 'Tuan', buckets };
+}
+
+/** `perDay`: số lịch của từng ngày `YYYY-MM-DD` (ngày không có lịch thì không cần có khoá). */
+export function buildTrend(
+  range: DateRange,
+  perDay: ReadonlyMap<string, number>,
+): Trend {
+  const { donVi, buckets } = trendBuckets(range);
+  return {
+    donVi,
+    diem: buckets.map(({ tuNgay, denNgay, ngay }) => ({
+      tuNgay,
+      denNgay,
+      soLuong: ngay.reduce((sum, day) => sum + (perDay.get(day) ?? 0), 0),
+    })),
+  };
 }

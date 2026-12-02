@@ -68,7 +68,7 @@ describe('Lễ tân vào "Thông tin cá nhân" (KG-04, KG-06, HS-21)', () => {
     const { profile } = await setUpApi({ ...SAMPLE_RECEPTIONIST }, [], 'LeTan');
     const router = renderAt(RECEPTION_PATHS.root);
 
-    await screen.findByRole('heading', { level: 1, name: 'Tổng quan' });
+    await screen.findByRole('heading', { level: 1, name: /^Xin chào, / });
     expect(router.state.location.pathname).toBe(RECEPTION_PATHS.root);
     expect(profile.count('GET')).toBe(0);
     const menu = menuOf(await aside());

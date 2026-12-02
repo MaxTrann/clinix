@@ -17,13 +17,36 @@ export interface MoneyTotal {
   tongTien: string;
 }
 
-export interface TrendPoint {
+/** Hai đầu một điểm của trục thời gian (ngày, hay tuần đã được máy chủ cắt theo khoảng) */
+export interface TrendSpan {
   tuNgay: string;
   denNgay: string;
+}
+
+export interface TrendPoint extends TrendSpan {
+  /** Lịch đặt mới theo ngày đặt (Q5) */
+  soLuong: number;
+  /** Lượt khám hoàn thành theo ngày khám (B4) */
+  hoanThanh: number;
+  /** Tiền khám đã thu theo ngày giao dịch, chuỗi decimal (B4, Q23) */
+  tienKham: string;
+}
+
+export type SlotUsagePoint = TrendSpan & Ratio;
+
+export interface ServiceVisits {
+  dichVuKhamId: string;
+  ten: string;
   soLuong: number;
 }
 
-/** Phản hồi của `GET /admin/dashboard`: đúng 11 khoá của hợp đồng 5.7. */
+export interface ServiceFees {
+  dichVuKhamId: string;
+  ten: string;
+  tongTien: string;
+}
+
+/** Phản hồi của `GET /admin/dashboard`: đúng 14 khoá của hợp đồng 5.7 (11 khoá của B1, B2 và 3 khoá của B4, đề xuất mở L10 ngày 02/12/2026). */
 export interface AdminDashboard {
   boLoc: { tuNgay: string; denNgay: string; chiNhanhId: string | null };
   capNhatLuc: string;
@@ -33,7 +56,12 @@ export interface AdminDashboard {
   khungGio: Ratio;
   tienCoc: MoneyTotal;
   hoanTien: MoneyTotal & { soKhoanDangLoi: number };
+  /** Mọi khoản thanh toán lịch hẹn thành công (ví và tiền mặt), không trừ hoàn; `tienMat` là phần Lễ tân thu tại quầy */
+  tienKham: MoneyTotal & { tienMat: MoneyTotal };
   xuHuong: { donVi: 'Ngay' | 'Tuan'; diem: TrendPoint[] };
+  /** Tối đa 6 dịch vụ mỗi danh sách, đã xếp sẵn ở máy chủ */
+  dichVuNhieu: { theoLuotKham: ServiceVisits[]; theoTienKham: ServiceFees[] };
+  khungGioTheoNgay: { donVi: 'Ngay' | 'Tuan'; diem: SlotUsagePoint[] };
   choDuyet: {
     nghiPhep: number;
     doiLich: number;
@@ -63,13 +91,19 @@ function isAdminDashboard(value: unknown): value is AdminDashboard {
     'khungGio',
     'tienCoc',
     'hoanTien',
+    'tienKham',
     'choDuyet',
   ];
   return (
     keys.every((key) => isRecord(value[key])) &&
-    // Biểu đồ (F2) duyệt `xuHuong.diem`: thiếu mảng thì báo lỗi thay vì làm vỡ trang
+    // Biểu đồ (F2, F6) và khối dịch vụ duyệt các mảng này: thiếu mảng thì báo lỗi thay vì làm vỡ trang
     isRecord(value.xuHuong) &&
     Array.isArray(value.xuHuong.diem) &&
+    isRecord(value.khungGioTheoNgay) &&
+    Array.isArray(value.khungGioTheoNgay.diem) &&
+    isRecord(value.dichVuNhieu) &&
+    Array.isArray(value.dichVuNhieu.theoLuotKham) &&
+    Array.isArray(value.dichVuNhieu.theoTienKham) &&
     typeof value.coDuLieu === 'boolean'
   );
 }

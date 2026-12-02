@@ -10,15 +10,30 @@ import {
   toDateTimeBounds,
   type DateRange,
 } from '../filter/date-range.rules.js';
-import { buildTrend } from '../filter/trend-buckets.rules.js';
-import { countAppointments } from '../queries/appointment-metrics.query.js';
+import { addMoney } from '../../pricing/money.js';
+import { trendBuckets } from '../filter/trend-buckets.rules.js';
+import {
+  countAppointments,
+  countCompletedPerDay,
+} from '../queries/appointment-metrics.query.js';
+import {
+  sumExamFeesPerDay,
+  type ExamFeeDay,
+} from '../queries/exam-fee.query.js';
 import {
   countFailingRefunds,
   sumDeposits,
   sumRefunds,
 } from '../queries/money.query.js';
 import { countPending } from '../queries/pending.query.js';
-import { countSlotUsage } from '../queries/slot-usage.query.js';
+import {
+  countSlotUsage,
+  countSlotUsagePerDay,
+} from '../queries/slot-usage.query.js';
+import {
+  topServicesByFees,
+  topServicesByVisits,
+} from '../queries/top-services.query.js';
 import { countBookingsPerDay } from '../queries/trend.query.js';
 import type { AdminDashboard } from './admin-dashboard.dto.js';
 import { toRatio } from './ratio.rules.js';
@@ -38,6 +53,26 @@ const branch = (chiNhanhId: string | null): BranchChoice => ({
   found: true,
   chiNhanhId,
 });
+
+const NO_FEE: ExamFeeDay = {
+  soKhoan: 0,
+  tongTien: '0.00',
+  soKhoanTienMat: 0,
+  tongTienMat: '0.00',
+};
+
+/** Cộng tiền khám của nhiều ngày bằng số nguyên xu (`addMoney`), không qua `number` nên tổng lớn không mất chữ số. */
+function sumFees(days: readonly ExamFeeDay[]): ExamFeeDay {
+  return days.reduce(
+    (total, day) => ({
+      soKhoan: total.soKhoan + day.soKhoan,
+      tongTien: addMoney(total.tongTien, day.tongTien),
+      soKhoanTienMat: total.soKhoanTienMat + day.soKhoanTienMat,
+      tongTienMat: addMoney(total.tongTienMat, day.tongTienMat),
+    }),
+    NO_FEE,
+  );
+}
 
 const BRANCH_EXISTS_SQL =
   'SELECT 1 AS ok FROM chi_nhanh WHERE chi_nhanh_id = ? LIMIT 1';
@@ -88,6 +123,20 @@ export class AdminDashboardService {
       const dangLoi = await countFailingRefunds(manager, chiNhanhId);
       const perDay = await countBookingsPerDay(manager, bounds, chiNhanhId);
       const pending = await countPending(manager, chiNhanhId);
+      // Đề xuất mở L10 (02/12/2026): tiền khám, lượt hoàn thành và khung giờ theo ngày; dịch vụ dùng nhiều. Vẫn trong CÙNG giao dịch chỉ đọc (T2)
+      const feesPerDay = await sumExamFeesPerDay(manager, bounds, chiNhanhId);
+      const completedPerDay = await countCompletedPerDay(
+        manager,
+        bounds,
+        chiNhanhId,
+      );
+      const slotsPerDay = await countSlotUsagePerDay(
+        manager,
+        range,
+        chiNhanhId,
+      );
+      const byVisits = await topServicesByVisits(manager, bounds, chiNhanhId);
+      const byFees = await topServicesByFees(manager, bounds, chiNhanhId);
       return {
         chiNhanhId,
         homNay,
@@ -98,12 +147,51 @@ export class AdminDashboardService {
         dangLoi,
         perDay,
         pending,
+        feesPerDay,
+        completedPerDay,
+        slotsPerDay,
+        byVisits,
+        byFees,
       };
     });
     // Ném SAU khi giao dịch đã đóng, ở MỘT chỗ: chi nhánh ngoài phạm vi và chi nhánh không tồn tại ra cùng một thân 404 (T3, DQP-03)
     if (result === null)
       throw new AppException(404, COMMON_ERROR_CODES.NOT_FOUND);
-    const xuHuong = buildTrend(range, result.perDay);
+    // Mọi chuỗi theo thời gian dùng CHUNG một cách chia điểm (ngày khi tới 62 ngày, tuần khi dài hơn; Q5, T8)
+    const { donVi, buckets } = trendBuckets(range);
+    const xuHuong = {
+      donVi,
+      diem: buckets.map(({ tuNgay, denNgay, ngay }) => ({
+        tuNgay,
+        denNgay,
+        soLuong: ngay.reduce(
+          (sum, day) => sum + (result.perDay.get(day) ?? 0),
+          0,
+        ),
+        hoanThanh: ngay.reduce(
+          (sum, day) => sum + (result.completedPerDay.get(day) ?? 0),
+          0,
+        ),
+        tienKham: sumFees(
+          ngay.map((day) => result.feesPerDay.get(day) ?? NO_FEE),
+        ).tongTien,
+      })),
+    };
+    // Tử, mẫu của một điểm là tổng các ngày của nó, rồi mới tính phần trăm (không lấy trung bình các phần trăm ngày)
+    const khungGioTheoNgay = {
+      donVi,
+      diem: buckets.map(({ tuNgay, denNgay, ngay }) => {
+        let phatRa = 0;
+        let daDat = 0;
+        for (const day of ngay) {
+          const usage = result.slotsPerDay.get(day);
+          phatRa += usage?.phatRa ?? 0;
+          daDat += usage?.daDat ?? 0;
+        }
+        return { tuNgay, denNgay, ...toRatio(daDat, phatRa) };
+      }),
+    };
+    const fees = sumFees([...result.feesPerDay.values()]);
 
     return {
       boLoc: { ...range, chiNhanhId: result.chiNhanhId },
@@ -121,7 +209,17 @@ export class AdminDashboardService {
       khungGio: toRatio(result.slots.daDat, result.slots.phatRa),
       tienCoc: result.tienCoc,
       hoanTien: { ...result.daHoan, soKhoanDangLoi: result.dangLoi },
+      tienKham: {
+        soKhoan: fees.soKhoan,
+        tongTien: fees.tongTien,
+        tienMat: { soKhoan: fees.soKhoanTienMat, tongTien: fees.tongTienMat },
+      },
       xuHuong,
+      dichVuNhieu: {
+        theoLuotKham: result.byVisits,
+        theoTienKham: result.byFees,
+      },
+      khungGioTheoNgay,
       choDuyet: {
         nghiPhep: result.pending.nghiPhep,
         doiLich: result.pending.doiLich,
@@ -134,6 +232,7 @@ export class AdminDashboardService {
         result.trongKhoang.lichKham > 0 ||
         xuHuong.diem.some((point) => point.soLuong > 0) ||
         result.tienCoc.soKhoan > 0 ||
+        fees.soKhoan > 0 ||
         result.daHoan.soKhoan > 0,
     };
   }

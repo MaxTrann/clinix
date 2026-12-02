@@ -21,3 +21,15 @@ export const GROUP_ICONS: Record<NotificationGroup | 'Khac', LucideIcon> = {
   TinNhan: MessageCircle,
   Khac: Bell,
 };
+
+// Màu biểu tượng theo nhóm (Figma 412:2, 413:2: lịch hẹn xanh lá, đổi lịch cam, thông báo chung xám). Nhóm Figma không vẽ (nghỉ phép, ví, chi nhánh,
+// tin nhắn) là màu `[đề xuất]`, chọn khác nhau để nhìn là phân biệt được.
+export const GROUP_ICON_COLORS: Record<NotificationGroup | 'Khac', string> = {
+  LichHen: 'text-emerald-500',
+  DoiLich: 'text-amber-500',
+  NghiPhep: 'text-red-500',
+  Vi: 'text-brand',
+  ChiNhanh: 'text-violet-600',
+  TinNhan: 'text-brand',
+  Khac: 'text-gray-400',
+};

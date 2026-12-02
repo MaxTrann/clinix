@@ -226,7 +226,7 @@ Cột "Nguyên văn" chép từ Phụ lục A (chữ trong ngoặc kép là ch�
 | **Q8★** | WebSocket mang gì? | **KHÁC đề xuất: gửi và nhận qua socket** (đề xuất là socket chỉ báo hiệu); chuông thông báo giữ thăm dò | gateway kiểm dữ liệu, chống trùng, giới hạn; dùng chung lõi gửi |
 | Q9 | Chống tạo trùng hội thoại? | Theo đề xuất: **khoá hàng `tai_khoan` của Bệnh nhân** rồi tìm-hoặc-tạo; không đổi schema | 5.4; HCH-01 |
 | Q10 | Chống gửi trùng? | Theo đề xuất: cột **`ma_gui`** và UNIQUE `(nguoi_gui_id, ma_gui)` | P1; gửi lại trả đúng tin cũ |
-| Q11 | Thông báo tin mới? | Theo đề xuất: **gộp** (mỗi người tối đa một thông báo chưa đọc mỗi hội thoại), mã hội thoại gắn sau `loai_su_kien` (`TinNhanMoi:{id}`), đọc hội thoại thì đã đọc; **không email, không nội dung**; không đổi schema | 5.10; B6 |
+| Q11 | Thông báo tin mới? | Theo đề xuất: **gộp** (mỗi người tối đa một thông báo chưa đọc mỗi hội thoại), mã hội thoại gắn sau `loai_su_kien` (`TinNhanMoi:{id}`), đọc hội thoại thì đã đọc; **không email, không nội dung**; không đổi schema | 5.10; B6 **ĐỔI 01/12/2026 (Trung quyết, CHỜ Đại duyệt):** tin nhắn KHÔNG ghi vào Trung tâm thông báo nữa (`CHAT_NOTIFIER` gắn `DisabledChatNotifier`); Trung tâm ẩn mọi dòng `TinNhanMoi:` cũ; tin chưa đọc chỉ báo bằng số ở mục "Tin nhắn" và bong bóng. Lý do: gộp chỉ khi còn dòng chưa đọc nên mỗi lần đọc xong lại sinh dòng mới, Trung tâm đầy mục trùng. |
 | Q12 | Được thêm cột, chỉ mục khi đo vượt ngưỡng? | Theo đề xuất: **cho phép, chỉ khi vượt** ngưỡng đặt trước ở X1 | P2 có điều kiện |
 | Q13 | Quản trị viên đọc hội thoại? | Theo đề xuất: **không** | QCH-02 |
 | Q14 | Giữ bao lâu, sửa, xoá, thu hồi? | Theo đề xuất: **giữ mãi**; không sửa, xoá, thu hồi, báo cáo, chặn | ghi nợ |
@@ -429,7 +429,7 @@ Mọi route `@Roles` ghi rõ trên route, tài khoản từ token, không `Origi
 
 | Route | Vai trò | Việc | Task |
 |---|---|---|---|
-| `GET /chat/conversations?loc=&q=&truoc=&limit=` | BN, BS, LT | danh sách thấy được, sắp theo tin cuối mới nhất; `loc` = `tat-ca` hoặc `chua-doc` (Bệnh nhân thêm `bac-si`, `le-tan`); `q`: Lễ tân tìm họ tên, SĐT, email; Bác sĩ chỉ họ tên; con trỏ `truoc` = id tin cuối của dòng cuối trang trước; `limit` mặc định 20, tối đa 50 | B2 |
+| `GET /chat/conversations?loc=&q=&truoc=&limit=` | BN, BS, LT | danh sách thấy được, sắp theo tin cuối mới nhất; `loc` = `tat-ca` hoặc `chua-doc` (Bệnh nhân thêm `bac-si`, `le-tan`); `q`: Lễ tân tìm họ tên, SĐT, email; Bác sĩ chỉ họ tên; Bệnh nhân tìm theo đối tác: họ tên bác sĩ hay tên chi nhánh (thêm 01/12/2026 theo Figma 419:2); con trỏ `truoc` = id tin cuối của dòng cuối trang trước; `limit` mặc định 20, tối đa 50 | B2 |
 | `GET /chat/conversations/:id` | BN, BS, LT | chi tiết đầu khung: đối tác, quan hệ, banner, `coTheGui`, `lyDoKhongGui` | B2 |
 | `GET /chat/conversations/:id/messages?truoc=&sau=&limit=` | BN, BS, LT | tin theo id **tăng dần**; không tham số: trang mới nhất; `truoc`: tin cũ hơn; `sau`: tin mới hơn (không dùng cùng lúc); `limit` mặc định 30, tối đa 100 | B2 |
 | `POST /chat/conversations/:id/read` `{ tinNhanId }` | BN, BS, LT | đẩy mốc tiến tới; tin không thuộc hội thoại ⇒ 404; cũ hơn mốc ⇒ 200 không đổi | B2 |

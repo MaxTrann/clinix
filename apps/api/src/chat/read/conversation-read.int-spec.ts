@@ -339,7 +339,7 @@ describe('chat B2 — danh sách theo vai trò và phạm vi', () => {
     expect([ids(second), second.truocTiepTheo]).toEqual([[b.hoiThoaiId], null]);
   });
 
-  it('bộ lọc `bac-si`, `le-tan` chỉ cho Bệnh nhân; `q` không cho Bệnh nhân ⇒ 400 kèm trường', async () => {
+  it('bộ lọc `bac-si`, `le-tan` chỉ cho Bệnh nhân ⇒ vai khác 400 kèm trường', async () => {
     for (const actor of [w.doctorA, w.receptionistA]) {
       const res = await failure(list(actor, { loc: 'bac-si' }));
       expect([res.status, res.body]).toMatchObject([
@@ -347,11 +347,48 @@ describe('chat B2 — danh sách theo vai trò và phạm vi', () => {
         { loi: [{ truong: 'loc', ma: 'IS_IN' }] },
       ]);
     }
-    const res = await failure(list(w.patientA, { q: 'abc' }));
-    expect([res.status, res.body]).toMatchObject([
-      400,
-      { loi: [{ truong: 'q', ma: 'TRUONG_KHONG_DUOC_PHEP' }] },
-    ]);
+  });
+
+  it('Bệnh nhân tìm theo đối tác (01/12/2026): họ tên bác sĩ (không dấu, `đ`) hay tên chi nhánh; không theo tên chính mình; ghép được với lọc loại', async () => {
+    await db.query(
+      "UPDATE tai_khoan SET ho_ten = 'Đỗ Minh Khôi' WHERE tai_khoan_id = ?",
+      [w.doctorA.taiKhoanId],
+    );
+    await db.query(
+      "UPDATE tai_khoan SET ho_ten = 'Lê Văn Bình' WHERE tai_khoan_id = ?",
+      [w.doctorB.taiKhoanId],
+    );
+    await db.query(
+      "UPDATE tai_khoan SET ho_ten = 'Phan Thị Cúc' WHERE tai_khoan_id = ?",
+      [w.patientA.taiKhoanId],
+    );
+    await db.query(
+      "UPDATE chi_nhanh SET ten = 'Chi nhánh Đống Đa thử' WHERE chi_nhanh_id = ?",
+      [w.branchA],
+    );
+    const withA = await openConversation(
+      sender,
+      w.patientA,
+      toDoctor(w.doctorA),
+    );
+    await openConversation(sender, w.patientA, toDoctor(w.doctorB));
+    const inbox = await openConversation(sender, w.patientA, {
+      chiNhanhId: w.branchA,
+    });
+    // Hội thoại của bệnh nhân KHÁC cùng bác sĩ A: không bao giờ lọt vào danh sách của A
+    await openConversation(sender, w.patientB, toDoctor(w.doctorA));
+
+    for (const q of ['Đỗ Minh', 'do minh khoi', 'KHÔI'])
+      expect(ids(await list(w.patientA, { q })), q).toEqual([withA.hoiThoaiId]);
+    for (const q of ['dong da', 'Đống Đa thử'])
+      expect(ids(await list(w.patientA, { q })), q).toEqual([inbox.hoiThoaiId]);
+    expect(ids(await list(w.patientA, { q: 'Phan Thị Cúc' }))).toEqual([]);
+    expect(
+      ids(await list(w.patientA, { q: 'do minh', loc: 'le-tan' })),
+    ).toEqual([]);
+    expect(
+      ids(await list(w.patientA, { q: 'do minh', loc: 'bac-si' })),
+    ).toEqual([withA.hoiThoaiId]);
   });
 
   it('NBN-06, QCH-05: Lễ tân tìm theo họ tên (có, không dấu, `đ`), SĐT, email; chỉ trong chi nhánh mình', async () => {

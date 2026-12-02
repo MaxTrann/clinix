@@ -38,12 +38,16 @@ export function PendingList({
   pending,
   isSystemAdmin,
   filteredByBranch,
+  className = '',
 }: {
   pending: AdminDashboard['choDuyet'];
   isSystemAdmin: boolean;
   /** Toàn hệ thống đang lọc một chi nhánh: số rút tiền vẫn là số toàn hệ thống (MH1) nên ghi rõ */
   filteredByBranch: boolean;
+  /** Lớp đặt chỗ trong lưới của trang (ví dụ `lg:col-span-3`) */
+  className?: string;
 }) {
+  // Thứ tự như Make: nghỉ phép, đổi lịch, rút tiền, rồi "Thay đổi chi nhánh" ở chỗ dòng "Danh sách chờ" của Figma (rà lại 02/12/2026)
   const rows: PendingRow[] = [
     {
       label: 'Nghỉ phép bác sĩ',
@@ -61,17 +65,6 @@ export function PendingList({
       icon: RefreshCw,
       tone: 'bg-blue-50 text-blue-600',
     },
-    {
-      label: 'Thay đổi chi nhánh',
-      // Quản trị viên Chi nhánh thấy yêu cầu của chi nhánh mình nhưng không duyệt được (Q6)
-      note: isSystemAdmin
-        ? 'Chờ duyệt'
-        : 'Chờ Quản trị viên Toàn hệ thống duyệt',
-      count: pending.thayDoiChiNhanh,
-      to: ADMIN_BRANCH_CHANGES_PATH,
-      icon: Building2,
-      tone: 'bg-purple-50 text-purple-500',
-    },
   ];
   // `null` (Quản trị viên Chi nhánh) ⇒ ẩn hẳn dòng, không hiện 0 (DCD-02, DWB-07)
   if (pending.rutTien !== null)
@@ -83,11 +76,20 @@ export function PendingList({
       icon: Wallet,
       tone: 'bg-green-50 text-green-600',
     });
+  rows.push({
+    label: 'Thay đổi chi nhánh',
+    // Quản trị viên Chi nhánh thấy yêu cầu của chi nhánh mình nhưng không duyệt được (Q6)
+    note: isSystemAdmin ? 'Chờ duyệt' : 'Chờ Quản trị viên Toàn hệ thống duyệt',
+    count: pending.thayDoiChiNhanh,
+    to: ADMIN_BRANCH_CHANGES_PATH,
+    icon: Building2,
+    tone: 'bg-purple-50 text-purple-500',
+  });
 
   return (
     <section
       aria-labelledby="dashboard-pending-title"
-      className="flex flex-col rounded-2xl border border-gray-100 bg-white p-5"
+      className={`flex min-w-0 flex-col rounded-2xl border border-gray-100 bg-white p-5 ${className}`}
     >
       <h2
         id="dashboard-pending-title"

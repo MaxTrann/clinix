@@ -1,4 +1,8 @@
-import { formatDate, isoWeekday } from '../../shared/schedule/week';
+import {
+  formatDate,
+  formatWeekdayDate,
+  isoWeekday,
+} from '../../shared/schedule/week';
 
 // Định dạng hiển thị của dashboard (dashboard F1). Chỉ ĐỊNH DẠNG số máy chủ trả, không tính lại (T5).
 
@@ -74,4 +78,16 @@ export function formatVnDateTime(iso: string): string {
 export function formatVnTimeDayMonth(iso: string): string {
   const { day, month, hour, minute } = vnParts(iso);
   return `${hour}:${minute} ${day}/${month}`;
+}
+
+/** ⇒ "Thứ 7, 05/12/2026" theo giờ Việt Nam (dashboard F5, thẻ lịch sắp tới theo Figma 408:2). */
+export function formatVnWeekdayDate(iso: string): string {
+  const { day, month, year } = vnParts(iso);
+  return formatWeekdayDate(`${year}-${month}-${day}`);
+}
+
+/** ⇒ "05/12/2026" theo giờ Việt Nam. */
+export function formatVnDate(iso: string): string {
+  const { day, month, year } = vnParts(iso);
+  return `${day}/${month}/${year}`;
 }

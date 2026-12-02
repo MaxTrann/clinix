@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { MessageCircle } from 'lucide-react';
+import { useSearchParams } from 'react-router';
 import { useMediaQuery } from '../../../shared/hooks/use-media-query';
 import { CHAT_QUERY } from '../../../shared/routes/chat-paths';
 import type { StartTarget } from '../api/chat-api';
 import type { ChatRole, ConversationFilter } from '../api/chat-types';
 import { useChatConnectionStatus } from '../realtime/chat-connection';
 import { BranchPickerDialog } from '../start/branch-picker-dialog';
+import { NewMessageMenu } from '../start/new-message-menu';
 import { StartThread } from '../start/start-thread';
 import { ConversationList } from './conversation-list';
 import { MessageThread } from './message-thread';
@@ -23,6 +25,23 @@ import { useConversationList } from './use-conversation-list';
 //   router truyền xuống (`doctorSearchPath`), để chat không import `features/search`.
 
 export const WIDE_LAYOUT_QUERY = '(min-width: 1024px)';
+
+// Chữ đầu trang theo vai, đúng Figma: Bệnh nhân 419:2, Bác sĩ 473:2, Lễ tân 487:2
+const HEADINGS: Record<ChatRole, { title: string; subtitle: string }> = {
+  BenhNhan: {
+    title: 'Tin nhắn',
+    subtitle:
+      'Trao đổi với bác sĩ hoặc lễ tân về lịch khám và thông tin cần hỗ trợ.',
+  },
+  BacSi: {
+    title: 'Tin nhắn bệnh nhân',
+    subtitle: 'Trao đổi với bệnh nhân đã chủ động liên hệ với bạn.',
+  },
+  LeTan: {
+    title: 'Tin nhắn bệnh nhân',
+    subtitle: 'Trả lời tin nhắn từ bệnh nhân gửi đến chi nhánh của bạn.',
+  },
+};
 
 /** Đích bắt đầu trò chuyện từ đường dẫn (chỉ Bệnh nhân, khi chưa mở hội thoại nào). */
 function startTargetOf(
@@ -138,34 +157,19 @@ export function ChatWorkspace({
   return (
     <section
       aria-labelledby="chat-page-title"
-      className="flex min-w-0 flex-col p-4 sm:p-6"
+      className="flex min-w-0 flex-col gap-[15px]"
     >
-      <h1
-        id="chat-page-title"
-        className="mb-3 text-xl font-semibold text-gray-900"
-      >
-        Tin nhắn
-      </h1>
-      {role === 'BenhNhan' && (
-        <div className="mb-3 flex flex-wrap gap-2">
-          <button
-            ref={pickerButton}
-            type="button"
-            onClick={() => setPickerOpen(true)}
-            className="min-h-11 rounded-xl bg-brand-strong px-4 text-sm font-semibold text-white hover:bg-cyan-800"
-          >
-            Nhắn lễ tân
-          </button>
-          {doctorSearchPath && (
-            <Link
-              to={doctorSearchPath}
-              className="inline-flex min-h-11 items-center rounded-xl border border-gray-300 px-4 text-sm font-medium text-gray-700 hover:bg-gray-50"
-            >
-              Nhắn bác sĩ
-            </Link>
-          )}
-        </div>
-      )}
+      <div>
+        <h1
+          id="chat-page-title"
+          className="text-[22.5px] leading-[30px] font-bold text-gray-900"
+        >
+          {HEADINGS[role].title}
+        </h1>
+        <p className="pt-[1.875px] text-[13.125px] leading-[18.75px] text-gray-600">
+          {HEADINGS[role].subtitle}
+        </p>
+      </div>
       {pickerOpen && (
         <BranchPickerDialog
           returnFocusRef={pickerButton}
@@ -175,14 +179,14 @@ export function ChatWorkspace({
       )}
       {connection.everConnected && connection.status !== 'connected' && (
         // Đã từng nối rồi mất (chat F2): tin vẫn đến bằng thăm dò 15 giây, gửi vẫn đi bằng REST
-        <p role="status" className="mb-2 text-sm text-gray-600">
+        <p role="status" className="-mt-1.5 text-sm text-gray-600">
           Đang nối lại, tin mới có thể đến chậm.
         </p>
       )}
       <div
-        className={`grid min-h-[32rem] min-w-0 overflow-hidden rounded-2xl border border-gray-200 bg-white ${
+        className={`grid min-h-[32rem] min-w-0 overflow-hidden rounded-[15px] border border-gray-200 bg-white ${
           wide
-            ? 'h-[calc(100vh-12rem)] grid-cols-[22rem_minmax(0,1fr)]'
+            ? 'h-[calc(100vh-10.5rem)] grid-cols-[360px_minmax(0,1fr)]'
             : 'grid-cols-1'
         }`}
       >
@@ -207,6 +211,15 @@ export function ChatWorkspace({
               onSelect={select}
               onLoadMore={list.loadMore}
               onRetry={list.retry}
+              headerAction={
+                role === 'BenhNhan' ? (
+                  <NewMessageMenu
+                    triggerRef={pickerButton}
+                    doctorSearchPath={doctorSearchPath}
+                    onMessageReception={() => setPickerOpen(true)}
+                  />
+                ) : null
+              }
             />
           </div>
         )}
@@ -234,9 +247,20 @@ export function ChatWorkspace({
           />
         ) : (
           wide && (
-            <p className="m-auto p-6 text-sm text-gray-600">
-              Chọn một hội thoại để xem tin nhắn.
-            </p>
+            // Trạng thái chưa chọn (Figma 419:256): nền xám rất nhạt, biểu tượng bong bóng trong vòng tròn
+            <div className="flex min-h-0 items-center justify-center bg-gray-50/50 p-[22.5px]">
+              <div className="flex flex-col items-center gap-[11.25px]">
+                <span
+                  aria-hidden="true"
+                  className="flex size-[52.5px] items-center justify-center rounded-full bg-gray-100"
+                >
+                  <MessageCircle className="size-[26.25px] text-gray-300" />
+                </span>
+                <p className="text-center text-[13.125px] leading-[18.75px] text-gray-500">
+                  Chọn một hội thoại để bắt đầu
+                </p>
+              </div>
+            </div>
           )
         )}
       </div>

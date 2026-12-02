@@ -8,8 +8,12 @@ import { useEffect, useSyncExternalStore } from 'react';
 // "Trợ lý AI"), đáy ngang đáy nút dưới cùng, hai bảng cùng một chỗ. Cột nút: mép phải 1 rem, rộng `FLOATING_LAUNCHER_WIDE_WIDTH` (8,5 rem); bảng cách cột 0,75 rem
 // ⇒ mép phải 1 + 8,5 + 0,75 = 10,25 rem. Bề rộng tối đa chừa thêm 1 rem lề trái.
 export const FLOATING_LAUNCHER_WIDE_WIDTH = 'sm:w-[8.5rem]';
-export const FLOATING_PANEL_WIDE_POSITION =
-  'fixed right-[10.25rem] bottom-4 z-40 h-[500px] max-h-[calc(100dvh-2rem)] w-[520px] max-w-[calc(100vw-11.25rem)]';
+// Neo CHUNG (vị trí, chiều cao, bề rộng tối đa) của hai bảng; bề rộng riêng từng bảng: Trợ lý AI 520 px, Tin nhắn 680 px (Trung yêu cầu nới bảng Tin nhắn 01/12/2026,
+// vì có cột hội thoại bên trái). Hai bảng cùng mép phải nên vẫn cùng một chỗ.
+export const FLOATING_PANEL_WIDE_ANCHOR =
+  'fixed right-[10.25rem] bottom-4 z-40 h-[500px] max-h-[calc(100dvh-2rem)] max-w-[calc(100vw-11.25rem)]';
+export const FLOATING_PANEL_WIDE_POSITION = `${FLOATING_PANEL_WIDE_ANCHOR} w-[520px]`;
+export const CHAT_PANEL_WIDE_POSITION = `${FLOATING_PANEL_WIDE_ANCHOR} w-[680px]`;
 
 let current: string | null = null;
 const listeners = new Set<() => void>();

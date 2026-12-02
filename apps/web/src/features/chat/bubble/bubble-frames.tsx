@@ -8,7 +8,7 @@ import {
 import { createPortal } from 'react-dom';
 import { useInertBackground } from '../../../shared/hooks/use-inert-background';
 import { useModalDialog } from '../../../shared/hooks/use-modal-dialog';
-import { FLOATING_PANEL_WIDE_POSITION } from '../../../shared/ui/floating-panels';
+import { CHAT_PANEL_WIDE_POSITION } from '../../../shared/ui/floating-panels';
 
 interface BubbleFrameProps {
   id: string;
@@ -45,8 +45,8 @@ export function WideBubbleFrame({
       role="dialog"
       aria-label={label}
       onKeyDown={onKeyDown}
-      // Cùng chỗ với bảng Trợ lý AI: bên trái cột nút (`FLOATING_PANEL_WIDE_POSITION`)
-      className={`${FLOATING_PANEL_WIDE_POSITION} flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl`}
+      // Cùng chỗ với bảng Trợ lý AI (bên trái cột nút), rộng hơn vì có cột hội thoại (`CHAT_PANEL_WIDE_POSITION`)
+      className={`${CHAT_PANEL_WIDE_POSITION} flex flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl`}
     >
       {children}
     </section>

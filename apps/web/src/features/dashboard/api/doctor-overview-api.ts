@@ -9,8 +9,11 @@ import {
   isRecord,
   unexpectedShape as fail,
 } from './read-helpers';
+import { addDays, weekStartOf } from '../../../shared/schedule/week';
 
-// Ba nguồn của trang Tổng quan BÁC SĨ (dashboard F4; PLAN 5.15 dòng 7 đến 10, 5.17; T15, Q19): chỉ GHÉP API đã có, không route mới.
+// Các nguồn của trang Tổng quan BÁC SĨ (dashboard F4; PLAN 5.15 dòng 7 đến 10, 5.17; T15, Q19): chỉ GHÉP API đã có, không route mới.
+// Bố cục theo Figma 454:2 và mã Make `DoctorDashboard` (01/12/2026, Trung chọn "bố cục + dữ liệu API sẵn"): thêm lịch 7 ngày tới, hoàn thành tuần này,
+// tin nhắn chưa đọc (`GET /chat/unread-count`, cùng nguồn với huy hiệu menu) và yêu cầu nghỉ gần nhất.
 // Mỗi hàm gọi qua client chung `request`, chỉ gửi bộ lọc của chính trang (KHÔNG `bacSiId`, `chiNhanhId`: chủ sở hữu lấy từ token ở máy chủ, W5),
 // chỉ đọc đúng các khoá cần (thiếu hay sai kiểu ⇒ lỗi của khối đó; khoá thừa bỏ qua) và chỉ GIỮ các trường trang hiện, nên SĐT, ngày sinh, lý do khám
 // của người khám không đi vào giao diện (5.20).
@@ -27,46 +30,50 @@ export const TODAY_STATES = [
 export type TodayState = (typeof TODAY_STATES)[number];
 
 export interface TodayAppointment {
+  maLichHen: string;
   /** ISO 8601 UTC */
   thoiGian: string;
   trangThai: string;
-  dichVu: string;
+  chuyenKhoa: string;
   hoTen: string;
-  /** `BanThan` hay mã quan hệ */
-  quanHe: string;
+  /** Có hồ sơ khám chưa (ca đã tiếp đón hay hoàn thành) */
+  coHoSoKham: boolean;
 }
 
 export interface DoctorToday {
   /** Ngày đã gửi lên (hôm nay giờ Việt Nam lúc gọi) */
   ngay: string;
   counts: Record<TodayState, number>;
-  /** Lịch `DaTiepDon`, `DaXacNhan` hôm nay, theo thứ tự máy chủ (sớm trước) */
+  /** Lịch hôm nay của bốn trạng thái, theo thứ tự máy chủ (sớm trước) */
   items: TodayAppointment[];
 }
 
 function parseItem(value: unknown): TodayAppointment {
   if (!isRecord(value) || !isRecord(value.nguoiKham)) fail();
-  const { thoiGian, trangThai, dichVu, nguoiKham } = value;
+  const { maLichHen, thoiGian, trangThai, chuyenKhoa, nguoiKham, coHoSoKham } =
+    value;
   if (
+    typeof maLichHen !== 'string' ||
     !isIsoDateTime(thoiGian) ||
     typeof trangThai !== 'string' ||
-    typeof dichVu !== 'string' ||
+    typeof chuyenKhoa !== 'string' ||
     typeof nguoiKham.hoTen !== 'string' ||
-    typeof nguoiKham.quanHe !== 'string'
+    typeof coHoSoKham !== 'boolean'
   )
     fail();
   return {
+    maLichHen,
     thoiGian,
     trangThai,
-    dichVu,
+    chuyenKhoa,
     hoTen: nguoiKham.hoTen,
-    quanHe: nguoiKham.quanHe,
+    coHoSoKham,
   };
 }
 
 /**
- * MỘT lời gọi cho cả hai khối (5.15 dòng 7, 8): `demTheoTrangThai` tính trên mọi bộ lọc TRỪ `trangThai[]` nên cho đủ bốn số của hôm nay, còn
- * `items` chỉ gồm `DaTiepDon`, `DaXacNhan` (ứng viên của "Ca kế tiếp"). `pageSize=100` là trần: một bác sĩ có vài chục lịch mỗi ngày.
+ * MỘT lời gọi cho thẻ "Lịch hôm nay", danh sách "Lịch hẹn hôm nay" và "ca chưa hoàn tất hồ sơ": `demTheoTrangThai` cho bốn số (MH11), `items` gồm đúng
+ * bốn trạng thái đó. `pageSize=100` là trần: một bác sĩ có vài chục lịch mỗi ngày.
  */
 export async function getDoctorToday(
   today: string,
@@ -76,7 +83,7 @@ export async function getDoctorToday(
     query: {
       tuNgay: today,
       denNgay: today,
-      trangThai: 'DaTiepDon,DaXacNhan',
+      trangThai: TODAY_STATES.join(','),
       sapXep: 'CuNhat',
       pageSize: 100,
     },
@@ -167,4 +174,109 @@ export async function countPendingLeaves(signal: AbortSignal): Promise<number> {
   });
   if (!isRecord(body) || !isCount(body.total)) fail();
   return body.total;
+}
+
+// ── Lịch sắp tới 7 ngày: `GET /doctor/appointments` (ngày mai tới hôm nay + 7, chỉ `DaXacNhan`, sớm trước) ──
+
+/** Số mục hiện ở khối "Lịch sắp tới" (mã Make: 3). */
+export const UPCOMING_LIMIT = 3;
+
+export interface DoctorUpcoming {
+  total: number;
+  items: TodayAppointment[];
+}
+
+export async function getDoctorUpcoming(
+  today: string,
+  signal: AbortSignal,
+): Promise<DoctorUpcoming> {
+  const body = await request<unknown>('/doctor/appointments', {
+    query: {
+      tuNgay: addDays(today, 1),
+      denNgay: addDays(today, 7),
+      trangThai: 'DaXacNhan',
+      sapXep: 'CuNhat',
+      pageSize: UPCOMING_LIMIT,
+    },
+    signal,
+  });
+  if (!isRecord(body) || !isCount(body.total) || !Array.isArray(body.items))
+    fail();
+  return {
+    total: body.total,
+    items: body.items.slice(0, UPCOMING_LIMIT).map(parseItem),
+  };
+}
+
+// ── Hoàn thành tuần này (thứ Hai tới Chủ nhật của tuần chứa hôm nay): chỉ cần `total` ──
+
+export async function countCompletedThisWeek(
+  today: string,
+  signal: AbortSignal,
+): Promise<number> {
+  const start = weekStartOf(today);
+  const body = await request<unknown>('/doctor/appointments', {
+    query: {
+      tuNgay: start,
+      denNgay: addDays(start, 6),
+      trangThai: 'HoanThanh',
+      pageSize: 1,
+    },
+    signal,
+  });
+  if (!isRecord(body) || !isCount(body.total)) fail();
+  return body.total;
+}
+
+// ── Tin nhắn chưa đọc: `GET /chat/unread-count` (số HỘI THOẠI có tin chưa đọc, trần 100; cùng số với huy hiệu menu) ──
+
+export async function countUnreadConversations(
+  signal: AbortSignal,
+): Promise<number> {
+  const body = await request<unknown>('/chat/unread-count', { signal });
+  if (!isRecord(body) || !isCount(body.soHoiThoaiChuaDoc)) fail();
+  return body.soHoiThoaiChuaDoc;
+}
+
+// ── Yêu cầu nghỉ gần nhất: `GET /doctor/leave-requests?pageSize=1` (máy chủ sắp mới nhất trước) ──
+
+export interface LatestLeave {
+  trangThai: string;
+  /** `CaNgay` hay `TheoCa` */
+  hinhThuc: string;
+  tuNgay: string;
+  denNgay: string;
+  ca: ShiftCode | null;
+  lyDo: string;
+}
+
+export async function getLatestLeave(
+  signal: AbortSignal,
+): Promise<LatestLeave | null> {
+  const body = await request<unknown>('/doctor/leave-requests', {
+    query: { pageSize: 1 },
+    signal,
+  });
+  if (!isRecord(body) || !Array.isArray(body.items)) fail();
+  const item: unknown = body.items[0];
+  if (item === undefined) return null;
+  if (!isRecord(item)) fail();
+  const { trangThai, hinhThuc, tuNgay, denNgay, ca, lyDo } = item;
+  if (
+    typeof trangThai !== 'string' ||
+    typeof hinhThuc !== 'string' ||
+    typeof tuNgay !== 'string' ||
+    typeof denNgay !== 'string' ||
+    !(ca === null || (typeof ca === 'string' && SHIFT_CODES.includes(ca))) ||
+    typeof lyDo !== 'string'
+  )
+    fail();
+  return {
+    trangThai,
+    hinhThuc,
+    tuNgay,
+    denNgay,
+    ca: ca as ShiftCode | null,
+    lyDo,
+  };
 }

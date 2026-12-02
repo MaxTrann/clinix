@@ -1,7 +1,8 @@
-import { ChevronDown, RotateCw } from 'lucide-react';
+import { CalendarDays, ChevronDown, RotateCw } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { DateField } from '../../../shared/masked-input/date-field';
 import type { BranchOption } from '../api/dashboard-api';
+import { formatRange } from '../format';
 import {
   activePreset,
   PERIOD_PRESETS,
@@ -11,10 +12,13 @@ import {
   type PeriodPreset,
 } from './filter';
 
-// Hàng bộ lọc của trang Tổng quan (Figma `507:308`; PLAN dashboard 5.11; T11). Thứ tự như Figma: nhãn phạm vi, ô chi nhánh (CHỈ Toàn hệ thống), bốn nút kỳ,
-// khoảng ngày. Khác Figma có chủ đích: ô khoảng ngày là hai ô ngày kèm nút "Áp dụng" (Figma vẽ một nút mở lịch); thêm nút "Tải lại" (T9: không tự làm mới).
-// Kiểm khoảng ngày TẠI CHỖ trước khi gọi (thiếu, đảo ngược, quá 366 ngày): lỗi thì không gọi API (DWB-04).
-// Nơi dùng gắn `key` theo bộ lọc hiện tại nên ô ngày nháp tự về đúng giá trị khi bộ lọc đổi từ nơi khác (bấm nút kỳ, quay lại trang).
+// Bộ lọc của trang Tổng quan (Figma `507:308`, `518:2`; mã Make `AdminDashboard`; PLAN dashboard 5.11; T11). MỘT hàng như Figma: nhãn phạm vi, ô chi nhánh
+// (CHỈ Toàn hệ thống), bốn nút kỳ, nút khoảng ngày "dd/mm/yyyy – dd/mm/yyyy"; bấm nút này mới hiện hàng "Từ ngày … đến …" bên dưới (Figma `518:2`, quyết định
+// của Trung 02/12/2026). Khác Make có chủ đích: hàng ô ngày có nút "Áp dụng" (Make gọi ngay khi gõ) để kiểm khoảng TẠI CHỖ trước khi gọi (thiếu, đảo ngược,
+// quá 366 ngày: lỗi thì không gọi API, DWB-04); thêm nút "Tải lại" (T9: không tự làm mới).
+// Nơi dùng gắn `key` theo bộ lọc hiện tại nên ô ngày nháp tự về đúng giá trị khi bộ lọc đổi từ nơi khác; áp dụng xong thì hàng ô ngày tự đóng (dựng lại).
+// Màn hẹp (dưới 640 px): bốn nút kỳ xếp lưới 2×2 để không bị cắt chữ "Năm nay" ở 375 px.
+// Trả về hai phần tử cạnh nhau (hàng điều khiển và hàng ô ngày) để nơi dùng đặt chung một hàng `flex-wrap` với tiêu đề, hàng ô ngày xuống dòng riêng.
 
 export interface FilterBarProps {
   range: { tuNgay: string; denNgay: string };
@@ -44,9 +48,12 @@ export function FilterBar({
   const [tuNgay, setTuNgay] = useState(range.tuNgay);
   const [denNgay, setDenNgay] = useState(range.denNgay);
   const [problem, setProblem] = useState<string | null>(null);
+  const [rangeOpen, setRangeOpen] = useState(false);
   const fromId = useId();
   const toId = useId();
+  const panelId = useId();
   const active = activePreset(range, today);
+  const rangeText = formatRange(range.tuNgay, range.denNgay);
 
   function apply(event: FormEvent) {
     event.preventDefault();
@@ -65,7 +72,7 @@ export function FilterBar({
   }
 
   return (
-    <div className="flex flex-col gap-2 lg:items-end">
+    <>
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
         <span className="inline-flex min-h-8 items-center self-start rounded-xl border border-gray-200 bg-white px-3 text-xs font-medium text-gray-700 sm:self-auto">
           {scopeLabel}
@@ -98,7 +105,7 @@ export function FilterBar({
         <div
           role="group"
           aria-label="Chọn nhanh kỳ"
-          className="flex overflow-hidden rounded-xl border border-gray-200 bg-white"
+          className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-gray-200 bg-gray-100 sm:flex sm:gap-0 sm:bg-white"
         >
           {PERIOD_PRESETS.map(({ key, label }) => (
             <button
@@ -106,54 +113,31 @@ export function FilterBar({
               type="button"
               aria-pressed={active === key}
               onClick={() => choosePreset(key)}
-              className={`min-h-11 flex-1 border-r border-gray-100 px-3 text-sm font-medium whitespace-nowrap last:border-r-0 ${
+              className={`min-h-11 flex-1 px-3 text-sm font-medium whitespace-nowrap sm:border-r sm:border-gray-100 sm:last:border-r-0 ${
                 active === key
                   ? 'bg-brand-strong text-white'
-                  : 'text-gray-600 hover:bg-gray-50'
+                  : 'bg-white text-gray-600 hover:bg-gray-50'
               }`}
             >
               {label}
             </button>
           ))}
         </div>
-      </div>
-      <form
-        onSubmit={apply}
-        noValidate
-        className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end"
-      >
-        {/* Ô ngày dùng chung `DateField` (dd/mm/yyyy, nút lịch; luật UX1-61: không `input type="date"` ngoài nó). Nhãn gắn bằng `htmlFor`, không bọc */}
-        <div className="flex items-center gap-2">
-          <label htmlFor={fromId} className="text-xs text-gray-600">
-            Từ ngày
-          </label>
-          <DateField
-            id={fromId}
-            value={tuNgay}
-            max={denNgay || undefined}
-            onChange={setTuNgay}
-            className={CONTROL}
-            wrapperClassName="flex-1"
-          />
-        </div>
-        <div className="flex items-center gap-2">
-          <label htmlFor={toId} className="text-xs text-gray-600">
-            Đến ngày
-          </label>
-          <DateField
-            id={toId}
-            value={denNgay}
-            min={tuNgay || undefined}
-            onChange={setDenNgay}
-            className={CONTROL}
-            wrapperClassName="flex-1"
-          />
-        </div>
+        {/* Nút khoảng ngày (Figma `507:2`): chữ là khoảng ĐANG áp dụng; tên truy cập chứa nguyên chữ hiển thị (WCAG 2.5.3) */}
         <button
-          type="submit"
-          className="min-h-11 rounded-xl bg-brand-strong px-4 text-sm font-medium text-white hover:bg-brand-hover"
+          type="button"
+          aria-expanded={rangeOpen}
+          aria-controls={panelId}
+          aria-label={`Khoảng ngày ${rangeText}`}
+          onClick={() => setRangeOpen((open) => !open)}
+          className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-medium whitespace-nowrap ${
+            rangeOpen
+              ? 'border-brand-strong bg-brand-soft text-brand-strong'
+              : 'border-gray-200 bg-white text-gray-700 hover:bg-gray-50'
+          }`}
         >
-          Áp dụng
+          <CalendarDays aria-hidden="true" className="size-3.5" />
+          {rangeText}
         </button>
         <button
           type="button"
@@ -163,12 +147,54 @@ export function FilterBar({
           <RotateCw aria-hidden="true" className="size-4" />
           Tải lại
         </button>
-      </form>
-      {problem && (
-        <p role="alert" className="text-xs font-medium text-danger">
-          {problem}
-        </p>
-      )}
-    </div>
+      </div>
+      {/* Hàng ô ngày (Figma `518:2`): luôn có trong DOM để `aria-controls` trỏ tới phần tử có thật; ẩn bằng `hidden` */}
+      <div id={panelId} hidden={!rangeOpen} className="w-full">
+        <form
+          onSubmit={apply}
+          noValidate
+          className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center"
+        >
+          {/* Ô ngày dùng chung `DateField` (dd/mm/yyyy, nút lịch; luật UX1-61: không `input type="date"` ngoài nó). Nhãn gắn bằng `htmlFor`, không bọc */}
+          <div className="flex items-center gap-2">
+            <label htmlFor={fromId} className="text-xs text-gray-600">
+              Từ ngày
+            </label>
+            <DateField
+              id={fromId}
+              value={tuNgay}
+              max={denNgay || undefined}
+              onChange={setTuNgay}
+              className={CONTROL}
+              wrapperClassName="flex-1"
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <label htmlFor={toId} className="text-xs text-gray-600">
+              Đến ngày
+            </label>
+            <DateField
+              id={toId}
+              value={denNgay}
+              min={tuNgay || undefined}
+              onChange={setDenNgay}
+              className={CONTROL}
+              wrapperClassName="flex-1"
+            />
+          </div>
+          <button
+            type="submit"
+            className="min-h-11 rounded-xl bg-brand-strong px-4 text-sm font-medium text-white hover:bg-brand-hover"
+          >
+            Áp dụng
+          </button>
+        </form>
+        {problem && (
+          <p role="alert" className="mt-2 text-xs font-medium text-danger">
+            {problem}
+          </p>
+        )}
+      </div>
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import type { DataSource } from 'typeorm';
 import { vi } from 'vitest';
+import { ChiNhanh } from '../../admin/entities/chi-nhanh.entity.js';
 import type { TrangThaiLichHen } from '../../admin/entities/enums.js';
 import {
   interceptStatements,
@@ -20,7 +21,8 @@ import {
 import { AdminDashboardService } from './admin-dashboard.service.js';
 
 // dashboard B1, B2 — tầng service và SQL trên MySQL THẬT với bộ D0 (PLAN dashboard 7.0, 7.1, 7.3 đến 7.5): DVM-01…DVM-03, DKG-01…DKG-04, DHN-01…DHN-03, DQP-06,
-// DRG-02 (B1); DCH-01…DCH-05, DXH-01, DXH-02, DXH-04, DCD-01, DCD-04, DRG-03 (B2).
+// DRG-02 (B1); DCH-01…DCH-05, DXH-01, DXH-02, DXH-04, DCD-01, DCD-04, DRG-03 (B2); DTK-01…DTK-03, DDV-01…DDV-03, DKN-01, DKN-02 `[đề xuất]` (B4, đề xuất mở
+// L10 ngày 02/12/2026: tiền khám đã thu, dịch vụ dùng nhiều, khung giờ theo ngày; số tính tay từ bảng 7.0 ở chú thích từng ca).
 // Phần HTTP (quyền, mã lỗi, header, khoá phản hồi) ở `test/dashboard-admin.e2e-spec.ts`. Đồng hồ giả ở 04/12/2026 10:00 giờ Việt Nam.
 
 let db: DataSource;
@@ -45,6 +47,46 @@ const dailyPoints = (counts: readonly number[]) =>
     const ngay = `2026-12-0${index + 1}`;
     return { tuNgay: ngay, denNgay: ngay, soLuong };
   });
+/** Ngày `YYYY-MM-DD` thứ `index` (từ 0) của bộ lọc chuẩn. */
+const dayOf = (index: number) => `2026-12-0${index + 1}`;
+/**
+ * Khung giờ theo ngày của D0 toàn hệ thống (tính tay, B4): 02/12 có 8 khung (s1 đến s4, t1 đến t4), đã đặt s1, s2, t1, t2 (lịch huỷ, đã đổi lịch trả khung);
+ * 03/12 ca bị nghỉ đã duyệt nên mẫu 0; 04/12 có 4 khung, đã đặt s9, s10, s11 (s12 đang giữ chỗ, chưa đặt). Cộng lại 7/12 như thẻ `khungGio`.
+ */
+const D0_SLOTS_PER_DAY = [
+  [0, 0],
+  [4, 8],
+  [0, 0],
+  [3, 4],
+  [0, 0],
+  [0, 0],
+  [0, 0],
+] as const;
+const slotPoints = (
+  perDay: readonly (readonly [number, number])[],
+): {
+  tuNgay: string;
+  denNgay: string;
+  tuSo: number;
+  mauSo: number;
+  phanTram: number | null;
+}[] =>
+  perDay.map(([tuSo, mauSo], index) => ({
+    tuNgay: dayOf(index),
+    denNgay: dayOf(index),
+    tuSo,
+    mauSo,
+    phanTram: mauSo === 0 ? null : Math.round((tuSo * 1000) / mauSo) / 10,
+  }));
+/** Tên dịch vụ (snapshot của bác sĩ trong fixture) để so danh sách dịch vụ. */
+async function serviceOf(w: D0World, doctor: 'd1' | 'd2') {
+  const dichVuKhamId = String(w[doctor].profile.dichVuKhamId);
+  const rows: { ten: string }[] = await db.query(
+    'SELECT ten FROM dich_vu_kham WHERE dich_vu_kham_id = ?',
+    [dichVuKhamId],
+  );
+  return { dichVuKhamId, ten: rows[0]?.ten ?? '' };
+}
 const branchScope = (chiNhanhId: string): AdminScope => ({
   kind: 'ChiNhanh',
   chiNhanhId,
@@ -94,6 +136,20 @@ describe('dashboard B1 — số liệu lịch hẹn trên bộ D0', () => {
   it('DVM-01, DKG-01, DHN-01, DCH-01, DXH-01, DCD-01: tất cả, chi nhánh A, chi nhánh B đúng bảng 7.0', async () => {
     const w = await dfx.d0();
     const all = await service.overview(ALL, D0_RANGE);
+    const s1 = await serviceOf(w, 'd1');
+    const s2 = await serviceOf(w, 'd2');
+    // Lượt hoàn thành theo ngày khám: L1, M2 (02/12), L8 (04/12). Tiền khám theo ngày giao dịch: 01/12 P2 + P3 + P10 = 440.000, 02/12 P4 + P5 = 220.000,
+    // 04/12 P7 tiền mặt 80.000, 07/12 P11 50.000 (B4)
+    const completed = [0, 2, 0, 1, 0, 0, 0];
+    const fees = [
+      '440000.00',
+      '220000.00',
+      '0.00',
+      '80000.00',
+      '0.00',
+      '0.00',
+      '50000.00',
+    ];
     // So TOÀN BỘ phản hồi (danh sách khoá đúng như hợp đồng 5.7)
     expect(all).toStrictEqual({
       boLoc: { ...D0_RANGE, chiNhanhId: null },
@@ -104,7 +160,30 @@ describe('dashboard B1 — số liệu lịch hẹn trên bộ D0', () => {
       khungGio: { tuSo: 7, mauSo: 12, phanTram: 58.3 },
       tienCoc: { soKhoan: 6, tongTien: '710000.00' },
       hoanTien: { soKhoan: 3, tongTien: '230000.00', soKhoanDangLoi: 1 },
-      xuHuong: { donVi: 'Ngay', diem: dailyPoints([3, 2, 1, 2, 0, 0, 1]) },
+      tienKham: {
+        soKhoan: 7,
+        tongTien: '790000.00',
+        tienMat: { soKhoan: 1, tongTien: '80000.00' },
+      },
+      xuHuong: {
+        donVi: 'Ngay',
+        diem: dailyPoints([3, 2, 1, 2, 0, 0, 1]).map((point, index) => ({
+          ...point,
+          hoanThanh: completed[index],
+          tienKham: fees[index],
+        })),
+      },
+      dichVuNhieu: {
+        theoLuotKham: [
+          { ...s1, soLuong: 2 },
+          { ...s2, soLuong: 1 },
+        ],
+        theoTienKham: [
+          { ...s1, tongTien: '700000.00' },
+          { ...s2, tongTien: '90000.00' },
+        ],
+      },
+      khungGioTheoNgay: { donVi: 'Ngay', diem: slotPoints(D0_SLOTS_PER_DAY) },
       choDuyet: { nghiPhep: 2, doiLich: 3, thayDoiChiNhanh: 1, rutTien: 2 },
       coDuLieu: true,
     });
@@ -421,8 +500,9 @@ describe('dashboard B1 — phạm vi và chỉ đọc', () => {
     ).toHaveLength(1);
     expect(seen.filter((sql) => /^\s*COMMIT/i.test(sql))).toHaveLength(1);
     const statements = seen.filter((sql) => !control.test(sql));
-    // Kiểm chi nhánh tồn tại, hôm nay, trong khoảng, khung giờ (B1); cọc, đã hoàn, khoản đang lỗi, xu hướng, chờ duyệt (B2)
-    expect(statements).toHaveLength(9);
+    // Kiểm chi nhánh tồn tại, hôm nay, trong khoảng, khung giờ (B1); cọc, đã hoàn, khoản đang lỗi, xu hướng, chờ duyệt (B2); tiền khám, hoàn thành
+    // và khung giờ theo ngày, hai danh sách dịch vụ (B4)
+    expect(statements).toHaveLength(14);
     for (const sql of statements) {
       expect(sql.trim()).toMatch(/^SELECT\b/i);
       expect(sql).not.toMatch(WRITE_OR_LOCK_SQL);
@@ -719,10 +799,288 @@ describe('dashboard B2 — xu hướng đăng ký và yêu cầu chờ duyệt',
       tongTien: '230000.00',
     });
     expect(during.choDuyet.rutTien).toBe(2);
+    // B4: tiền khám đọc trong cùng ảnh chụp (câu sau câu đầu tiên vẫn không thấy khoản 5.000 mới)
+    expect(during.tienKham.tongTien).toBe('790000.00');
     // Đối chứng: lần gọi sau thấy dữ liệu đã commit
     const after = await service.overview(ALL, D0_RANGE);
     expect(after.tienCoc).toStrictEqual({ soKhoan: 7, tongTien: '715000.00' });
     expect(after.hoanTien).toMatchObject({ soKhoan: 4, tongTien: '235000.00' });
     expect(after.choDuyet.rutTien).toBe(3);
+    expect(after.tienKham.tongTien).toBe('795000.00');
+  });
+});
+
+/** Tổng tử số, mẫu số của mọi điểm khung giờ (để so với thẻ tổng). */
+const slotSum = (points: readonly { tuSo: number; mauSo: number }[]) =>
+  points.reduce(
+    (total, point) => ({
+      tuSo: total.tuSo + point.tuSo,
+      mauSo: total.mauSo + point.mauSo,
+    }),
+    { tuSo: 0, mauSo: 0 },
+  );
+
+describe('dashboard B4 — tiền khám đã thu, dịch vụ dùng nhiều, khung giờ theo ngày `[đề xuất]`', () => {
+  it('DTK-01: mọi phương thức (ví và tiền mặt), loại nạp ví, dòng 0đ, chưa thành công; chi nhánh theo lịch gốc; biên ngày; không trừ hoàn', async () => {
+    const w = await dfx.d0();
+    // D0 trong khoảng: P2, P3, P4, P5, P10, P11 (ví) và P7 (tiền mặt) = 790.000. Loại: P6 0đ, P8 nạp ví, P9 lúc 30/11 23:59:59, P12 lúc 08/12 00:00:00.
+    // P3 của L3 đã huỷ và P5 đã hoàn vẫn tính (không trừ hoàn). P4 của L4 (đổi sang L5) tính ở chi nhánh của L4.
+    for (const trangThai of [
+      'KhoiTao',
+      'DangXuLy',
+      'ThatBai',
+      'HetHan',
+    ] as const)
+      await addDeposit(w, {
+        appointment: 'L2',
+        soTien: '1000.00',
+        thoiDiemTao: '2026-12-03 10:00:00',
+        trangThai,
+      });
+    const all = await service.overview(ALL, D0_RANGE);
+    expect(all.tienKham).toStrictEqual({
+      soKhoan: 7,
+      tongTien: '790000.00',
+      tienMat: { soKhoan: 1, tongTien: '80000.00' },
+    });
+    // Tiền khám gồm cọc: cọc (710.000) cộng tiền mặt (80.000)
+    expect(all.tienCoc.tongTien).toBe('710000.00');
+    const a = await service.overview(branchScope(w.branchA), D0_RANGE);
+    expect(a.tienKham).toStrictEqual({
+      soKhoan: 6,
+      tongTien: '700000.00',
+      tienMat: { soKhoan: 1, tongTien: '80000.00' },
+    });
+    expect(a.xuHuong.diem.map((point) => point.tienKham)).toStrictEqual([
+      '350000.00',
+      '220000.00',
+      '0.00',
+      '80000.00',
+      '0.00',
+      '0.00',
+      '50000.00',
+    ]);
+    expect(
+      (await service.overview(ALL, { ...D0_RANGE, chiNhanhId: w.branchB }))
+        .tienKham,
+    ).toStrictEqual({
+      soKhoan: 1,
+      tongTien: '90000.00',
+      tienMat: { soKhoan: 0, tongTien: '0.00' },
+    });
+    // Khoảng đúng một ngày 08/12: chỉ P12 (đối chứng biên phía sau)
+    expect(
+      (
+        await service.overview(ALL, {
+          tuNgay: '2026-12-08',
+          denNgay: '2026-12-08',
+        })
+      ).tienKham,
+    ).toStrictEqual({
+      soKhoan: 1,
+      tongTien: '70000.00',
+      tienMat: { soKhoan: 0, tongTien: '0.00' },
+    });
+  });
+
+  it('DTK-02: tổng lớn cộng chính xác tới xu (không qua số thực), cả tổng khoảng và điểm tuần', async () => {
+    const w = await dfx.d0();
+    // Ba khoản lớn nhất của DECIMAL(12,2) ở hai ngày khác nhau
+    for (const thoiDiemTao of [
+      '2026-12-05 08:00:00',
+      '2026-12-05 09:00:00',
+      '2026-12-06 08:00:00',
+    ])
+      await addDeposit(w, {
+        appointment: 'L2',
+        soTien: '9999999999.99',
+        thoiDiemTao,
+      });
+    const all = await service.overview(ALL, D0_RANGE);
+    expect(all.tienKham.tongTien).toBe('30000789999.97');
+    expect(
+      all.xuHuong.diem.map((point) => point.tienKham).slice(4, 6),
+    ).toStrictEqual(['19999999999.98', '9999999999.99']);
+    // Khoảng dài hơn 62 ngày: điểm tuần 30/11 đến 06/12 cộng các ngày của tuần
+    const long = await service.overview(ALL, {
+      tuNgay: '2026-11-01',
+      denNgay: '2027-01-31',
+    });
+    expect(long.xuHuong.donVi).toBe('Tuan');
+    const week = long.xuHuong.diem.find(
+      (point) => point.tuNgay === '2026-11-30',
+    );
+    // Tuần này có P9 (30/11 60.000), P2…P5, P10, P7, ba khoản lớn; P11 (07/12) sang tuần sau
+    expect(week?.tienKham).toBe('30000799999.97');
+    expect(long.tienKham.tongTien).toBe('30001059999.97');
+  });
+
+  it('DTK-03: khoảng không có gì ⇒ tiền 0, mọi điểm "0.00"; chỉ có tiền mặt cũng là có dữ liệu (MH2)', async () => {
+    const w = await dfx.d0();
+    const empty = await service.overview(ALL, {
+      tuNgay: '2027-03-01',
+      denNgay: '2027-03-07',
+    });
+    expect(empty.tienKham).toStrictEqual({
+      soKhoan: 0,
+      tongTien: '0.00',
+      tienMat: { soKhoan: 0, tongTien: '0.00' },
+    });
+    expect(
+      empty.xuHuong.diem.every(
+        (point) => point.tienKham === '0.00' && point.hoanThanh === 0,
+      ),
+    ).toBe(true);
+    expect(empty.coDuLieu).toBe(false);
+    // Một khoản tiền mặt cho L7 lúc 02/03/2027 (ngoài mọi lịch, cọc và hoàn của khoảng) đủ để trang có dữ liệu
+    await dfx.wallet.insertPayment({
+      lichHenId: w.appointments.L7 ?? '',
+      loai: 'ThanhToanLichHen',
+      phuongThuc: 'TienMatTaiQuay',
+      nguoiThuId: w.receptionistA.account.taiKhoanId,
+      soTien: '20000.00',
+      thoiDiemTao: '2027-03-02 09:00:00',
+    });
+    const cashOnly = await service.overview(ALL, {
+      tuNgay: '2027-03-01',
+      denNgay: '2027-03-07',
+    });
+    expect(cashOnly.tienKham.tienMat).toStrictEqual({
+      soKhoan: 1,
+      tongTien: '20000.00',
+    });
+    expect(cashOnly.tienCoc.soKhoan).toBe(0);
+    expect(cashOnly.coDuLieu).toBe(true);
+  });
+
+  it('DDV-01: nhóm theo dịch vụ ĐÃ LƯU ở lịch (đổi dịch vụ của bác sĩ sau đó không đổi nhóm); chỉ lịch hoàn thành trong khoảng; theo phạm vi chi nhánh', async () => {
+    const w = await dfx.d0();
+    const s1 = await serviceOf(w, 'd1');
+    const s2 = await serviceOf(w, 'd2');
+    // Bác sĩ D1 chuyển sang dịch vụ của D2 SAU khi có lịch: lịch cũ vẫn nhóm theo dịch vụ đã lưu (s1)
+    await db.query(
+      'UPDATE bac_si SET dich_vu_kham_id = ? WHERE tai_khoan_id = ?',
+      [s2.dichVuKhamId, w.d1.profile.taiKhoanId],
+    );
+    const a = await service.overview(branchScope(w.branchA), D0_RANGE);
+    // A: L1, L8 hoàn thành (L7 đã tiếp đón, L2 vắng mặt không đếm); tiền P2, P3, P4, P5, P7, P11
+    expect(a.dichVuNhieu).toStrictEqual({
+      theoLuotKham: [{ ...s1, soLuong: 2 }],
+      theoTienKham: [{ ...s1, tongTien: '700000.00' }],
+    });
+    const b = await service.overview(branchScope(w.branchB), D0_RANGE);
+    expect(b.dichVuNhieu).toStrictEqual({
+      theoLuotKham: [{ ...s2, soLuong: 1 }],
+      theoTienKham: [{ ...s2, tongTien: '90000.00' }],
+    });
+  });
+
+  it('DDV-02: tối đa 6 dịch vụ; hoà thì theo tên rồi id', async () => {
+    const w = await dfx.d0();
+    // Bảy bác sĩ mới ở chi nhánh A, mỗi người một dịch vụ riêng và một lịch hoàn thành 05/12; tên đặt tay để biết thứ tự
+    const names = ['DV G', 'DV B', 'DV F', 'DV A', 'DV E', 'DV C', 'DV D'];
+    const branchA = await db
+      .getRepository(ChiNhanh)
+      .findOneByOrFail({ chiNhanhId: w.branchA });
+    for (const ten of names) {
+      const doctor = await dfx.fx.admin.doctor(branchA);
+      await db.query(
+        'UPDATE dich_vu_kham SET ten = ? WHERE dich_vu_kham_id = ?',
+        [ten, doctor.profile.dichVuKhamId],
+      );
+      const [slot] = await dfx.shift(doctor.profile, '2026-12-05', 'CaSang', [
+        '08:00',
+      ]);
+      await dfx.fx.appointmentIn('HoanThanh', {
+        doctor: doctor.profile,
+        khungGioId: slot ?? '',
+        patientId: w.patient.account.taiKhoanId,
+      });
+    }
+    const s1 = await serviceOf(w, 'd1');
+    const top = (await service.overview(branchScope(w.branchA), D0_RANGE))
+      .dichVuNhieu.theoLuotKham;
+    // D1 có 2 lượt đứng đầu; sau đó năm dịch vụ 1 lượt theo tên: DV A, DV B, DV C, DV D, DV E (DV F, DV G bị cắt)
+    expect(top).toHaveLength(6);
+    expect(top[0]).toStrictEqual({ ...s1, soLuong: 2 });
+    expect(top.slice(1).map((row) => row.ten)).toStrictEqual([
+      'DV A',
+      'DV B',
+      'DV C',
+      'DV D',
+      'DV E',
+    ]);
+    expect(top.slice(1).every((row) => row.soLuong === 1)).toBe(true);
+  });
+
+  it('DDV-03: khoảng không có lịch hoàn thành hay khoản thu ⇒ hai danh sách rỗng', async () => {
+    await dfx.d0();
+    expect(
+      (
+        await service.overview(ALL, {
+          tuNgay: '2027-03-01',
+          denNgay: '2027-03-07',
+        })
+      ).dichVuNhieu,
+    ).toStrictEqual({ theoLuotKham: [], theoTienKham: [] });
+  });
+
+  it('DKN-01: tỉ lệ khung giờ theo ngày cùng định nghĩa Q2 (ca nghỉ đã duyệt bị trừ, mẫu 0 ra null); cộng các điểm bằng thẻ tổng, cả khi gom tuần', async () => {
+    const w = await dfx.d0();
+    const all = await service.overview(ALL, D0_RANGE);
+    expect(all.khungGioTheoNgay).toStrictEqual({
+      donVi: 'Ngay',
+      diem: slotPoints(D0_SLOTS_PER_DAY),
+    });
+    const a = await service.overview(branchScope(w.branchA), D0_RANGE);
+    // A: 02/12 có s1 đến s4 (đã đặt s1, s2), 04/12 có s9 đến s12 (đã đặt 3)
+    expect(a.khungGioTheoNgay.diem).toStrictEqual(
+      slotPoints([
+        [0, 0],
+        [2, 4],
+        [0, 0],
+        [3, 4],
+        [0, 0],
+        [0, 0],
+        [0, 0],
+      ]),
+    );
+    for (const result of [all, a]) {
+      const { tuSo, mauSo } = result.khungGio;
+      expect(slotSum(result.khungGioTheoNgay.diem)).toStrictEqual({
+        tuSo,
+        mauSo,
+      });
+    }
+    const long = await service.overview(ALL, {
+      tuNgay: '2026-11-01',
+      denNgay: '2027-01-31',
+    });
+    expect(long.khungGioTheoNgay.donVi).toBe('Tuan');
+    expect(
+      long.khungGioTheoNgay.diem.map((point) => point.tuNgay),
+    ).toStrictEqual(long.xuHuong.diem.map((point) => point.tuNgay));
+    expect(slotSum(long.khungGioTheoNgay.diem)).toStrictEqual({
+      tuSo: long.khungGio.tuSo,
+      mauSo: long.khungGio.mauSo,
+    });
+  });
+
+  it('DKN-02: điểm tuần tính phần trăm từ tổng tử, mẫu của tuần (không lấy trung bình phần trăm các ngày)', async () => {
+    await dfx.d0();
+    const long = await service.overview(ALL, {
+      tuNgay: '2026-11-01',
+      denNgay: '2027-01-31',
+    });
+    // Tuần 30/11 đến 06/12: 02/12 (4/8) và 04/12 (3/4) ⇒ 7/12 = 58,3 % (trung bình hai ngày sẽ là 62,5 %)
+    expect(
+      long.khungGioTheoNgay.diem.find((point) => point.tuNgay === '2026-11-30'),
+    ).toStrictEqual({
+      tuNgay: '2026-11-30',
+      denNgay: '2026-12-06',
+      tuSo: 7,
+      mauSo: 12,
+      phanTram: 58.3,
+    });
   });
 });
