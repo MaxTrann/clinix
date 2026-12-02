@@ -41,7 +41,8 @@ export function DoneReceipt({
           </dd>
         </dl>
       </div>
-      <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      {/* `grid-cols-1`: dưới lg lưới chỉ có MỘT cột co được (minmax(0,1fr)); thiếu nó cột tự rộng theo chuỗi dài viết liền và trang cuộn ngang (đo ở Chromium 390 px, UI6-16) */}
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <DoneDetailsCard detail={detail} />
         <DoneCostCard detail={detail} />
       </div>

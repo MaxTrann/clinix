@@ -57,15 +57,24 @@ function parseRescheduleRequest(raw: unknown): RescheduleRequestSummary | null {
   };
 }
 
-// Đủ mười chín khoá: mười hai của dòng danh sách (dùng lại `parseAppointment` của F1) + `lyDoKham`, `thanhToan`, `hoanTien`, `thoiGianMayChu`, `moc` (booking B19),
-// `choPhepDoiLich`, `yeuCauDoiLich` (reschedule B5; F1 đọc NGHIÊM vì PR chỉ merge sau B5 và B6, phiên kiểm duyệt 25/11/2026).
-// Thiếu một khoá (kể cả `thanhToan`, `hoanTien` hay `yeuCauDoiLich`, vốn có thể `null` nhưng luôn có mặt) ⇒ phản hồi không dùng được.
+// Đủ hai mươi mốt khoá: mười hai của dòng danh sách (dùng lại `parseAppointment` của F1) + `lyDoKham`, `thanhToan`, `hoanTien`, `thoiGianMayChu`, `moc` (booking B19),
+// `choPhepDoiLich`, `yeuCauDoiLich` (reschedule B5; F1 đọc NGHIÊM vì PR chỉ merge sau B5 và B6, phiên kiểm duyệt 25/11/2026), `chucDanhBacSi`, `diaChiChiNhanh` (booking UI6, B6-02);
+// `nguoiKham` có thêm `moiQuanHe` (B6-03): `null` khi khám cho chính mình, ngược lại là mã chuỗi (mã lạ vẫn qua, giao diện hiện "Người thân").
+// Thiếu một khoá (kể cả `thanhToan`, `hoanTien`, `yeuCauDoiLich` hay `moiQuanHe`, vốn có thể `null` nhưng luôn có mặt) ⇒ phản hồi không dùng được.
 export function parsePatientAppointmentDetail(
   raw: unknown,
 ): PatientAppointmentDetail {
   const body = readRecord(raw);
+  const appointment = parseAppointment(body);
+  const person = readRecord(body.nguoiKham);
   return {
-    ...parseAppointment(body),
+    ...appointment,
+    nguoiKham: {
+      ...appointment.nguoiKham,
+      moiQuanHe: person.moiQuanHe === null ? null : readText(person.moiQuanHe),
+    },
+    chucDanhBacSi: readText(body.chucDanhBacSi),
+    diaChiChiNhanh: readText(body.diaChiChiNhanh),
     lyDoKham: body.lyDoKham === null ? null : readText(body.lyDoKham),
     thanhToan: parsePayment(body.thanhToan),
     hoanTien: parseRefund(body.hoanTien),
