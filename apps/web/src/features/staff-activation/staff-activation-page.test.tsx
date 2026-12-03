@@ -756,6 +756,31 @@ describe('phiên đăng nhập, huỷ và truy cập được', () => {
     );
   });
 
+  // KH-03: khung kết quả nhận tiêu điểm bằng mã nhưng không bấm được nên không vẽ viền. happy-dom không tính `:focus-visible`: ca chỉ khoá
+  // lớp CSS (việc "hết viền" đo bằng Chromium, TRACKING admin 9A.24). Liên kết bên trong phải GIỮ viền chung; ngoại lệ của focus-hygiene
+  // tính theo FILE nên không bắt được `outline-none` đặt nhầm lên liên kết, ca này khẳng định thêm.
+  async function expectQuietBox(linkName: string) {
+    const link = screen.getByRole('link', { name: linkName });
+    const box = link.closest<HTMLElement>('[tabindex="-1"]')!;
+    await waitFor(() => expect(box).toHaveFocus());
+    expect(box).toHaveClass('outline-none');
+    expect(link).not.toHaveClass('outline-none');
+  }
+
+  it('NSF10-48 KH-03: màn "không hợp lệ" ⇒ khung nhận focus và tắt viền, liên kết bên trong không tắt', async () => {
+    openAt(STAFF_ACTIVATION_PATH);
+    await findInvalidScreen();
+    await expectQuietBox('Đến trang đăng nhập');
+  });
+
+  it('NSF10-49 KH-03: màn "Kích hoạt thành công" ⇒ khung nhận focus và tắt viền, liên kết bên trong không tắt', async () => {
+    openActivation(makeLink());
+    await findForm();
+    submit(GOOD);
+    await findDone();
+    await expectQuietBox('Đăng nhập');
+  });
+
   it('NSF10-30b ghi lại đánh đổi: router còn giữ hash trong bộ nhớ (trang không đọc useLocation), thanh địa chỉ thật thì sạch', async () => {
     // Router bộ nhớ nhận cùng URL có fragment (như createBrowserRouter); `replaceState` trực tiếp không báo cho router, còn trang chỉ dùng window.location
     const link = makeLink();

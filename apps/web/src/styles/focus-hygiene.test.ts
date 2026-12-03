@@ -88,6 +88,12 @@ const CODE_EXCEPTIONS: CodeException[] = [
       'Tiêu đề h1 nhận tiêu điểm bằng mã (tabIndex -1) ở trạng thái thông báo; không phải điều khiển nên không cần vòng',
   },
   {
+    file: 'features/staff-activation/activation-result-panels.tsx',
+    tokens: ['outline-none'],
+    reason:
+      'Khối kết quả kích hoạt nhận tiêu điểm bằng mã (tabIndex -1) để đọc màn hình; không phải điều khiển nên không cần vòng',
+  },
+  {
     file: 'features/booking/appointments/common/status-timeline.tsx',
     tokens: ['ring-4', 'ring-cyan-100'],
     reason:
@@ -311,10 +317,10 @@ describe('FG-07 đối chứng: bộ quét BẮT mẫu xấu và KHÔNG báo nh�
 });
 
 describe('FG-08 danh sách ngoại lệ: có lý do và không để ngoại lệ chết', () => {
-  it('FG-08 đúng 7 ngoại lệ ở mã và 2 ở CSS; không trùng', () => {
-    expect(CODE_EXCEPTIONS).toHaveLength(7);
+  it('FG-08 đúng 8 ngoại lệ ở mã và 2 ở CSS; không trùng', () => {
+    expect(CODE_EXCEPTIONS).toHaveLength(8);
     expect(CSS_EXCEPTIONS).toHaveLength(2);
-    expect(new Set(CODE_EXCEPTIONS.map((item) => item.file)).size).toBe(7);
+    expect(new Set(CODE_EXCEPTIONS.map((item) => item.file)).size).toBe(8);
     expect(
       new Set(CSS_EXCEPTIONS.map((item) => `${item.file}#${item.selector}`))
         .size,
