@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -20,6 +21,7 @@ import {
 } from '../../../shared/routes/booking-paths';
 import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
 import { createFakeAuthApi } from '../../../test/fake-auth-api';
+import { fakeMatchMedia } from '../../../test/fake-match-media';
 import { resetAuthForTest, restoreSession } from '../../auth/auth-session';
 import type { VaiTro } from '../../auth';
 import {
@@ -697,5 +699,84 @@ describe('dashboard F5 — bố cục Figma 408:2', () => {
     expect(
       within(region(UPCOMING)).queryByRole('link', { name: TEXT.payNow }),
     ).toBeNull();
+  });
+});
+
+// TQ-06 (Đại chốt 03/12/2026): dưới 640 px nút chính của đầu trang rộng hết hàng như Make, "Tải lại" xuống dòng riêng. Mã DBN-11, DBN-12 là [đề xuất].
+// `fakeMatchMedia` được dọn bởi `vi.unstubAllGlobals()` ở `afterEach`.
+describe('dashboard TQ-06 — nút đầu trang theo bề ngang', () => {
+  // `getByRole` ném lỗi nếu mỗi bố cục không có ĐÚNG một nút mỗi loại
+  const headerControls = () => {
+    const main = within(screen.getByRole('main'));
+    return {
+      book: main.getByRole('link', { name: 'Đặt lịch khám' }),
+      reload: main.getByRole('button', { name: 'Tải lại' }),
+    };
+  };
+  const comesBefore = (first: Element, second: Element) =>
+    Boolean(
+      first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  const hasClass = (element: Element | null, name: string) =>
+    element?.classList.contains(name) ?? false;
+
+  it('DBN-11 [đề xuất]: 390 px ⇒ "Đặt lịch khám" rộng hết hàng, đứng dưới lời chào và trước "Tải lại"; "Tải lại" ở dòng riêng vẫn gọi lại cả bốn nguồn', async () => {
+    fakeMatchMedia(390);
+    await signIn();
+    answer();
+    renderAt('/benh-nhan');
+    await ready();
+    const { book, reload } = headerControls();
+    expect(book).toHaveAttribute('href', BOOKING_PATH);
+    expect(hasClass(book, 'w-full')).toBe(true);
+    expect(hasClass(book, 'min-h-12')).toBe(true);
+    expect(hasClass(reload, 'self-start')).toBe(true);
+    expect(hasClass(reload, 'min-h-11')).toBe(true);
+    expect(comesBefore(screen.getByRole('heading', { level: 1 }), book)).toBe(
+      true,
+    );
+    expect(comesBefore(book, reload)).toBe(true);
+    // Xếp dọc, không nằm trong khung nút của đầu trang (khung đó rộng theo nội dung nên nút không giãn được)
+    expect(book.parentElement).toBe(reload.parentElement);
+    expect(hasClass(book.parentElement, 'flex-col')).toBe(true);
+
+    const counts = () => SOURCES.map((path) => callsTo(path).length);
+    const [appointments, walletCalls, relativeCalls] = counts();
+    answer();
+    fireEvent.click(reload);
+    // `/patient/appointments` phục vụ HAI nguồn (sắp tới và lịch sử)
+    await waitFor(() =>
+      expect(counts()).toEqual([
+        appointments + 2,
+        walletCalls + 1,
+        relativeCalls + 1,
+      ]),
+    );
+  });
+
+  it('DBN-12 [đề xuất]: từ 640 px giữ bố cục cũ ("Tải lại" rồi "Đặt lịch khám" cùng hàng); xuống 639 px đổi sang hàng riêng, về 640 px trả như cũ', async () => {
+    const media = fakeMatchMedia(640);
+    await signIn();
+    answer();
+    renderAt('/benh-nhan');
+    await ready();
+    const expectOneRow = () => {
+      const { book, reload } = headerControls();
+      expect(comesBefore(reload, book)).toBe(true);
+      expect(book.parentElement).toBe(reload.parentElement);
+      expect(hasClass(book.parentElement, 'flex-wrap')).toBe(true);
+      expect(hasClass(book, 'min-h-11')).toBe(true);
+      expect(hasClass(book, 'min-h-12')).toBe(false);
+      expect(hasClass(book, 'w-full')).toBe(false);
+      expect(hasClass(reload, 'self-start')).toBe(false);
+    };
+    expectOneRow();
+    act(() => media.resize(639));
+    expect(hasClass(headerControls().book, 'w-full')).toBe(true);
+    expect(comesBefore(headerControls().book, headerControls().reload)).toBe(
+      true,
+    );
+    act(() => media.resize(640));
+    expectOneRow();
   });
 });
