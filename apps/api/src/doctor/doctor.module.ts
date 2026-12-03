@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DoctorProfileModule } from '../admin/doctors/doctor-profile.module.js';
 import { AppointmentsModule } from '../appointments/appointments.module.js';
 import { AuditModule } from '../audit/audit.module.js';
 import { RbacModule } from '../rbac/rbac.module.js';
@@ -30,6 +31,8 @@ import { DoctorLeaveHistoryService } from './leave-requests/doctor-leave-history
 import { DoctorLeaveRepository } from './leave-requests/doctor-leave.repository.js';
 import { DoctorLeaveService } from './leave-requests/doctor-leave.service.js';
 import { LeaveNotifier } from './notifications/leave-notifier.js';
+import { DoctorSelfProfileController } from './self-profile/doctor-self-profile.controller.js';
+import { DoctorSelfProfileService } from './self-profile/doctor-self-profile.service.js';
 import { ShiftAssignmentController } from './shifts/shift-assignment.controller.js';
 import { ShiftAssignmentRepository } from './shifts/shift-assignment.repository.js';
 import { ShiftAssignmentService } from './shifts/shift-assignment.service.js';
@@ -47,8 +50,11 @@ import { ShiftRemovalService } from './shifts/shift-removal.service.js';
     AuditModule,
     AppointmentsModule,
     ExaminationModule,
+    // Bộ đọc hồ sơ bác sĩ của admin (B12) cho GET /doctor/profile; chiều phụ thuộc chỉ doctor → admin
+    DoctorProfileModule,
   ],
   controllers: [
+    DoctorSelfProfileController,
     ShiftAssignmentController,
     DoctorScheduleController,
     AdminScheduleController,
@@ -57,6 +63,7 @@ import { ShiftRemovalService } from './shifts/shift-removal.service.js';
     AdminLeaveController,
   ],
   providers: [
+    DoctorSelfProfileService,
     ShiftAssignmentRepository,
     ShiftAssignmentService,
     ScheduleViewRepository,

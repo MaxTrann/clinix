@@ -4,6 +4,8 @@ import type { AvatarEditor } from './use-avatar-editor';
 
 export interface ProfileSummaryCardProps {
   name: string;
+  // Tên để lấy chữ viết tắt khi `name` có thêm chức danh (trang Bác sĩ); không truyền thì lấy từ `name`
+  initialsName?: string;
   // Dòng dưới tên, ví dụ "Lễ tân · CLINIX Chi nhánh Quận 3"
   subtitle: string;
   // Nhãn trạng thái dưới dòng phụ (ví dụ "Đang hoạt động"); không truyền thì không có nhãn
@@ -19,6 +21,7 @@ export interface ProfileSummaryCardProps {
 // ba token success (chữ trên nền nhạt 4,72:1), đúng màu Figma (ADR 0004).
 export function ProfileSummaryCard({
   name,
+  initialsName = name,
   subtitle,
   statusLabel,
   avatar,
@@ -28,7 +31,7 @@ export function ProfileSummaryCard({
       aria-hidden="true"
       className="flex size-16 shrink-0 items-center justify-center rounded-full bg-cyan-100 text-xl font-bold text-brand-strong"
     >
-      {initialsOf(name)}
+      {initialsOf(initialsName)}
     </span>
   );
   return (

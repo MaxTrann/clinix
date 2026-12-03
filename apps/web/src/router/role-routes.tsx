@@ -8,6 +8,7 @@ import {
   createAdminApprovalsRoutes,
   ADMIN_REVIEWS_ROUTES,
   ADMIN_SCHEDULE_ROUTES,
+  DOCTOR_PROFILE_ROUTES,
   DOCTOR_ROUTES,
   PATIENT_EXAM_ROUTES,
   RECEPTION_SCHEDULE_ROUTES,
@@ -85,6 +86,8 @@ const ROLE_ROUTES: Record<VaiTro, RouteObject> = {
           // dashboard F4: trang Tổng quan là route `index` của `/bac-si-portal` (thay chuyển hướng tạm tới Lịch làm việc)
           ...DOCTOR_OVERVIEW_ROUTES,
           ...DOCTOR_ROUTES,
+          // ảnh đại diện PR2b: Thông tin cá nhân của Bác sĩ
+          ...DOCTOR_PROFILE_ROUTES,
           // booking F11: Lịch hẹn của Bác sĩ
           ...DOCTOR_APPOINTMENT_ROUTES,
           // notification F1: Thông báo

@@ -153,10 +153,9 @@ describe('khung Bác sĩ', () => {
     const aside = await shell();
     const menu = within(aside).getByRole('navigation', { name: 'Menu chính' });
     // dashboard F4 (29/11/2026): "Tổng quan" có trang ⇒ năm liên kết, một nút vô hiệu ("Thông tin cá nhân")
-    expect(within(menu).getAllByRole('link')).toHaveLength(5);
-    const buttons = within(menu).getAllByRole('button');
-    expect(buttons).toHaveLength(1);
-    for (const button of buttons) expect(button).toBeDisabled();
+    // ảnh đại diện PR2b (03/12/2026): "Thông tin cá nhân" có trang ⇒ sáu liên kết, không còn nút vô hiệu
+    expect(within(menu).getAllByRole('link')).toHaveLength(6);
+    expect(within(menu).queryAllByRole('button')).toHaveLength(0);
   });
 
   it.each(['BenhNhan', 'LeTan', 'QuanTriVien'] as const)(
