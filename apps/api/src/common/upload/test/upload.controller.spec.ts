@@ -13,6 +13,7 @@ import {
   UploadCapacityInterceptor,
   UploadController,
 } from '../upload.controller.js';
+import { UploadCapacityModule } from '../upload-capacity.js';
 import { UploadService } from '../upload.service.js';
 import { AdminScopeService } from '../../../rbac/admin-scope.service.js';
 import { AdminScopeGuard } from '../../../rbac/guards/admin-scope.guard.js';
@@ -27,6 +28,7 @@ describe('CK-11/SE-A7 — HTTP multipart với JwtAuthGuard/RolesGuard thật', 
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
+      imports: [UploadCapacityModule],
       controllers: [UploadController],
       providers: [
         AdminScopeGuard,

@@ -30,6 +30,7 @@ const settings = {
   apiSecret: fakeSecretValue('cloudinary'),
   prefix: 'clinix/test/specialties',
   articlePrefix: 'clinix/test/articles',
+  avatarPrefix: 'clinix/test/avatars',
 };
 
 describe('CK-11/SE-A7 — adapter Cloudinary không network thật', () => {
@@ -130,5 +131,88 @@ describe('CK-11/SE-A7 — adapter Cloudinary không network thật', () => {
     const rejected = expect(pending).rejects.toMatchObject({ status: 504 });
     await vi.advanceTimersByTimeAsync(P.providerMs);
     await rejected;
+  });
+});
+
+// AVA-07: máy chủ tải ảnh đại diện về rồi trả byte cho chủ tài khoản; chỉ tải từ máy chủ ảnh của Cloudinary, có hạn giờ và hạn dung lượng.
+describe('AVA-07 — tải ảnh đại diện từ Cloudinary (fetch giả, không gọi mạng)', () => {
+  const url =
+    'https://res.cloudinary.com/clinix-test/image/upload/v1/clinix/test/avatars/a.webp';
+  const provider = () => new CloudinaryImageProvider(null);
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(new Response(Buffer.from('byte-anh')));
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('trả đúng byte; không đi theo chuyển hướng; có hạn giờ; không cần khoá Cloudinary', async () => {
+    await expect(provider().download(url)).resolves.toEqual(
+      Buffer.from('byte-anh'),
+    );
+    expect(fetchMock).toHaveBeenCalledWith(url, {
+      redirect: 'error',
+      signal: expect.any(AbortSignal),
+    });
+  });
+
+  it.each([
+    'http://res.cloudinary.com/clinix-test/a.webp',
+    'https://res.cloudinary.com.example.test/a.webp',
+    'https://example.test/res.cloudinary.com/a.webp',
+    'https://res.cloudinary.com:8443/a.webp',
+    'https://user@res.cloudinary.com/a.webp',
+    'file:///etc/passwd',
+    'khong-phai-url',
+  ])('địa chỉ %s ⇒ 503, không gọi mạng', async (bad) => {
+    await expect(provider().download(bad)).rejects.toMatchObject({
+      status: 503,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('mã trạng thái lỗi hoặc lỗi mạng ⇒ 503, không lộ địa chỉ ảnh trong lỗi', async () => {
+    fetchMock.mockResolvedValue(new Response('khong thay', { status: 404 }));
+    await expect(provider().download(url)).rejects.toMatchObject({
+      status: 503,
+    });
+    fetchMock.mockRejectedValue(new TypeError(`fetch failed ${url}`));
+    const error: unknown = await provider()
+      .download(url)
+      .catch((reason: unknown) => reason);
+    expect(error).toMatchObject({ status: 503 });
+    expect(JSON.stringify(error)).not.toContain('cloudinary.com');
+  });
+
+  it('quá hạn giờ ⇒ 504', async () => {
+    fetchMock.mockRejectedValue(new DOMException('het gio', 'TimeoutError'));
+    await expect(provider().download(url)).rejects.toMatchObject({
+      status: 504,
+    });
+  });
+
+  it('đúng 400 KB thì nhận; hơn một byte ⇒ 503 dù máy chủ không khai Content-Length', async () => {
+    const limit = 400 * 1024;
+    fetchMock.mockResolvedValue(new Response(Buffer.alloc(limit)));
+    await expect(provider().download(url)).resolves.toHaveLength(limit);
+    const chunks = [Buffer.alloc(limit), Buffer.alloc(1)];
+    fetchMock.mockResolvedValue(
+      new Response(
+        new ReadableStream({
+          pull(controller) {
+            const next = chunks.shift();
+            if (next) controller.enqueue(next);
+            else controller.close();
+          },
+        }),
+      ),
+    );
+    await expect(provider().download(url)).rejects.toMatchObject({
+      status: 503,
+    });
   });
 });

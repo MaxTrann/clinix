@@ -67,6 +67,10 @@ import {
   MO_TA_NHOM_VA_DICH_VU_SQL,
   MoTaNhomVaDichVu1794571200000,
 } from './migrations/1794571200000-mo-ta-nhom-va-dich-vu.js';
+import {
+  ANH_DAI_DIEN_TAI_KHOAN_SQL,
+  AnhDaiDienTaiKhoan1794657600000,
+} from './migrations/1794657600000-anh-dai-dien-tai-khoan.js';
 import { ARTICLE_TABLES } from '../article/article.constants.js';
 import { getMetadataArgsStorage } from 'typeorm';
 import { ThongBao } from '../admin/entities/thong-bao.entity.js';
@@ -80,6 +84,7 @@ import {
   isAnhDaiDienBaiVietStatement,
   isMoTaDanhMucStatement,
   maskAnhDaiDienBaiViet,
+  maskAnhDaiDienNguoiDung,
   maskAuditEnums,
   maskLichHenDoiLich,
   maskLichHenMoc,
@@ -187,8 +192,11 @@ describe('migration P3 khớp schema SQL chính thức', () => {
 describe('P7 — canonical SQL ảnh Cloudinary', () => {
   it('CK-11/SE-A7: migration ảnh khớp canonical SQL và ALTER chuyên khoa bổ sung', () => {
     // article B4: hai câu ALTER của anh_tai_len (mở chk_anh_muc_dich cho 'BaiViet') thêm ở migration B4 sau migration này: được che (ABI-01)
+    // ảnh đại diện người dùng (đổi): khối năm câu mới được che TRƯỚC, vì câu DROP CHECK của nó trùng nguyên văn câu của article B4 (AVD-02)
     const expected = maskAnhDaiDienBaiViet(
-      officialStatementsFor(['anh_tai_len', 'chuyen_khoa']).filter(
+      maskAnhDaiDienNguoiDung(
+        officialStatementsFor(['anh_tai_len', 'chuyen_khoa']),
+      ).filter(
         (sql) =>
           targetTable(sql) === 'anh_tai_len' ||
           sql.includes('`anh_tai_len_id`'),
@@ -1169,9 +1177,10 @@ describe('migration article B1 (bai_viet, hashtag, bai_viet_hashtag, benh_nhan_d
 // article B4 (#801): ABI-01 phần chữ DDL (không cần DB), mặt nạ và thứ tự mốc. SHOW CREATE TABLE ở schema-parity.int-spec.ts, ràng buộc thật ở article-image.int-spec.ts,
 // vòng đời up/down trên DB ở migrations.int-spec.ts, dbml ở dbml-parity.spec.ts.
 describe('migration article B4 (ảnh đại diện bài viết) khớp schema SQL chính thức', () => {
-  const official = officialStatementsFor(['bai_viet', 'anh_tai_len']).filter(
-    isAnhDaiDienBaiVietStatement,
-  );
+  // ảnh đại diện người dùng (đổi): che khối mới trước, kẻo câu DROP CHECK trùng chữ bị đếm thành câu thứ sáu của B4
+  const official = maskAnhDaiDienNguoiDung(
+    officialStatementsFor(['bai_viet', 'anh_tai_len']),
+  ).filter(isAnhDaiDienBaiVietStatement);
   const migration = ANH_DAI_DIEN_BAI_VIET_SQL.map(normalizeStatement);
 
   it('ABI-01: năm câu ALTER trùng từng câu, cùng thứ tự, với năm câu của khối "article B4" ở clinix_mysql.sql; ca âm: đổi một ký tự, bỏ một câu hay đảo thứ tự thì không còn trùng', () => {
@@ -1229,11 +1238,10 @@ describe('migration article B4 (ảnh đại diện bài viết) khớp schema S
   });
 
   it('ABI-01: mặt nạ bỏ đúng năm câu, giữ nguyên các câu khác của ba bảng (kể cả CREATE TABLE anh_tai_len và ba câu ALTER ảnh của chuyên khoa); ca âm: câu na ná nhưng khác bảng hay khác tên không bị che', () => {
-    const everything = officialStatementsFor([
-      'bai_viet',
-      'anh_tai_len',
-      'chuyen_khoa',
-    ]);
+    // ảnh đại diện người dùng (đổi): che khối mới trước
+    const everything = maskAnhDaiDienNguoiDung(
+      officialStatementsFor(['bai_viet', 'anh_tai_len', 'chuyen_khoa']),
+    );
     const masked = maskAnhDaiDienBaiViet(everything);
     expect(masked).toHaveLength(everything.length - 5);
     expect(masked.filter(isAnhDaiDienBaiVietStatement)).toEqual([]);
@@ -1428,5 +1436,85 @@ describe('migration notification P2 (chỉ mục thong_bao theo tài khoản) kh
     const index = MIGRATIONS.indexOf(ChiMucThongBaoTaiKhoan1794139200000);
     expect(index).toBeGreaterThan(0);
     expect(MIGRATIONS[index - 1]).toBe(TaoBangNhacLichHen1794052800000);
+  });
+});
+
+describe('migration ảnh đại diện người dùng khớp schema SQL chính thức', () => {
+  const migration = ANH_DAI_DIEN_TAI_KHOAN_SQL.map(normalizeStatement);
+  const all = splitSqlStatements(readFileSync(OFFICIAL_SQL_PATH, 'utf8')).map(
+    normalizeStatement,
+  );
+  const at = all.indexOf(migration[0] as string);
+
+  it('AVD-01: năm câu ALTER đứng liền nhau, đúng thứ tự, trùng khối mới ở clinix_mysql.sql, sau khối article B4; ca âm: đổi chữ, đảo thứ tự hay đổi hành vi khóa ngoại thì không còn trùng', () => {
+    expect(at).toBeGreaterThan(-1);
+    expect(all.slice(at, at + 5)).toEqual(migration);
+    expect(at).toBeGreaterThan(
+      all.indexOf(normalizeStatement(ANH_DAI_DIEN_BAI_VIET_SQL[0] as string)),
+    );
+    expect(
+      migration.map((sql) => sql.replace("'AnhDaiDien'", "'Anh Dai Dien'")),
+    ).not.toEqual(all.slice(at, at + 5));
+    expect([...migration].reverse()).not.toEqual(all.slice(at, at + 5));
+    expect(
+      migration.map((sql) =>
+        sql.replace('ON DELETE RESTRICT', 'ON DELETE CASCADE'),
+      ),
+    ).not.toEqual(all.slice(at, at + 5));
+  });
+
+  it('AVD-01: hình dạng DDL: cột char(36) ascii_bin NULL ở tai_khoan, UNIQUE uq_tai_khoan_anh, khóa ngoại RESTRICT, CHECK mở thêm AnhDaiDien', () => {
+    expect(ANH_DAI_DIEN_TAI_KHOAN_SQL).toEqual([
+      'ALTER TABLE `tai_khoan` ADD COLUMN `anh_tai_len_id` char(36) CHARACTER SET ascii COLLATE ascii_bin NULL',
+      'ALTER TABLE `tai_khoan` ADD UNIQUE KEY `uq_tai_khoan_anh` (`anh_tai_len_id`)',
+      'ALTER TABLE `tai_khoan` ADD CONSTRAINT `fk_tai_khoan_anh` FOREIGN KEY (`anh_tai_len_id`) REFERENCES `anh_tai_len` (`anh_tai_len_id`) ON DELETE RESTRICT',
+      'ALTER TABLE `anh_tai_len` DROP CHECK `chk_anh_muc_dich`',
+      "ALTER TABLE `anh_tai_len` ADD CONSTRAINT `chk_anh_muc_dich` CHECK (`muc_dich` IN ('ChuyenKhoa','BaiViet','AnhDaiDien'))",
+    ]);
+  });
+
+  it('AVD-01: mốc 1794657600000 đứng ngay sau migration mô tả, lớn hơn mọi mốc trước, tên lớp kết thúc bằng mốc', () => {
+    const index = MIGRATIONS.indexOf(AnhDaiDienTaiKhoan1794657600000);
+    expect(index).toBeGreaterThan(0);
+    expect(MIGRATIONS[index - 1]).toBe(MoTaNhomVaDichVu1794571200000);
+    for (const earlier of MIGRATIONS.slice(0, index))
+      expect(Number(/(\d{13})$/.exec(earlier.name)?.[1])).toBeLessThan(
+        1794657600000,
+      );
+    expect(AnhDaiDienTaiKhoan1794657600000.name).toMatch(/1794657600000$/);
+  });
+
+  it('AVD-02: mặt nạ bỏ đúng năm câu của khối mới, không đụng câu nào khác; các câu của article B4 vẫn đủ năm', () => {
+    expect(maskAnhDaiDienNguoiDung(all)).toEqual([
+      ...all.slice(0, at),
+      ...all.slice(at + 5),
+    ]);
+    expect(
+      maskAnhDaiDienNguoiDung(
+        officialStatementsFor(['bai_viet', 'anh_tai_len']),
+      ).filter(isAnhDaiDienBaiVietStatement),
+    ).toHaveLength(5);
+  });
+
+  it('AVD-02 ca âm: câu na ná (khác bảng, khác tên, hay DROP CHECK không đứng trước câu mở AnhDaiDien) KHÔNG bị che', () => {
+    const drop = 'ALTER TABLE `anh_tai_len` DROP CHECK `chk_anh_muc_dich`';
+    const addArticle = ANH_DAI_DIEN_BAI_VIET_SQL[4] as string;
+    const addAvatar = ANH_DAI_DIEN_TAI_KHOAN_SQL[4] as string;
+    expect(maskAnhDaiDienNguoiDung([drop, addArticle])).toEqual([
+      drop,
+      addArticle,
+    ]);
+    expect(maskAnhDaiDienNguoiDung([drop])).toEqual([drop]);
+    expect(maskAnhDaiDienNguoiDung([drop, addAvatar])).toEqual([]);
+    for (const lookalike of [
+      'ALTER TABLE `chuyen_khoa` ADD COLUMN `anh_tai_len_id` char(36) CHARACTER SET ascii COLLATE ascii_bin NULL',
+      'ALTER TABLE `tai_khoan` ADD COLUMN `khac` int',
+      'ALTER TABLE `tai_khoan` ADD UNIQUE KEY `uq_tai_khoan_khac` (`khac`)',
+      'ALTER TABLE `tai_khoan` ADD CONSTRAINT `fk_tai_khoan_khac` FOREIGN KEY (`khac`) REFERENCES `x` (`id`)',
+      "ALTER TABLE `anh_tai_len` ADD CONSTRAINT `chk_anh_khac` CHECK (`muc_dich` IN ('AnhDaiDien'))",
+    ])
+      expect(maskAnhDaiDienNguoiDung([lookalike]), lookalike).toEqual([
+        lookalike,
+      ]);
   });
 });

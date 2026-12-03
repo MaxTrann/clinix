@@ -19,6 +19,8 @@ describe('SE-A7 — dọn ảnh sau commit, không xóa nhầm khi lease đã đ
       configured: true,
       prefix: 'clinix/test/specialties',
       articlePrefix: 'clinix/test/articles',
+      avatarPrefix: 'clinix/test/avatars',
+      download: vi.fn(),
       upload: vi.fn(),
       delete: vi.fn(),
     };

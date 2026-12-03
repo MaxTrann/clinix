@@ -7,6 +7,7 @@ import { TAO_BANG_NHAN_SU_SQL } from './migrations/1793080000000-tao-bang-nhan-s
 import { TAO_BANG_VAN_HANH_SQL } from './migrations/1793090000000-tao-bang-van-hanh.js';
 import {
   maskAnhDaiDienBaiViet,
+  maskAnhDaiDienNguoiDung,
   maskAuditEnums,
   maskLichHenDoiLich,
   maskLichHenMoc,
@@ -132,7 +133,10 @@ async function showCreateTable(
 
 describe('migration khớp schema chính thức (docs/database/clinix_mysql.sql)', () => {
   it('văn bản DDL trong migration trùng TỪNG CÂU, cùng thứ tự, với file SQL chính thức', () => {
-    const official = officialStatementsFor(AUTH_TABLES).map(normalizeStatement);
+    // ảnh đại diện người dùng (đổi): ba ALTER của tai_khoan thêm bằng migration riêng về sau nên được che (AVD-01, AVD-02)
+    const official = maskAnhDaiDienNguoiDung(
+      officialStatementsFor(AUTH_TABLES),
+    ).map(normalizeStatement);
     expect(official.length).toBeGreaterThan(0);
     expect(TAO_BANG_AUTH_SQL.map(normalizeStatement)).toEqual(official);
   });
@@ -394,8 +398,11 @@ describe('doctor P1 — bảng nghỉ phép', () => {
 describe('P7 — canonical SQL ảnh Cloudinary', () => {
   it('CK-11/SE-A7: migration ảnh khớp canonical SQL và ALTER chuyên khoa bổ sung', () => {
     // article B4: hai câu ALTER của anh_tai_len (mở chk_anh_muc_dich cho 'BaiViet') thêm ở migration B4 sau migration này: được che (ABI-01)
+    // ảnh đại diện người dùng (đổi): khối năm câu mới được che TRƯỚC (câu DROP CHECK trùng chữ với article B4)
     const expected = maskAnhDaiDienBaiViet(
-      officialStatementsFor(['anh_tai_len', 'chuyen_khoa']).filter(
+      maskAnhDaiDienNguoiDung(
+        officialStatementsFor(['anh_tai_len', 'chuyen_khoa']),
+      ).filter(
         (sql) =>
           targetTable(sql) === 'anh_tai_len' ||
           sql.includes('`anh_tai_len_id`'),
