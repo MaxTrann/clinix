@@ -41,6 +41,7 @@ const DOCTOR: DoctorItem = {
     mucDatCoc: '100000.00',
   },
   danhGia: { diemTrungBinh: '4.30', soDanhGia: 7 },
+  anhDaiDien: null,
 };
 const BRANCH: BranchSummary = {
   chiNhanhId: '1',

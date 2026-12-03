@@ -136,6 +136,7 @@ describe('khối báo ngày không có khung giờ', () => {
                 mucDatCoc: '0.00',
               },
               danhGia: { diemTrungBinh: null, soDanhGia: 0 },
+              anhDaiDien: null,
             }}
             schedule={<span data-testid="schedule" />}
           />

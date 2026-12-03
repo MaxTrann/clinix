@@ -43,6 +43,7 @@ const DETAIL: DoctorDetail = {
     mucDatCoc: '100000.00',
   },
   danhGia: { diemTrungBinh: '4.30', soDanhGia: 7 },
+  anhDaiDien: null,
 };
 
 let api: ReturnType<typeof createFakeAuthApi>;

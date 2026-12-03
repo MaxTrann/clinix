@@ -25,7 +25,7 @@ export function doctorDisplayName(title: string, fullName: string): string {
     : `${label}. ${fullName}`;
 }
 
-// Ảnh chữ viết tắt (Q14): chữ cái đầu của hai từ cuối của họ tên, ví dụ "Nguyễn Minh Anh" ⇒ "MA".
+// Chữ viết tắt khi bác sĩ chưa có ảnh: chữ cái đầu của hai từ cuối của họ tên, ví dụ "Nguyễn Minh Anh" ⇒ "MA".
 export function doctorInitials(fullName: string): string {
   const words = fullName.trim().split(/\s+/).filter(Boolean);
   return words

@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import type { DataSource } from 'typeorm';
+import type { TaiKhoan } from '../../../auth/entities/tai-khoan.entity.js';
 import {
   createTestDataSource,
   readTestDbSettings,
@@ -305,5 +306,42 @@ describe('B12 hồ sơ bác sĩ (đọc) — MySQL thật', () => {
       chuyenKhoa: { trangThaiHoatDong: 'DangHoatDong' },
     });
     expect(JSON.stringify(detail)).not.toMatch(/matKhau|mat_khau|khoaDangNhap/);
+  });
+
+  // Ảnh đại diện PR3 (mã HSB-05 là [đề xuất]). Link giả, không gọi Cloudinary.
+  it('HSB-05 ảnh đã gắn thắng cột cũ ở danh sách và chi tiết, kể cả Bác sĩ ngừng hoạt động; chỉ cột cũ vẫn đọc được; tổng và trang không đổi', async () => {
+    const branch = await fx.branch();
+    const old = (name: string) => `https://anh.test/cu-${name}.jpg`;
+    const seed = (name: string, account: Partial<TaiKhoan> = {}) =>
+      fx.doctor(branch, {}, { hoTen: `Bác sĩ ${name}`, ...account });
+    const both = await seed('A', { anhDaiDien: old('a') });
+    await seed('B', { anhDaiDien: old('b') });
+    await seed('C');
+    const stopped = await seed('D', { trangThai: 'NgungHoatDong' });
+    await fx.accountPhoto(
+      both.account.taiKhoanId,
+      'https://anh.test/moi-a.webp',
+    );
+    await fx.accountPhoto(
+      stopped.account.taiKhoanId,
+      'https://anh.test/moi-d.webp',
+    );
+
+    const first = await service.list(system, query({ pageSize: 3 }));
+    const second = await service.list(system, query({ page: 2, pageSize: 3 }));
+    expect([first.total, second.total]).toEqual([4, 4]);
+    expect(
+      [...first.items, ...second.items].map((item) => item.anhDaiDien),
+    ).toEqual([
+      'https://anh.test/moi-a.webp',
+      old('b'),
+      null,
+      'https://anh.test/moi-d.webp',
+    ]);
+    const detail = await service.get(system, stopped.account.taiKhoanId);
+    expect(detail).toMatchObject({
+      trangThaiTaiKhoan: 'NgungHoatDong',
+      anhDaiDien: 'https://anh.test/moi-d.webp',
+    });
   });
 });

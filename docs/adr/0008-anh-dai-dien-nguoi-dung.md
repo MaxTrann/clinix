@@ -39,3 +39,20 @@ Tài liệu đã đọc: <https://cloudinary.com/documentation/control_access_to
 ## Tương thích và xác minh
 
 Migration `1794657600000-anh-dai-dien-tai-khoan` (không sửa lịch sử); `down` từ chối khi còn ảnh mục đích `AnhDaiDien`. Cột cũ `tai_khoan.anh_dai_dien` giữ nguyên. Test dùng nhà cung cấp ảnh giả; Cloudinary thật phải thử tay sau khi merge.
+
+## Bổ sung 03/12/2026 (PR3): ảnh Bác sĩ
+
+Câu "URL không được trả cho client nào" ở mục Quyết định từ đợt này chỉ còn áp dụng cho ảnh của Bệnh nhân, Lễ tân và Quản trị viên. Thành viên phụ trách chọn ngày 03/12/2026, riêng cho ảnh Bác sĩ:
+
+- Danh sách và chi tiết Bác sĩ công khai trả khoá `anhDaiDien` là link Cloudinary hoặc `null`; chỉ Bác sĩ đủ điều kiện công khai mới có mặt. Đây là chỗ đảo Q14 của tìm kiếm, chỉ cho ảnh Bác sĩ.
+- Hồ sơ Bác sĩ của Admin trả cùng link đó, giữ phạm vi chi nhánh như cũ và gồm cả Bác sĩ không công khai.
+- Trình duyệt tải ảnh thẳng từ Cloudinary, không qua API. Ảnh trong cột cũ `tai_khoan.anh_dai_dien` vẫn đọc được khi tài khoản chưa gắn ảnh mới.
+
+Không chọn giao ảnh công khai qua API (một route nhận mã Bác sĩ): máy chủ phải chuyển byte cho mọi khách xem danh sách.
+
+Đánh đổi đã chấp nhận:
+
+- Ai đã lưu link vẫn mở được **không thời hạn**, kể cả khi Bác sĩ ngừng hoạt động hoặc không còn công khai: job dọn chỉ xoá ảnh mà chủ tài khoản đã đổi hoặc bỏ, không xoá ảnh đang gắn.
+- Chỉ chủ tài khoản đổi hoặc bỏ được ảnh của mình; chưa có đường để Quản trị viên gỡ. Sau khi đổi hoặc bỏ, link cũ còn mở được tới lượt dọn kế tiếp (lệnh xoá kèm `invalidate` cho bộ đệm CDN).
+- Cloudinary nhận địa chỉ IP của khách xem trang.
+- Trang danh sách tải bản đã lưu (cạnh dài tối đa 512 px, tối đa 300 KB mỗi ảnh) dù khung hiển thị nhỏ hơn; đợt này chưa dùng biến đổi ảnh của Cloudinary.

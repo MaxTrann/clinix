@@ -58,9 +58,11 @@ describe('B6 — PublicDoctorService.detail (MySQL thật)', () => {
         'gia',
         'danhGia',
         'moTaChuyenMon',
+        'anhDaiDien',
       ].sort(),
     );
     expect(detail.moTaChuyenMon).toBeNull();
+    expect(detail.anhDaiDien).toBeNull();
     expect(detail.danhGia).toEqual({ diemTrungBinh: null, soDanhGia: 0 });
     expect(detail.chiNhanh.chiNhanhId).toBe(branch.chiNhanhId);
     expect(detail.chiNhanh.lichHoatDong).toHaveLength(7);
@@ -123,6 +125,42 @@ describe('B6 — PublicDoctorService.detail (MySQL thật)', () => {
       await expectNotFound('9223372036854775808'),
     ];
     expect(new Set(bodies).size).toBe(1);
+  });
+
+  it('TBS-23: chi tiết trả link ảnh đã gắn; chỉ cột cũ thì trả link cũ', async () => {
+    const branch = await fixtures.branchWithCoordinates();
+    const fresh = await fixtures.publicDoctor(
+      branch,
+      {},
+      { anhDaiDien: 'https://anh.test/cu.jpg' },
+    );
+    const legacy = await fixtures.publicDoctor(
+      branch,
+      {},
+      { anhDaiDien: 'https://anh.test/chi-cu.jpg' },
+    );
+    await fixtures.admin.accountPhoto(
+      fresh.account.taiKhoanId,
+      'https://anh.test/moi.webp',
+    );
+    expect((await service.detail(fresh.account.taiKhoanId)).anhDaiDien).toBe(
+      'https://anh.test/moi.webp',
+    );
+    expect((await service.detail(legacy.account.taiKhoanId)).anhDaiDien).toBe(
+      'https://anh.test/chi-cu.jpg',
+    );
+  });
+
+  it('TBS-24: Bác sĩ không công khai có ảnh ⇒ 404, thân lỗi không mang link', async () => {
+    const branch = await fixtures.branchWithCoordinates();
+    const stopped = await fixtures.suspendedDoctor(branch);
+    await fixtures.admin.accountPhoto(
+      stopped.account.taiKhoanId,
+      'https://anh.test/kin.webp',
+    );
+    expect(await expectNotFound(stopped.account.taiKhoanId)).not.toContain(
+      'anh.test',
+    );
   });
 
   it('id của lễ tân/bệnh nhân (không phải bác sĩ) ⇒ 404', async () => {

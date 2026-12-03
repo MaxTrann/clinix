@@ -1,5 +1,6 @@
 import { Pencil } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { PhotoOrInitials } from '../../../shared/avatar/photo-or-initials';
 import { formatVnd } from '../../../shared/money/format-vnd';
 import {
   DEGREE_LABELS,
@@ -47,21 +48,19 @@ export function DoctorAvatar({
   size: 'sm' | 'lg';
 }) {
   const box = size === 'sm' ? 'h-8 w-8 text-xs' : 'h-14 w-14 text-base';
-  if (doctor.anhDaiDien)
-    return (
-      <img
-        src={doctor.anhDaiDien}
-        alt=""
-        className={`${box} flex-none rounded-full object-cover`}
-      />
-    );
   return (
-    <span
-      aria-hidden="true"
-      className={`${box} flex flex-none items-center justify-center rounded-full bg-brand-soft font-semibold text-brand-strong`}
-    >
-      {initialsOf(doctor.hoTen)}
-    </span>
+    <PhotoOrInitials
+      src={doctor.anhDaiDien}
+      className={`${box} flex-none rounded-full object-cover object-top`}
+      fallback={
+        <span
+          aria-hidden="true"
+          className={`${box} flex flex-none items-center justify-center rounded-full bg-brand-soft font-semibold text-brand-strong`}
+        >
+          {initialsOf(doctor.hoTen)}
+        </span>
+      }
+    />
   );
 }
 

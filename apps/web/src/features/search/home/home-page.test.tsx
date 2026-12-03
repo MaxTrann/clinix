@@ -41,6 +41,7 @@ const doctor: DoctorItem = {
     mucDatCoc: '0.00',
   },
   danhGia: { diemTrungBinh: null, soDanhGia: 0 },
+  anhDaiDien: null,
 };
 const page = <T,>(items: T[]) => ({
   items,
