@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { doctorNameWithTitle } from '../../../../shared/format/doctor-title';
 import { patientAppointmentDetailPath } from '../../../../shared/routes/booking-paths';
 import {
   formatVietnamTime,
@@ -65,7 +66,7 @@ function AppointmentCard({ appointment }: { appointment: PatientAppointment }) {
       <div className="mt-3 space-y-1.5">
         <CardLine icon={Stethoscope}>
           <p className="font-medium text-gray-900">
-            {appointment.bacSi}
+            {doctorNameWithTitle(appointment.chucDanhBacSi, appointment.bacSi)}
             <span className="font-normal text-gray-500">
               {' · '}
               {appointment.chuyenKhoa}

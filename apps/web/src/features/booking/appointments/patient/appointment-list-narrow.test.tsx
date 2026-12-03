@@ -77,7 +77,7 @@ const FILTER_LABELS = [
 ];
 
 describe('HD-01 thẻ lịch ở màn dưới 768 px', () => {
-  it('UIDS-01 390 px: không có bảng; mỗi thẻ đủ ngày giờ, bác sĩ, chuyên khoa, người khám, giá và cọc, chip, mã và liên kết Chi tiết; đúng thứ tự API', async () => {
+  it('UIDS-01, UICD-08 390 px: không có bảng; mỗi thẻ đủ ngày giờ, chức danh và bác sĩ, chuyên khoa, người khám, giá và cọc, chip, mã và liên kết Chi tiết; đúng thứ tự API', async () => {
     renderAt(390, [
       makeAppointment({
         maLichHen: 'CP20261020001',
@@ -89,6 +89,7 @@ describe('HD-01 thẻ lịch ở màn dưới 768 px', () => {
         trangThai: 'HoanThanh',
         thoiGian: '2026-10-17T17:30:00.000Z',
         bacSi: 'Lê Thảo Vy',
+        chucDanhBacSi: 'BS_CKII',
         chuyenKhoa: 'Nhi khoa',
         giaSnapshot: '250000.00',
         tienCoc: '50000.00',
@@ -105,7 +106,7 @@ describe('HD-01 thẻ lịch ở màn dưới 768 px', () => {
     for (const text of [
       'Thứ 3, 20/10/2026',
       '08:00',
-      'Nguyễn Minh Anh · Tim mạch',
+      'ThS.BS Nguyễn Minh Anh · Tim mạch',
       'Nguyễn Văn A',
       'Giá khám 300.000đ · Cọc yêu cầu 100.000đ',
       'Chờ thanh toán',
@@ -117,7 +118,7 @@ describe('HD-01 thẻ lịch ở màn dưới 768 px', () => {
     for (const text of [
       'Chủ nhật, 18/10/2026',
       '00:30',
-      'Lê Thảo Vy · Nhi khoa',
+      'BS.CKII Lê Thảo Vy · Nhi khoa',
       'Giá khám 250.000đ · Cọc yêu cầu 50.000đ',
       'Hoàn thành',
       'CP20261018002',

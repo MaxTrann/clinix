@@ -14,7 +14,7 @@ import type {
   PatientAppointmentRow,
 } from './patient-appointments.repository.js';
 
-// Ánh xạ hàng thô thành JSON cho Bệnh nhân, dùng CHUNG cho danh sách (B1) và chi tiết (B2): chỉ MỘT nơi viết `choPhepHuy` và mười hai khoá của một lịch (task B2;
+// Ánh xạ hàng thô thành JSON cho Bệnh nhân, dùng CHUNG cho danh sách (B1) và chi tiết (B2): chỉ MỘT nơi viết `choPhepHuy` và mười ba khoá của một lịch (task B2;
 // TRACKING 3.15 B2-B). Chỉ liệt kê từng khoá (không trải hàng thô): cột thừa của repository, như `lichHenId`, không bao giờ ra ngoài (LSH-14).
 
 /** Bệnh nhân huỷ được không: hỏi ma trận P1 (LSH-13), không viết lại luật; ma trận đổi thì `choPhepHuy` đổi theo. Không cần `ctx` (không có điều kiện thời gian cho Bệnh nhân huỷ). */
@@ -22,10 +22,11 @@ export function canPatientCancel(trangThai: PatientVisibleState): boolean {
   return canTransition({ actor: 'BenhNhan', from: trangThai, to: 'DaHuy' }).ok;
 }
 
-// Mười khoá chung (`toItemCore`, dùng cả cho Lễ tân và Quản trị viên) cộng hai khoá riêng của Bệnh nhân: `hanThanhToan` và `choPhepHuy`. Thứ tự khoá trong JSON giữ như trước.
+// Mười khoá chung (`toItemCore`, dùng cả cho Lễ tân và Quản trị viên) cộng ba khoá riêng của Bệnh nhân: `chucDanhBacSi` (TQ-03), `hanThanhToan` và `choPhepHuy`.
 export function toItem(row: PatientAppointmentRow): PatientAppointmentItem {
   return {
     ...toItemCore(row),
+    chucDanhBacSi: row.chucDanhBacSi,
     hanThanhToan: row.hanThanhToan?.toISOString() ?? null,
     choPhepHuy: canPatientCancel(row.trangThai),
   };
@@ -68,7 +69,7 @@ function toRescheduleRequest(
 }
 
 /**
- * Chi tiết = mười hai khoá của `toItem` cộng chín khoá (`lyDoKham`, `thanhToan`, `hoanTien`, `thoiGianMayChu`, `moc`, `choPhepDoiLich`, `yeuCauDoiLich`, và booking UI6: `chucDanhBacSi`,
+ * Chi tiết = mười ba khoá của `toItem` cộng tám khoá (`lyDoKham`, `thanhToan`, `hoanTien`, `thoiGianMayChu`, `moc`, `choPhepDoiLich`, `yeuCauDoiLich`, và booking UI6:
  * `diaChiChiNhanh`), đồng thời `nguoiKham` có thêm `moiQuanHe` (`null` khi `laBanThan`). `serverTime` do người gọi lấy (đồng hồ giả
  * được trong test); ISO 8601 UTC, GIỮ mili giây (3.15.1, câu (d)). Hai khoá đổi lịch (reschedule B5) do `RescheduleDetailReader` quyết.
  */
@@ -89,7 +90,6 @@ export function toDetail(
     ...item,
     // Ghi đè khoá `nguoiKham` của dòng danh sách (giữ nguyên vị trí khoá): chi tiết thêm quan hệ để phiếu hẹn ghi "<tên> · <quan hệ>"
     nguoiKham: { ...item.nguoiKham, moiQuanHe: row.moiQuanHe },
-    chucDanhBacSi: row.chucDanhBacSi,
     diaChiChiNhanh: row.diaChiChiNhanh,
     lyDoKham: row.lyDoKham,
     thanhToan: toPayment(extras.thanhToan),
