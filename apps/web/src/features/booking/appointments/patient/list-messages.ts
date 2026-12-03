@@ -21,6 +21,8 @@ export const LIST_TEXT = {
   noneYet: 'Bạn chưa có lịch hẹn nào.',
   noMatch: 'Không có lịch hẹn nào khớp bộ lọc.',
   clearFilters: 'Xóa bộ lọc',
+  // Nút mở khối 5 ô lọc ở màn dưới 1024 px (HD-02, Đại 02/12/2026; mã Make `PatientAppointmentsPage`)
+  filterToggle: 'Bộ lọc',
   resultsRegion: 'Kết quả lịch hẹn',
   tableCaption: 'Danh sách lịch hẹn',
   columns: {
@@ -35,6 +37,10 @@ export const LIST_TEXT = {
   relativePerson: 'Người thân',
   detail: 'Chi tiết',
 } as const;
+
+// Dòng tiền trên thẻ lịch ở màn hẹp (HD-01). Đại chốt 03/12/2026: dùng đúng chữ đã có ở trang Tổng quan và phiếu Bước 6. `deposit` null = dịch vụ không cọc
+export const cardCostLine = (price: string, deposit: string | null) =>
+  `Giá khám ${price} · ${deposit === null ? 'Không cần cọc' : `Cọc yêu cầu ${deposit}`}`;
 
 // Chữ ẩn sau `Chi tiết` (booking F2): "Chi tiết lịch hẹn CP…", để người dùng trình đọc màn hình phân biệt các liên kết cùng tên trong bảng
 export const detailLinkSuffix = (maLichHen: string) => ` lịch hẹn ${maLichHen}`;
