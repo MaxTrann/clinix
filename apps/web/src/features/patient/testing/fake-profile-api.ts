@@ -6,6 +6,7 @@ import type { AdminScope, ProfileBranch } from '../profile/profile-types';
 // (hoặc 401 nếu không token) cho đường dẫn lạ, nên mọi test mở trang "Hồ sơ người khám" cần hàm này: nó trả `{ items: [] }` cho
 // danh sách người thân khi test không nêu dữ liệu. Lời gọi người thân ghi RIÊNG (`api.relatives`), không lẫn vào `api.requests` và
 // `count()` của hồ sơ. Dữ liệu giả đuôi `.invalid`, không dữ liệu thật.
+// Ảnh đại diện (PR2): GET, PUT, DELETE /api/profile/avatar, ghi riêng ở `api.avatar`; chưa đặt `stored` thì GET trả 204 như API.
 
 type FetchLike = (
   input: RequestInfo | URL,
@@ -15,6 +16,9 @@ type Method = 'GET' | 'PUT';
 // 'DEACTIVATE' là `POST …/:id/deactivate` (khoá riêng để `failNext('POST')` của test tạo hồ sơ không bị lấy nhầm)
 type RelativeMethod = 'GET' | 'POST' | 'PUT' | 'DEACTIVATE';
 type Override = (init?: RequestInit) => Response | Promise<Response>;
+type AvatarMethod = 'GET' | 'PUT' | 'DELETE';
+
+const AVATAR_PATH = '/api/profile/avatar';
 
 // Đúng 10 khoá của GET /profile (PLAN 5.7)
 export interface FakeProfileData {
@@ -160,6 +164,11 @@ export function createFakeProfileApi(
     PUT: [],
     DEACTIVATE: [],
   };
+  const avatarOverrides: Record<AvatarMethod, Override[]> = {
+    GET: [],
+    PUT: [],
+    DELETE: [],
+  };
 
   // Giữ lần gọi kế tiếp cho tới khi test tự trả phản hồi
   function holder(failNext: (override: Override) => void) {
@@ -217,6 +226,36 @@ export function createFakeProfileApi(
       },
     },
 
+    avatar: {
+      // Byte ảnh đang lưu; null ⇒ chưa có ảnh
+      stored: null as Blob | null,
+      requests: [] as {
+        method: AvatarMethod;
+        headers: Headers;
+        body: BodyInit | null | undefined;
+      }[],
+      count(method: AvatarMethod): number {
+        return api.avatar.requests.filter(
+          (request) => request.method === method,
+        ).length;
+      },
+      failNext(method: AvatarMethod, override: Override) {
+        avatarOverrides[method].push(override);
+      },
+      // Giữ lần gọi kế tiếp cho tới khi test tự trả phản hồi (200, 204 hay lỗi)
+      hold(method: AvatarMethod) {
+        let release!: (response: Response) => void;
+        api.avatar.failNext(
+          method,
+          () =>
+            new Promise<Response>((resolve) => {
+              release = resolve;
+            }),
+        );
+        return (response: Response) => release(response);
+      },
+    },
+
     fetch: async (
       input: RequestInfo | URL,
       init?: RequestInit,
@@ -225,6 +264,7 @@ export function createFakeProfileApi(
       if (path === RELATIVES_PATH || path.startsWith(`${RELATIVES_PATH}/`)) {
         return api.handleRelatives(path, init);
       }
+      if (path === AVATAR_PATH) return api.handleAvatar(init);
       if (path !== '/api/profile') {
         return delegate(input, init);
       }
@@ -248,6 +288,31 @@ export function createFakeProfileApi(
         };
       }
       return json(200, api.profile);
+    },
+
+    async handleAvatar(init?: RequestInit): Promise<Response> {
+      const method = (init?.method ?? 'GET') as AvatarMethod;
+      api.avatar.requests.push({
+        method,
+        headers: new Headers(init?.headers),
+        body: init?.body,
+      });
+
+      const override = avatarOverrides[method].shift();
+      if (override) return override(init);
+
+      if (method === 'PUT') {
+        api.avatar.stored = (init?.body as FormData).get('file') as Blob;
+        return json(200, { anhDaiDien: 'profile/avatar' });
+      }
+      if (method === 'DELETE') api.avatar.stored = null;
+      if (method === 'GET' && api.avatar.stored) {
+        return new Response(api.avatar.stored, {
+          status: 200,
+          headers: { 'Content-Type': 'image/webp' },
+        });
+      }
+      return new Response(null, { status: 204 });
     },
 
     async handleRelatives(path: string, init?: RequestInit): Promise<Response> {

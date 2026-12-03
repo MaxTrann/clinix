@@ -1,6 +1,8 @@
 import { Pencil } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
+import { AvatarPanel, AvatarPicker, AvatarRemoveLink } from './avatar-editor';
 import { initialsOf } from './profile-format';
+import type { AvatarEditor } from './use-avatar-editor';
 
 export interface ProfileCardProps {
   name: string;
@@ -8,39 +10,57 @@ export interface ProfileCardProps {
   badge: string;
   // Chỗ nút bên phải đầu thẻ (nút "Chỉnh sửa" ở chế độ xem; chế độ sửa không có)
   action?: ReactNode;
+  // Khối đổi ảnh đại diện: chỉ thẻ "Bản thân" truyền; thẻ người thân giữ chữ viết tắt
+  avatar?: AvatarEditor;
   children: ReactNode;
 }
 
-// Vỏ thẻ hồ sơ (frame `416:2`, `432:2`): avatar chữ viết tắt, tên, nhãn, đường kẻ, rồi phần thân do nơi dùng truyền vào.
-// Không có biểu tượng máy ảnh: ảnh đại diện hoãn (Q4 = A), nút không làm gì là điều khiển chết (TRACKING F3-K).
+// Vỏ thẻ hồ sơ (frame `416:2`, `432:2`): avatar, tên, nhãn, đường kẻ, rồi phần thân do nơi dùng truyền vào.
+// Avatar là chữ viết tắt; có `avatar` thì thành nút đổi ảnh (Make: biểu tượng máy ảnh, "Bỏ ảnh" cạnh nhãn).
 // Màu theo token ADR 0004: chữ trắng trên brand-strong 5,28:1, brand-strong trên brand-soft 5,07:1 (Figma #49bce2 chỉ 2,19:1 và 2,05:1).
 export function ProfileCard({
   name,
   badge,
   action,
+  avatar,
   children,
 }: ProfileCardProps) {
+  const initials = (
+    <span
+      aria-hidden="true"
+      className="flex size-[3.2rem] shrink-0 items-center justify-center rounded-full bg-brand-strong text-lg font-bold text-white"
+    >
+      {initialsOf(name)}
+    </span>
+  );
   return (
     <div className="rounded-xl border border-gray-200 bg-white">
       <div className="flex flex-wrap items-center gap-4 px-[1.6rem] py-[1.3333rem]">
-        <span
-          aria-hidden="true"
-          className="flex size-[3.2rem] shrink-0 items-center justify-center rounded-full bg-brand-strong text-lg font-bold text-white"
-        >
-          {initialsOf(name)}
-        </span>
+        {avatar ? (
+          <AvatarPicker editor={avatar} sizeClass="size-[3.2rem]">
+            {initials}
+          </AvatarPicker>
+        ) : (
+          initials
+        )}
         <div className="min-w-0 flex-1">
           <p className="text-lg leading-normal font-bold break-words text-gray-900">
             {name}
           </p>
-          <p className="mt-[3px]">
+          <p
+            className={
+              avatar ? 'mt-[3px] flex flex-wrap items-center gap-2' : 'mt-[3px]'
+            }
+          >
             <span className="inline-block rounded-full bg-brand-soft px-2.5 py-0.5 text-xs leading-normal font-semibold text-brand-strong">
               {badge}
             </span>
+            {avatar && <AvatarRemoveLink editor={avatar} />}
           </p>
         </div>
         {action}
       </div>
+      {avatar && <AvatarPanel editor={avatar} className="px-[1.6rem] pb-3" />}
       <div className="border-t border-gray-100">{children}</div>
     </div>
   );
