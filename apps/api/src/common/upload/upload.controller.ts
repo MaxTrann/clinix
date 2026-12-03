@@ -8,7 +8,6 @@ import {
   Injectable,
   NestInterceptor,
   Post,
-  ServiceUnavailableException,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
@@ -22,23 +21,22 @@ import { Roles } from '../../auth/decorators/roles.decorator.js';
 import { RequireAdminScope } from '../../rbac/decorators/require-admin-scope.decorator.js';
 import { AppException } from '../errors/app.exception.js';
 import type { UploadPurpose } from './anh-tai-len.entity.js';
+import { UploadCapacity } from './upload-capacity.js';
 import { SPECIALTY_IMAGE_POLICY as P } from './upload-policy.js';
 import { UploadService } from './upload.service.js';
 
 @Injectable()
 export class UploadCapacityInterceptor implements NestInterceptor {
-  private active = 0;
+  constructor(
+    @Inject(UploadCapacity) private readonly capacity: UploadCapacity,
+  ) {}
+
   intercept(
     _context: ExecutionContext,
     next: CallHandler,
   ): Observable<unknown> {
-    if (this.active >= P.concurrent) throw new ServiceUnavailableException();
-    this.active++;
-    return next.handle().pipe(
-      finalize(() => {
-        this.active--;
-      }),
-    );
+    const release = this.capacity.acquire();
+    return next.handle().pipe(finalize(release));
   }
 }
 
@@ -67,15 +65,15 @@ interface ImageFile {
   originalname: string;
 }
 
-// Hai route (ảnh chuyên khoa, ảnh đại diện bài viết) dùng CHUNG ba interceptor: đếm đồng thời toàn app (tối đa 2), multipart một tệp ≤ 10 MB, hạn xử lý.
-// `UploadCapacityInterceptor` là một provider duy nhất nên hai route chia sẻ cùng bộ đếm.
-const ImageUpload = () =>
+// Mọi route nhận ảnh dùng CHUNG ba interceptor: đếm đồng thời toàn app (tối đa 2, qua `UploadCapacity`), multipart đúng một tệp ≤ `inputBytes`, hạn xử lý.
+// Ảnh chuyên khoa và ảnh bài viết giữ trần mặc định 10 MB; ảnh đại diện người dùng truyền trần 5 MB.
+export const ImageUpload = (inputBytes: number = P.inputBytes) =>
   applyDecorators(
     UseInterceptors(
       UploadCapacityInterceptor,
       FileInterceptor('file', {
         limits: {
-          fileSize: P.inputBytes,
+          fileSize: inputBytes,
           files: 1,
           fields: 0,
           parts: 1,

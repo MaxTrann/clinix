@@ -89,6 +89,10 @@
 -- Cột cũ bai_viet.anh_dai_dien giữ nguyên (luôn NULL với bài mới). Năm câu ALTER nằm ở CUỐI file (khóa ngoại phải đứng sau CREATE TABLE anh_tai_len; cùng nếp P7 với chuyen_khoa) nên hai câu
 -- CREATE TABLE bai_viet và CREATE TABLE anh_tai_len ở trên KHÔNG đổi chữ nào; migration AnhDaiDienBaiViet1794484800000 chép nguyên văn năm câu đó. Không đổi số bảng, enum, CHECK.
 -- Chuyển đổi từ DB cũ: mục "article B4" ở cuối clinix_quy_tac_nghiep_vu.md.
+-- 03/12/2026 (ảnh đại diện người dùng, đảo Q4 của PLAN patient): tai_khoan thêm anh_tai_len_id (char(36) ascii_bin, nullable) kèm UNIQUE uq_tai_khoan_anh (một ảnh tối đa một tài khoản)
+-- và khóa ngoại fk_tai_khoan_anh tới anh_tai_len ON DELETE RESTRICT; CHECK chk_anh_muc_dich của anh_tai_len mở thêm 'AnhDaiDien' (DROP CHECK rồi ADD CONSTRAINT cùng tên).
+-- Cột cũ tai_khoan.anh_dai_dien giữ nguyên (không nơi nào ghi). Năm câu ALTER nằm ở CUỐI file nên hai câu CREATE TABLE tai_khoan và CREATE TABLE anh_tai_len ở trên KHÔNG đổi chữ nào;
+-- migration AnhDaiDienTaiKhoan1794657600000 chép nguyên văn năm câu đó. Không đổi số bảng, enum. Chuyển đổi từ DB cũ: mục "ảnh đại diện người dùng" ở cuối clinix_quy_tac_nghiep_vu.md.
 -- Cần MySQL >= 8.0.17: CHECK thật sự được thực thi từ 8.0.16 (bản cũ chỉ phân tích cú pháp); hàm JSON_SCHEMA_VALID của chk_cau_hinh_nhac_lich cần 8.0.17. Đã nạp thử trên MySQL 8.4.
 -- ============================================================================
 -- QUY TẮC DO DATABASE BẢO VỆ (CHECK / UNIQUE / cột sinh)
@@ -130,7 +134,8 @@
 --   * Phụ phí bác sĩ: mỗi (chuc_danh, so_nam_kinh_nghiem_tu) tối đa 1 dòng kể cả dòng đã tắt; phu_phi >= 0, mốc năm >= 0; số năm kinh nghiệm của bác sĩ >= 0 [đề xuất]  [phu_phi_bac_si_index_2 UNIQUE, chk_phu_phi_bac_si_gia_tri, chk_bac_si_kinh_nghiem]
 --   * Chức danh (7 mức) và học vị (5 mức) của bác sĩ phải tương thích: BS, BS_CKI, BS_CKII <-> BS (BS_CKI/BS_CKII là [đề xuất]); ThS_BS <-> ThS; TS_BS <-> TS; PGS_TS_BS <-> PGS; GS_TS_BS <-> GS  [chk_bac_si_chuc_danh_hoc_vi]
 --   * Nhật ký CapNhatCauHinh: đối tượng cau_hinh_he_thong mã 1, chi_tiet_thay_doi có truoc/sau cùng tập khóa và ly_do không rỗng [đề xuất]  [chk_nhat_ky_cap_nhat_cau_hinh]
---   * Mỗi ảnh tải lên gắn tối đa một bài viết (và tối đa một chuyên khoa); xóa dòng ảnh còn bài viết tham chiếu bị chặn; mục đích ảnh chỉ nhận 'ChuyenKhoa' hoặc 'BaiViet'  [bai_viet.uq_bai_viet_anh, fk_bai_viet_anh ON DELETE RESTRICT, anh_tai_len.chk_anh_muc_dich]
+--   * Mỗi ảnh tải lên gắn tối đa một bài viết (và tối đa một chuyên khoa); xóa dòng ảnh còn bài viết tham chiếu bị chặn; mục đích ảnh chỉ nhận 'ChuyenKhoa', 'BaiViet' hoặc 'AnhDaiDien'  [bai_viet.uq_bai_viet_anh, fk_bai_viet_anh ON DELETE RESTRICT, anh_tai_len.chk_anh_muc_dich]
+--   * Mỗi ảnh tải lên gắn tối đa một tài khoản làm ảnh đại diện; xóa dòng ảnh còn tài khoản tham chiếu bị chặn  [tai_khoan.uq_tai_khoan_anh, fk_tai_khoan_anh ON DELETE RESTRICT]
 --
 -- QUY TẮC DO TẦNG ỨNG DỤNG (SERVICE) BẢO VỆ - database không tự kiểm tra
 --   * Cặp (chi nhánh, dịch vụ) của bác sĩ và của lịch hẹn phải có trong chi_nhanh_dich_vu_kham
@@ -182,6 +187,7 @@
 --   * Thứ tự khoá tiền (quy tắc 61): 7a hàng đã có của giao_dich_thanh_toan / yeu_cau_rut_tien → 7b vi_noi_bo → 7c hàng mới của lich_su_hoan_tien, giao_dich_vi, lan_doi_soat_nap_vi
 --   * Thông báo của tiền (quy tắc 62): cùng giao dịch với luồng tiền; chỉ NapViThatBai, HoanCocThanhCong, HoanTienDacBiet, RutTienDuocDuyet, RutTienBiTuChoi có thêm email_thong_bao
 --   * Ảnh đại diện bài viết (quy tắc 70, article B4): gắn, thay, gỡ trong CÙNG giao dịch lưu bài, sau khóa bài và thẻ; ảnh phải do chính người lưu tải lên, ChuaGan, đã xác nhận, còn hạn, mục đích BaiViet; ảnh cũ sang ChoXoa; dọn ảnh KHÔNG xóa ảnh còn chuyên khoa hoặc bài viết tham chiếu (kiểm ở hai chỗ: lúc nhận việc và ngay trước khi xóa trên Cloudinary)
+--   * Ảnh đại diện người dùng (quy tắc 72): chỉ chủ tài khoản tự đổi hoặc bỏ; ảnh cũ sang ChoXoa trong cùng giao dịch; dọn ảnh KHÔNG xóa ảnh còn chuyên khoa, bài viết hoặc tài khoản tham chiếu (kiểm ở hai chỗ)
 -- ============================================================================
 
 SET NAMES utf8mb4;
@@ -1565,3 +1571,10 @@ ALTER TABLE `anh_tai_len` ADD CONSTRAINT `chk_anh_muc_dich` CHECK (`muc_dich` IN
 -- search B1-01, B2-01 (01/12/2026, giao diện đặt lịch theo Figma): mô tả ngắn của nhóm dịch vụ và của dịch vụ khám. Cột nullable đứng cuối bảng; NULL thì giao diện không hiện dòng mô tả.
 ALTER TABLE `nhom_dich_vu` ADD COLUMN `mo_ta` varchar(255) NULL COMMENT 'Mô tả ngắn hiện dưới tên nhóm (bước 1 đặt lịch, Trang chủ, trang quản trị), NULL thì không hiện';
 ALTER TABLE `dich_vu_kham` ADD COLUMN `mo_ta` varchar(255) NULL COMMENT 'Mô tả ngắn trên thẻ dịch vụ ở bước 2 đặt lịch (tối đa 2 dòng), NULL thì không hiện';
+
+-- ảnh đại diện người dùng (03/12/2026): ảnh của tài khoản qua anh_tai_len (mục đích AnhDaiDien). Đứng SAU khối P7 và article B4: khóa ngoại cần bảng anh_tai_len, CHECK nối tiếp CHECK của B4.
+ALTER TABLE `tai_khoan` ADD COLUMN `anh_tai_len_id` char(36) CHARACTER SET ascii COLLATE ascii_bin NULL;
+ALTER TABLE `tai_khoan` ADD UNIQUE KEY `uq_tai_khoan_anh` (`anh_tai_len_id`);
+ALTER TABLE `tai_khoan` ADD CONSTRAINT `fk_tai_khoan_anh` FOREIGN KEY (`anh_tai_len_id`) REFERENCES `anh_tai_len` (`anh_tai_len_id`) ON DELETE RESTRICT;
+ALTER TABLE `anh_tai_len` DROP CHECK `chk_anh_muc_dich`;
+ALTER TABLE `anh_tai_len` ADD CONSTRAINT `chk_anh_muc_dich` CHECK (`muc_dich` IN ('ChuyenKhoa','BaiViet','AnhDaiDien'));

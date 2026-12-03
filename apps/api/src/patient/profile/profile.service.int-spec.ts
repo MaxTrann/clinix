@@ -253,12 +253,14 @@ describe('ProfileService trên MySQL thật', () => {
     },
   );
 
-  it('PFI-12 (DN-23 kiểu ME-01) findProfile trả ĐÚNG các cột của danh sách trắng, không băm, không khoá đăng nhập, không mã tài khoản, không ảnh', async () => {
+  it('PFI-12 (DN-23 kiểu ME-01) findProfile trả ĐÚNG các cột của danh sách trắng, không băm, không khoá đăng nhập, không mã tài khoản, không URL ảnh', async () => {
     const { account } = await fx.patient(PERSONAL);
 
     const found = await profiles.findProfile(db.manager, account.taiKhoanId);
 
+    // `anhTaiLenId` (ảnh đại diện) chỉ để dịch vụ biết CÓ ảnh hay không; không ra ngoài API
     expect(Object.keys(found ?? {}).sort()).toEqual([
+      'anhTaiLenId',
       'chiNhanhId',
       'chiNhanhTen',
       'diaChi',
@@ -316,5 +318,25 @@ describe('ProfileService trên MySQL thật', () => {
     }
 
     expect(await snapshot()).toEqual(before);
+  });
+
+  it('PFI-15 tài khoản đã gắn ảnh ⇒ anhDaiDien là đường đọc ảnh, không phải URL hay mã ảnh', async () => {
+    const { account } = await fx.patient();
+    const id = '5b8e2a90-41c7-4f3d-9b16-2d7a0c5e8f21';
+    await db.query(
+      `INSERT INTO anh_tai_len (anh_tai_len_id, public_id, secure_url, nguoi_tai_len_id, muc_dich, trang_thai, tao_luc, het_han_gan_luc, upload_xac_nhan_luc)
+       VALUES (?, ?, 'https://example.test/a.webp', ?, 'AnhDaiDien', 'DaGan', '2026-12-03 08:00:00', '2026-12-04 08:00:00', '2026-12-03 08:00:00')`,
+      [id, `avatars/${id}`, account.taiKhoanId],
+    );
+    await db.query(
+      'UPDATE tai_khoan SET anh_tai_len_id = ? WHERE tai_khoan_id = ?',
+      [id, account.taiKhoanId],
+    );
+
+    const found = await service.getProfile(account.taiKhoanId);
+
+    expect(found.anhDaiDien).toBe('profile/avatar');
+    expect(JSON.stringify(found)).not.toContain(id);
+    expect(JSON.stringify(found)).not.toContain('example.test');
   });
 });

@@ -4,6 +4,8 @@ Status: Accepted
 Date: 2026-10-28  
 Scope: Admin P7, issue #51; consumer B1/F2
 
+Bổ sung: `0008-anh-dai-dien-nguoi-dung.md` (03/12/2026) dùng cùng sổ cái cho ảnh đại diện người dùng, giao qua API và không công khai.
+
 ## Quyết định và căn cứ
 
 Người dùng đã chọn Cloudinary thay Docker volume, duyệt thiết kế dữ liệu/API/vòng đời ảnh, policy tối ưu có điều kiện và yêu cầu triển khai trong chat ngày 28/10/2026. ADR này ghi quyết định đó, không phải bằng chứng nghiệm thu.
