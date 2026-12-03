@@ -20,5 +20,7 @@ import { DoctorUpdateService } from './doctor-update.service.js';
     DoctorUpdateRepository,
     DoctorUpdateService,
   ],
+  // Chỉ xuất bộ ĐỌC: `doctor/self-profile` dùng cho GET /doctor/profile (ảnh đại diện PR2b); đường ghi giữ trong module
+  exports: [DoctorRepository],
 })
 export class DoctorProfileModule {}

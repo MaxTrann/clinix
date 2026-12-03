@@ -171,3 +171,43 @@ describe('StackedProfilePage (HS-17, HS-21)', () => {
     expect(GENERIC_ERROR_MESSAGE).not.toBe(NETWORK_ERROR_MESSAGE);
   });
 });
+
+// ảnh đại diện PR2b: hai prop tuỳ chọn cho trang của Bác sĩ (module doctor). Không truyền thì trang Lễ tân, Quản trị viên giữ nguyên.
+describe('StackedProfilePage: tên hiển thị và cột phụ', () => {
+  // Dấu ':' của lớp Tailwind phải thoát bằng HAI gạch chéo trong chuỗi. Ca "có asideOf" bên dưới là đối chứng dương:
+  // cùng selector này phải tìm thấy lưới, nếu không thì `toBeNull()` ở ca đầu chẳng chứng minh gì.
+  const columns = (container: HTMLElement) =>
+    container.querySelector<HTMLElement>('.lg\\:grid-cols-2');
+
+  it('PW-104 không truyền asideOf, nameOf ⇒ không chia cột, tên là hoTen', async () => {
+    const { container } = await renderStacked(config());
+    await ready();
+
+    expect(columns(container)).toBeNull();
+    expect(
+      screen.getByText(SAMPLE_PROFILE.hoTen, { selector: 'dd' }),
+    ).toBeInTheDocument();
+  });
+
+  it('PW-104 có asideOf, nameOf ⇒ hai cột; tên mới ở thẻ đầu và hàng "Họ và tên"; chữ viết tắt vẫn theo hoTen', async () => {
+    const { container } = await renderStacked(
+      config({
+        nameOf: (profile: Profile) => `TS ${profile.hoTen}`,
+        asideOf: (profile: Profile) => <p>PHẦN PHỤ {profile.email}</p>,
+      }),
+    );
+    await ready();
+
+    expect(columns(container)).not.toBeNull();
+    const grid = columns(container)!;
+    expect(grid).toHaveClass('grid', 'grid-cols-1');
+    expect(
+      within(grid).getByRole('region', { name: 'Thông tin cá nhân' }),
+    ).toBeInTheDocument();
+    expect(grid).toHaveTextContent(`PHẦN PHỤ ${SAMPLE_PROFILE.email}`);
+    expect(screen.getAllByText(`TS ${SAMPLE_PROFILE.hoTen}`)).toHaveLength(2);
+    expect(
+      screen.getByRole('button', { name: 'Đổi ảnh đại diện' }),
+    ).toHaveTextContent(/^NV$/);
+  });
+});
