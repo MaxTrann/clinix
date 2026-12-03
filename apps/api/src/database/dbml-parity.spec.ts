@@ -263,15 +263,58 @@ describe('clinix.dbml khớp clinix_mysql.sql ở ảnh đại diện bài viế
     expect(articleColumnLine(withoutLine)).toBeUndefined();
   });
 
-  it('ABI-01: Note của anh_tai_len nêu CHECK muc_dich nhận ChuyenKhoa và BaiViet, khớp CHECK của câu ALTER cuối ở SQL', () => {
+  it('ABI-01: Note của anh_tai_len nêu CHECK muc_dich nhận ChuyenKhoa và BaiViet, khớp CHECK ở câu ALTER cuối của SQL', () => {
     const note = dbmlBlock(dbml, 'Table anh_tai_len').find((line) =>
       line.startsWith('  Note:'),
     );
     expect(note).toContain('CHECK muc_dich IN (ChuyenKhoa, BaiViet');
     expect(note).not.toContain('muc_dich=ChuyenKhoa');
+    // ảnh đại diện người dùng (đổi): sau B4 còn một câu mở CHECK nữa nên đọc câu CUỐI, không phải câu đầu
     const check = officialStatementsFor(['anh_tai_len'])
       .map(normalizeStatement)
-      .find((sql) => sql.includes('ADD CONSTRAINT `chk_anh_muc_dich`'));
-    expect(check).toContain("IN ('ChuyenKhoa','BaiViet')");
+      .filter((sql) => sql.includes('ADD CONSTRAINT `chk_anh_muc_dich`'))
+      .at(-1);
+    expect(check).toContain("IN ('ChuyenKhoa','BaiViet','AnhDaiDien')");
+  });
+});
+
+// Ảnh đại diện người dùng — AVD-01 phần dbml: cột tai_khoan.anh_tai_len_id ở dbml (unique, ref tới anh_tai_len, cuối bảng như cột ADD COLUMN thật) khớp các câu ALTER của clinix_mysql.sql.
+describe('clinix.dbml khớp clinix_mysql.sql ở ảnh đại diện người dùng', () => {
+  const avatarColumnLine = (source: string): string | undefined =>
+    dbmlBlock(source, 'Table tai_khoan').find((line) =>
+      line.startsWith('  anh_tai_len_id '),
+    );
+
+  it('AVD-01: dbml khai tai_khoan.anh_tai_len_id unique, ref tới anh_tai_len, đứng CUỐI bảng; Note của anh_tai_len nêu AnhDaiDien; SQL có đúng ba ALTER của tai_khoan; ca âm: bỏ dòng khỏi dbml thì không còn thấy', () => {
+    const line = avatarColumnLine(dbml);
+    expect(line).toBeDefined();
+    expect(line).toContain('char(36)');
+    expect(line).toContain('unique');
+    expect(line).toContain('ref: > anh_tai_len.anh_tai_len_id');
+    expect(dbmlColumns(dbml, 'tai_khoan')).toEqual([
+      ...sqlColumns('tai_khoan'),
+      'anh_tai_len_id',
+    ]);
+    expect(
+      dbmlBlock(dbml, 'Table anh_tai_len').find((row) =>
+        row.startsWith('  Note:'),
+      ),
+    ).toContain('CHECK muc_dich IN (ChuyenKhoa, BaiViet, AnhDaiDien');
+    expect(
+      officialStatementsFor(['tai_khoan'])
+        .map(normalizeStatement)
+        .filter(
+          (sql) =>
+            sql.startsWith('ALTER TABLE `tai_khoan` ADD ') &&
+            sql.includes('`anh_tai_len_id`'),
+        ),
+    ).toHaveLength(3);
+    const withoutLine = dbml.replace(
+      `${line}
+`,
+      '',
+    );
+    expect(withoutLine).not.toBe(dbml);
+    expect(avatarColumnLine(withoutLine)).toBeUndefined();
   });
 });

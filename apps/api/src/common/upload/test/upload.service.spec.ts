@@ -13,13 +13,16 @@ function fixture() {
   };
   const processor = {
     process: vi.fn().mockResolvedValue(Buffer.from('ket-qua')),
+    processAvatar: vi.fn().mockResolvedValue(Buffer.from('anh-dai-dien')),
   };
   const provider = {
     configured: true,
     prefix: 'clinix/test/specialties',
     articlePrefix: 'clinix/test/articles',
+    avatarPrefix: 'clinix/test/avatars',
     upload: vi.fn().mockResolvedValue('https://example.test/anh.webp'),
     delete: vi.fn(),
+    download: vi.fn(),
   };
   const service = new UploadService(
     repository as unknown as UploadRepository,
@@ -117,5 +120,62 @@ describe('CK-11/SE-A7 — điều phối upload', () => {
       f.service.upload('1', Buffer.from('anh'), 'anh.png'),
     ).rejects.toThrow('db');
     expect(f.provider.delete).not.toHaveBeenCalled();
+  });
+});
+
+// Ảnh đại diện người dùng: mọi vai trò tự tải ảnh của mình, nên KHÔNG kiểm quyền Quản trị viên; tài khoản do tầng gọi lấy từ token.
+describe('AVA-04 — điều phối tải ảnh đại diện', () => {
+  it('không kiểm quyền quản trị; dùng chính sách ảnh đại diện, thư mục riêng, mục đích AnhDaiDien; sổ cái trước Cloudinary', async () => {
+    const f = fixture();
+    f.repository.isSystemAdmin.mockResolvedValue(false);
+
+    const result = await f.service.uploadAvatar(
+      '7',
+      Buffer.from('anh'),
+      'anh.png',
+    );
+
+    expect(f.repository.isSystemAdmin).not.toHaveBeenCalled();
+    expect(f.processor.processAvatar).toHaveBeenCalledWith(
+      Buffer.from('anh'),
+      'anh.png',
+    );
+    expect(f.processor.process).not.toHaveBeenCalled();
+    const publicId = `clinix/test/avatars/${result.uploadId}`;
+    expect(f.provider.upload).toHaveBeenCalledWith(
+      Buffer.from('anh-dai-dien'),
+      publicId,
+    );
+    const pending = f.repository.createPending.mock.calls[0]!;
+    expect([pending[0], pending[1], pending[2], pending[5]]).toEqual([
+      result.uploadId,
+      publicId,
+      '7',
+      'AnhDaiDien',
+    ]);
+    expect(f.repository.createPending.mock.invocationCallOrder[0]).toBeLessThan(
+      f.provider.upload.mock.invocationCallOrder[0]!,
+    );
+    expect(f.repository.confirm).toHaveBeenCalledOnce();
+  });
+
+  it('chưa cấu hình Cloudinary ⇒ 503 trước khi giải mã ảnh hay ghi DB', async () => {
+    const f = fixture();
+    f.provider.configured = false;
+    await expect(
+      f.service.uploadAvatar('7', Buffer.from('anh'), 'anh.png'),
+    ).rejects.toMatchObject({ status: 503 });
+    expect(f.processor.processAvatar).not.toHaveBeenCalled();
+    expect(f.repository.createPending).not.toHaveBeenCalled();
+  });
+
+  it('Cloudinary lỗi ⇒ không xác nhận, đánh dấu cần kiểm tra', async () => {
+    const f = fixture();
+    f.provider.upload.mockRejectedValue(new ServiceUnavailableException());
+    await expect(
+      f.service.uploadAvatar('7', Buffer.from('anh'), 'anh.png'),
+    ).rejects.toMatchObject({ status: 503 });
+    expect(f.repository.markUnknown).toHaveBeenCalledOnce();
+    expect(f.repository.confirm).not.toHaveBeenCalled();
   });
 });

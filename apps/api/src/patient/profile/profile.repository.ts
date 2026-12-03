@@ -20,6 +20,8 @@ export interface ProfileRow {
   gioiTinh: string | null;
   ngaySinh: string | null;
   diaChi: string | null;
+  /** Mã ảnh đại diện đang gắn; chỉ dùng để biết CÓ ảnh hay không, không ra ngoài API */
+  anhTaiLenId: string | null;
   /** Chỉ có nghĩa với Quản trị viên (`NOT NULL` ở bảng `quan_tri_vien`): `null` ở Quản trị viên nghĩa là thiếu hàng vai trò */
   phamViQuanTri: PhamViQuanTri | null;
   /** Chi nhánh của ĐÚNG bảng vai trò ứng với `loai_tai_khoan`; `null` với Bệnh nhân và Quản trị viên Toàn hệ thống */
@@ -34,7 +36,7 @@ export interface ProfileRow {
 //    ở +07:00). `bigint` (chi_nhanh_id) ra chuỗi. Đã thử thật trên MySQL (TRACKING B1-D).
 export const PROFILE_SQL = `SELECT t.loai_tai_khoan AS loaiTaiKhoan, t.trang_thai AS trangThai, t.ho_ten AS hoTen,
   t.email AS email, t.so_dien_thoai AS soDienThoai, t.gioi_tinh AS gioiTinh,
-  DATE_FORMAT(t.ngay_sinh, '%Y-%m-%d') AS ngaySinh, t.dia_chi AS diaChi,
+  DATE_FORMAT(t.ngay_sinh, '%Y-%m-%d') AS ngaySinh, t.dia_chi AS diaChi, t.anh_tai_len_id AS anhTaiLenId,
   qtv.pham_vi_quan_tri AS phamViQuanTri, cn.chi_nhanh_id AS chiNhanhId, cn.ten AS chiNhanhTen
 FROM tai_khoan t
 LEFT JOIN bac_si bs ON bs.tai_khoan_id = t.tai_khoan_id

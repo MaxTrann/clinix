@@ -289,3 +289,34 @@ export function maskMoTaDanhMuc(statements: readonly string[]): string[] {
     (statement) => !isMoTaDanhMucStatement(statement.trim()),
   );
 }
+
+// Ảnh đại diện người dùng: năm câu ALTER ở CUỐI file chính thức (tai_khoan: cột `anh_tai_len_id`, UNIQUE `uq_tai_khoan_anh`, khóa ngoại `fk_tai_khoan_anh`; anh_tai_len: DROP CHECK
+// rồi ADD CONSTRAINT mở thêm 'AnhDaiDien'). Câu DROP CHECK TRÙNG NGUYÊN VĂN câu của article B4 nên không nhận ra được bằng chữ: chỉ bỏ câu DROP CHECK đứng NGAY TRƯỚC câu mở
+// 'AnhDaiDien'. Vì vậy phải gọi mặt nạ này TRƯỚC `maskAnhDaiDienBaiViet`/`isAnhDaiDienBaiVietStatement`.
+const ANH_DAI_DIEN_NGUOI_DUNG_PATTERNS: readonly RegExp[] = [
+  /^ALTER TABLE `tai_khoan` ADD COLUMN `anh_tai_len_id` /,
+  /^ALTER TABLE `tai_khoan` ADD UNIQUE KEY `uq_tai_khoan_anh` /,
+  /^ALTER TABLE `tai_khoan` ADD CONSTRAINT `fk_tai_khoan_anh` /,
+];
+const MO_MUC_DICH_ANH_DAI_DIEN_PATTERN =
+  /^ALTER TABLE `anh_tai_len` ADD CONSTRAINT `chk_anh_muc_dich` .*'AnhDaiDien'/;
+const BO_CHECK_MUC_DICH =
+  'ALTER TABLE `anh_tai_len` DROP CHECK `chk_anh_muc_dich`';
+
+/**
+ * Che phần ảnh đại diện người dùng khỏi các câu CHÍNH THỨC của `tai_khoan` và `anh_tai_len`: migration auth và migration ảnh (P7, B4) tạo bảng trước khi các câu này có.
+ * Trạng thái cuối được so bằng SHOW CREATE TABLE (schema-parity.int-spec.ts) và bằng ca AVD-01 của migration-source.spec.ts.
+ */
+export function maskAnhDaiDienNguoiDung(
+  statements: readonly string[],
+): string[] {
+  const opensAvatar = (statement: string | undefined): boolean =>
+    MO_MUC_DICH_ANH_DAI_DIEN_PATTERN.test(statement?.trim() ?? '');
+  return statements.filter((statement, index) => {
+    const sql = statement.trim();
+    if (ANH_DAI_DIEN_NGUOI_DUNG_PATTERNS.some((pattern) => pattern.test(sql)))
+      return false;
+    if (opensAvatar(sql)) return false;
+    return !(sql === BO_CHECK_MUC_DICH && opensAvatar(statements[index + 1]));
+  });
+}

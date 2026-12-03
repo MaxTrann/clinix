@@ -77,6 +77,18 @@ export class TaiKhoan {
   })
   thoiDiemTao!: Date;
 
+  /** Ảnh đại diện đang gắn trong `anh_tai_len` (mục đích `AnhDaiDien`); chỉ `UploadRepository` ghi. UNIQUE `uq_tai_khoan_anh`, khoá ngoại `fk_tai_khoan_anh` ON DELETE RESTRICT do migration tạo. */
+  @Column({
+    name: 'anh_tai_len_id',
+    type: 'char',
+    length: 36,
+    charset: 'ascii',
+    collation: 'ascii_bin',
+    nullable: true,
+    unique: true,
+  })
+  anhTaiLenId!: string | null;
+
   // Phía không giữ khoá ngoại của quan hệ 1–1 với benh_nhan
   @OneToOne(() => BenhNhan, (benhNhan) => benhNhan.taiKhoan)
   benhNhan?: Relation<BenhNhan>;

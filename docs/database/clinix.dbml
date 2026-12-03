@@ -29,6 +29,8 @@
 // tốc độ gửi (số đo X1 M4). Không đổi bảng, cột, enum. Chuyển đổi từ DB cũ: mục "chat P2" ở cuối clinix_quy_tac_nghiep_vu.md.
 // 28/11/2026 (scope article, task B4, issue #801): bai_viet thêm anh_tai_len_id (char(36), nullable, unique, ref tới anh_tai_len; UNIQUE uq_bai_viet_anh và khóa ngoại RESTRICT ở clinix_mysql.sql) để lưu ảnh đại diện
 // qua Cloudinary (mục đích BaiViet); Note của anh_tai_len đổi: CHECK muc_dich nhận ChuyenKhoa và BaiViet. Cột anh_dai_dien giữ nguyên. Không đổi số bảng, enum. Khớp migration AnhDaiDienBaiViet1794484800000.
+// 03/12/2026 (ảnh đại diện người dùng, đảo Q4 của PLAN patient): tai_khoan thêm anh_tai_len_id (char(36), nullable, unique, ref tới anh_tai_len; UNIQUE uq_tai_khoan_anh và khóa ngoại RESTRICT ở clinix_mysql.sql);
+// Note của anh_tai_len đổi: CHECK muc_dich thêm AnhDaiDien. Cột tai_khoan.anh_dai_dien giữ nguyên. Không đổi số bảng, enum. Khớp migration AnhDaiDienTaiKhoan1794657600000.
 // Sinh từ Class Diagram + các quyết định của nhóm ngày 16/10/2026
 // Dịch vụ tách 3 khái niệm: nhom_dich_vu (điều hướng) - chuyen_khoa (lĩnh vực bác sĩ) - dich_vu_kham (thứ đặt lịch, có giá/cọc/hoàn hủy)
 // DBMS mục tiêu: MySQL 8.0.17+ (utf8mb4); CHECK thật sự được thực thi từ 8.0.16, hàm JSON_SCHEMA_VALID trong chk_cau_hinh_nhac_lich cần 8.0.17
@@ -312,6 +314,7 @@ Table tai_khoan {
   khoa_dang_nhap_den datetime [note: 'Còn ở tương lai thì đang bị khóa đăng nhập (5 lần sai liên tiếp, khóa 15 phút); NULL = không khóa']
   loai_tai_khoan loai_tai_khoan_enum [not null, note: 'Cột đề xuất thêm để biết nhanh loại tài khoản, không cần JOIN 4 bảng con']
   thoi_diem_tao datetime [not null, default: `now()`, note: 'Thời điểm đăng ký tài khoản']
+  anh_tai_len_id char(36) [unique, ref: > anh_tai_len.anh_tai_len_id, note: 'ảnh đại diện (nullable, FK RESTRICT, UNIQUE); cột anh_dai_dien cũ giữ nguyên, không nơi nào ghi']
 
   Note: 'CHECK trong SQL: (1) ChoKichHoat thì mat_khau_bam NULL, DangHoatDong thì mat_khau_bam NOT NULL, NgungHoatDong không ràng buộc (chk_tai_khoan_mat_khau); (2) tài khoản BenhNhan không bao giờ ở ChoKichHoat (chk_tai_khoan_cho_kich_hoat_nhan_su). Kích hoạt: nhân sự mở liên kết (ma_xac_thuc loai KichHoatNhanSu) và đặt mật khẩu; mat_khau_bam, trang_thai = DangHoatDong và da_dung_luc của liên kết được ghi trong CÙNG 1 giao dịch. Không còn mật khẩu tạm và cờ bắt buộc đổi mật khẩu.'
 }
@@ -1032,5 +1035,5 @@ Table anh_tai_len {
   indexes {
     (trang_thai, thu_xoa_lai_luc, het_han_gan_luc) [name: 'ix_anh_don']
   }
-  Note: 'P7: FK RESTRICT; CHECK muc_dich IN (ChuyenKhoa, BaiViet; BaiViet do article B4 thêm), so_lan_thu_xoa 0..5, URL/xác nhận cùng NULL hoặc cùng có giá trị, DaGan phải xác nhận; token/hạn lease cùng NULL hoặc cùng có giá trị. Chi tiết constraint ở canonical SQL.'
+  Note: 'P7: FK RESTRICT; CHECK muc_dich IN (ChuyenKhoa, BaiViet, AnhDaiDien; BaiViet do article B4 thêm, AnhDaiDien cho ảnh đại diện người dùng), so_lan_thu_xoa 0..5, URL/xác nhận cùng NULL hoặc cùng có giá trị, DaGan phải xác nhận; token/hạn lease cùng NULL hoặc cùng có giá trị. Chi tiết constraint ở canonical SQL.'
 }
