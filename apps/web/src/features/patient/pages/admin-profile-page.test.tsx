@@ -80,8 +80,8 @@ describe('mở trang và chế độ xem (HS-17, HS-21)', () => {
     ).toContainElement(screen.getByRole('heading', { level: 1 }));
   });
 
-  it('AP-02 HS-21 Toàn hệ thống: thẻ đầu có tên, dòng phụ "Quản trị viên toàn hệ thống", avatar "AC" aria-hidden; KHÔNG nhãn "Đang hoạt động", không nút máy ảnh', async () => {
-    const { container } = await renderAdminProfilePage({ withLayout: false });
+  it('AP-02 HS-21 Toàn hệ thống: thẻ đầu có tên, dòng phụ "Quản trị viên toàn hệ thống", avatar "AC" aria-hidden trong nút "Đổi ảnh đại diện"; KHÔNG nhãn "Đang hoạt động"', async () => {
+    await renderAdminProfilePage({ withLayout: false });
     await ready();
 
     expect(
@@ -90,12 +90,10 @@ describe('mở trang và chế độ xem (HS-17, HS-21)', () => {
     expect(screen.getByText('Quản trị viên toàn hệ thống')).toBeInTheDocument();
     const initials = screen.getByText('AC');
     expect(initials).toHaveAttribute('aria-hidden', 'true');
-    expect(initials.closest('button')).toBeNull();
+    expect(initials.closest('button')).toBe(
+      screen.getByRole('button', { name: 'Đổi ảnh đại diện' }),
+    );
     expect(screen.queryByText('Đang hoạt động')).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: /ảnh|camera|máy ảnh/i }),
-    ).toBeNull();
-    expect(container.querySelector('svg.lucide-camera')).toBeNull();
     const card = screen.getByRole('region', { name: 'Thông tin cá nhân' });
     expect(within(card).getAllByRole('button')).toHaveLength(1);
   });

@@ -11,6 +11,7 @@ import { InfoRows, ProfileRowsCard } from './profile-rows-card';
 import { SavedNotice } from './profile-saved-notice';
 import { ProfileSummaryCard } from './profile-summary-card';
 import type { Profile } from './profile-types';
+import { useAvatarEditor, type AvatarEditor } from './use-avatar-editor';
 import { useProfile } from './use-profile';
 import { useProfileEditing } from './use-profile-editing';
 
@@ -35,7 +36,7 @@ export interface StackedProfilePageProps {
 type ReadyProps = Pick<
   StackedProfilePageProps,
   'subtitleOf' | 'statusLabel' | 'extraRowsOf' | 'extraReadOnlyOf'
-> & { profile: Profile };
+> & { profile: Profile; avatar: AvatarEditor };
 
 // Phần có dữ liệu: thẻ đầu, thẻ thông tin (xem hoặc sửa tại chỗ). Trạng thái xem, sửa, lưu, focus nằm ở `useProfileEditing`.
 function ReadyContent({
@@ -44,6 +45,7 @@ function ReadyContent({
   statusLabel,
   extraRowsOf,
   extraReadOnlyOf,
+  avatar,
   editing,
   saved,
   editButton,
@@ -57,6 +59,7 @@ function ReadyContent({
         name={profile.hoTen}
         subtitle={subtitleOf(profile)}
         statusLabel={statusLabel}
+        avatar={avatar}
       />
       <div className="mt-5">
         <SavedNotice saved={saved} />
@@ -107,6 +110,7 @@ export function StackedProfilePage({
 }: StackedProfilePageProps) {
   const { state, retry, replace } = useProfile();
   const editing = useProfileEditing(replace);
+  const avatar = useAvatarEditor();
 
   return (
     <section className={widthClass}>
@@ -119,7 +123,12 @@ export function StackedProfilePage({
           <ErrorState error={state.error} onRetry={retry} />
         )}
         {state.status === 'ready' && (
-          <ReadyContent profile={state.profile} {...readyProps} {...editing} />
+          <ReadyContent
+            profile={state.profile}
+            avatar={avatar}
+            {...readyProps}
+            {...editing}
+          />
         )}
       </div>
 

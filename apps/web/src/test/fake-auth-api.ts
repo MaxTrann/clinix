@@ -179,6 +179,10 @@ export function createFakeAuthApi(
       if (path === '/chat/conversations') {
         return json(200, { items: [], truocTiepTheo: null });
       }
+      // Ảnh đại diện PR2: ứng dụng tải ảnh của mình ngay khi đã đăng nhập. Trả "chưa có ảnh", cùng lý do với số chưa đọc ở trên
+      if (path === '/profile/avatar' && method === 'GET') {
+        return new Response(null, { status: 204 });
+      }
       if (path === '/auth/logout') {
         api.revoked = true;
         api.cookie = null;

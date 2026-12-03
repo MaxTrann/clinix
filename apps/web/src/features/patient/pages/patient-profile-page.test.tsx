@@ -211,20 +211,20 @@ describe('xem hồ sơ (HS-17)', () => {
     expect(screen.getByRole('button', { name: 'Thử lại' })).toBeVisible();
   });
 
-  it('PW-26 HS-17 không có biểu tượng máy ảnh: avatar là chữ "NV" aria-hidden, không phải nút', async () => {
-    const { container } = await renderProfilePage();
+  it('PW-26 HS-17 chưa có ảnh: avatar là chữ "NV" aria-hidden nằm trong nút "Đổi ảnh đại diện"', async () => {
+    await renderProfilePage();
     await screen.findByText('12 Đường Mẫu, Quận Một');
 
     const initials = screen.getByText('NV');
     expect(initials).toHaveAttribute('aria-hidden', 'true');
-    expect(initials.closest('button')).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: /ảnh|camera|máy ảnh/i }),
-    ).toBeNull();
-    expect(container.querySelector('svg.lucide-camera')).toBeNull();
-    // Nút duy nhất của khối Bản thân là "Chỉnh sửa"
+    const change = screen.getByRole('button', { name: 'Đổi ảnh đại diện' });
+    expect(initials.closest('button')).toBe(change);
+    // Khối Bản thân có đúng hai nút: đổi ảnh và "Chỉnh sửa"
     const card = screen.getByRole('region', { name: 'Bản thân' });
-    expect(within(card).getAllByRole('button')).toHaveLength(1);
+    const buttons = within(card).getAllByRole('button');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]).toBe(change);
+    expect(buttons[1]).toHaveTextContent('Chỉnh sửa');
   });
 
   it('PW-27 HS-17 khối "Bảo mật tài khoản" có mặt kèm khối "Đổi mật khẩu" của auth', async () => {

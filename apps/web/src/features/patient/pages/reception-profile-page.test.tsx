@@ -105,10 +105,8 @@ describe('xem hồ sơ (HS-17, HS-21)', () => {
     expect(rowValue('Giới tính')).toBe(text);
   });
 
-  it('TT-04 HS-21 thẻ đầu: tên, "Lễ tân · {chi nhánh}", nhãn "Đang hoạt động", avatar chữ "LT" aria-hidden; không nút hay biểu tượng máy ảnh', async () => {
-    const { container } = await renderReceptionProfilePage({
-      withLayout: false,
-    });
+  it('TT-04 HS-21 thẻ đầu: tên, "Lễ tân · {chi nhánh}", nhãn "Đang hoạt động", avatar chữ "LT" aria-hidden trong nút "Đổi ảnh đại diện"', async () => {
+    await renderReceptionProfilePage({ withLayout: false });
     await ready();
 
     expect(
@@ -118,11 +116,9 @@ describe('xem hồ sơ (HS-17, HS-21)', () => {
     expect(screen.getByText('Đang hoạt động')).toBeInTheDocument();
     const initials = screen.getByText('LT');
     expect(initials).toHaveAttribute('aria-hidden', 'true');
-    expect(initials.closest('button')).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: /ảnh|camera|máy ảnh/i }),
-    ).toBeNull();
-    expect(container.querySelector('svg.lucide-camera')).toBeNull();
+    expect(initials.closest('button')).toBe(
+      screen.getByRole('button', { name: 'Đổi ảnh đại diện' }),
+    );
     // Nút duy nhất của thẻ thông tin là "Chỉnh sửa"
     const card = screen.getByRole('region', { name: 'Thông tin cá nhân' });
     expect(within(card).getAllByRole('button')).toHaveLength(1);
