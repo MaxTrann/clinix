@@ -9,7 +9,8 @@ import {
 } from './activation-errors';
 
 // Hai màn kết quả của trang kích hoạt. Khi hiện ra, focus nhảy vào khung để trình đọc màn hình đọc kết quả (form vừa biến mất nên
-// focus cũ không còn). Không đặt lớp outline riêng: viền focus do kiểu chung của hệ thống lo (focus-hygiene FG-05).
+// focus cũ không còn). Khung không phải điều khiển (không bấm được, không nằm trong thứ tự Tab) nên tắt viền của chính nó bằng
+// `outline-none` (KH-03; ngoại lệ ghi ở focus-hygiene.test.ts). Liên kết bên trong vẫn có viền focus chung.
 function useFocusOnMount() {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -23,7 +24,7 @@ function useFocusOnMount() {
 export function InvalidLinkPanel() {
   const ref = useFocusOnMount();
   return (
-    <div ref={ref} tabIndex={-1} className="py-4 text-center">
+    <div ref={ref} tabIndex={-1} className="py-4 text-center outline-none">
       <span className="mx-auto mb-4 flex size-16 items-center justify-center rounded-full bg-danger-soft">
         <CircleAlert className="size-8 text-danger" aria-hidden="true" />
       </span>
@@ -42,7 +43,7 @@ export function InvalidLinkPanel() {
 export function ActivatedPanel() {
   const ref = useFocusOnMount();
   return (
-    <div ref={ref} tabIndex={-1}>
+    <div ref={ref} tabIndex={-1} className="outline-none">
       <SuccessPanel heading="Kích hoạt thành công!">
         <p className="mb-6 text-sm text-gray-500">
           Bạn có thể đăng nhập với mật khẩu vừa đặt.

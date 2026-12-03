@@ -5409,6 +5409,59 @@ Không chụp ảnh; `.playwright-mcp/` có tạo trong lúc đo và ĐÃ xoá �
 
 **14. Lệnh đã chạy, cây làm việc và còn mở (23/11/2026).** `apps/web`: `tsc -p tsconfig.app.json --noEmit` thoát 0; ESLint `src/features/doctor/reception` và `schedule/week-grid-display.ts` thoát 0; `prettier --check --end-of-line crlf` hai file mã có sẵn đạt, `prettier --write` chỉ cho hai file test MỚI; vitest từng file (mục 10) và WEB-FULL (mục 11); build (mục 11); trình duyệt (mục 12); đột biến (mục 13). Cây làm việc: `reception-grid.tsx` (+41 −15), `week-grid-display.ts` (+2 −1), `docs/features/admin/TRACKING.md` (mục này), hai file test mới; 0 file `*.mut`, 0 `dist`, 0 ảnh, `.playwright-mcp/` đã xoá. Không chạy lệnh git ghi nào. **Tài liệu ĐÃ GHI sau khi Đại duyệt nháp bằng hộp câu hỏi (23/11/2026):** `AI_USAGE_LOG.md` hàng 179; `docs/TECH_DEBT.md`: dòng 256 ĐÃ ĐÓNG (chỉ đổi cột Trạng thái, theo quy ước đầu file) và ba dòng MỚI 263 (ô ca không ghi tên chi nhánh của ca), 264 (ca "mồ côi" ở lưới Lễ tân và Admin, mở rộng dòng 258), 265 (`sharedRowHours` ở `schedule/` mà `reception/` dùng); **không mở `AI-BUG-078`** (Đại chọn; ba chỗ AI tự sửa trong lúc viết test, đều bắt TRƯỚC khi sửa mã nên không lọt vào repo, ghi ở cột kiểm chứng của hàng 179: `DUX9-10` và `DUX9-17(a)` đỏ SAI lý do vì khẳng định cấu trúc thẻ ở tuần đồng giờ, `DUX9-22` xanh trên mã cũ nên thêm bộ kiểm độc lập). **Còn mở:** số PR, kết quả CI và người duyệt chỉ điền khi Đại báo đã có; gói git và PR do Đại làm; `[ĐỒNG BỘ TL]` (PLAN doctor dòng 945 và 938, `docs/features/doctor/TRACKING.md`, use case 2.4, Excel của Trung `RSCHED_001` bước 2) ở PR tài liệu sau.
 
+#### 9A.24 KH-03 · Bỏ viền tiêu điểm quanh khối kết quả ở trang `/kich-hoat` (frontend, đợt rà UI Đăng nhập và đăng ký, 03/12/2026): mã, test, đo Chromium, đột biến, cả bộ web và build ĐÃ XONG; chờ PR, CI và Trung duyệt
+
+Người làm: Đại (`MaxTrann`). Model: Claude Sonnet 5.5 (lập kế hoạch, viết mã, chạy kiểm). Nhánh `fix/staff-activation-bo-vien-focus`, từ `origin/main` `e777648`. Nguồn: mục `KH-03` của đợt rà UI Đăng nhập và đăng ký (Đại chốt 03/12/2026: giữ nội dung và bố cục của ứng dụng, chỉ bỏ viền xanh). Kế hoạch được phiên kiểm duyệt (phần kỹ thuật); khảo sát "chỉ đo và ghi" do Đại chọn bằng hộp câu hỏi. Trang thuộc module `staff-activation`: **merge cần Trung duyệt**.
+
+**1. Đảo quyết định của F10, có chủ ý.** F10 (#567) từng đặt `outline-none` ở đúng hai khối này; `FG-05` đỏ và lớp bị gỡ theo hợp đồng viền focus toàn hệ thống #492 (mục 9A.7: điểm 9 và 10.5 (b); 10.6 điểm 2 ghi viền là quan sát giao diện). `KH-03` (Đại, 03/12/2026) đảo lại: đặt `outline-none`, lần này kèm mục ngoại lệ có lý do trong `CODE_EXCEPTIONS`, cùng cách với bốn khối thông báo và tiêu đề của booking. Hai khối không bấm được, không nằm trong thứ tự Tab. Mục 9A.7 giữ nguyên.
+
+**2. Thay đổi.**
+
+- `activation-result-panels.tsx`: thêm `outline-none` ở khối của `InvalidLinkPanel` và khối bọc `ActivatedPanel` (cùng hook `useFocusOnMount`, cùng cách nhận tiêu điểm), sửa chú thích. Mã của hook, chữ, màu, khoảng cách, API không đổi.
+- `styles/focus-hygiene.test.ts`: một mục ngoại lệ; `FG-08` từ 7 thành 8 (tên ca, `toHaveLength`, `Set.size`).
+- `staff-activation-page.test.tsx`: **NSF10-48** (màn "không hợp lệ") và **NSF10-49** (màn thành công): khung nhận tiêu điểm và có `outline-none`, liên kết bên trong KHÔNG có (ngoại lệ tính theo file nên `FG-05` không bắt được lớp đặt nhầm lên liên kết).
+
+**3. Số đo Chromium** (Vite dev cổng 5199; mọi `/api/` trả lời giả trong trình duyệt, proxy trỏ cổng chết, không DB; DPR 1,25; 390 và 1440 px cho cùng giá trị nên gộp).
+
+| Kịch bản | Phần tử giữ tiêu điểm | `:focus-visible` | `outlineStyle` TRƯỚC | `outlineStyle` SAU |
+|---|---|---|---|---|
+| A liên kết hỏng, vừa mở trang | khối `tabindex="-1"` | đúng | `solid` (1,6 px, `brand`) | `none` |
+| B thành công, gửi bằng Enter | khối | đúng | `solid` (1,6 px, `brand`) | `none` |
+| C thành công, bấm chuột | khối | sai | `none` | `none` |
+| D một lần Tab sau A, B | liên kết trong khối | đúng | `solid` (1,6 px, `brand`) | `solid` (1,6 px, `brand`) |
+
+So điểm ảnh ảnh trước và sau: A và B chỉ khác dải vòng viền (bên trong khung 0 điểm khác); C và D (chụp sau A) giống hệt. D chờ 0,5 giây sau Tab: liên kết có `transition-colors` (gồm màu viền), đọc ngay thấy màu đang chuyển. Ảnh để NGOÀI repo (thư mục `scratchpad` của phiên, `kh03_shots/`).
+
+**4. Khảo sát nơi khác của `auth` nhận tiêu điểm bằng mã (chỉ đo và ghi, KHÔNG sửa).** Đo ở 1440 px, mã `auth` không đổi.
+
+| # | Nơi (`apps/web/src/features/auth/`) | Hộp | `outlineStyle`, gửi bằng Enter | `outlineStyle`, gửi bằng chuột |
+|---|---|---|---|---|
+| 1 | `auth-form-parts.tsx` `FormAlert` (đo ở Đăng nhập, lỗi 500) | báo lỗi `role="alert"` | `solid` | `none` |
+| 2 | `login/login-form.tsx` | khoá tạm | `solid` | `none` |
+| 3 | `register/register-form.tsx` | gửi quá sớm | `solid` | `none` |
+| 4 | `forgot/email-step.tsx` | gửi quá sớm | `solid` | `none` |
+| 5 | `change-password/change-password-form.tsx` | đổi mật khẩu thành công `role="status"` | `solid` | `none` |
+
+Cả năm cùng mẫu (khối không bấm được, chưa tắt viền); vòng chỉ hiện sau khi người dùng gửi bằng bàn phím, khác `KH-03` (hiện ngay lúc mở trang khi chưa thao tác). `FormAlert` dùng chung nhiều biểu mẫu (kể cả form kích hoạt) nhưng chỉ đo một nơi.
+
+**5. Test và kiểm (số thật, 03/12/2026).**
+
+- Trước khi sửa mã: hai file `staff-activation-page.test.tsx` và `focus-hygiene.test.ts` đỏ đúng 3/54 ca đã dự đoán (NSF10-48, NSF10-49, `FG-08` "mọi token còn xuất hiện thật").
+- Sau khi sửa: `src/features/staff-activation` và `src/styles` 8 file, 122/122. `tsc -p tsconfig.app.json --noEmit` thoát 0; ESLint thoát 0; Prettier đúng định dạng ở ba file đã đụng.
+- Cả bộ web (năm nhóm nối tiếp, một worker, `--testTimeout=30000`): 628 file, 10630/10630 ca đạt (164, 99, 124, 110, 131 file).
+- `npm run build` thoát 0 (còn cảnh báo chunk trên 500 kB); CSS build có `.outline-none{--tw-outline-style:none;outline-style:none}`.
+- Không chạy: int, e2e (không đổi API), jscpd và gitleaks (CI đo).
+
+**6. Đột biến** (dự đoán ghi TRƯỚC: M1, M2 ở kế hoạch; M3 theo tin duyệt của phiên kiểm). Script ngoài repo, khôi phục và so SHA; `git diff` trước và sau trùng nhau. 3/3 bị bắt đúng dự đoán.
+
+| Mã | Đột biến | Ca đỏ |
+|---|---|---|
+| M1 | bỏ `outline-none` ở khối "không hợp lệ" | chỉ NSF10-48 |
+| M2 | chuyển `outline-none` của màn thành công từ khối sang liên kết "Đăng nhập" | chỉ NSF10-49 |
+| M3 | xoá mục ngoại lệ vừa thêm | `FG-05` và `FG-08` (số mục) |
+
+**7. Giới hạn và còn mở.** Chỉ đo Chromium; Firefox, Safari và trình đọc màn hình thật chưa kiểm (tiêu điểm vẫn vào khối: `activeElement` ở Chromium và NSF10-45). Số PR, CI, Trung approve `[cần điền]`.
+
 <!-- HẾT PHẦN CỦA ĐẠI -->
 
 ### 9B. Phần của Trung (cụm 8 Hồ sơ bác sĩ, cụm 9 Yêu cầu thay đổi chi nhánh)
