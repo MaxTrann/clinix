@@ -12,6 +12,8 @@ export function StatusTabs(props: {
   counts: StatusCounts;
   selected: AppointmentState | null;
   onSelect: (status: AppointmentState | null) => void;
+  // HD-05: một hàng vuốt ngang trên điện thoại
+  scrollable?: boolean;
 }) {
   return (
     <CommonStatusTabs

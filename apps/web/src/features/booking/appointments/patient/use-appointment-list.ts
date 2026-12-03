@@ -65,6 +65,16 @@ export function useAppointmentList() {
     clearKeywordInput();
   }, [clearKeywordInput]);
 
+  // Số ô ĐANG ÁP DỤNG trong khối 5 ô lọc (huy hiệu nút "Bộ lọc", HD-02). Ô tìm và thẻ trạng thái luôn nhìn thấy nên không tính; ngày đang sai thứ tự chưa
+  // áp dụng nên đọc `dates`, không đọc `dateInput`.
+  const panelFilterCount = [
+    query.profile,
+    query.doctor,
+    query.specialty,
+    query.dates.from,
+    query.dates.to,
+  ].filter((value) => value !== '').length;
+
   return {
     view,
     retry,
@@ -77,6 +87,9 @@ export function useAppointmentList() {
     toDate: query.dateInput.to,
     dateOrderInvalid: !isDateRangeValid(query.dateInput),
     filtersActive: hasActiveFilters(query),
+    panelFilterCount,
+    // Liên kết "Xóa bộ lọc" cạnh dòng đếm (HD-03): chỉ chọn thẻ trạng thái thì không hiện (Đại 03/12/2026), nhưng khi bấm thì bỏ cả thẻ
+    canClearFilters: panelFilterCount > 0 || query.q !== '',
     keyword,
     setStatus: (value: AppointmentState | null) =>
       dispatch({ type: 'status', value }),

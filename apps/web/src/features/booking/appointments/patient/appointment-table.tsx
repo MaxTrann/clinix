@@ -60,8 +60,8 @@ function AppointmentRow({ appointment }: { appointment: PatientAppointment }) {
   );
 }
 
-// Bảng lịch hẹn (Figma `411:2`: sáu cột). Figma chỉ có khung 1440 px, không có khung điện thoại: màn hẹp cuộn ngang trong vùng có tên và nhận Tab
-// (nhóm bổ sung khung điện thoại sau). `appointments` đã theo thứ tự API trả (mới nhất trước khi không có `nhom`).
+// Bảng lịch hẹn từ 768 px (Figma `411:2`: sáu cột); dưới 768 px là thẻ (`appointment-cards.tsx`, HD-01). Nội dung dài làm bảng rộng hơn chỗ trống thì cuộn
+// ngang trong vùng có tên và nhận Tab. `appointments` đã theo thứ tự API trả (mới nhất trước khi không có `nhom`).
 export function AppointmentTable({
   appointments,
 }: {
@@ -73,7 +73,8 @@ export function AppointmentTable({
       role="region"
       aria-label={LIST_TEXT.resultsRegion}
       tabIndex={0}
-      className="overflow-x-auto rounded-xl border border-gray-200 bg-white"
+      // `relative`: chữ ẩn `sr-only` (định vị tuyệt đối) trong liên kết phải bị vùng cuộn này cắt; không có thì khi bảng cuộn ngang nó đẩy CẢ TRANG tràn theo
+      className="relative overflow-x-auto rounded-xl border border-gray-200 bg-white"
     >
       <table className="w-full min-w-[46rem] text-left text-sm">
         <caption className="sr-only">{LIST_TEXT.tableCaption}</caption>
