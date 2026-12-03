@@ -6,10 +6,12 @@ import type { StatusCounts } from '../../common/status-counts';
 
 // Kiểu dữ liệu của "Lịch hẹn của tôi" (booking F1; hợp đồng `GET /patient/appointments` ở PLAN 5.9, TRACKING 3.13.2).
 
-// MỘT dòng danh sách: ĐÚNG mười hai khoá của B1 (danh sách trắng; `lich_hen_id`, `benh_nhan_id`, email, SĐT… không bao giờ có): mười khoá chung với Lễ tân
-// (`AppointmentCore`, F8 chuyển lên `common/`) cộng `hanThanhToan`, `choPhepHuy`. Bộ đọc giữ đủ mười hai khoá (F2 dùng lại) và bỏ khoá thừa. Figma `411:2`
+// MỘT dòng danh sách: ĐÚNG mười ba khoá của B1 (danh sách trắng; `lich_hen_id`, `benh_nhan_id`, email, SĐT… không bao giờ có): mười khoá chung với Lễ tân
+// (`AppointmentCore`, F8 chuyển lên `common/`) cộng `chucDanhBacSi`, `hanThanhToan`, `choPhepHuy`. Bộ đọc giữ đủ mười ba khoá (F2 dùng lại) và bỏ khoá thừa. Figma `411:2`
 // chỉ vẽ sáu khoá của danh sách; chi tiết là việc của F2.
 export interface PatientAppointment extends AppointmentCore {
+  // Mã ENUM `chuc_danh` của bác sĩ (TQ-03): mã THÔ, nhãn do giao diện dựng; API Lễ tân không trả nên không nằm ở `AppointmentCore`
+  chucDanhBacSi: string;
   hanThanhToan: string | null;
   choPhepHuy: boolean;
 }
@@ -81,14 +83,13 @@ export interface RescheduleRequestSummary {
   thoiDiemTao: string;
 }
 
-// Chi tiết = mười hai khoá của dòng danh sách + `lyDoKham`, `thanhToan`, `hoanTien` (`null` tới khi `payment`, `wallet` có), `thoiGianMayChu`, `moc`, `choPhepDoiLich`,
-// `yeuCauDoiLich` (hai khoá cuối là của reschedule B5) + `chucDanhBacSi`, `diaChiChiNhanh` (booking UI6), đủ hai mươi mốt khoá; `nguoiKham` có thêm `moiQuanHe`.
+// Chi tiết = mười ba khoá của dòng danh sách + `lyDoKham`, `thanhToan`, `hoanTien` (`null` tới khi `payment`, `wallet` có), `thoiGianMayChu`, `moc`, `choPhepDoiLich`,
+// `yeuCauDoiLich` (hai khoá cuối là của reschedule B5) + `diaChiChiNhanh` (booking UI6), đủ hai mươi mốt khoá; `nguoiKham` có thêm `moiQuanHe`.
 // `choPhepHuy` và `choPhepDoiLich` là kết quả của CHÍNH ma trận trạng thái và bộ luật của backend: nút theo chúng, web không có ma trận thứ hai.
 export interface PatientAppointmentDetail extends PatientAppointment {
   // Booking UI6 (phiếu hẹn Bước 6): quan hệ của người thân là mã ENUM `moi_quan_he` (`null` đúng khi `laBanThan`); mã THÔ, nhãn do giao diện dựng
   nguoiKham: PatientAppointment['nguoiKham'] & { moiQuanHe: string | null };
-  // Mã ENUM `chuc_danh` của bác sĩ và địa chỉ chi nhánh (nguyên văn); API luôn trả cả hai
-  chucDanhBacSi: string;
+  // Địa chỉ chi nhánh (nguyên văn); API luôn trả
   diaChiChiNhanh: string;
   lyDoKham: string | null;
   thanhToan: PaymentSummary | null;

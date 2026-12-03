@@ -35,7 +35,6 @@ export function makeDetail(
   return {
     ...base,
     nguoiKham: { ...base.nguoiKham, moiQuanHe: null },
-    chucDanhBacSi: 'ThS_BS',
     diaChiChiNhanh: '12 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh',
     lyDoKham: 'Đau ngực nhẹ, theo dõi huyết áp',
     thanhToan: null,

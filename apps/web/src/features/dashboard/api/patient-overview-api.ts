@@ -25,6 +25,8 @@ export interface UpcomingAppointment {
   /** ISO 8601 UTC */
   thoiGian: string;
   bacSi: string;
+  /** Mã ENUM `chuc_danh` (TQ-03); nhãn do trang dựng */
+  chucDanhBacSi: string;
   chuyenKhoa: string;
   nguoiKham: { hoTen: string; laBanThan: boolean };
   /** Chuỗi decimal: giá khám chụp lúc đặt và tiền cọc yêu cầu */
@@ -47,6 +49,7 @@ function parseUpcoming(value: unknown): UpcomingAppointment {
     trangThai,
     thoiGian,
     bacSi,
+    chucDanhBacSi,
     chuyenKhoa,
     nguoiKham,
     giaSnapshot,
@@ -58,6 +61,7 @@ function parseUpcoming(value: unknown): UpcomingAppointment {
     typeof trangThai !== 'string' ||
     !isIsoDateTime(thoiGian) ||
     typeof bacSi !== 'string' ||
+    typeof chucDanhBacSi !== 'string' ||
     typeof chuyenKhoa !== 'string' ||
     typeof nguoiKham.hoTen !== 'string' ||
     typeof nguoiKham.laBanThan !== 'boolean' ||
@@ -71,6 +75,7 @@ function parseUpcoming(value: unknown): UpcomingAppointment {
     trangThai,
     thoiGian,
     bacSi,
+    chucDanhBacSi,
     chuyenKhoa,
     nguoiKham: { hoTen: nguoiKham.hoTen, laBanThan: nguoiKham.laBanThan },
     giaSnapshot,

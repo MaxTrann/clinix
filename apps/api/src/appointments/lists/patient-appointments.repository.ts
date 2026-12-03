@@ -43,29 +43,36 @@ export interface PatientAppointmentFilter {
   keyword: string | null;
 }
 
-/** Hàng thô của câu trang: mười hai cột chung (`ListItemRow`, giải thích kiểu của từng cột ở đó) với tập trạng thái Bệnh nhân được thấy. */
-export type PatientAppointmentRow = ListItemRow<PatientVisibleState>;
+/**
+ * Hàng thô của câu trang: các cột chung (`ListItemRow`, giải thích kiểu của từng cột ở đó) với tập trạng thái Bệnh nhân được thấy, cộng chức danh bác sĩ
+ * (TQ-03): mã ENUM THÔ, nhãn là việc của giao diện; luôn có (`bac_si.chuc_danh` NOT NULL, JOIN trong).
+ */
+export interface PatientAppointmentRow extends ListItemRow<PatientVisibleState> {
+  chucDanhBacSi: ChucDanhBacSi;
+}
 
 /**
  * Hàng thô của câu chi tiết (task B2): thêm `lichHenId` (BIGINT ra chuỗi nhờ cấu hình driver) CHỈ để service gọi cổng thanh toán và hoàn tiền, nó không bao giờ
  * ra JSON (`toDetail` ánh xạ từng khoá; LSH-14), và `lyDoKham`. Không đọc `ly_do_huy`: lý do Lễ tân, Quản trị viên nhập là chữ tự do dùng để truy vết nội bộ
- * (Q27), chưa trả cho Bệnh nhân (TRACKING 3.15, câu (h)). Booking UI6 (phiếu hẹn Bước 6): thêm ba cột chỉ của chi tiết, mã ENUM THÔ (nhãn là việc của giao diện):
- * `chucDanhBacSi` và `diaChiChiNhanh` luôn có (cột NOT NULL, JOIN trong); `moiQuanHe` là `NULL` đúng khi lịch của chính mình (LEFT JOIN hồ sơ không có hàng).
+ * (Q27), chưa trả cho Bệnh nhân (TRACKING 3.15, câu (h)). Booking UI6 (phiếu hẹn Bước 6): thêm hai cột chỉ của chi tiết, mã ENUM THÔ (nhãn là việc của giao diện):
+ * `diaChiChiNhanh` luôn có (cột NOT NULL, JOIN trong); `moiQuanHe` là `NULL` đúng khi lịch của chính mình (LEFT JOIN hồ sơ không có hàng).
  */
 export interface PatientAppointmentDetailRow
   extends PatientAppointmentRow, MilestoneColumns {
   lichHenId: string;
   lyDoKham: string | null;
-  chucDanhBacSi: ChucDanhBacSi;
   diaChiChiNhanh: string;
   moiQuanHe: MoiQuanHeNguoiThan | null;
 }
 
-// Chi tiết: `lich_hen_id` chỉ để gọi cổng; `ly_do_kham` là văn bản tự do của chính Bệnh nhân (Q9). Ba cột UI6 lấy từ bảng ĐÃ JOIN ở `FROM_APPOINTMENTS` (`bs`, `cn`, `hs`), không thêm JOIN
-// và không đổi `ITEM_COLUMNS` (dùng chung bốn vai trò): danh sách vẫn mười hai khoá.
-const DETAIL_COLUMNS = `${ITEM_COLUMNS},
+// Cột của Bệnh nhân = cột chung bốn vai trò (`ITEM_COLUMNS`, không đổi) cộng chức danh bác sĩ, từ bảng ĐÃ JOIN ở `FROM_APPOINTMENTS` (`bs`).
+const PATIENT_ITEM_COLUMNS = `${ITEM_COLUMNS},
+  bs.chuc_danh AS chucDanhBacSi`;
+
+// Chi tiết: `lich_hen_id` chỉ để gọi cổng; `ly_do_kham` là văn bản tự do của chính Bệnh nhân (Q9). Hai cột UI6 cũng từ bảng đã JOIN (`cn`, `hs`), không thêm JOIN.
+const DETAIL_COLUMNS = `${PATIENT_ITEM_COLUMNS},
   lh.lich_hen_id AS lichHenId, lh.ly_do_kham AS lyDoKham,
-  bs.chuc_danh AS chucDanhBacSi, cn.dia_chi AS diaChiChiNhanh, hs.moi_quan_he AS moiQuanHe,
+  cn.dia_chi AS diaChiChiNhanh, hs.moi_quan_he AS moiQuanHe,
   ${MILESTONE_COLUMNS}`;
 
 // Người khám của lịch người thân chỉ khớp tên NGƯỜI THÂN (`COALESCE`): cột tên của ô tìm, ngoài tên bác sĩ và mã lịch luôn có (không khớp SĐT: Bệnh nhân chỉ tìm lịch của mình)
@@ -136,7 +143,7 @@ export class PatientAppointmentsRepository {
   ): Promise<PatientAppointmentRow[]> {
     const { sql, params } = filterOf(patientId, filter);
     return em.query<PatientAppointmentRow[]>(
-      `${ITEM_COLUMNS} ${sql}\n${ORDER_BY[order]} LIMIT ? OFFSET ?`,
+      `${PATIENT_ITEM_COLUMNS} ${sql}\n${ORDER_BY[order]} LIMIT ? OFFSET ?`,
       [...params, limit, offset],
     );
   }

@@ -73,6 +73,7 @@ export function makeAppointment(
     trangThai: 'DaXacNhan',
     thoiGian: '2026-10-20T01:00:00.000Z',
     bacSi: 'Nguyễn Minh Anh',
+    chucDanhBacSi: 'ThS_BS',
     chuyenKhoa: 'Tim mạch',
     chiNhanh: 'CLINIX Quận 1',
     dichVu: 'Khám tim mạch',

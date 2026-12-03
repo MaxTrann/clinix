@@ -285,7 +285,7 @@ describe('GET /patient/appointments/:maLichHen', () => {
     );
   });
 
-  it('UI6-07 chức danh, địa chỉ và quan hệ qua HTTP đúng cột DB: bác sĩ BS_CKII, địa chỉ chi nhánh, hồ sơ người thân `Me` ra đúng mã; bản thân moiQuanHe null; danh sách KHÔNG có ba khoá này', async () => {
+  it('UI6-07 chức danh, địa chỉ và quan hệ qua HTTP đúng cột DB: bác sĩ BS_CKII, địa chỉ chi nhánh, hồ sơ người thân `Me` ra đúng mã; bản thân moiQuanHe null; danh sách chỉ thêm chức danh (UICD-03), không có địa chỉ và quan hệ', async () => {
     const w = await world();
     await h.db.query('UPDATE bac_si SET chuc_danh = ? WHERE tai_khoan_id = ?', [
       'BS_CKII',
@@ -311,19 +311,15 @@ describe('GET /patient/appointments/:maLichHen', () => {
       moiQuanHe: 'Me',
     });
 
-    // Ca âm: danh sách giữ mười hai khoá, không lọt khoá mới của chi tiết
+    // UICD-03: danh sách trả mã chức danh (TQ-03); ca âm: không lọt khoá riêng của chi tiết
     const list = await request(h.app.getHttpServer())
       .get(BASE)
       .set('Authorization', `Bearer ${w.token}`);
     expect(list.status).toBe(200);
+    const { items } = list.body as { items: { chucDanhBacSi: string }[] };
+    expect(items.map((item) => item.chucDanhBacSi)).toContain('BS_CKII');
     const text = JSON.stringify(list.body);
-    for (const leak of [
-      'chucDanhBacSi',
-      'diaChiChiNhanh',
-      'moiQuanHe',
-      'BS_CKII',
-      '45 Lê Lợi',
-    ])
+    for (const leak of ['diaChiChiNhanh', 'moiQuanHe', '45 Lê Lợi'])
       expect(text).not.toContain(leak);
   });
 

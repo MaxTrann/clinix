@@ -6,6 +6,7 @@ import {
   readIsoDateTime,
   readList,
   readRecord,
+  readText,
 } from '../../common/response-readers';
 import { parseStatusCounts } from '../../common/status-counts';
 import type {
@@ -17,11 +18,12 @@ import type {
 // Gọi và kiểm hình dạng `GET /patient/appointments` (booking F1; PLAN 5.9, TRACKING 3.13). Route của Bệnh nhân nên GẮN access token
 // (mặc định của `request()`); phạm vi `benh_nhan_id` do backend lấy từ token, không tham số nào từ client là chủ sở hữu.
 
-// Xuất cho `patient-appointment-detail-api.ts` (F2): chi tiết có đúng mười hai khoá này cộng bốn khoá riêng
+// Xuất cho `patient-appointment-detail-api.ts` (F2): chi tiết có đúng mười ba khoá này cộng các khoá riêng
 export function parseAppointment(raw: unknown): PatientAppointment {
   const row = readRecord(raw);
   return {
     ...parseAppointmentCore(row),
+    chucDanhBacSi: readText(row.chucDanhBacSi),
     hanThanhToan:
       row.hanThanhToan === null ? null : readIsoDateTime(row.hanThanhToan),
     choPhepHuy: readFlag(row.choPhepHuy),

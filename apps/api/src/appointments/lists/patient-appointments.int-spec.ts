@@ -737,7 +737,7 @@ describe('LSH-17 nhom cùng trangThai[]', () => {
 });
 
 describe('LSH-19 hình dạng và nội dung từng khoá', () => {
-  it('LSH-19 đúng mười hai khoá; thoiGian ISO UTC của giờ VN, hanThanhToan ISO hoặc null, tiền là chuỗi decimal, tên bác sĩ, chuyên khoa, chi nhánh, dịch vụ, người khám', async () => {
+  it('LSH-19, UICD-02 đúng mười ba khoá; thoiGian ISO UTC của giờ VN, hanThanhToan ISO hoặc null, tiền là chuỗi decimal, tên bác sĩ, chức danh, chuyên khoa, chi nhánh, dịch vụ, người khám', async () => {
     const s = await lf.scene({
       doctorName: 'Bác Sĩ Hình Dạng',
       patientName: 'Bệnh Nhân Hình Dạng',
@@ -766,6 +766,11 @@ describe('LSH-19 hình dạng và nội dung từng khoá', () => {
       [s.doctor.account.taiKhoanId],
     );
     const expectedNames = names[0];
+    // UICD-02: chức danh KHÁC giá trị mặc định của fixture (`BS`) để chắc cột `bac_si.chuc_danh` được đọc thật (kèm học vị cho khớp CHECK)
+    await db.query(
+      'UPDATE bac_si SET chuc_danh = ?, hoc_vi = ? WHERE tai_khoan_id = ?',
+      ['ThS_BS', 'ThS', s.doctor.account.taiKhoanId],
+    );
     const page = await list(s.patientId);
     const byCode = Object.fromEntries(
       page.items.map((item) => [item.maLichHen, item]),
@@ -776,6 +781,7 @@ describe('LSH-19 hình dạng và nội dung từng khoá', () => {
       'bacSi',
       'chiNhanh',
       'choPhepHuy',
+      'chucDanhBacSi',
       'chuyenKhoa',
       'dichVu',
       'giaSnapshot',
@@ -792,6 +798,7 @@ describe('LSH-19 hình dạng và nội dung từng khoá', () => {
       trangThai: 'ChoThanhToan',
       thoiGian: '2026-11-10T01:00:00.000Z',
       bacSi: 'Bác Sĩ Hình Dạng',
+      chucDanhBacSi: 'ThS_BS',
       chuyenKhoa: expectedNames?.chuyenKhoa,
       chiNhanh: expectedNames?.chiNhanh,
       dichVu: expectedNames?.dichVu,
