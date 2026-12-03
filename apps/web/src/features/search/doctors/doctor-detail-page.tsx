@@ -11,6 +11,7 @@ import {
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../../shared/api/errors';
+import { PhotoOrInitials } from '../../../shared/avatar/photo-or-initials';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { DoctorMessageAction } from './doctor-message-action';
 import { LoadingState } from '../../../shared/ui/loading-state';
@@ -99,12 +100,18 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
       <div>
         <section className="rounded-[15px] border border-gray-200 bg-white p-6">
           <div className="flex gap-5">
-            <div
-              aria-hidden="true"
-              className="flex size-24 shrink-0 items-center justify-center rounded-[15px] border border-gray-200 bg-brand-soft text-2xl font-semibold text-brand-strong"
-            >
-              {doctorInitials(doctor.hoTen)}
-            </div>
+            <PhotoOrInitials
+              src={doctor.anhDaiDien}
+              className="size-24 shrink-0 rounded-[15px] border border-gray-200 bg-gray-50 object-cover object-top"
+              fallback={
+                <div
+                  aria-hidden="true"
+                  className="flex size-24 shrink-0 items-center justify-center rounded-[15px] border border-gray-200 bg-brand-soft text-2xl font-semibold text-brand-strong"
+                >
+                  {doctorInitials(doctor.hoTen)}
+                </div>
+              }
+            />
             <div className="min-w-0">
               <p className="text-sm font-medium text-brand-strong">
                 {doctor.chuyenKhoa.ten}

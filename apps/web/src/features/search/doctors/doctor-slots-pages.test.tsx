@@ -58,6 +58,7 @@ const doctor = (bacSiId: string, hoTen: string): DoctorItem => ({
     mucDatCoc: '100000.00',
   },
   danhGia: { diemTrungBinh: null, soDanhGia: 0 },
+  anhDaiDien: null,
 });
 const DOCTORS = [
   doctor('100', 'Nguyễn Minh Anh'),

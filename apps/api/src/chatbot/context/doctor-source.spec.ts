@@ -32,6 +32,7 @@ function item(id: number): PublicDoctorItem {
       mucDatCoc: '100000.00',
     },
     danhGia: { diemTrungBinh: '4.5', soDanhGia: 12 },
+    anhDaiDien: `https://anh.test/bs-${id}.webp`,
   };
 }
 
@@ -87,6 +88,14 @@ describe('chatbot B2 — PublicDoctorSourceAdapter', () => {
       dichVuTen: 'Khám tim',
       giaKham: '250000.00',
     });
+  });
+
+  // Ảnh đại diện PR3 (mã TBS-24 là [đề xuất])
+  it('TBS-24: link ảnh Bác sĩ không đi vào ngữ cảnh chatbot, cả danh sách lẫn một người', async () => {
+    const adapter = new PublicDoctorSourceAdapter(fakeReader(2).reader);
+    const rows = [...(await adapter.listAll()), await adapter.findById('1')];
+    expect(rows).toHaveLength(3);
+    expect(JSON.stringify(rows)).not.toContain('anh.test');
   });
 
   it('B2-77: 250 bác sĩ thì đọc ba trang 100, 100, 50 rồi dừng', async () => {

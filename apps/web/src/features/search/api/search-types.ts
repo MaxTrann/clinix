@@ -109,7 +109,7 @@ export type DoctorTitle =
 
 export type DoctorSort = 'kinhNghiem' | 'giaTangDan' | 'danhGiaCao';
 
-/** Một bác sĩ ở `GET /public/doctors` (danh sách trắng, Q14). Tiền và điểm là chuỗi decimal. */
+/** Một bác sĩ ở `GET /public/doctors` (danh sách trắng, Q14; thêm ảnh theo ADR 0008). Tiền và điểm là chuỗi decimal. */
 export interface DoctorItem {
   bacSiId: string;
   hoTen: string;
@@ -125,6 +125,8 @@ export interface DoctorItem {
     mucDatCoc: string;
   };
   danhGia: { diemTrungBinh: string | null; soDanhGia: number };
+  /** Link ảnh của bác sĩ để thẻ `<img>` tải thẳng; `null` khi chưa có. */
+  anhDaiDien: string | null;
 }
 
 /** `GET /public/doctors/:id`: như một phần tử danh sách + mô tả chuyên môn (có thể null) và giờ nhận khám 7 thứ của chi nhánh. */

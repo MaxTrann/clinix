@@ -163,6 +163,24 @@ export class AdminFixtures {
     return { account, profile };
   }
 
+  /**
+   * Ảnh đại diện đã gắn sẵn cho một tài khoản, cho test ĐỌC ảnh: ghi thẳng một dòng sổ cái đã xác nhận rồi gắn vào `tai_khoan`,
+   * không qua đường tải (đường đó kiểm ở `upload.avatar.int-spec.ts` và e2e ảnh đại diện). Trả mã ảnh.
+   */
+  async accountPhoto(accountId: string, secureUrl: string) {
+    const imageId = randomUUID();
+    await this.db.query(
+      `INSERT INTO anh_tai_len (anh_tai_len_id, public_id, secure_url, nguoi_tai_len_id, muc_dich, trang_thai, tao_luc, het_han_gan_luc, upload_xac_nhan_luc)
+       VALUES (?, ?, ?, ?, 'AnhDaiDien', 'DaGan', NOW(), NOW(), NOW())`,
+      [imageId, `test/avatars/${imageId}`, secureUrl, accountId],
+    );
+    await this.db.query(
+      'UPDATE tai_khoan SET anh_tai_len_id = ? WHERE tai_khoan_id = ?',
+      [imageId, accountId],
+    );
+    return imageId;
+  }
+
   async shift(doctor: BacSi, overrides: Partial<LichLamViec> = {}) {
     const repo = this.db.getRepository(LichLamViec);
     return repo.save(

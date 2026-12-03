@@ -202,6 +202,44 @@ describe('HSF-02 danh sách (Figma 535:2)', () => {
     expect(within(table).getByText('—')).toBeTruthy();
   });
 
+  // Ảnh đại diện PR3 (mã HSF-06 là [đề xuất]). Link giả, không gọi Cloudinary.
+  it('HSF-06 Bác sĩ có ảnh: bảng và panel hiện ảnh; ảnh tải hỏng thì rơi về chữ viết tắt', async () => {
+    const photo = 'https://anh.test/bs.webp';
+    installApi({ doctors: [doctor({ anhDaiDien: photo })] });
+    renderPage();
+    const table = await screen.findByRole('table', {
+      name: 'Danh sách hồ sơ bác sĩ',
+    });
+    const row = table.querySelector(`img[src="${photo}"]`) as Element;
+    expect(row).toHaveAttribute('alt', '');
+    // Make cắt ảnh canh đỉnh để ảnh dọc không mất khuôn mặt
+    expect(row).toHaveClass(
+      'h-8',
+      'w-8',
+      'rounded-full',
+      'object-cover',
+      'object-top',
+    );
+    expect(within(table).queryByText('MA')).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Xem chi tiết Nguyễn Minh Anh' }),
+    );
+    const panel = await screen.findByRole('dialog', { name: 'Hồ sơ bác sĩ' });
+    await within(panel).findByRole('button', { name: 'Chỉnh sửa hồ sơ' });
+    const header = panel.querySelector(`img[src="${photo}"]`) as Element;
+    expect(header).toHaveClass('h-14', 'w-14');
+
+    fireEvent.error(row);
+    expect(within(table).getByText('MA')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    fireEvent.error(header);
+    expect(within(panel).getByText('MA')).toHaveClass('h-14', 'w-14');
+    expect(document.querySelector(`img[src="${photo}"]`)).toBeNull();
+  });
+
   it('BS-43 ô tìm gửi `q` đã trim; lọc chuyên khoa gửi `chuyenKhoaId` và về trang 1', async () => {
     const api = installApi();
     renderPage();

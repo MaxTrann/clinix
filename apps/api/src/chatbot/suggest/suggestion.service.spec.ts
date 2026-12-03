@@ -54,6 +54,7 @@ function item(
       diemTrungBinh: over.diem === undefined ? '4.0' : over.diem,
       soDanhGia: over.soDanhGia ?? 0,
     },
+    anhDaiDien: `https://anh.test/bs-${id}.webp`,
   };
 }
 
@@ -627,6 +628,19 @@ describe('GOI-09 thân trả về: trần, danh sách trắng', () => {
       expect(starts[0]).toBe('2031-05-04T01:00:00.000Z');
       expect(starts[5]).toBe('2031-05-04T06:00:00.000Z');
     }
+  });
+
+  // Ảnh đại diện PR3 (mã TBS-24 là [đề xuất])
+  it('TBS-24: gợi ý chatbot không mang link ảnh Bác sĩ', async () => {
+    const t = build({
+      doctors: [item('1')],
+      schedule: {
+        [DAY1]: { '1': [slot('10', DAY1, '09:00', { ca: 'CaSang' })] },
+      },
+    });
+    const out = await t.service.suggest(q(), NOW);
+    expect(out.bacSi).toHaveLength(1);
+    expect(JSON.stringify(out)).not.toContain('anh.test');
   });
 
   it('tập khoá CHÍNH XÁC ở từng tầng; không học vị, số năm, điểm xếp hạng, dịch vụ, email, SĐT, ngày sinh', async () => {

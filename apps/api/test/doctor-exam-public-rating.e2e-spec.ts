@@ -26,7 +26,7 @@ const REASON = 'Nội dung quảng cáo, không liên quan đến buổi khám';
 const NHAN_XET_RIENG = 'NHAN-XET-RIENG-7204 Bác sĩ khám rất kỹ';
 const NHAN_XET_AN = 'NHAN-XET-AN-4410 Quảng cáo dịch vụ bên ngoài';
 const LY_DO_RIENG = 'LY-DO-RIENG-9068 nội dung không phù hợp';
-// Danh sách trắng khoá của một bác sĩ công khai (TBS-09, Q14): danh sách và chi tiết (thêm `moTaChuyenMon`).
+// Danh sách trắng khoá của một bác sĩ công khai (TBS-09, Q14; thêm ảnh: TBS-23, ADR 0008): danh sách và chi tiết (thêm `moTaChuyenMon`).
 const LIST_KEYS = [
   'bacSiId',
   'hoTen',
@@ -37,6 +37,7 @@ const LIST_KEYS = [
   'dichVu',
   'gia',
   'danhGia',
+  'anhDaiDien',
 ].sort();
 const DETAIL_KEYS = [...LIST_KEYS, 'moTaChuyenMon'].sort();
 // Khoá và chuỗi KHÔNG được có ở bất kỳ đâu trong phản hồi công khai (DTB-10).

@@ -1,5 +1,6 @@
 import { Briefcase, Clock, Star } from 'lucide-react';
 import { Link } from 'react-router';
+import { PhotoOrInitials } from '../../../shared/avatar/photo-or-initials';
 import type { DoctorItem, ServiceGroupItem } from '../api/search-types';
 import { doctorDisplayName, doctorInitials } from '../format/doctor-title';
 import { formatMoney } from '../format/money';
@@ -88,7 +89,7 @@ export function HomeServiceCard({
   );
 }
 
-// Q14: API không có ảnh bác sĩ; giữ chữ viết tắt như F5/F6, không gán ảnh mẫu cho người thật.
+// Ảnh là ảnh đại diện của chính bác sĩ (ADR 0008); chưa có thì giữ chữ viết tắt, không gán ảnh mẫu cho người thật.
 // Thẻ này của Figma dùng lưới 4 px (chữ 10/11/13/14 px, đệm 16/14 px, bo 8 px), không nằm trên thang 15 px của gốc `html`:
 // nên ghi số px thật bằng `[Npx]` cho khớp Figma (ADR 0004 mục `[...]`; search F14, UIS-06).
 export function HomeDoctorCard({ doctor }: { doctor: DoctorItem }) {
@@ -96,12 +97,18 @@ export function HomeDoctorCard({ doctor }: { doctor: DoctorItem }) {
   return (
     <li className="relative overflow-hidden rounded-[8px] border border-gray-200 bg-white shadow-sm">
       <div className="relative">
-        <div
-          aria-hidden="true"
-          className="flex h-[192px] items-center justify-center bg-brand-soft text-5xl font-semibold text-brand-strong"
-        >
-          {doctorInitials(doctor.hoTen)}
-        </div>
+        <PhotoOrInitials
+          src={doctor.anhDaiDien}
+          className="h-[192px] w-full object-cover object-top"
+          fallback={
+            <div
+              aria-hidden="true"
+              className="flex h-[192px] items-center justify-center bg-brand-soft text-5xl font-semibold text-brand-strong"
+            >
+              {doctorInitials(doctor.hoTen)}
+            </div>
+          }
+        />
         {/* Figma 257:412: điểm sao là huy hiệu trắng ở góc trên phải ảnh; chưa có đánh giá thì không có huy hiệu (dòng chữ dưới tên) */}
         {rating !== null && (
           <span className="absolute right-2.5 top-2.5 flex items-center gap-[3px] rounded-full bg-white/90 px-2.5 py-[3px] text-[12px] font-semibold leading-[18px] text-gray-700">

@@ -27,6 +27,7 @@ export interface DoctorCandidate {
   thoiLuong: number;
   giaMacDinh: string;
   mucDatCoc: string;
+  anhDaiDien: string | null;
 }
 
 /** Ứng viên + mô tả chuyên môn (chỉ dùng ở trang chi tiết, TCBS b9). */
@@ -40,10 +41,13 @@ const CANDIDATE_COLUMNS = `b.tai_khoan_id AS bacSiId, t.ho_ten AS hoTen, b.chuc_
   ck.chuyen_khoa_id AS chuyenKhoaId, ck.ten AS chuyenKhoaTen,
   cn.chi_nhanh_id AS chiNhanhId, cn.ten AS chiNhanhTen, cn.dia_chi AS chiNhanhDiaChi,
   dv.dich_vu_kham_id AS dichVuKhamId, dv.ten AS dichVuTen, dv.thoi_luong AS thoiLuong,
-  dv.gia_mac_dinh AS giaMacDinh, dv.muc_dat_coc AS mucDatCoc`;
+  dv.gia_mac_dinh AS giaMacDinh, dv.muc_dat_coc AS mucDatCoc,
+  COALESCE(a.secure_url, t.anh_dai_dien) AS anhDaiDien`;
+// Ảnh nối ở ĐÂY (đã qua `PUBLIC_DOCTOR_CONDITION`) nên chỉ Bác sĩ công khai có link ảnh ra ngoài (ảnh đại diện PR3, ADR 0008).
 const CANDIDATE_FROM = `${PUBLIC_DOCTOR_FROM}
   JOIN chi_nhanh cn ON cn.chi_nhanh_id = b.chi_nhanh_id
-  JOIN dich_vu_kham dv ON dv.dich_vu_kham_id = b.dich_vu_kham_id`;
+  JOIN dich_vu_kham dv ON dv.dich_vu_kham_id = b.dich_vu_kham_id
+  LEFT JOIN anh_tai_len a ON a.anh_tai_len_id = t.anh_tai_len_id`;
 
 @Injectable()
 export class PublicDoctorRepository {

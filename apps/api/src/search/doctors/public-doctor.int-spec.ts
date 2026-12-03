@@ -74,6 +74,7 @@ describe('B5 — PublicDoctorService.list (MySQL thật)', () => {
         'dichVu',
         'gia',
         'danhGia',
+        'anhDaiDien',
       ].sort(),
     );
     expect(Object.keys(item?.gia ?? {}).sort()).toEqual(
@@ -190,5 +191,68 @@ describe('B5 — PublicDoctorService.list (MySQL thật)', () => {
       ...page2.items,
     ].map((i) => i.bacSiId);
     expect(new Set(all).size).toBe(25);
+  });
+});
+
+// Ảnh Bác sĩ công khai (ảnh đại diện PR3; mã TBS-23, TBS-24 là [đề xuất]). Link giả, không gọi Cloudinary.
+describe('ảnh Bác sĩ trong danh sách công khai (MySQL thật)', () => {
+  const NEW_URL = 'https://anh.test/moi.webp';
+  const BOTH_URL = 'https://anh.test/moi-thang.webp';
+  const OLD_URL = 'https://anh.test/cu.jpg';
+
+  it('TBS-23: chưa có ảnh ⇒ null; ảnh đã gắn ⇒ đúng link; chỉ cột cũ ⇒ link cũ; có cả hai ⇒ ảnh mới thắng', async () => {
+    const branch = await fixtures.branchWithCoordinates();
+    const none = await fixtures.publicDoctor(branch);
+    const fresh = await fixtures.publicDoctor(branch);
+    const legacy = await fixtures.publicDoctor(
+      branch,
+      {},
+      { anhDaiDien: OLD_URL },
+    );
+    const both = await fixtures.publicDoctor(
+      branch,
+      {},
+      { anhDaiDien: OLD_URL },
+    );
+    await fixtures.admin.accountPhoto(fresh.account.taiKhoanId, NEW_URL);
+    await fixtures.admin.accountPhoto(both.account.taiKhoanId, BOTH_URL);
+
+    const result = await list();
+    const photos = Object.fromEntries(
+      result.items.map((i) => [i.bacSiId, i.anhDaiDien]),
+    );
+    expect(photos).toEqual({
+      [none.account.taiKhoanId]: null,
+      [fresh.account.taiKhoanId]: NEW_URL,
+      [legacy.account.taiKhoanId]: OLD_URL,
+      [both.account.taiKhoanId]: BOTH_URL,
+    });
+    // Nối thêm bảng ảnh không làm nhân dòng
+    expect(result.total).toBe(4);
+  });
+
+  it('TBS-24: ảnh của Bác sĩ không công khai và của vai trò khác không có trong danh sách', async () => {
+    const branch = await fixtures.branchWithCoordinates();
+    const visible = await fixtures.publicDoctor(branch);
+    const hidden = [
+      await fixtures.pendingDoctor(branch),
+      await fixtures.suspendedDoctor(branch),
+      await fixtures.doctorOfInactiveSpecialty(branch),
+      await fixtures.doctorWithRemovedService(branch),
+      await fixtures.admin.patient(),
+      await fixtures.admin.receptionist(branch),
+      await fixtures.admin.admin(branch),
+    ];
+    for (const [index, { account }] of hidden.entries()) {
+      await fixtures.admin.accountPhoto(
+        account.taiKhoanId,
+        `https://anh.test/kin-${index}.webp`,
+      );
+    }
+    const result = await list();
+    expect(result.items.map((i) => i.bacSiId)).toEqual([
+      visible.account.taiKhoanId,
+    ]);
+    expect(JSON.stringify(result)).not.toContain('anh.test');
   });
 });
