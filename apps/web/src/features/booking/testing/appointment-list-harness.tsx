@@ -67,9 +67,15 @@ export const tab = (name: string | RegExp) =>
 export const field = (label: string) =>
   screen.getByLabelText<HTMLSelectElement | HTMLInputElement>(label);
 
-// Chờ bảng đầu tiên hiện (lần tải đầu xong)
+// Chờ bảng (hay danh sách thẻ ở màn hẹp) đầu tiên hiện: lần tải đầu xong
 export const loaded = () =>
   screen.findByRole('region', { name: LIST_TEXT.resultsRegion });
+
+// Các thẻ lịch ở màn dưới 768 px (HD-01), theo thứ tự hiển thị
+export const appointmentCards = () =>
+  within(
+    screen.getByRole('region', { name: LIST_TEXT.resultsRegion }),
+  ).getAllByRole('listitem');
 
 // Mã lịch hẹn ở cột đầu của các dòng (bỏ hàng tiêu đề)
 export const rowCodes = () =>

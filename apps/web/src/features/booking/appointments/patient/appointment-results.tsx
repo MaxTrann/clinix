@@ -1,12 +1,17 @@
 import { Link } from 'react-router';
+import { useMediaQuery } from '../../../../shared/hooks/use-media-query';
 import { BOOKING_PATH } from '../../../../shared/routes/booking-paths';
 import { LoadingState } from '../../../../shared/ui/loading-state';
 import { ListFailure } from '../common/list-failure';
 import { ListPagination } from '../common/list-pagination';
+import { AppointmentCards } from './appointment-cards';
 import { AppointmentTable } from './appointment-table';
 import { LIST_TEXT, shownLabel } from './list-messages';
 import { StatusTabs } from './status-tabs';
 import type { AppointmentListController } from './use-appointment-list';
+
+// Từ bề ngang này danh sách là bảng và thẻ trạng thái xuống dòng; hẹp hơn là thẻ lịch và một hàng thẻ trạng thái vuốt ngang (HD-01, HD-05)
+const TABLE_QUERY = '(min-width: 768px)';
 
 // Rỗng có hai câu khác nhau: chưa có lịch nào (kèm nút đặt lịch) và có lịch nhưng không khớp bộ lọc (kèm nút xoá bộ lọc)
 function EmptyList({ list }: { list: AppointmentListController }) {
@@ -35,13 +40,14 @@ function EmptyList({ list }: { list: AppointmentListController }) {
   );
 }
 
-// Phần dưới ô lọc: đang tải lần đầu, lỗi theo `maLoi`, hoặc thẻ lọc + dòng "Hiển thị X / Y" + bảng + chuyển trang. Khi đổi trang hay bộ lọc, bảng và số đếm
-// của truy vấn trước vẫn hiện (`aria-busy`, mờ đi) tới khi truy vấn mới về, không nhấp nháy về "Đang tải".
+// Phần dưới ô lọc: đang tải lần đầu, lỗi theo `maLoi`, hoặc thẻ lọc + dòng "Hiển thị X / Y" + bảng (hay thẻ lịch ở màn hẹp) + chuyển trang. Khi đổi trang
+// hay bộ lọc, danh sách và số đếm của truy vấn trước vẫn hiện (`aria-busy`, mờ đi) tới khi truy vấn mới về, không nhấp nháy về "Đang tải".
 export function AppointmentResults({
   list,
 }: {
   list: AppointmentListController;
 }) {
+  const asTable = useMediaQuery(TABLE_QUERY);
   const { view } = list;
   if (view.kind === 'loading') {
     return <LoadingState message={LIST_TEXT.loading} />;
@@ -58,16 +64,32 @@ export function AppointmentResults({
           counts={data.demTheoTrangThai}
           selected={list.status}
           onSelect={list.setStatus}
+          scrollable={!asTable}
         />
       </div>
-      <p aria-live="polite" className="pt-3.5 pb-3 text-sm text-gray-900">
-        {shownLabel(data.items.length, data.total)}
-      </p>
+      <div className="flex flex-wrap items-center gap-x-3 pt-3.5 pb-3">
+        <p aria-live="polite" className="text-sm text-gray-900">
+          {shownLabel(data.items.length, data.total)}
+        </p>
+        {/* HD-03: bỏ mọi bộ lọc một lần, cả khi còn kết quả. Danh sách rỗng thì khung rỗng đã có nút cùng tên nên không lặp. Ngoài vùng `aria-live`
+            để không bị đọc lại cùng số; `-my-1 py-1` giữ vùng bấm ≥ 24 px mà không đẩy dòng đếm cao thêm */}
+        {list.canClearFilters && data.items.length > 0 && (
+          <button
+            type="button"
+            onClick={list.clearFilters}
+            className="-my-1 py-1 text-sm font-medium text-brand-strong underline underline-offset-2 hover:text-cyan-800"
+          >
+            {LIST_TEXT.clearFilters}
+          </button>
+        )}
+      </div>
       <div className={refreshing ? 'opacity-60' : undefined}>
         {data.items.length === 0 ? (
           <EmptyList list={list} />
-        ) : (
+        ) : asTable ? (
           <AppointmentTable appointments={data.items} />
+        ) : (
+          <AppointmentCards appointments={data.items} />
         )}
         <ListPagination
           page={list.page}
