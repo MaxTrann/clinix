@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Link } from 'react-router';
+import { doctorNameWithTitle } from '../../../shared/format/doctor-title';
 import { type RemoteState, useRemote } from '../../../shared/hooks/use-remote';
 import { formatVnd } from '../../../shared/money/format-vnd';
 import {
@@ -213,7 +214,7 @@ function PendingNotice({ item }: { item: UpcomingAppointment }) {
           {TEXT.pendingTitle}
         </p>
         <p className="text-[15px] leading-6 break-words text-gray-700">
-          {`Lịch ${item.bacSi} lúc ${formatVnTime(item.thoiGian)} ngày ${formatVnDate(item.thoiGian)} sẽ tự hủy nếu chưa thanh toán trước ${formatVnTimeDayMonth(deadline)}.`}
+          {`Lịch ${doctorNameWithTitle(item.chucDanhBacSi, item.bacSi)} lúc ${formatVnTime(item.thoiGian)} ngày ${formatVnDate(item.thoiGian)} sẽ tự hủy nếu chưa thanh toán trước ${formatVnTimeDayMonth(deadline)}.`}
         </p>
         <Link
           to={bookingPaymentPath(item.maLichHen)}
@@ -382,7 +383,9 @@ function AppointmentCard({ item }: { item: UpcomingAppointment }) {
             className="mt-0.5 size-4 shrink-0 text-gray-500"
           />
           <span>
-            <span className="font-medium text-text-primary">{item.bacSi}</span>
+            <span className="font-medium text-text-primary">
+              {doctorNameWithTitle(item.chucDanhBacSi, item.bacSi)}
+            </span>
             <span className="text-gray-600">{` · ${item.chuyenKhoa}`}</span>
           </span>
         </p>

@@ -1,4 +1,5 @@
 import { Link } from 'react-router';
+import { doctorNameWithTitle } from '../../../../shared/format/doctor-title';
 import { patientAppointmentDetailPath } from '../../../../shared/routes/booking-paths';
 import {
   formatVietnamTime,
@@ -29,7 +30,9 @@ function AppointmentRow({ appointment }: { appointment: PatientAppointment }) {
         </p>
       </td>
       <td className={BODY_CELL}>
-        <p className="font-medium text-gray-900">{appointment.bacSi}</p>
+        <p className="font-medium text-gray-900">
+          {doctorNameWithTitle(appointment.chucDanhBacSi, appointment.bacSi)}
+        </p>
         <p className="text-gray-700">{appointment.chuyenKhoa}</p>
       </td>
       <td className={BODY_CELL}>

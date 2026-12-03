@@ -12,12 +12,13 @@ import {
 } from './patient-appointments-api';
 
 // booking F1: bộ kiểm hình dạng và lời gọi `GET /patient/appointments`. Mã LHL là [đề xuất] (PLAN booking mục 7.31 sau khi duyệt); mỗi ca ghi mã.
-// Một dòng mẫu đủ mười hai khoá của B1 (TRACKING 3.13.2) và sáu số đếm; dữ liệu giả.
+// Một dòng mẫu đủ mười ba khoá của B1 (TRACKING 3.13.2; thêm `chucDanhBacSi` theo TQ-03) và sáu số đếm; dữ liệu giả.
 const ITEM = {
   maLichHen: 'CP20261020001',
   trangThai: 'ChoThanhToan',
   thoiGian: '2026-10-20T01:00:00.000Z',
   bacSi: 'Nguyễn Minh Anh',
+  chucDanhBacSi: 'ThS_BS',
   chuyenKhoa: 'Tim mạch',
   chiNhanh: 'CLINIX Quận 1',
   dichVu: 'Khám tim mạch',
@@ -54,7 +55,7 @@ const without = <T extends object>(value: T, key: keyof T) => {
 };
 
 describe('parsePatientAppointmentPage', () => {
-  it('LHL-15 phản hồi đúng hình dạng ⇒ giữ nguyên mười hai khoá, bốn số và sáu số đếm', () => {
+  it('LHL-15 phản hồi đúng hình dạng ⇒ giữ nguyên mười ba khoá, bốn số và sáu số đếm', () => {
     expect(parsePatientAppointmentPage(PAGE)).toEqual(PAGE);
   });
 
@@ -87,6 +88,20 @@ describe('parsePatientAppointmentPage', () => {
     expect(page.items).toEqual([]);
     expect(page.total).toBe(11);
     expect(page.page).toBe(5);
+  });
+
+  // TQ-03: chức danh là khoá BẮT BUỘC của dòng (web và API phát hành cùng nhau); mã lạ vẫn qua vì giao diện tự lo nhãn
+  it('UICD-06 `chucDanhBacSi` đọc nghiêm: thiếu, null hay sai kiểu ⇒ không dùng được; mã lạ và chuỗi rỗng vẫn qua', () => {
+    const withItem = (item: unknown) => ({ ...PAGE, items: [item] });
+    unusable(withItem(without(ITEM, 'chucDanhBacSi')));
+    unusable(withItem({ ...ITEM, chucDanhBacSi: null }));
+    unusable(withItem({ ...ITEM, chucDanhBacSi: 3 }));
+    for (const code of ['ChucDanhLa', '']) {
+      const page = parsePatientAppointmentPage(
+        withItem({ ...ITEM, chucDanhBacSi: code }),
+      );
+      expect(page.items[0].chucDanhBacSi).toBe(code);
+    }
   });
 
   // LSH-14: khoá thừa (kể cả khoá nhạy cảm nếu backend lỡ trả) KHÔNG được chép ra kết quả
@@ -160,7 +175,7 @@ describe('parsePatientAppointmentPage', () => {
     unusable({ ...PAGE, demTheoTrangThai: null });
   });
 
-  it('LHL-15 thiếu từng khoá của dòng (mười hai ca) ⇒ không dùng được', () => {
+  it('LHL-15 thiếu từng khoá của dòng (mười ba ca) ⇒ không dùng được', () => {
     for (const key of Object.keys(ITEM) as (keyof typeof ITEM)[]) {
       unusable({ ...PAGE, items: [without(ITEM, key)] });
     }

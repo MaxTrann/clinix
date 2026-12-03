@@ -123,7 +123,7 @@ const bodyOf = (error: AppException) =>
   JSON.stringify(toErrorResponse(error).body);
 
 describe('LSH-10 chi tiết: đủ hai mươi mốt khoá, hai cổng Noop dựng tay cho null', () => {
-  it('LSH-10 lịch bản thân DaXacNhan: đúng hai mươi mốt khoá (booking B19: thêm `moc`; reschedule B5: thêm `choPhepDoiLich`, `yeuCauDoiLich`; UI6: thêm `chucDanhBacSi`, `diaChiChiNhanh`); thanhToan, hoanTien là null; lyDoKham, thoiGianMayChu đúng; cùng mười hai khoá với dòng danh sách', async () => {
+  it('LSH-10 lịch bản thân DaXacNhan: đúng hai mươi mốt khoá (booking B19: thêm `moc`; reschedule B5: thêm `choPhepDoiLich`, `yeuCauDoiLich`; UI6: thêm `chucDanhBacSi`, `diaChiChiNhanh`); thanhToan, hoanTien là null; lyDoKham, thoiGianMayChu đúng; cùng mười ba khoá với dòng danh sách', async () => {
     const s = await lf.scene({
       doctorName: 'Bác Sĩ Chi Tiết',
       patientName: 'Bệnh Nhân Chi Tiết',
@@ -156,7 +156,7 @@ describe('LSH-10 chi tiết: đủ hai mươi mốt khoá, hai cổng Noop dựn
       thoiGianMayChu: T0.toISOString(),
     });
     expect(detail.thoiGian).toBe(booked.thoiGian.toISOString());
-    // Cùng hàm ánh xạ với danh sách: mười hai khoá của chi tiết = dòng danh sách của chính lịch đó, riêng `nguoiKham` của chi tiết có thêm `moiQuanHe` (UI6-05)
+    // Cùng hàm ánh xạ với danh sách: mười ba khoá của chi tiết = dòng danh sách của chính lịch đó, riêng `nguoiKham` của chi tiết có thêm `moiQuanHe` (UI6-05)
     const [item] = (
       await listService.list(s.patientId, {
         page: 1,
@@ -164,13 +164,13 @@ describe('LSH-10 chi tiết: đủ hai mươi mốt khoá, hai cổng Noop dựn
         offset: 0,
       })
     ).items;
-    const twelve = Object.fromEntries(
+    const shared = Object.fromEntries(
       Object.entries(detail).filter(([key]) =>
         Object.keys(item ?? {}).includes(key),
       ),
     );
-    expect(Object.keys(twelve)).toHaveLength(12);
-    expect({ ...twelve, nguoiKham: undefined }).toStrictEqual({
+    expect(Object.keys(shared)).toHaveLength(13);
+    expect({ ...shared, nguoiKham: undefined }).toStrictEqual({
       ...item,
       nguoiKham: undefined,
     });

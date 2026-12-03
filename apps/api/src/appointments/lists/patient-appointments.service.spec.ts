@@ -63,6 +63,7 @@ function row(
     giaSnapshot: '150000.00',
     tienCoc: '50000.00',
     hanThanhToan: null,
+    chucDanhBacSi: 'ThS_BS',
     ...overrides,
   };
 }
@@ -265,7 +266,7 @@ describe('hình dạng kết quả (LSH-05, LSH-13, LSH-19)', () => {
     expect(Object.keys(demTheoTrangThai)).toHaveLength(6);
   });
 
-  it('LSH-19 phản hồi đúng năm khoá; mỗi item đúng MƯỜI HAI khoá và không lộ cột thừa của hàng thô (lich_hen_id, benh_nhan_id, email, SĐT bác sĩ)', async () => {
+  it('LSH-19 phản hồi đúng năm khoá; mỗi item đúng MƯỜI BA khoá và không lộ cột thừa của hàng thô (lich_hen_id, benh_nhan_id, email, SĐT bác sĩ)', async () => {
     repo.count.mockResolvedValue(1);
     repo.findPage.mockResolvedValue([
       {
@@ -289,6 +290,7 @@ describe('hình dạng kết quả (LSH-05, LSH-13, LSH-19)', () => {
       'bacSi',
       'chiNhanh',
       'choPhepHuy',
+      'chucDanhBacSi',
       'chuyenKhoa',
       'dichVu',
       'giaSnapshot',
