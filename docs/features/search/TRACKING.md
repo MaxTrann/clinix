@@ -1234,3 +1234,81 @@ Vite `127.0.0.1:5304` trên cây đã có PR A (`04c14e9`), proxy trỏ cổng c
 - Ở 320 px thanh phân bố chỉ rộng 14,7 px (4,4 px khi số lượt 5 chữ số): do giữ bố cục điểm bên trái như Figma Make; để nguyên.
 - Sau Enter "Xem thêm", nút vẫn giữ tiêu điểm nhưng bị đẩy xuống dưới khung nhìn; bàn phím vẫn đi tiếp được và lần cuối tiêu điểm vào câu kết; để nguyên.
 - Đánh giá gửi trước khi có dòng báo cũng được công khai (theo ghi nhận 03/12/2026, staging đang có 0 đánh giá).
+
+## 14. Đợt sửa giao diện nhóm Công khai, PR B: BS-01 và BS-09 (04/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review; nhánh `feat/cong-khai-lich-kham-bac-si` trên `origin/main` `04c14e9`; chỉ web)
+
+Không đổi API, DB, thư viện, `package.json`. `PLAN.md` không sửa ở PR này.
+
+### 14.1 Quyết định
+
+- **BS-01** (rà giao diện ngày 03/12/2026): tab "Lịch khám" của chi tiết bác sĩ làm theo Make, thay câu chỗ chừa.
+- **Đại chốt 04/12/2026 (hộp câu hỏi):** bấm giờ chỉ CHỌN, có thanh "ngày lúc giờ" và nút "Tiếp tục đặt lịch" như Make (đảo cách "bấm giờ là sang Bước 4" CHỈ ở tab này); dùng lại dải nhắc đăng nhập của Bước 1 (mở rộng quyết định 17/11/2026 "chỉ ở Bước 1" sang tab này); lưới 4 cột từ 640 px chỉ ở tab này, giữ nhãn "Ngày khám" và dòng "Lịch khám <ngày>" của khối dùng chung.
+- **BS-09** (thêm 04/12/2026, Đại chọn "Bỏ cả hai, gộp PR B"): bỏ hộp ⓘ về dữ liệu minh họa ở thẻ đầu trang và dòng "Nội dung minh họa, chưa xác thực." ở tab Giới thiệu. **Hệ quả:** trang không còn chữ nào báo dữ liệu bác sĩ, đánh giá là minh họa; khi báo cáo, bảo vệ phải nói rõ dữ liệu trên staging là dữ liệu mẫu. Mục F8 trước đây bỏ ghi chú "Mức cọc là giá trị đề xuất…" vì trùng ghi chú minh họa, nay cả hai đều không còn.
+- **Phiên kiểm duyệt kỹ thuật:** file mới `doctor-schedule-panel.tsx` (re-export từ `doctor-detail-panels.tsx`), `use-schedule-choice.ts` gọi ở trang; sửa K5 bằng đệm phải chỉ ở 640 đến 1023 px; chữa thanh dính che ô đang có tiêu điểm bằng lề cuộn trên ô, chỉ ở chế độ chọn (không đụng CSS gốc).
+- Giờ ước thêm so với kế hoạch (`[đề xuất]`): 1 đến 2 giờ cho thanh chọn như Make, 0,25 đến 0,5 giờ cho BS-09.
+
+### 14.2 Cách làm
+
+- `doctors/doctor-schedule-panel.tsx`: "Chọn ngày khám" → `DateStrip` → `DoctorSlotPanel` (`listing`, `wide`, `selectedId`, `beforeNote` là thanh chọn) → `GuestLoginBanner`. Thanh `sticky bottom-3`, vùng `role="status"` có sẵn từ đầu; chỉ hiện khi ô đã chọn còn `ConTrong` trong dữ liệu đang xem; nút là liên kết tới `bookingInfoPath(khungGioId)`. Không ghi số phút giữ chỗ (quy tắc 35).
+- `doctors/use-schedule-choice.ts`: ngày và ô đã chọn đặt ở trang nên đổi tab vẫn giữ; đổi ngày thì bỏ chọn.
+- Khối dùng chung (`slot-cell`, `doctor-slot-grid`, `doctor-slot-panel`) chỉ thêm tuỳ chọn; vắng tuỳ chọn thì thẻ danh sách và màn đổi lịch như cũ (khoá bằng UIS-30).
+- `slots/slot-cell.tsx`: ở chế độ chọn, nút ô giờ có `scroll-mb-36` (135 px, chữ gốc 15 px) để trình duyệt cuộn ô đang có tiêu điểm lên TRÊN thanh.
+- `cta-token.test.ts` thêm file thứ bảy có nút cam.
+
+### 14.3 Kiểm ở máy (số đo thật; một worker)
+
+| Lượt | Kết quả |
+|---|---|
+| Test viết trước, chạy trên mã cũ | 16 đỏ, 14 xanh (30 ca, 2 file); BS-09 thêm sau: 2 đỏ, 17 xanh; UIS-32 (K5): 1 đỏ, 19 xanh |
+| `features/search`, `features/chatbot`, `router`, `styles`, `shared`, test kiến trúc và bốn thư mục đổi lịch của booking (trước BS-09) | 172 file, 2.496 đạt, 1 đỏ (ca đua của chính PR, sửa xong chạy file 17/17 ba lần, `TZ=UTC` và `TZ=America/Los_Angeles` 17/17) |
+| UIS-33 (tiêu điểm) viết trước khi sửa | 1 đỏ, 20 xanh |
+| Mã cuối: `features/search/doctors`, `features/search/slots` (chạy riêng) | 11 file 161/161; 10 file 79/79; Prettier, ESLint, `tsc -p tsconfig.app.json --noEmit` đạt |
+| Cả bộ web (năm nhóm), ESLint cả web, build (nền `04c14e9`, trước khi gộp `main`) | 641 file 10.803/10.803, xanh ngay lượt đầu; ESLint và build đạt (cảnh báo gói trên 500 kB có từ trước: `index` 621,64 kB, bản PR A 620,26 kB); RAM trống thấp nhất 2,18 GB |
+
+Ca test mới: UIS-24 đến UIS-33 (`[đề xuất]`), 21 ca (UIS-30 thêm ca âm: thẻ danh sách và nút đổi lịch không có lề); sửa TBS-20, UIS-10, UIA-06.
+
+### 14.4 Đột biến (mỗi ca một lượt vitest một file, một worker; khôi phục, kiểm SHA-256 và `git diff -- apps` trước ca sau)
+
+| Ca | Đổi | Đo |
+|---|---|---|
+| M1 | vắng `selectedId` bị coi như đã truyền | 1 đỏ UIS-30 (nút đổi lịch mang `aria-pressed`) |
+| M2 | thanh bỏ điều kiện ô còn trống | 1 đỏ UIS-26 (ô bị người khác lấy) |
+| M3 | nút của thanh mất nền `bg-cta` | 1 đỏ UIA-06 |
+| M4 | đổi ngày không bỏ chọn | 1 đỏ UIS-26 (đổi ngày) |
+| M5 | 4 cột thành mặc định mọi nơi | 1 đỏ UIS-30 |
+| M6 | bỏ `scroll-mb-36` | 1 đỏ UIS-33 |
+| M7 | bỏ `sm:max-lg:pr-28` | 1 đỏ UIS-32 |
+| M8 | lề cuộn áp cả nơi không ở chế độ chọn | 1 đỏ UIS-30 |
+
+Tám ca đều bị bắt, không ca nào đỏ vì hết giờ; cây khớp ảnh chụp sau lượt; RAM trống thấp nhất đo trong các ca 2,53 GB.
+
+### 14.5 Đo Chromium (Vite `127.0.0.1:5303`, `/api` giả bằng `page.route`, proxy trỏ cổng chết; không yêu cầu ghi hay ra ngoài; `devicePixelRatio` 1,0; thanh cuộn kiểu máy bàn chiếm 15 px)
+
+- (Lưới, tràn, dải ngày, tương phản đo trước khi sửa K5; lớp sửa chỉ đổi đệm của thanh.) Lưới 3 cột ở 320, 360, 390 px; 4 cột ở 640, 1024, 1440 px. Tràn ngang trang 0 px ở 360 đến 1440 px (320 px tràn 15 px có từ trước). Dải ngày cuộn trong khung: 364 (320), 339 (360), 309 (390), 0 từ 640.
+- Tương phản: ô đang chọn 5,28; chữ thanh 8,79; nút cam 10,3.
+- **K5 (đã sửa trong PR):** trước khi sửa, ở 640×844 nút nổi "Tin nhắn" che nút "Tiếp tục đặt lịch" khoảng 73 trên 158 px bề ngang (tính từ hộp nút đo được và mép trái nút nổi; ảnh chụp cùng lượt). Sau `sm:max-lg:pr-28`, quét mọi vị trí cuộn: 0 lần chạm ở 360, 390, 640, 768, 900, 1023, 1024, 1440 px; mép phải nút cách cột nút nổi 6,1 px (360, 390) và 16,6 px (640 đến 1023). Ở 320 px còn chạm góc 9,1 px (4,3% diện tích nút), không đè lên chữ, nút vẫn bấm được ở 50%, 75%, 95% bề ngang. Phần chạm này đến từ 15 px tràn sẵn có ở 320 px; tính từ số đo thì máy dùng thanh cuộn nổi còn hở khoảng 5,9 px (chưa đo).
+- **Thanh dính che ô đang có tiêu điểm (đã sửa trong PR; WCAG 2.2 tiêu chí 2.4.11).** Đếm theo lượt tiêu điểm vào ô giờ, 40 lần Tab (có đi vòng) rồi 20 lần Shift+Tab; ghi "bị che / che hết":
+
+| Cỡ | Trước: Tab | Trước: Shift+Tab | Sau: Tab | Sau: Shift+Tab |
+|---|---|---|---|---|
+| 320×568 | 8/4 | 0/0 | 0/0 | 0/0 |
+| 390×667 | 6/1 | 3/1 | 0/0 | 0/0 |
+| 1440×700 | 5/0 | 0/0 | 0/0 | 0/0 |
+| 360×640, 640×600 | không đo | không đo | 0/0 | 0/0 |
+
+  Trước khi chọn cách đã thử tiêm CSS trong trình duyệt (cây mã không đổi): lề 80 px vẫn còn bị che; lề trên ô 144 px, `scroll-padding-bottom` ở gốc và cả hai cùng đều ra 0/0; không cần JavaScript. Trên mã thật lề tính ra 135 px; thanh cao 106,6 px (hẹp) và 76,6 px (rộng), khe đáy 11,25 px. Bấm chuột vào ô không làm trang cuộn ở cả năm cỡ; tràn ngang 0 px (320 px vẫn 15 px có từ trước); lưới 3 cột dưới 640 px, 4 cột từ 640 px.
+- Bàn phím: Enter và Space chọn ô, tiêu điểm ở lại, chỉ một ô "Đã chọn"; đổi ngày thì thanh mất.
+- Năm trạng thái ngày (không có lịch, chi nhánh nghỉ, chỉ ca sáng, hết chỗ, lỗi tải) ở 390 và 1440 px: tràn 0 px, đúng câu. Ô đã chọn bị người khác lấy: thanh mất, ô ghi "đã đặt".
+- Khách bấm "Tiếp tục đặt lịch" tới đăng nhập, giữ `from=/dat-lich/thong-tin?khungGioId=…`; Bệnh nhân tới thẳng Bước 4. "Chọn ngày khám" từ tab khác ở 320 và 390 px (cao 667): tab và dải ngày nằm trong khung nhìn.
+- BS-09: không còn chữ "minh họa", "xác thực"; thẻ đầu trang đệm đáy đều, cách khối tab 22,5 px ở 390 và 1440 px.
+- Máy: RAM trống thấp nhất 2,27 GB (ba đợt đo đầu), 2,10 GB (thử CSS), 2,25 GB (đo lại). Một lượt trước đó đã dừng vì RAM xuống 1,49 GB (chốt an toàn tắt Vite).
+
+### 14.6 So với Make (khác có chủ ý)
+
+Còn nhãn "Ngày khám" và dòng "Lịch khám <ngày>"; câu dưới lưới là câu đang dùng, không ghi "15 phút"; dải đăng nhập dùng chữ Bước 1; màu ô chọn là `brand-strong` (ADR 0004), nút là màu `cta` của dự án; dưới 640 px dải ngày cuộn ngang thay vì mũi tên chuyển trang.
+
+### 14.7 Còn mở
+
+- Dải ngày dùng chung ở 390 px: Tab tới thẻ chỉ ló một phần thì Chromium không tự cuộn (thấy 29% và 12%); Enter ở thẻ cuối thì thẻ đang chọn thấy 12%. Khối `DateStrip` không đổi ở PR này; ghi nợ TECH_DEBT 442 (PR nhật ký).
+- Có từ trước: 320 px tràn 15 px; tên viết liền rất dài tràn 605 px ở 390 px.
+- `PLAN.md` dòng 281 còn nhắc ghi chú "Nội dung minh họa".
