@@ -1100,3 +1100,62 @@ M3, M4, M5 chạy trước ba chỗ sửa ở 11.5; ba chỗ đó không đổi 
 - `PLAN.md` search (mục 4.4, dòng UIS-05, UIS-11) chưa cập nhật; tài liệu thiết kế CSDL (Word) và Class Diagram thiếu `moTa` ở `NhomDichVu`, `DichVuKham`.
 - Tên nhóm, tên dịch vụ dùng `@Length(1, 100)` cùng cách đếm bỏ qua U+FE0F (suy ra có thể lọt chuỗi dài hơn cột; chưa đo trên MySQL).
 - Sau merge: staging chạy migration lúc API khởi động; dữ liệu cũ chưa có mô tả nên phải nhập ở trang quản trị.
+
+## 12. Đợt sửa giao diện nhóm Công khai, PR A: CC-04, BS-04, BS-06, BS-08, CK-02 (03 đến 04/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review; nhánh `feat/cong-khai-ui-sua-nho` trên `origin/main` `7ae34bd`; chỉ web; CM-02 cùng PR ghi ở TRACKING article 3.13)
+
+`PLAN.md` không sửa ở PR này. BS-01 (tab Lịch khám) và BS-02 (tab Đánh giá) là PR sau; nội dung các bảng tab không đổi.
+
+### 12.1 Quyết định
+
+- **Đại chốt 03/12/2026** (rà giao diện nhóm Công khai): CC-04 dưới 1280 px có nút "Đặt lịch" cạnh nút ba gạch; BS-04 dưới 640 px ảnh bác sĩ đứng trên tên, năm tab một hàng; BS-06 đường kẻ giữa "Địa chỉ phòng khám" và "Hỗ trợ đặt lịch"; BS-08 nền ngày không có khung giờ `gray-100` đổi thành `gray-50` (đảo một phần B3-08 ngày 01/12/2026, chỉ màu nền); CK-02 dưới 640 px chỉ hiện ô tìm và nút "Bộ lọc".
+- **Đại trả lời kế hoạch (hộp câu hỏi):** CK-02 áp cả ba nơi dùng chung `DoctorFilters` (chi tiết chuyên khoa, `/bac-si`, bước "Bác sĩ & giờ"); nút "Bộ lọc" có số bộ lọc đang chọn.
+- **Phiên kiểm duyệt kỹ thuật:** gom màu hai nút đặt lịch vào một hằng (không nới test `cta-token`); dải tab dùng đệm 5 px và gạch chân bằng phần tử giả như `status-tabs` (luật `focus-hygiene` cấm lớp `focus:`); thêm `grid-cols-1`; gọi `scrollIntoView` ở ba thao tác, không dùng effect, không `behavior: 'smooth'`.
+
+### 12.2 Cách làm
+
+- CC-04 `shell/public-header.tsx`: khi có nút ba gạch thì thêm liên kết "Đặt lịch" đứng trước nó; ngăn kéo vẫn ghi "Đặt lịch khám".
+- BS-04, BS-06 `doctors/doctor-detail-page.tsx`: hàng đầu `flex-col sm:flex-row`; dải tab cuộn ngang dưới 640 px, ẩn thanh cuộn; lưới ngoài thêm `grid-cols-1`; tab vừa chọn (mũi tên, bấm, "Chọn ngày khám") được `scrollIntoView({ block: 'nearest', inline: 'nearest' })`; số hỗ trợ nằm trong khối có `border-t`.
+- BS-08 `doctors/doctor-card.tsx`, `slots/slot-day-notice.tsx`.
+- CK-02 `doctors/doctor-filters.tsx`: dưới 640 px các ô ngoài ô tìm ẩn bằng `hidden` (giá trị đã chọn còn nguyên); đang lỗi giá thì bảng mở và không đóng được.
+
+### 12.3 Kiểm ở máy (số đo thật; một worker)
+
+| Lượt | Kết quả |
+|---|---|
+| Test viết trước, chạy trên mã cũ | 19 đỏ, 68 xanh (87 ca, 6 file) |
+| Sau khi viết mã | `features/search`, `features/article`, `router` 121 file 1.609/1.609; `src/styles`, `src/shared`, `booking/architecture.test.ts` 37 file 532/532 |
+| Cả bộ web (năm nhóm) và build | 640 file 10.781/10.781, build đạt. Chạy TRƯỚC hai chỗ sửa ở 12.5; CI chạy lại cả bộ |
+| Sau `grid-cols-1` | các thư mục ở hàng hai 158 file 2.141/2.141 |
+| Sau `scrollIntoView` (mã cuối) | 158 file 2.142/2.142; Prettier, ESLint, `tsc -p tsconfig.app.json`, build đạt |
+
+Ca test: thêm 20, bỏ 1 (ca ghi Q-2 cũ của article), ròng 19. Mã `UIS-18` đến `UIS-23` là `[đề xuất]`.
+
+### 12.4 Đột biến (mỗi ca một lượt vitest, khôi phục và so SHA-256)
+
+| Ca | Đổi | Đo |
+|---|---|---|
+| M1 | bỏ liên kết "Đặt lịch" ở thanh hẹp | 2 đỏ UIS-18 |
+| M2 | trả dải tab về `flex-wrap` | 1 đỏ UIS-19 |
+| M3 | khối hàng hai của bộ lọc không còn `hidden` | 3 đỏ UIS-22 |
+| M4 | trả nền `gray-100` | 4 đỏ UIS-21 |
+| M5 | lỗi giá không mở bảng lọc | 2 đỏ UIS-22 |
+| M6 | bỏ `grid-cols-1` | 1 đỏ UIS-19 |
+| M7 | mũi tên không gọi `scrollIntoView` | 1 đỏ UIS-19 |
+| M8 | bấm tab không gọi `scrollIntoView` | 1 đỏ UIS-19 |
+
+M1 đến M5 chạy trước M6 đến M8; chuỗi mã mà M1 đến M5 đổi không bị hai chỗ sửa sau chạm tới.
+
+### 12.5 Đo Chromium (Vite `127.0.0.1:5303`, `/api` giả bằng `page.route`, proxy trỏ cổng chết, không yêu cầu ghi hay ra ngoài; `devicePixelRatio` 1,0; thanh cuộn dọc kiểu máy bàn chiếm 15 px)
+
+- **Hai lỗi chỉ trình duyệt thật thấy, đã sửa trong PR:** (1) chi tiết bác sĩ ở 390 px tràn ngang 179 px vì lưới thiếu `grid-cols-1`, cột nở theo dải tab và dải không cuộn; (2) tab chọn bằng mũi tên còn thấy một phần thì Chromium không tự cuộn (390 px khuất 5,1 px; 320 px khuất 60,3 và 17,2 px). Cả hai đều qua được test happy-dom.
+- CC-04: tràn ngang 0 px ở 360, 390, 640, 1024, 1279, 1280 px (khách và đã đăng nhập tên dài); từ 1280 px chỉ còn "Đặt lịch khám".
+- BS-04: ảnh trên tên ở 360, 390 px, cạnh tên ở 640, 1440 px; tràn trang 0 px; dải tab `scrollWidth - clientWidth` 240 (360), 209 (390), 0 (640, 1440); mọi tab chọn bằng mũi tên hai chiều hoặc bấm chuột ở 320, 360, 390 px nằm trọn trong dải, trang không cuộn dọc, mở trang không tự cuộn; viền tiêu điểm hở 5 px (cần 3,2), đối chứng bỏ đệm còn 0 px.
+- BS-06: có đường kẻ; không có số hỗ trợ thì không vẽ khối. BS-08: hai nền `gray-100` đổi `gray-50`.
+- CK-02: tràn 0 px ở cả ba nơi tại 390, 639, 640, 1440 px; y thẻ bác sĩ đầu ở 390 px, đóng / mở: chuyên khoa 996,6 / 1.375,3; đội ngũ 515,3 / 969; đặt lịch 735 / 1.113,7 (mở gần bằng bố cục cũ). Màn rộng không nháy `hidden` lúc vẽ đầu; Tab bỏ qua ô đang ẩn; lỗi giá thì bảng không đóng. Ở 639 px y thẻ chuyên khoa dao động 933,7 / 944,1 giữa các lần tải cùng một mã.
+
+### 12.6 Còn mở
+
+- Chuyên khoa ở 390 px thẻ đầu ở y 996,6, vẫn thấp hơn mức Make (khoảng 730) do khối giới thiệu chuyên khoa và ô tìm; ngoài phạm vi CK-02.
+- Ở 390 px hai tab "Hướng dẫn", "Đánh giá" nằm ngoài vùng nhìn và thanh cuộn đã ẩn nên không có dấu hiệu còn tab. Máy thật 390 px (thanh cuộn không chiếm chỗ) theo số tính từ số đo thì chữ "Hướng dẫn" cũng chưa ló ra (chưa đo trên máy thật); Make lề hẹp hơn nên ló một phần.
+- 320 px tràn 15 px ở mọi trang công khai đã đo: `body { min-width: 320px }` cộng thanh cuộn máy bàn (có từ trước).
+- Tên bác sĩ viết liền rất dài (66 ký tự) làm trang chi tiết tràn ở 390 px: 605 px sau PR, 737 px khi giả lập lại lớp cũ (có từ trước).

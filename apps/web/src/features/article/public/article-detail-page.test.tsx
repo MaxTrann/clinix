@@ -139,12 +139,46 @@ describe('chi tiết bài viết: nội dung (ABG-05)', () => {
     ).toBeInTheDocument();
   });
 
-  it('ABG-05 `moTaNgan` KHÔNG hiện thành đoạn riêng ở trang chi tiết (Đại duyệt 28/11/2026)', async () => {
+  // CM-02 (Đại chốt 03/12/2026): ĐẢO quyết định Q-2 ngày 28/11/2026, mô tả ngắn nay hiện dưới ảnh (Make `BlogPage.tsx:160–162`)
+  it('ABG-05/CM-02 có `moTaNgan` ⇒ đoạn in nghiêng có kẻ dưới, đứng SAU ảnh và TRƯỚC thân bài', async () => {
     renderPublicPages({ api: createFakeArticleApi([ARTICLE()]), path: PATH });
-    await screen.findByRole('heading', { level: 1 });
-    expect(
-      screen.queryByText('Cách phòng ngừa sốt xuất huyết tại nhà.'),
-    ).toBeNull();
+    const summary = await screen.findByText(
+      'Cách phòng ngừa sốt xuất huyết tại nhà.',
+    );
+
+    expect(summary.tagName).toBe('P');
+    expect(summary).toHaveClass(
+      'mt-6',
+      'border-b',
+      'border-gray-100',
+      'pb-4',
+      'break-words',
+      'text-gray-600',
+      'italic',
+    );
+    expect(summary.previousElementSibling).toHaveClass('aspect-video');
+    const body = summary.nextElementSibling;
+    expect(body).toContainElement(
+      screen.getByRole('heading', { level: 2, name: 'Dấu hiệu' }),
+    );
+    expect(body).toHaveClass('mt-4');
+  });
+
+  it('ABG-05/CM-02 không có `moTaNgan` ⇒ sau ảnh là thân bài ngay, không có đoạn rỗng', async () => {
+    renderPublicPages({
+      api: createFakeArticleApi([{ ...ARTICLE(), moTaNgan: null }]),
+      path: PATH,
+    });
+    const heading = await screen.findByRole('heading', {
+      level: 2,
+      name: 'Dấu hiệu',
+    });
+
+    const image = heading.closest('article')?.querySelector('.aspect-video');
+    const body = image?.nextElementSibling;
+    expect(body).toContainElement(heading);
+    expect(body).toHaveClass('mt-6');
+    expect(heading.closest('article')?.querySelector('p.italic')).toBeNull();
   });
 
   it('ABG-05 thiếu thời điểm xuất bản (dữ liệu lệch) ⇒ không dòng ngày; không thẻ ⇒ không danh sách thẻ', async () => {
