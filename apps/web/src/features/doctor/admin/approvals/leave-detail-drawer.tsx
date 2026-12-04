@@ -46,11 +46,13 @@ export function LeaveDetailDrawer({
   return (
     <AdminDetailPanel open title={item.bacSi.hoTen} onClose={onClose}>
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col items-start gap-1.5">
-          <span className="rounded-md bg-brand-soft px-2 py-0.5 text-xs font-medium text-brand-strong">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="min-w-0 rounded-md bg-brand-soft px-2 py-0.5 text-xs font-medium wrap-anywhere text-brand-strong">
             {item.chuyenKhoa.ten}
           </span>
-          <p className="text-xs text-gray-500">{item.chiNhanh.ten}</p>
+          <p className="min-w-0 text-xs wrap-anywhere text-gray-500">
+            {item.chiNhanh.ten}
+          </p>
           <StatusBadge status={item.trangThai} />
         </div>
         <dl className="grid grid-cols-[7rem_1fr] gap-x-3 gap-y-3 text-sm">
