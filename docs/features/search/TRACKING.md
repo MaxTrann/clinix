@@ -1160,6 +1160,81 @@ M1 đến M5 chạy trước M6 đến M8; chuỗi mã mà M1 đến M5 đổi k
 - 320 px tràn 15 px ở mọi trang công khai đã đo: `body { min-width: 320px }` cộng thanh cuộn máy bàn (có từ trước).
 - Tên bác sĩ viết liền rất dài (66 ký tự) làm trang chi tiết tràn ở 390 px: 605 px sau PR, 737 px khi giả lập lại lớp cũ (có từ trước).
 
+## 13. Tab "Đánh giá" công khai của bác sĩ và API nhận xét (BS-02; 04/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review; nhánh `feat/cong-khai-danh-gia-bac-si` trên `origin/main` `7ae34bd`, sau đó tua nhanh lên `04c14e9` có PR A #843; KHÔNG đổi schema)
+
+### 13.1 Quyết định
+
+- 03/12/2026 (Đại, BS-02): tab Đánh giá làm theo Figma, thêm API công khai. **Đảo Q16** của `search` cho phần nhận xét. `DoctorRatingReader` không đổi, DTB-11 vẫn khoá câu điểm trung bình; DGC-02 khoá hai câu mới.
+- 04/12/2026 (Đại): (H1) tên rút gọn "Nguyễn Văn An" thành "Nguyễn A."; (H2) 5 thẻ mỗi lần, mới nhất trước, đánh giá chỉ có sao tính vào điểm và phân bố nhưng không có thẻ, câu "Chưa có nhận xét bằng chữ.", chữ ẩn "5 sao: 4 đánh giá", tên dự phòng "Bệnh nhân"; (H3) form đánh giá thêm dòng "Nhận xét sẽ hiển thị công khai kèm tên rút gọn của bạn."; (H4) dùng lại DB `clinix_avatar_test`, thêm e2e, thêm mục (i) vào quy tắc 49 của `docs/database`.
+- Kỹ thuật (phiên kiểm độc lập duyệt theo ủy quyền): route `GET /public/doctors/:id/ratings`; chia trang `page`/`pageSize`, web tải lại một lần từ trang 1 khi `total` đổi (trần 100); `ReviewsPanel` xuất lại từ `doctor-detail-panels.tsx` nên không sửa `doctor-detail-page.tsx`; không thêm câu "Đánh giá minh họa trong bản demo."; thanh phân bố vẽ bằng SVG `fill-amber-400` cùng lớp với ngôi sao (UIA-06 cấm `bg-amber-*` trong `features/search`).
+- Chốt thêm khi cài: họ tên chỉ bắt buộc có một chữ cái, nên khi rút gọn, chữ không có chữ cái nào bị bỏ và chữ đầu chỉ giữ nguyên khi trông như một chữ trong tên (không để số điện thoại hay email lọt ra ở chỗ "họ").
+
+### 13.2 Hợp đồng API
+
+`GET /public/doctors/:id/ratings?page=1&pageSize=5`: `@Public`, chỉ đọc, `Cache-Control: no-store`; `pageSize` 1 đến 100, tham số lạ ⇒ 400; bác sĩ không công khai, không tồn tại hay id sai dạng ⇒ 404 `KHONG_TIM_THAY` cùng thân với chi tiết.
+
+```json
+{ "diemTrungBinh": "4.5", "soDanhGia": 2,
+  "phanBo": [{"soSao":5,"soLuot":1},{"soSao":4,"soLuot":1},{"soSao":3,"soLuot":0},{"soSao":2,"soLuot":0},{"soSao":1,"soLuot":0}],
+  "items": [{"tenRutGon":"Nguyễn A.","soSao":4,"ngay":"2026-11-09","nhanXet":"Bác sĩ giải thích kỹ"}],
+  "total": 1, "page": 1, "pageSize": 5 }
+```
+
+Điểm, số lượt, phân bố: mọi đánh giá `bi_an = 0` của bác sĩ. `items` và `total`: chỉ đánh giá có nhận xét. `ngay` đọc bằng `DATE_FORMAT` nên không phụ thuộc múi giờ máy.
+
+### 13.3 Kết quả kiểm (chạy thật; phiên kiểm cấp từng lượt nặng)
+
+- Ca mới: đơn vị API 54, int 7, e2e 4, web 15 (80 ca); cập nhật 2 ca TBS-20.
+- Đỏ trước: API 3 file mới đỏ vì thiếu mô-đun; DGC-01 đỏ trên bản chừa chỗ; web 13 ca mới hoặc đổi đỏ; dòng báo ở form 2 ca đỏ. int-spec và e2e viết SAU mã; bằng chứng biết đỏ của int-spec là đột biến 13.5, e2e không có đột biến riêng.
+- int `src/search/ratings` (MySQL thật, `TEST_DB_NAME=clinix_avatar_test`): `TZ=UTC` 2 file 16/16; `TZ=Asia/Ho_Chi_Minh` 2 file 16/16 (DGC-05 đến DGC-10 và 9 ca cũ của reader).
+- e2e: file mới `search-doctor-ratings.e2e-spec.ts` 4/4; cả bộ 129/130 file, 1866/1867 ca. Ca đỏ duy nhất `test/app.e2e-spec.ts` (không thuộc PR) viết cứng tên DB `clinix_test` trong khi lượt này đặt `TEST_DB_NAME=clinix_avatar_test`; hai khẳng định đứng sau trong cùng ca (múi giờ session, 5 bảng auth) không được kiểm ở lượt này, chờ CI. Chỉ chạy `TZ=Asia/Ho_Chi_Minh` vì API từ chối múi giờ khác (SE-A14).
+- Đơn vị API cả bộ: 537/537 file, 10.729/10.729 ca. Web cả bộ: 640/640 file, 10.777/10.777 ca (1 worker, nền `7ae34bd`).
+- Sau khi tua nhanh lên `04c14e9`: `features/search` và `features/doctor/examination/patient` 67/67 file, 814/814 ca.
+- Sau đo Chromium, nút "Xem thêm" đổi `h-11` thành `h-12`: ca chiều cao đỏ trước (1 đỏ, 12 xanh), rồi `doctor-reviews`, `cta-token`, `focus-hygiene` 3/3 file, 35/35 ca. Số cả bộ web ở trên đo trước thay đổi này.
+
+### 13.4 `EXPLAIN` (20.400 lịch `HoanThanh`, 10.008 đánh giá; bác sĩ nặng 800 lịch, 600 đánh giá)
+
+- Câu thống kê: `lh` `ref` `lich_hen_index_10` (800 hàng, Using index), `dg` `eq_ref` `lich_hen_id`; 1,77 ms.
+- Câu danh sách: cùng đường vào, `nd` `eq_ref` PRIMARY, **`Using temporary; Using filesort`** (xếp theo cột của bảng đánh giá, số hàng xếp là số nhận xét của một bác sĩ: 429); 2,13 ms (OFFSET 400: 2,24 ms; LIMIT 100: 2,23 ms). Chấp nhận, không đổi schema.
+
+### 13.5 Đột biến
+
+Mỗi ca sửa một chỗ, chạy một tệp test với một worker, khôi phục rồi so SHA-256 của cả cây trước khi sang ca sau. Đơn vị đặt `TEST_DB_PORT=1`; int dùng `clinix_avatar_test`, `TZ=Asia/Ho_Chi_Minh`.
+
+| Ca | Đổi | Đơn vị (API hoặc web) | int |
+|---|---|---|---|
+| M1 | `public-rating.repository.ts`: bỏ `dg.bi_an = 0` ở câu danh sách | 1 đỏ DGC-02 | 1 đỏ DGC-05 |
+| M2 | cùng tệp: bỏ `dg.bi_an = 0` ở câu thống kê | 1 đỏ DGC-02 | 1 đỏ DGC-05 |
+| M3 | `reviewer-name.ts`: trả nguyên họ tên | 20 đỏ DGC-01 | 1 đỏ DGC-09 |
+| M4 | repository: bỏ kiểm bác sĩ công khai | 1 đỏ DGC-03 (`TypeError` do bản giả hết câu trả lời) | 1 đỏ DGC-06 |
+| M7 | `reviewer-name.ts`: giữ nguyên chữ đầu dù không giống một chữ trong tên | 2 đỏ DGC-01 | không chạy |
+| M5 | web, `doctor-reviews-panel.tsx`: số "còn lại" ghi bằng tổng số | 2 đỏ: WDC-03, WDC-04 | không áp dụng |
+| M6 | web, `use-doctor-ratings.ts`: bỏ tải lại khi `total` đổi | 2 đỏ WDC-04 | không áp dụng |
+
+- M4 đơn vị chạy hai lần. Lần đầu tôi gán nhầm tệp `public-rating.service.spec.ts`, xanh 9/9: tệp này thay cả repository bằng bản giả nên không bắt được đột biến nằm trong repository. Lần hai đúng tệp `public-rating.sql.spec.ts`, đỏ DGC-03; đây là kết quả hợp lệ.
+- Kế hoạch dự đoán M2 làm đỏ cả DGC-10, nhưng DGC-10 không đỏ vì dữ liệu của ca đó không có đánh giá ẩn.
+
+### 13.6 Đo Chromium
+
+Vite `127.0.0.1:5304` trên cây đã có PR A (`04c14e9`), proxy trỏ cổng chết, `/api` giả bằng `page.route`; không có yêu cầu ra ngoài hay ghi tới máy chủ (`POST /auth/refresh` được trả giả tại trình duyệt). Thanh cuộn dọc chiếm 15 px. RAM trong lúc đo thấp nhất 2,02 GB (94 mẫu).
+
+- Bảy bộ dữ liệu (0 đánh giá; 1; 15 có 12 nhận xét; 12345; toàn 5 sao 12345; tên và nhận xét viết liền, tên lạ; chỉ có sao) ở 320, 360, 390, 640, 1024, 1440 px: từ 360 px trở lên trang tràn ngang 0 px; panel Đánh giá tràn 0 px ở mọi bề rộng, không phần tử nào ra ngoài panel hay bị cắt chữ. Ở 320 px trang tràn 15 px (có từ trước, xem 12.6).
+- Thanh phân bố: trong mỗi trường hợp năm thanh cùng vị trí và cùng bề rộng; tỉ lệ tô khớp số lượt chia tổng. Bề rộng thanh (số ngắn / số 5 chữ số): 320: 14,7 / 4,4 px; 360: 39,5 / 29,2; 390: 69,8 / 59,6; 640: 312 / 301,7; 1024: 308,5 / 298,2; 1440: 499,6 / 489,4.
+- Chọn tab "Đánh giá" ở 320, 360, 390, 640 px bằng bấm, mũi tên trái (vòng), bốn lần mũi tên phải: tab nằm trọn trong dải, trang không cuộn dọc; phím Tab tiếp theo vào nút "Xem thêm", thấy được và có viền tiêu điểm.
+- "Xem thêm" bằng Enter ở 390 và 1440 px: 5, 10, 12 thẻ (còn 7, còn 2), 12 nội dung khác nhau, hết thì câu kết nhận tiêu điểm; gọi trang 1, 2, 3 với `pageSize=5`. Sau lần Enter đầu, nút đang giữ tiêu điểm bị đẩy xuống dưới khung nhìn (không sửa). Nút đo được 41,3 px, sau đó đổi sang `h-12` (45 px theo cỡ chữ gốc 15 px; chưa đo lại trên Chromium).
+- Đang tải, lỗi (`role="alert"`) và "Thử lại" (ra 5 thẻ): tràn 0 px.
+- Form đánh giá ở 320, 390, 1024, 1440 px: dòng báo nằm ngay trên ô nhận xét, thẳng mép trái, một đến hai dòng, trong thẻ; ô nhập đọc dòng báo rồi bộ đếm qua `aria-describedby`; trang tràn 0 px (320: 15 px như trên).
+- So với Figma Make ở 1440 px: cùng bố cục. Khác: giữ tiêu đề "Đánh giá" của panel và không có câu "Đánh giá minh họa trong bản demo."; điểm và nút dùng token xanh của dự án; sao và thanh `amber-400` như sao ở thẻ bác sĩ (Make dùng `#F59E0B`); các hàng phân bố sít hơn (khoảng 19 px so với 23 px, ước từ ảnh).
+- Chưa đo: máy thật, Firefox, Safari, trình đọc màn hình.
+
+### 13.7 Chưa đồng bộ, còn mở
+
+- PLAN `search` (Q16, K5, mục 4.4), đặc tả 2.4 (file Word), Figma (chữ mới và khối rỗng không có "0.0") chưa sửa.
+- Route công khai chưa giới hạn tần suất (việc X3).
+- Ở 320 px thanh phân bố chỉ rộng 14,7 px (4,4 px khi số lượt 5 chữ số): do giữ bố cục điểm bên trái như Figma Make; để nguyên.
+- Sau Enter "Xem thêm", nút vẫn giữ tiêu điểm nhưng bị đẩy xuống dưới khung nhìn; bàn phím vẫn đi tiếp được và lần cuối tiêu điểm vào câu kết; để nguyên.
+- Đánh giá gửi trước khi có dòng báo cũng được công khai (theo ghi nhận 03/12/2026, staging đang có 0 đánh giá).
+
 ## 14. Đợt sửa giao diện nhóm Công khai, PR B: BS-01 và BS-09 (04/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review; nhánh `feat/cong-khai-lich-kham-bac-si` trên `origin/main` `04c14e9`; chỉ web)
 
 Không đổi API, DB, thư viện, `package.json`. `PLAN.md` không sửa ở PR này.

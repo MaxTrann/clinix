@@ -9,7 +9,7 @@ import {
 } from '../../../test/fake-auth-api';
 import { resetAuthForTest } from '../../auth/auth-session';
 import { setAuthState } from '../../auth/auth-store';
-import type { DoctorDetail } from '../api/search-types';
+import type { DoctorDetail, DoctorRatings } from '../api/search-types';
 import { NO_DESCRIPTION_MESSAGE } from './doctor-detail-panels';
 import { BOOKING_GUIDE_STEPS } from './doctor-detail-text';
 import { DOCTOR_NOT_FOUND_MESSAGE } from './doctor-detail-page';
@@ -46,9 +46,22 @@ const DETAIL: DoctorDetail = {
   anhDaiDien: null,
 };
 
+// search BS-02: tab Đánh giá gọi API nhận xét riêng (chi tiết hành vi ở doctor-reviews.test.tsx)
+const RATINGS: DoctorRatings = {
+  diemTrungBinh: '4.30',
+  soDanhGia: 7,
+  phanBo: [5, 4, 3, 2, 1].map((soSao) => ({ soSao, soLuot: 0 })),
+  items: [],
+  total: 0,
+  page: 1,
+  pageSize: 5,
+};
+
 let api: ReturnType<typeof createFakeAuthApi>;
 let detail: DoctorDetail | 'NOT_FOUND' | 'ERROR';
 let detailUrls: string[];
+let ratings: DoctorRatings;
+let ratingUrls: string[];
 
 const jsonResponse = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -67,6 +80,8 @@ beforeEach(() => {
   api = createFakeAuthApi();
   detail = DETAIL;
   detailUrls = [];
+  ratings = RATINGS;
+  ratingUrls = [];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -88,6 +103,10 @@ beforeEach(() => {
           page: 1,
           pageSize: 100,
         });
+      }
+      if (/\/public\/doctors\/[^/]+\/ratings$/.test(path)) {
+        ratingUrls.push(`${path}${url.search}`);
+        return jsonResponse(200, ratings);
       }
       if (/\/public\/doctors\/[^/]+$/.test(path)) {
         detailUrls.push(path);
@@ -224,23 +243,27 @@ describe('Trang Chi tiết bác sĩ', () => {
     expect(screen.getByText(BOOKING_GUIDE_STEPS[4])).toBeInTheDocument();
   });
 
-  it('TBS-20 tab Đánh giá: điểm + số lượt; chưa có đánh giá ⇒ "Chưa có đánh giá"', async () => {
+  it('TBS-20 tab Đánh giá: điểm, số lượt lấy từ API nhận xét của đúng bác sĩ; chỉ gọi khi mở tab', async () => {
     renderAt('/bac-si/100');
     await screen.findByRole('tablist');
+    expect(ratingUrls).toEqual([]);
     openTab('Đánh giá');
-    expect(
-      screen.getByText(/7 đánh giá/, { selector: 'p' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('7 đánh giá')).toBeInTheDocument();
+    expect(ratingUrls).toEqual([
+      '/api/public/doctors/100/ratings?page=1&pageSize=5',
+    ]);
   });
 
-  it('TBS-20 chưa có đánh giá', async () => {
+  it('TBS-20 chưa có đánh giá: đầu trang "Chưa có đánh giá", tab nói chưa có đánh giá nào', async () => {
     detail = { ...DETAIL, danhGia: { diemTrungBinh: null, soDanhGia: 0 } };
+    ratings = { ...RATINGS, diemTrungBinh: null, soDanhGia: 0 };
     renderAt('/bac-si/100');
     await screen.findByRole('tablist');
     openTab('Đánh giá');
     expect(
-      screen.getAllByText('Chưa có đánh giá').length,
-    ).toBeGreaterThanOrEqual(2);
+      await screen.findByText('Chưa có đánh giá nào cho bác sĩ này.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Chưa có đánh giá')).toBeInTheDocument();
   });
 
   it('TBS-20 phím mũi tên chuyển tab; nút "Chọn ngày khám" về tab Lịch khám', async () => {

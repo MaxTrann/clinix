@@ -18,6 +18,7 @@ import {
 } from '../../../shared/schedule/week';
 import type { LeaveStatus } from '../api/leave-api';
 import type { DoctorShift } from '../api/schedule-api';
+import type { LeaveFormValues } from '../leave/leave-form';
 import { LeaveHistory } from '../leave/leave-history';
 import { LeaveRequestDialog } from '../leave/leave-request-dialog';
 import { LEAVE_CREATED_MESSAGE, LeaveToast } from '../leave/leave-toast';
@@ -59,6 +60,10 @@ export function DoctorSchedulePage() {
   const triggerRef = useRef<HTMLElement | null>(null);
   // F4: hộp gửi yêu cầu nghỉ, thông báo thành công, lịch sử (trang + lọc trạng thái)
   const [leaveOpen, setLeaveOpen] = useState(false);
+  // UX10: mở từ "Xin nghỉ ca này" thì điền sẵn ngày + ca và trả focus về ô ca đã mở Chi tiết ca; mở từ nút đầu trang thì form trống
+  const [leaveInitial, setLeaveInitial] = useState<
+    Partial<LeaveFormValues> | undefined
+  >();
   const [toast, setToast] = useState<string | null>(null);
   const [historyPage, setHistoryPage] = useState(1);
   const [historyStatus, setHistoryStatus] = useState<LeaveStatus | undefined>();
@@ -130,7 +135,10 @@ export function DoctorSchedulePage() {
         <button
           ref={leaveButtonRef}
           type="button"
-          onClick={() => setLeaveOpen(true)}
+          onClick={() => {
+            setLeaveInitial(undefined);
+            setLeaveOpen(true);
+          }}
           className="min-h-11 rounded-lg bg-brand-strong px-5 text-sm font-semibold text-white transition-colors hover:bg-cyan-800"
         >
           Yêu cầu nghỉ
@@ -211,7 +219,10 @@ export function DoctorSchedulePage() {
 
       {leaveOpen && (
         <LeaveRequestDialog
-          returnFocusRef={leaveButtonRef}
+          returnFocusRef={
+            leaveInitial === undefined ? leaveButtonRef : triggerRef
+          }
+          initial={leaveInitial}
           onClose={() => setLeaveOpen(false)}
           onCreated={() => {
             setLeaveOpen(false);
@@ -233,6 +244,17 @@ export function DoctorSchedulePage() {
           shift={selected}
           returnFocusRef={triggerRef}
           onClose={() => setSelected(null)}
+          today={today}
+          onRequestLeave={(shift) => {
+            setSelected(null);
+            setLeaveInitial({
+              hinhThuc: 'TheoCa',
+              tuNgay: shift.ngay,
+              denNgay: shift.ngay,
+              ca: shift.ca,
+            });
+            setLeaveOpen(true);
+          }}
         />
       )}
     </section>

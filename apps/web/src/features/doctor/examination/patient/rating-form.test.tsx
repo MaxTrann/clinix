@@ -151,6 +151,21 @@ describe('doctor-exam F6 — form: cấu trúc và chữ (WDG-02)', () => {
   });
 });
 
+describe('search BS-02 — báo trước nhận xét được công khai (WDC-05 `[đề xuất]`; Đại duyệt 04/12)', () => {
+  it('WDC-05 dòng báo đứng giữa nhãn và ô nhận xét, nằm trong mô tả truy cập của ô', () => {
+    renderForm();
+    const notice = screen.getByText(
+      'Nhận xét sẽ hiển thị công khai kèm tên rút gọn của bạn.',
+    );
+    expect(comment()).toHaveAccessibleDescription(
+      /Nhận xét sẽ hiển thị công khai kèm tên rút gọn của bạn\./,
+    );
+    expect(notice.previousElementSibling?.tagName).toBe('LABEL');
+    expect(notice.nextElementSibling).toBe(comment());
+    expect(counter()).toHaveTextContent('0/1.000');
+  });
+});
+
 describe('doctor-exam F6 — form: kiểm ở máy trước khi gửi (WDG-03, WDG-10)', () => {
   it('WDG-03 chưa chọn sao ⇒ "Vui lòng chọn số sao." dưới hàng sao, `aria-invalid`, KHÔNG gọi API, GIỮ nhận xét', async () => {
     renderForm();
