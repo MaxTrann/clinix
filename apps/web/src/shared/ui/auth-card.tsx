@@ -1,6 +1,6 @@
-import { Stethoscope } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { BrandMark } from './brand-mark';
 
 interface AuthCardProps {
   title: string;
@@ -15,9 +15,7 @@ export function AuthCard({ title, subtitle, children }: AuthCardProps) {
       <div className="my-auto w-full max-w-md">
         <div className="mb-8 text-center">
           <Link to="/" className="mb-6 inline-flex items-center gap-2">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-brand">
-              <Stethoscope className="size-5 text-white" aria-hidden="true" />
-            </span>
+            <BrandMark className="size-9" />
             <span className="text-xl font-bold text-gray-900">CLINIX</span>
           </Link>
           <h1 className="text-2xl font-bold text-gray-900">{title}</h1>

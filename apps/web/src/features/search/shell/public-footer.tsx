@@ -1,4 +1,5 @@
-import { Mail, MapPin, Phone, Stethoscope } from 'lucide-react';
+import { Mail, MapPin, Phone } from 'lucide-react';
+import { BrandMark } from '../../../shared/ui/brand-mark';
 import { Link } from 'react-router';
 import type { ClinicInfo, SpecialtySummary } from '../api/search-types';
 import type { HoursGroup } from '../format/weekly-hours';
@@ -70,9 +71,7 @@ export function PublicFooter({
         <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="flex size-8 items-center justify-center rounded-[0.625rem] bg-brand">
-                <Stethoscope className="size-5 text-white" aria-hidden="true" />
-              </span>
+              <BrandMark className="size-8" />
               <span className="text-xl font-semibold">{brandName}</span>
             </div>
             <p className="pt-4 text-sm leading-relaxed text-gray-400">

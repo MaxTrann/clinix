@@ -36,6 +36,11 @@ function renderShell() {
 
 const sidebar = () =>
   screen.getByRole('complementary', { name: 'Điều hướng thử' });
+// Ảnh đại diện trong thanh bên; bỏ qua ảnh logo CLINIX (từ 04/12/2026 logo cũng là `<img>`)
+const avatarImage = () =>
+  Array.from(sidebar().querySelectorAll('img')).find(
+    (img) => img.getAttribute('src') !== '/assets/icons/clinix-icon.svg',
+  );
 const flush = () =>
   act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -60,7 +65,7 @@ describe('RoleShell: ảnh của tôi', () => {
     renderShell();
     await flush();
 
-    const image = sidebar().querySelector('img');
+    const image = avatarImage();
     expect(image).toHaveAttribute('alt', '');
     expect(image?.getAttribute('src')).toMatch(/^blob:/);
     expect(sidebar().querySelector('svg.lucide-user')).toBeNull();
@@ -74,7 +79,7 @@ describe('RoleShell: ảnh của tôi', () => {
     renderShell();
     await flush();
 
-    expect(sidebar().querySelector('img')).toBeNull();
+    expect(avatarImage()).toBeUndefined();
     expect(sidebar().querySelector('svg.lucide-user')).not.toBeNull();
   });
 });

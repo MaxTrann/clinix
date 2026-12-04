@@ -132,9 +132,13 @@ it('RS-04 KG-09 landmark: thanh bên, menu, thanh trên, vùng nội dung; thẻ
   expect(within(aside).getByText('Bệnh nhân')).toBeInTheDocument();
   expect(screen.getByRole('banner')).toBeInTheDocument();
   expect(screen.getByRole('main')).toHaveTextContent('Nội dung trang');
-  expect(
-    screen.getByRole('link', { name: 'CLINIX – Trang chủ' }),
-  ).toHaveAttribute('href', '/');
+  const logo = screen.getByRole('link', { name: 'CLINIX – Trang chủ' });
+  expect(logo).toHaveAttribute('href', '/');
+  // Icon CLINIX mới (04/12/2026) thay ô ống nghe
+  expect(logo.querySelector('img')).toHaveAttribute(
+    'src',
+    '/assets/icons/clinix-icon.svg',
+  );
 });
 
 it('RS-05 Q21b không có chuông, không có số đếm', () => {
