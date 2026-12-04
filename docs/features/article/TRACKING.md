@@ -786,3 +786,36 @@ Ngoài số đo: ABD-04 (collation của `hashtag.ten`) và ABN-04 (giới hạn
 - **`[CHỜ Đại]`:** bài mẫu cho kiểm tay và bảo vệ; khoá Cloudinary dev (nếu còn B4); cho phép chạy X1 (lane nặng).
 - **Chưa kiểm bằng cách chạy:** (đã đo ở B1: collation "mắt" ≡ "mặt" và giới hạn thân JSON; đã đo ở X1: mọi cỡ thời gian M1 đến M7). Đã chạy ở X1: kiểm tay trình duyệt ABK-01 đến ABK-08 (mục 3.12). Đã quan sát: tác vụ dọn ảnh ở phút 0 (13:00) đã xoá hai dòng `anh_tai_len` `ChoXoa` (mục 3.12); chỗ nào ghi "suy ra" trong PLAN mà chưa có số đo ở mục 3.12 vẫn là chưa chạy thử.
 - **Việc chờ sau article X1 (29/11/2026):** Đại xem số mục 6 rồi ghi "ĐÃ CHỐT"; F-1 đến F-5 của kiểm tay đã ghi nợ 399 đến 402 (F-6 báo Trung); Đại sửa Word (danh sách ở mục 3.12); AI log 226 đến 235, `AI-BUG` và nợ đã ghi ở PR nhật ký (còn ô `[cần điền]` ở cột "Phần tự sửa/viết" và "Commit sửa" của Đại); dọn môi trường kiểm tay riêng `clinixqa-article` (`down -v`, hỏi Đại) và xoá DB tạm (mục 3.12); đóng Epic #794 khi mục 10 của PLAN đạt (PR X1 đã merge).
+
+## 8. Sửa nhỏ giao diện công khai: thẻ bài thẳng hàng, thẻ phổ biến thu gọn (04/12/2026)
+
+Đại (`MaxTrann`) làm trên nhánh `feat/cong-khai-cam-nang-sua-nho`. Chỉ web (`apps/web/src/features/article/public/`); không đổi API, schema, PLAN.
+
+**Đại chốt 04/12/2026:**
+
+- E1: ở thẻ bài, ngày và hashtag thẳng hàng giữa các thẻ cùng hàng; hashtag một dòng, dài thì cắt bằng "…".
+- E2: trang danh sách chỉ hiện 6 thẻ phổ biến nhất kèm nút "Xem thêm"; khi đã mở thì nút ghi "Thu gọn".
+- Chip lọc mang thẻ rất dài viết liền cũng cắt bằng "…" (phát hiện khi đo, xem dưới).
+
+**Cách làm:**
+
+- Thẻ bài (`article-card.tsx`, dùng cả ở khối Cẩm nang trang chủ): hàng hashtag luôn có, cao `h-5` (18,75 px; chip đo thật 18,74 px) kể cả khi bài không có thẻ; danh sách thẻ là lưới `grid-flow-col auto-cols-[minmax(0,max-content)]`, mỗi mục `truncate`: thẻ ngắn giữ nguyên chữ, thiếu chỗ thì thẻ dài mới bị cắt. Vẫn tối đa 3 thẻ.
+- Thẻ lọc (`tag-chips.tsx`): dạng thu gọn gồm 6 thẻ đầu theo thứ tự API cộng thẻ đang lọc; nút nằm trong `role="group"`, có `aria-expanded`, chỉ vẽ khi dạng thu gọn thật sự giấu bớt thẻ.
+- Chip lọc: thêm `max-w-full` và bọc chữ trong `<span class="truncate">`.
+
+**Test:** 9 ca mới, `ABG-15` đến `ABG-18` `[đề xuất]`, đều đỏ trước khi viết mã. `vitest run src/features/article src/styles --maxWorkers=1`: 62 tệp, 1016 ca xanh, 0 cảnh báo `act`. `tsc -p tsconfig.app.json --noEmit`, `npm run lint`, `npm run build` ở `apps/web` đều exit 0.
+
+**Đột biến (6, đều đỏ đúng mã; sau mỗi ca cây về đúng SHA):** M1 `article-card.tsx` bỏ hàng giữ chỗ → `ABG-15`; M2 `article-card.tsx` trả `flex flex-wrap` → `ABG-15`; M3 `tag-chips.tsx` ẩn cả thẻ đang lọc → `ABG-17`; M4 `tag-chips.tsx` thu gọn 20 thẻ → `ABG-16`; M5 `tag-chips.tsx` vẽ nút theo số lượng thẻ → `ABG-17`; M6 `article-public-styles.ts` bỏ `max-w-full` → `ABG-18`. M1 đến M5 chạy trước bản sửa chip dài; các dòng bị đột biến không đổi.
+
+**Đo Chromium** (Vite cổng 5304, mọi `/api` giả bằng `page.route`; cửa sổ 320, 335, 360, 390, 640, 1024, 1440; cửa sổ 335 cho vùng nội dung đúng 320 px vì trình duyệt đo có thanh cuộn 15 px):
+
+- Thẻ bài ở trang danh sách (3 thẻ một hàng từ 1024, 2 ở 640) và ở khối trang chủ (4 thẻ một hàng từ 1024): mọi hàng lệch toạ độ y của ngày, của hàng hashtag và lệch chiều cao thẻ đều **0 px**. Dữ liệu: 0, 1, 2, 3 thẻ; thẻ 40 ký tự viết liền; ba thẻ dài; tiêu đề 1 và 2 dòng; có và không mô tả. Đối chứng: trả cách cũ ngay trên trang ở 1440 thì ngày lệch 67,46 px.
+- Thẻ bị cắt có `text-overflow: ellipsis`, không chip nào ra ngoài thẻ; "#sốt", "#muỗi" đứng cạnh thẻ rất dài không bị cắt. Bấm vào chip vẫn là liên kết của thẻ (một chỗ ở 640 bị nút nổi "Tin nhắn" đè tại vị trí cuộn lúc đo, có từ trước).
+- Tràn ngang trang 0 px, trừ cửa sổ 320: 15 px do thanh cuộn cộng `body { min-width: 320px }` có sẵn.
+- Thẻ lọc 0, 3, 6, 7, 20 thẻ: thu gọn tối đa 6 + "Xem thêm", mở đủ + "Thu gọn"; nút và chip cao 44 px; lọc thẻ thứ 10 thì hiện 7 chip. Tab, Enter, Space trên nút và chip: tiêu điểm ở lại phần tử đang bấm.
+- **Lỗi có từ trước, phát hiện và sửa:** chip lọc mang hashtag 50 ký tự viết liền (giới hạn của một thẻ) làm trang tràn ngang 84 px (vùng nội dung 320), 59 px (cửa sổ 360), 29 px (cửa sổ 390). Sau sửa: 0 px, chip rộng bằng khung nhóm và có "…"; từ 640 đủ chỗ nên hiện nguyên chữ.
+
+**Còn mở:**
+
+- Khi đang thu gọn, bỏ lọc một thẻ không thuộc 6 thẻ đầu (thẻ trong 20 thẻ phổ biến, hay thẻ ngoài danh sách) thì chip đó biến mất và tiêu điểm rơi về `body`. Ca thẻ ngoài danh sách đã có từ trước; chưa sửa ở PR này.
+- Khi cả ba hashtag của một bài đều dài thì mỗi thẻ chỉ còn đọc được vài ký tự (ở cửa sổ 1024 mỗi chip 58,5 px, còn "#chă…"): hệ quả của quy tắc một dòng và tối đa 3 thẻ, giữ nguyên.

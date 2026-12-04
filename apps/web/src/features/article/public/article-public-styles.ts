@@ -9,8 +9,9 @@ export const ARTICLE_GRID =
   'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3';
 export const HOME_GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4';
 
+// `max-w-full`: thẻ dài viết liền không được rộng hơn khung (chữ bên trong tự cắt "…" bằng `truncate`)
 const CHIP_BASE =
-  'inline-flex min-h-[44px] items-center rounded-full border px-4 text-sm font-medium';
+  'inline-flex max-w-full min-h-[44px] items-center rounded-full border px-4 text-sm font-medium';
 export const CHIP_ON = `${CHIP_BASE} border-brand-strong bg-brand-strong text-white`;
 export const CHIP_OFF = `${CHIP_BASE} border-gray-300 bg-white text-gray-700`;
 

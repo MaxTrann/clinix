@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { ArticleApiContext } from '../api/article-api-context';
-import { makeManyPublished } from '../testing/article-fixtures';
+import { makeManyPublished, makePublished } from '../testing/article-fixtures';
 import { createFakeArticleApi } from '../testing/fake-article-api';
 import { renderPublicPages } from '../testing/render-public-pages';
 import {
@@ -104,6 +104,78 @@ describe('khung và lưới (ABG-11)', () => {
   });
 });
 
+// Khối dưới (ngày, hashtag) neo đáy thẻ: hàng hashtag phải cao bằng nhau ở mọi thẻ thì ngày các thẻ cùng hàng mới ngang nhau.
+// happy-dom không đo bố cục nên ở đây khoá lớp và cấu trúc; toạ độ đo ở Chromium (TRACKING article mục 8).
+describe('hàng hashtag của thẻ bài (ABG-15)', () => {
+  const cardsApi = () =>
+    createFakeArticleApi([
+      makePublished({
+        baiVietId: '1',
+        tieuDe: 'Ba thẻ',
+        hashtag: ['sốt', 'trẻ-em', 'muỗi'],
+      }),
+      makePublished({
+        baiVietId: '2',
+        tieuDe: 'Không thẻ',
+        hashtag: [],
+        thoiDiemXuatBan: '2026-11-27T03:00:00.000Z',
+      }),
+    ]);
+  const cardOf = (title: string) =>
+    screen.getByRole('link', { name: title }).closest('li')!;
+  const lastRow = (card: Element) =>
+    card.querySelector('time')!.parentElement!.lastElementChild!;
+
+  it('ABG-15 `[đề xuất]` hashtag nằm MỘT dòng, thẻ dài bị cắt bằng "…"', async () => {
+    renderPublicPages({ api: cardsApi() });
+    await screen.findAllByRole('heading', { level: 2 });
+
+    const list = within(cardOf('Ba thẻ')).getByRole('list');
+    expect(classes(list)).toEqual(
+      expect.arrayContaining([
+        'grid',
+        'grid-flow-col',
+        'auto-cols-[minmax(0,max-content)]',
+      ]),
+    );
+    expect(classes(list)).not.toContain('flex-wrap');
+    const tags = within(list).getAllByRole('listitem');
+    expect(tags).toHaveLength(3);
+    for (const tag of tags) expect(classes(tag)).toContain('truncate');
+  });
+
+  it('ABG-15 `[đề xuất]` thẻ có hay không có hashtag đều chừa MỘT hàng cao cố định ở đáy', async () => {
+    renderPublicPages({ api: cardsApi() });
+    await screen.findAllByRole('heading', { level: 2 });
+
+    for (const title of ['Ba thẻ', 'Không thẻ']) {
+      const row = lastRow(cardOf(title));
+      expect(row.tagName).toBe('DIV');
+      expect(classes(row)).toContain('h-5');
+    }
+    expect(lastRow(cardOf('Ba thẻ'))).toContainElement(
+      within(cardOf('Ba thẻ')).getByRole('list'),
+    );
+    expect(within(cardOf('Không thẻ')).queryByRole('list')).toBeNull();
+  });
+
+  it('ABG-15 `[đề xuất]` khối Cẩm nang trang chủ dùng cùng hàng giữ chỗ', async () => {
+    render(
+      <ArticleApiContext.Provider value={cardsApi()}>
+        <MemoryRouter>
+          <HomeHandbookSection />
+        </MemoryRouter>
+      </ArticleApiContext.Provider>,
+    );
+    await screen.findAllByRole('heading', { level: 3 });
+
+    expect(classes(lastRow(cardOf('Không thẻ')))).toContain('h-5');
+    expect(classes(within(cardOf('Ba thẻ')).getByRole('list'))).toContain(
+      'grid-flow-col',
+    );
+  });
+});
+
 describe('chip và vùng bấm (ABG-11)', () => {
   it('ABG-11 chip thẻ xuống dòng (flex-wrap) và mỗi chip cao tối thiểu 44 px', async () => {
     const api = createFakeArticleApi(
@@ -123,6 +195,26 @@ describe('chip và vùng bấm (ABG-11)', () => {
     for (const chip of chips) expect(classes(chip)).toContain('min-h-[44px]');
     expect(CHIP_ON).toContain('min-h-[44px]');
     expect(CHIP_OFF).toContain('min-h-[44px]');
+  });
+
+  it('ABG-18 `[đề xuất]` chip lọc mang thẻ dài viết liền: rộng tối đa bằng khung, chữ cắt "…", tên đọc vẫn đủ', async () => {
+    // 50 ký tự là giới hạn của một hashtag; viết liền thì không có chỗ ngắt dòng
+    const long = 'a'.repeat(50);
+    renderPublicPages({
+      api: createFakeArticleApi(
+        makeManyPublished(1).map((article) => ({
+          ...article,
+          hashtag: [long],
+        })),
+      ),
+    });
+    const group = await screen.findByRole('group', { name: 'Lọc theo thẻ' });
+    const chip = within(group).getByRole('button', { name: `#${long}` });
+
+    expect(classes(chip)).toContain('max-w-full');
+    expect(chip.children).toHaveLength(1);
+    expect(classes(chip.firstElementChild!)).toContain('truncate');
+    expect(chip.firstElementChild).toHaveTextContent(`#${long}`);
   });
 
   it('ABG-11 nút phân trang và liên kết chữ có vùng bấm 44 px; ô tìm cao 48 (h-12 = 45 px ở gốc 15 px)', async () => {
