@@ -71,14 +71,16 @@ interface DoctorRow {
   giaMacDinh: string;
 }
 
+// `a`: ảnh đại diện đã gắn (nối theo khoá chính nên không nhân dòng, kể cả ở câu đếm)
 const FROM_SQL = `FROM bac_si bs
   JOIN tai_khoan tk ON tk.tai_khoan_id = bs.tai_khoan_id
   JOIN chuyen_khoa ck ON ck.chuyen_khoa_id = bs.chuyen_khoa_id
   JOIN chi_nhanh cn ON cn.chi_nhanh_id = bs.chi_nhanh_id
-  JOIN dich_vu_kham dv ON dv.dich_vu_kham_id = bs.dich_vu_kham_id`;
+  JOIN dich_vu_kham dv ON dv.dich_vu_kham_id = bs.dich_vu_kham_id
+  LEFT JOIN anh_tai_len a ON a.anh_tai_len_id = tk.anh_tai_len_id`;
 
 export const DOCTOR_COLUMNS_SQL = `SELECT CAST(bs.tai_khoan_id AS CHAR) AS taiKhoanId, tk.ho_ten AS hoTen, tk.email AS email, tk.so_dien_thoai AS soDienThoai,
-       DATE_FORMAT(tk.ngay_sinh, '%Y-%m-%d') AS ngaySinh, tk.anh_dai_dien AS anhDaiDien,
+       DATE_FORMAT(tk.ngay_sinh, '%Y-%m-%d') AS ngaySinh, COALESCE(a.secure_url, tk.anh_dai_dien) AS anhDaiDien,
        tk.trang_thai AS trangThaiTaiKhoan, bs.chuc_danh AS chucDanh, bs.hoc_vi AS hocVi, bs.so_nam_kinh_nghiem AS soNamKinhNghiem,
        bs.mo_ta_chuyen_mon AS moTaChuyenMon,
        CAST(ck.chuyen_khoa_id AS CHAR) AS chuyenKhoaId, ck.ten AS tenChuyenKhoa, ck.trang_thai_hoat_dong AS trangThaiChuyenKhoa,

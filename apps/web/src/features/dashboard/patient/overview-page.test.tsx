@@ -1,4 +1,5 @@
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -20,6 +21,7 @@ import {
 } from '../../../shared/routes/booking-paths';
 import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
 import { createFakeAuthApi } from '../../../test/fake-auth-api';
+import { fakeMatchMedia } from '../../../test/fake-match-media';
 import { resetAuthForTest, restoreSession } from '../../auth/auth-session';
 import type { VaiTro } from '../../auth';
 import {
@@ -30,7 +32,7 @@ import { PATIENT_TEXT as TEXT } from './overview-text';
 
 // dashboard F5 — trang Tổng quan Bệnh nhân qua ROUTER THẬT (khung Bệnh nhân, `RequireAuth`, `lazy`) với API giả: DBN-01…DBN-08, DNV-03, DNV-04, DNV-06…DNV-08
 // (PLAN dashboard 7.10, 7.12, mức GỌN); bố cục theo Figma 408:2 và mã Make (01/12/2026): DBN-09, DBN-10 là `[đề xuất]`. Dữ liệu giả theo ĐÚNG hình dạng
-// của các API thật (12 khoá một lịch, 7 khoá ví, 7 khoá một người thân), tự viết ở đây.
+// của các API thật (13 khoá một lịch, 7 khoá ví, 7 khoá một người thân), tự viết ở đây.
 // Đồng hồ giả chỉ thay `Date`: 04/12/2026 10:00 giờ Việt Nam (Thứ 6). DNV-05 phủ ở `features/auth` (LP-78, AU-74, BRT-08).
 
 const NOW = new Date('2026-12-04T10:00:00+07:00');
@@ -42,6 +44,7 @@ const appointment = (over: Record<string, unknown>) => ({
   trangThai: 'DaXacNhan',
   thoiGian: vn('2026-12-05', '08:30'),
   bacSi: 'Nguyễn Văn An',
+  chucDanhBacSi: 'ThS_BS',
   chuyenKhoa: 'Nội tổng quát',
   chiNhanh: 'Chi nhánh A',
   dichVu: 'Khám tổng quát',
@@ -65,6 +68,7 @@ const THREE = [
     trangThai: 'DaTiepDon',
     thoiGian: vn('2026-12-06', '09:00'),
     bacSi: 'Trần Thị Bình',
+    chucDanhBacSi: 'BS_CKII',
     chuyenKhoa: 'Nhi',
     nguoiKham: { hoTen: 'Bé Na', laBanThan: false },
   }),
@@ -350,7 +354,7 @@ describe('dashboard F5 — lịch hẹn sắp tới', () => {
     },
   );
 
-  it('DBN-01: mỗi thẻ có thứ và ngày, giờ Việt Nam, nhãn trạng thái, bác sĩ · chuyên khoa, người khám · quan hệ, giá khám · cọc, mã lịch', async () => {
+  it('DBN-01, UICD-09: mỗi thẻ có thứ và ngày, giờ Việt Nam, nhãn trạng thái, chức danh và bác sĩ · chuyên khoa, người khám · quan hệ, giá khám · cọc, mã lịch', async () => {
     await signIn();
     answer();
     renderAt('/benh-nhan');
@@ -361,20 +365,21 @@ describe('dashboard F5 — lịch hẹn sắp tới', () => {
     expect(first).toHaveTextContent('Chờ thanh toán');
     expect(second).toHaveTextContent('Thứ 7, 05/12/2026');
     expect(second).toHaveTextContent('08:30');
-    expect(second).toHaveTextContent('Nguyễn Văn An · Nội tổng quát');
+    expect(second).toHaveTextContent('ThS.BS Nguyễn Văn An · Nội tổng quát');
     expect(second).toHaveTextContent('Bệnh nhân mẫu · Bản thân');
     expect(second).toHaveTextContent('Giá khám 300.000đ · Cọc yêu cầu 50.000đ');
     expect(second).toHaveTextContent('LH-A1');
     expect(second).toHaveTextContent('Đã xác nhận');
     expect(third).toHaveTextContent('Bé Na · Người thân');
     expect(third).toHaveTextContent('Đã tiếp đón');
+    expect(third).toHaveTextContent('BS.CKII Trần Thị Bình · Nhi');
     // Chi nhánh và dịch vụ không thuộc thẻ
     const text = region(UPCOMING).textContent ?? '';
     for (const hidden of ['Chi nhánh A', 'Khám tổng quát'])
       expect(text).not.toContain(hidden);
   });
 
-  it('DBN-02: lịch chờ thanh toán có hạn ⇒ khung nhắc cọc và dòng "Chờ thanh toán trước 10:15 04/12", "Thanh toán ngay" tới trang thanh toán; KHÔNG đếm ngược; không có hạn ⇒ không dòng đó', async () => {
+  it('DBN-02, UICD-09: lịch chờ thanh toán có hạn ⇒ khung nhắc cọc và dòng "Chờ thanh toán trước 10:15 04/12", "Thanh toán ngay" tới trang thanh toán; KHÔNG đếm ngược; không có hạn ⇒ không dòng đó', async () => {
     const intervals = vi.spyOn(globalThis, 'setInterval');
     await signIn();
     answer({
@@ -389,7 +394,7 @@ describe('dashboard F5 — lịch hẹn sắp tới', () => {
       .getByText(TEXT.pendingTitle)
       .closest('[role="status"]') as HTMLElement;
     expect(notice).toHaveTextContent(
-      'Lịch Nguyễn Văn An lúc 14:00 ngày 04/12/2026 sẽ tự hủy nếu chưa thanh toán trước 10:15 04/12.',
+      'Lịch ThS.BS Nguyễn Văn An lúc 14:00 ngày 04/12/2026 sẽ tự hủy nếu chưa thanh toán trước 10:15 04/12.',
     );
     expect(
       within(notice).getByRole('link', { name: TEXT.payNow }),
@@ -545,6 +550,14 @@ describe('dashboard F5 — lỗi từng nguồn (DBN-06)', () => {
       upcoming(1, [appointment({ hanThanhToan: 'sớm' })]),
     ],
     ['`tienCoc` là số', upcoming(1, [appointment({ tienCoc: 50000 })])],
+    [
+      'UICD-10 thiếu `chucDanhBacSi`',
+      upcoming(1, [appointment({ chucDanhBacSi: undefined })]),
+    ],
+    [
+      'UICD-10 `chucDanhBacSi` là null',
+      upcoming(1, [appointment({ chucDanhBacSi: null })]),
+    ],
   ] as const)(
     'thiếu hay sai kiểu khoá cần của lịch sắp tới (%s) ⇒ lỗi của khối lịch, thẻ ví vẫn có số',
     async (_case, body) => {
@@ -573,6 +586,17 @@ describe('dashboard F5 — lỗi từng nguồn (DBN-06)', () => {
     });
     await waitFor(() => expect(statValue(TEXT.statRelatives)).toBe('2'));
     expect(await screen.findByText('LH-A1')).toBeInTheDocument();
+  });
+
+  it('UICD-11: mã chức danh lạ hiện nguyên mã trên thẻ, trang không báo lỗi', async () => {
+    await signIn();
+    answer({
+      appointments: upcoming(1, [appointment({ chucDanhBacSi: 'ChucDanhLa' })]),
+    });
+    renderAt('/benh-nhan');
+    await ready();
+    expect(cards()[0]).toHaveTextContent('ChucDanhLa Nguyễn Văn An');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('khoá thừa ở các nguồn không làm vỡ trang', async () => {
@@ -675,5 +699,84 @@ describe('dashboard F5 — bố cục Figma 408:2', () => {
     expect(
       within(region(UPCOMING)).queryByRole('link', { name: TEXT.payNow }),
     ).toBeNull();
+  });
+});
+
+// TQ-06 (Đại chốt 03/12/2026): dưới 640 px nút chính của đầu trang rộng hết hàng như Make, "Tải lại" xuống dòng riêng. Mã DBN-11, DBN-12 là [đề xuất].
+// `fakeMatchMedia` được dọn bởi `vi.unstubAllGlobals()` ở `afterEach`.
+describe('dashboard TQ-06 — nút đầu trang theo bề ngang', () => {
+  // `getByRole` ném lỗi nếu mỗi bố cục không có ĐÚNG một nút mỗi loại
+  const headerControls = () => {
+    const main = within(screen.getByRole('main'));
+    return {
+      book: main.getByRole('link', { name: 'Đặt lịch khám' }),
+      reload: main.getByRole('button', { name: 'Tải lại' }),
+    };
+  };
+  const comesBefore = (first: Element, second: Element) =>
+    Boolean(
+      first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  const hasClass = (element: Element | null, name: string) =>
+    element?.classList.contains(name) ?? false;
+
+  it('DBN-11 [đề xuất]: 390 px ⇒ "Đặt lịch khám" rộng hết hàng, đứng dưới lời chào và trước "Tải lại"; "Tải lại" ở dòng riêng vẫn gọi lại cả bốn nguồn', async () => {
+    fakeMatchMedia(390);
+    await signIn();
+    answer();
+    renderAt('/benh-nhan');
+    await ready();
+    const { book, reload } = headerControls();
+    expect(book).toHaveAttribute('href', BOOKING_PATH);
+    expect(hasClass(book, 'w-full')).toBe(true);
+    expect(hasClass(book, 'min-h-12')).toBe(true);
+    expect(hasClass(reload, 'self-start')).toBe(true);
+    expect(hasClass(reload, 'min-h-11')).toBe(true);
+    expect(comesBefore(screen.getByRole('heading', { level: 1 }), book)).toBe(
+      true,
+    );
+    expect(comesBefore(book, reload)).toBe(true);
+    // Xếp dọc, không nằm trong khung nút của đầu trang (khung đó rộng theo nội dung nên nút không giãn được)
+    expect(book.parentElement).toBe(reload.parentElement);
+    expect(hasClass(book.parentElement, 'flex-col')).toBe(true);
+
+    const counts = () => SOURCES.map((path) => callsTo(path).length);
+    const [appointments, walletCalls, relativeCalls] = counts();
+    answer();
+    fireEvent.click(reload);
+    // `/patient/appointments` phục vụ HAI nguồn (sắp tới và lịch sử)
+    await waitFor(() =>
+      expect(counts()).toEqual([
+        appointments + 2,
+        walletCalls + 1,
+        relativeCalls + 1,
+      ]),
+    );
+  });
+
+  it('DBN-12 [đề xuất]: từ 640 px giữ bố cục cũ ("Tải lại" rồi "Đặt lịch khám" cùng hàng); xuống 639 px đổi sang hàng riêng, về 640 px trả như cũ', async () => {
+    const media = fakeMatchMedia(640);
+    await signIn();
+    answer();
+    renderAt('/benh-nhan');
+    await ready();
+    const expectOneRow = () => {
+      const { book, reload } = headerControls();
+      expect(comesBefore(reload, book)).toBe(true);
+      expect(book.parentElement).toBe(reload.parentElement);
+      expect(hasClass(book.parentElement, 'flex-wrap')).toBe(true);
+      expect(hasClass(book, 'min-h-11')).toBe(true);
+      expect(hasClass(book, 'min-h-12')).toBe(false);
+      expect(hasClass(book, 'w-full')).toBe(false);
+      expect(hasClass(reload, 'self-start')).toBe(false);
+    };
+    expectOneRow();
+    act(() => media.resize(639));
+    expect(hasClass(headerControls().book, 'w-full')).toBe(true);
+    expect(comesBefore(headerControls().book, headerControls().reload)).toBe(
+      true,
+    );
+    act(() => media.resize(640));
+    expectOneRow();
   });
 });

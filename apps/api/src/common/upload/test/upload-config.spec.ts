@@ -112,3 +112,44 @@ describe('ABI-02 — thư mục Cloudinary của ảnh đại diện bài viết
     ).toBe('a/b_c/d-1');
   });
 });
+
+// Ảnh đại diện người dùng: thư mục riêng, độc lập với thư mục chuyên khoa và bài viết
+describe('AVA-04 — thư mục Cloudinary của ảnh đại diện người dùng', () => {
+  it.each(['development', 'test', 'staging', 'production'])(
+    '%s: mặc định clinix/<NODE_ENV>/avatars, khác hai thư mục kia',
+    (NODE_ENV) => {
+      const config = readUploadConfig({ NODE_ENV, ...valid });
+      expect(config?.avatarPrefix).toBe(`clinix/${NODE_ENV}/avatars`);
+      expect(
+        new Set([config?.prefix, config?.articlePrefix, config?.avatarPrefix])
+          .size,
+      ).toBe(3);
+    },
+  );
+
+  it('đặt riêng thì dùng đúng giá trị, không đổi hai thư mục kia', () => {
+    const config = readUploadConfig({
+      NODE_ENV: 'test',
+      ...valid,
+      CLOUDINARY_UPLOAD_PREFIX_AVATARS: 'nhom/anh-nguoi-dung',
+    });
+    expect([
+      config?.avatarPrefix,
+      config?.prefix,
+      config?.articlePrefix,
+    ]).toEqual([
+      'nhom/anh-nguoi-dung',
+      'clinix/test/specialties',
+      'clinix/test/articles',
+    ]);
+  });
+
+  it.each(['../anh', 'a//b', 'a'.repeat(181)])(
+    'giá trị sai %s ⇒ lỗi chỉ nêu tên biến, kể cả khi chưa cấu hình khoá',
+    (bad) => {
+      expect(() =>
+        readUploadConfig({ CLOUDINARY_UPLOAD_PREFIX_AVATARS: bad }),
+      ).toThrow('CLOUDINARY_UPLOAD_PREFIX_AVATARS không hợp lệ');
+    },
+  );
+});

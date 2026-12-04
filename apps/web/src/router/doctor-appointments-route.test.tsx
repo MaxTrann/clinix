@@ -215,15 +215,15 @@ describe('route "Lịch hẹn" của Bác sĩ (F11)', () => {
         .map((link) => link.textContent),
       // Đổi ở notification F1: "Thông báo" có trang. Đổi ở chat F1 (27/11/2026): "Tin nhắn" có trang (bốn liên kết, hai nút vô hiệu)
       // Đổi ở dashboard F4 (29/11/2026): "Tổng quan" có trang (năm liên kết, một nút vô hiệu)
+      // Đổi ở ảnh đại diện PR2b (03/12/2026): "Thông tin cá nhân" có trang (sáu liên kết, không còn nút vô hiệu)
     ).toEqual([
       'Tổng quan',
       'Lịch hẹn',
       'Lịch làm việc',
       'Tin nhắn',
       'Thông báo',
+      'Thông tin cá nhân',
     ]);
-    const buttons = within(menu).getAllByRole('button');
-    expect(buttons).toHaveLength(1);
-    for (const button of buttons) expect(button).toBeDisabled();
+    expect(within(menu).queryAllByRole('button')).toHaveLength(0);
   });
 });

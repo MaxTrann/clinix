@@ -538,7 +538,7 @@ describe('dòng lịch hẹn', () => {
     expect(within(rows[1]).getByText('250.000đ')).toBeInTheDocument();
   });
 
-  it('LHL-14 người khám: `Bản thân` hoặc `Người thân` kèm họ tên; bác sĩ và chuyên khoa như API trả; khoá thừa của API không lọt ra màn hình', async () => {
+  it('LHL-14, UICD-07 người khám: `Bản thân` hoặc `Người thân` kèm họ tên; bảng ghi chức danh trước họ tên bác sĩ, chuyên khoa dòng dưới; khoá thừa của API không lọt ra màn hình', async () => {
     renderListPage({
       before: (api) => {
         api.appointments = [
@@ -550,6 +550,7 @@ describe('dòng lịch hẹn', () => {
             ...makeAppointment({
               maLichHen: 'CP2',
               bacSi: 'Lê Thảo Vy',
+              chucDanhBacSi: 'BS_CKII',
               chuyenKhoa: 'Nhi khoa',
               nguoiKham: { hoTen: 'Bùi Minh Khoa', laBanThan: false },
             }),
@@ -567,7 +568,10 @@ describe('dòng lịch hẹn', () => {
     expect(within(rows[0]).getByText('Nguyễn Văn A')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Người thân')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Bùi Minh Khoa')).toBeInTheDocument();
-    expect(within(rows[1]).getByText('Lê Thảo Vy')).toBeInTheDocument();
+    expect(
+      within(rows[0]).getByText('ThS.BS Nguyễn Minh Anh'),
+    ).toBeInTheDocument();
+    expect(within(rows[1]).getByText('BS.CKII Lê Thảo Vy')).toBeInTheDocument();
     expect(within(rows[1]).getByText('Nhi khoa')).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('LEAK');
   });

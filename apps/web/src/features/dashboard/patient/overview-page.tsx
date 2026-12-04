@@ -13,6 +13,8 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Link } from 'react-router';
+import { doctorNameWithTitle } from '../../../shared/format/doctor-title';
+import { useMediaQuery } from '../../../shared/hooks/use-media-query';
 import { type RemoteState, useRemote } from '../../../shared/hooks/use-remote';
 import { formatVnd } from '../../../shared/money/format-vnd';
 import {
@@ -55,8 +57,12 @@ import { heldNote, PATIENT_TEXT as TEXT } from './overview-text';
 // BỐN nguồn độc lập, mỗi nguồn một `useRemote`: lỗi một nguồn chỉ làm hỏng phần của nó; "Thử lại" từng phần; "Tải lại" gọi lại tất cả.
 // Hạn thanh toán chỉ hiện mốc giờ, KHÔNG đếm ngược (không `setInterval`); không tự làm mới. Nút "Đặt lịch khám" dẫn vào luồng đặt lịch, nơi quy tắc khoá có sẵn chặn (5.20).
 
-const PRIMARY_CLASS =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-[13px] bg-brand px-5 py-2 text-[15px] font-semibold text-white hover:bg-brand-hover';
+const PRIMARY_BASE =
+  'inline-flex items-center justify-center gap-2 rounded-[13px] bg-brand px-5 py-2 text-[15px] font-semibold text-white hover:bg-brand-hover';
+const PRIMARY_CLASS = `${PRIMARY_BASE} min-h-11`;
+// Điện thoại: nút chính ở đầu trang rộng hết hàng, cao 45 px (Make `w-full sm:w-auto`; TQ-06). Mốc 640 px là `sm` của Tailwind.
+const PRIMARY_FULL_ROW_CLASS = `${PRIMARY_BASE} min-h-12 w-full`;
+const HEADER_ROW_QUERY = '(min-width: 640px)';
 const OUTLINE_CLASS =
   'inline-flex min-h-11 flex-1 items-center justify-center rounded-[9px] border border-gray-300 bg-white px-3 text-[13px] font-semibold text-gray-700 hover:bg-gray-50';
 const FILLED_CLASS =
@@ -81,30 +87,51 @@ export function PatientOverviewPage() {
             item.trangThai === 'ChoThanhToan' && item.hanThanhToan !== null,
         )
       : undefined;
+  // Khung nút của `OverviewHeading` chỉ rộng theo nội dung, nên ở màn hẹp hai nút đứng ngoài nó, ngay dưới lời chào
+  const inOneRow = useMediaQuery(HEADER_ROW_QUERY);
+  const reloadButton = (
+    <button
+      type="button"
+      onClick={reloadAll}
+      className={`inline-flex min-h-11 items-center gap-2 rounded-[13px] px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100${inOneRow ? '' : ' self-start'}`}
+    >
+      <RefreshCw aria-hidden="true" className="size-4" />
+      Tải lại
+    </button>
+  );
+  const bookingLink = (
+    <Link
+      to={BOOKING_PATH}
+      className={inOneRow ? PRIMARY_CLASS : PRIMARY_FULL_ROW_CLASS}
+    >
+      <Plus aria-hidden="true" className="size-4" />
+      Đặt lịch khám
+    </Link>
+  );
 
   return (
     // Khung giữa rộng tối đa 960 px như Figma 408:2
     <div className="mx-auto flex w-full max-w-[960px] flex-col gap-[18px]">
       <OfflineBanner />
-      <OverviewHeading
-        subtitle={`Hôm nay là ${formatWeekdayDate(today)}`}
-        actions={
+      <div className="flex flex-col gap-3">
+        <OverviewHeading
+          subtitle={`Hôm nay là ${formatWeekdayDate(today)}`}
+          actions={
+            inOneRow ? (
+              <>
+                {reloadButton}
+                {bookingLink}
+              </>
+            ) : undefined
+          }
+        />
+        {!inOneRow && (
           <>
-            <button
-              type="button"
-              onClick={reloadAll}
-              className="inline-flex min-h-11 items-center gap-2 rounded-[13px] px-3 py-2 text-sm font-medium text-gray-600 hover:bg-gray-100"
-            >
-              <RefreshCw aria-hidden="true" className="size-4" />
-              Tải lại
-            </button>
-            <Link to={BOOKING_PATH} className={PRIMARY_CLASS}>
-              <Plus aria-hidden="true" className="size-4" />
-              Đặt lịch khám
-            </Link>
+            {bookingLink}
+            {reloadButton}
           </>
-        }
-      />
+        )}
+      </div>
 
       {pending && <PendingNotice item={pending} />}
 
@@ -213,7 +240,7 @@ function PendingNotice({ item }: { item: UpcomingAppointment }) {
           {TEXT.pendingTitle}
         </p>
         <p className="text-[15px] leading-6 break-words text-gray-700">
-          {`Lịch ${item.bacSi} lúc ${formatVnTime(item.thoiGian)} ngày ${formatVnDate(item.thoiGian)} sẽ tự hủy nếu chưa thanh toán trước ${formatVnTimeDayMonth(deadline)}.`}
+          {`Lịch ${doctorNameWithTitle(item.chucDanhBacSi, item.bacSi)} lúc ${formatVnTime(item.thoiGian)} ngày ${formatVnDate(item.thoiGian)} sẽ tự hủy nếu chưa thanh toán trước ${formatVnTimeDayMonth(deadline)}.`}
         </p>
         <Link
           to={bookingPaymentPath(item.maLichHen)}
@@ -382,7 +409,9 @@ function AppointmentCard({ item }: { item: UpcomingAppointment }) {
             className="mt-0.5 size-4 shrink-0 text-gray-500"
           />
           <span>
-            <span className="font-medium text-text-primary">{item.bacSi}</span>
+            <span className="font-medium text-text-primary">
+              {doctorNameWithTitle(item.chucDanhBacSi, item.bacSi)}
+            </span>
             <span className="text-gray-600">{` · ${item.chuyenKhoa}`}</span>
           </span>
         </p>

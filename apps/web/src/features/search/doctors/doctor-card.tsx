@@ -1,6 +1,7 @@
 import { ArrowRight, Briefcase, MapPin, Star } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { PhotoOrInitials } from '../../../shared/avatar/photo-or-initials';
 import type { DoctorItem } from '../api/search-types';
 import { DoctorMessageAction } from './doctor-message-action';
 import { doctorDisplayName, doctorInitials } from '../format/doctor-title';
@@ -58,7 +59,7 @@ export function DoctorRating({
 }
 
 // Thẻ bác sĩ NGANG (Figma 260:162; search F14, UIS-10): hai cột 517 : 621, cột trái đệm 18,75 chứa ảnh chữ 72 px, tên, điểm, kinh nghiệm, chi nhánh,
-// giá + chip cọc và hai nút NẰM NGANG cao 45; cột phải là vùng khung giờ (`schedule`, search PR-C2). Ảnh là chữ viết tắt (Q14).
+// giá + chip cọc và hai nút NẰM NGANG cao 45; cột phải là vùng khung giờ (`schedule`, search PR-C2). Ảnh của bác sĩ; chưa có thì chữ viết tắt (ADR 0008).
 // Dùng chung cho F5, F6 và chi tiết chuyên khoa. Đệm, khe, cỡ chữ theo lưới 15 px của gốc `html` (`p-5` = 18,75; `gap-4` = 15).
 export function DoctorCard({
   doctor,
@@ -72,12 +73,18 @@ export function DoctorCard({
     <li className="grid overflow-hidden rounded-[15px] border border-gray-200 bg-white md:grid-cols-[517fr_621fr]">
       <div className="p-5 md:border-r md:border-gray-100">
         <div className="flex items-start gap-4">
-          <div
-            aria-hidden="true"
-            className="flex size-[72px] shrink-0 items-center justify-center rounded-[15px] border border-gray-200 bg-brand-soft text-xl font-semibold text-brand-strong"
-          >
-            {doctorInitials(doctor.hoTen)}
-          </div>
+          <PhotoOrInitials
+            src={doctor.anhDaiDien}
+            className="size-[72px] shrink-0 rounded-[15px] border border-gray-200 bg-gray-50 object-cover object-top"
+            fallback={
+              <div
+                aria-hidden="true"
+                className="flex size-[72px] shrink-0 items-center justify-center rounded-[15px] border border-gray-200 bg-brand-soft text-xl font-semibold text-brand-strong"
+              >
+                {doctorInitials(doctor.hoTen)}
+              </div>
+            }
+          />
           <div className="min-w-0 flex-1">
             <p className="text-xs font-medium leading-[15px] text-brand-strong">
               {doctor.chuyenKhoa.ten}
@@ -141,8 +148,8 @@ export function DoctorCard({
           />
         </div>
       </div>
-      {/* Ngày không có khung giờ nào (`data-slot-empty`): cả cột nền gray-100 và là cột flex để khối báo nằm giữa (B3-08) */}
-      <div className="min-w-0 border-t border-gray-100 bg-gray-50/60 p-5 has-[[data-slot-empty]]:flex has-[[data-slot-empty]]:flex-col has-[[data-slot-empty]]:bg-gray-100 md:border-t-0">
+      {/* Ngày không có khung giờ nào (`data-slot-empty`): cả cột nền gray-50 và là cột flex để khối báo nằm giữa (B3-08, BS-08) */}
+      <div className="min-w-0 border-t border-gray-100 bg-gray-50/60 p-5 has-[[data-slot-empty]]:flex has-[[data-slot-empty]]:flex-col has-[[data-slot-empty]]:bg-gray-50 md:border-t-0">
         {schedule ?? (
           <p className="text-sm text-gray-600">{SCHEDULE_PLACEHOLDER}</p>
         )}

@@ -180,7 +180,7 @@ describe('ProfileService', () => {
     expect(odd.gioiTinh).toBe('Nữ');
   });
 
-  it('PFS-07 (HS-24) anhDaiDien luôn null dù hàng có ảnh', async () => {
+  it('PFS-07 (HS-24) URL ở cột cũ anh_dai_dien không bao giờ ra hồ sơ', async () => {
     const { service } = build();
 
     expect((await service.getProfile('5')).anhDaiDien).toBeNull();
@@ -314,5 +314,16 @@ describe('ProfileService', () => {
     await service.getProfile('77');
 
     expect(findProfile.mock.calls).toEqual([[manager, '77']]);
+  });
+
+  it('PFS-29 đã gắn ảnh ⇒ anhDaiDien là đường đọc ảnh của chính mình; mã ảnh và URL không lọt ra', async () => {
+    const { service } = build(row({ anhTaiLenId: 'ma-anh-gia' }));
+
+    const profile = await service.getProfile('5');
+
+    expect(profile.anhDaiDien).toBe('profile/avatar');
+    expect(Object.keys(profile).sort()).toEqual(KEYS);
+    expect(JSON.stringify(profile)).not.toContain('ma-anh-gia');
+    expect(JSON.stringify(profile)).not.toContain('anh.clinix.invalid');
   });
 });

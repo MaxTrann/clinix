@@ -17,7 +17,10 @@ export class PublicDoctorQueryDto extends PublicQueryDto {
   @IsOptional() @IsString() sapXep?: string;
 }
 
-/** Một bác sĩ trong danh sách công khai — danh sách trắng (Q14): không email, SĐT, ngày sinh, giới tính, địa chỉ, trạng thái, học vị, ảnh. */
+/**
+ * Một bác sĩ trong danh sách công khai — danh sách trắng (Q14): không email, SĐT, ngày sinh, giới tính, địa chỉ, trạng thái, học vị.
+ * Ảnh là ngoại lệ duy nhất, quyết định 03/12/2026 (ADR 0008): link ảnh của Bác sĩ công khai.
+ */
 export interface PublicDoctorItem {
   bacSiId: string;
   hoTen: string;
@@ -34,6 +37,7 @@ export interface PublicDoctorItem {
     mucDatCoc: string;
   };
   danhGia: { diemTrungBinh: string | null; soDanhGia: number };
+  anhDaiDien: string | null;
 }
 
 /** Chi tiết một bác sĩ (TCBS b9): như phần tử danh sách + mô tả chuyên môn và giờ nhận khám 7 thứ của chi nhánh. */

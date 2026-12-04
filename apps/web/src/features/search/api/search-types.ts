@@ -109,7 +109,7 @@ export type DoctorTitle =
 
 export type DoctorSort = 'kinhNghiem' | 'giaTangDan' | 'danhGiaCao';
 
-/** Một bác sĩ ở `GET /public/doctors` (danh sách trắng, Q14). Tiền và điểm là chuỗi decimal. */
+/** Một bác sĩ ở `GET /public/doctors` (danh sách trắng, Q14; thêm ảnh theo ADR 0008). Tiền và điểm là chuỗi decimal. */
 export interface DoctorItem {
   bacSiId: string;
   hoTen: string;
@@ -125,12 +125,32 @@ export interface DoctorItem {
     mucDatCoc: string;
   };
   danhGia: { diemTrungBinh: string | null; soDanhGia: number };
+  /** Link ảnh của bác sĩ để thẻ `<img>` tải thẳng; `null` khi chưa có. */
+  anhDaiDien: string | null;
 }
 
 /** `GET /public/doctors/:id`: như một phần tử danh sách + mô tả chuyên môn (có thể null) và giờ nhận khám 7 thứ của chi nhánh. */
 export interface DoctorDetail extends Omit<DoctorItem, 'chiNhanh'> {
   moTaChuyenMon: string | null;
   chiNhanh: DoctorItem['chiNhanh'] & { lichHoatDong: WeekdayHours[] };
+}
+
+/** Một nhận xét công khai (danh sách trắng): tên đã rút gọn ở máy chủ; `ngay` là `YYYY-MM-DD` giờ Việt Nam. */
+export interface DoctorReview {
+  tenRutGon: string;
+  soSao: number;
+  ngay: string;
+  nhanXet: string;
+}
+
+/**
+ * `GET /public/doctors/:id/ratings`. Điểm, số lượt, phân bố tính trên mọi đánh giá đang hiển thị;
+ * `items`/`total` chỉ gồm đánh giá có nhận xét, mới nhất trước.
+ */
+export interface DoctorRatings extends Paged<DoctorReview> {
+  diemTrungBinh: string | null;
+  soDanhGia: number;
+  phanBo: { soSao: number; soLuot: number }[];
 }
 
 /** Tham số lọc của `GET /public/doctors`; thiếu/rỗng = không lọc. */

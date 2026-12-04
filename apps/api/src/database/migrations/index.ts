@@ -6,6 +6,7 @@ import { ChiMucTinNhanNguoiGui1794312000000 } from './1794312000000-chi-muc-tin-
 import { TaoBangBaiViet1794398400000 } from './1794398400000-tao-bang-bai-viet.js';
 import { AnhDaiDienBaiViet1794484800000 } from './1794484800000-anh-dai-dien-bai-viet.js';
 import { MoTaNhomVaDichVu1794571200000 } from './1794571200000-mo-ta-nhom-va-dich-vu.js';
+import { AnhDaiDienTaiKhoan1794657600000 } from './1794657600000-anh-dai-dien-tai-khoan.js';
 import { MocThoiGianLichHen1793793600000 } from './1793793600000-moc-thoi-gian-lich-hen.js';
 import { NghiTheoCaNhieuNgay1793880000000 } from './1793880000000-nghi-theo-ca-nhieu-ngay.js';
 import { NhatKyPhanCongNghiPhep1793361600000 } from './1793361600000-nhat-ky-phan-cong-nghi-phep.js';
@@ -44,4 +45,5 @@ export const MIGRATIONS = [
   TaoBangBaiViet1794398400000,
   AnhDaiDienBaiViet1794484800000,
   MoTaNhomVaDichVu1794571200000,
+  AnhDaiDienTaiKhoan1794657600000,
 ];

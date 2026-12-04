@@ -2,7 +2,11 @@ import { Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import type { PhamViQuanTri } from '../../admin/entities/enums.js';
 import { AUTH_ERROR_CODES } from '../../auth/auth.constants.js';
-import type { ProfileBranch, ProfileResponse } from './profile.dto.js';
+import {
+  AVATAR_PATH,
+  type ProfileBranch,
+  type ProfileResponse,
+} from './profile.dto.js';
 import {
   ProfileRepository,
   type ProfileChanges,
@@ -70,7 +74,7 @@ function buildProfile(
     gioiTinh: row.gioiTinh,
     ngaySinh: row.ngaySinh,
     diaChi: row.diaChi,
-    anhDaiDien: null,
+    anhDaiDien: row.anhTaiLenId ? AVATAR_PATH : null,
     vaiTro: row.loaiTaiKhoan,
     chiNhanh,
     phamViQuanTri,

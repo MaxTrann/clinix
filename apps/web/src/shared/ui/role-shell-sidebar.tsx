@@ -1,6 +1,8 @@
 import { ChevronRight, LogOut, Stethoscope, User } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
+import { AvatarImage } from '../avatar/avatar-image';
+import { useMyAvatar } from '../avatar/my-avatar-context';
 import type { RoleNavItem, RoleShellLogout } from './role-shell';
 import {
   messagesUnreadLabel,
@@ -171,6 +173,7 @@ export function RoleShellSidebar({
   closeButton,
   unread,
 }: RoleShellSidebarProps) {
+  const { image } = useMyAvatar();
   return (
     <>
       <div
@@ -195,8 +198,12 @@ export function RoleShellSidebar({
 
       <div className="border-b border-gray-100 p-3">
         <div className="flex items-center gap-3 rounded-[0.625rem] bg-brand-soft p-2">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand">
-            <User className="size-4 text-white" aria-hidden="true" />
+          <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand">
+            {image ? (
+              <AvatarImage blob={image} className="size-full object-cover" />
+            ) : (
+              <User className="size-4 text-white" aria-hidden="true" />
+            )}
           </span>
           <span className="flex min-w-0 flex-col">
             <span

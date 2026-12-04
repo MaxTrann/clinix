@@ -7,6 +7,7 @@ import { isSessionEnded } from '../profile/profile-errors';
 import { ProfileForm } from '../profile/profile-form';
 import { SavedNotice } from '../profile/profile-saved-notice';
 import { ProfileView } from '../profile/profile-view';
+import { useAvatarEditor } from '../profile/use-avatar-editor';
 import { useProfile } from '../profile/use-profile';
 import { useProfileEditing } from '../profile/use-profile-editing';
 import { RelativesSection } from '../relatives/relatives-section';
@@ -26,6 +27,7 @@ export function PatientProfilePage() {
     handleSaved,
     handleCancel,
   } = useProfileEditing(replace);
+  const avatar = useAvatarEditor();
   const selfId = useId();
   const securityId = useId();
 
@@ -51,7 +53,11 @@ export function PatientProfilePage() {
             <>
               <SavedNotice saved={saved} />
               {editing ? (
-                <ProfileCard name={state.profile.hoTen} badge="Bản thân">
+                <ProfileCard
+                  name={state.profile.hoTen}
+                  badge="Bản thân"
+                  avatar={avatar}
+                >
                   <ProfileForm
                     profile={state.profile}
                     onSaved={handleSaved}
@@ -63,6 +69,7 @@ export function PatientProfilePage() {
                   profile={state.profile}
                   onEdit={startEditing}
                   editButtonRef={editButton}
+                  avatar={avatar}
                 />
               )}
             </>

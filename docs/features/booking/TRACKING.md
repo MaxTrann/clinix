@@ -5514,6 +5514,167 @@ Phần cuộn và lưới không có đột biến riêng: bằng chứng là c�
 | Chưa đo | Safari, Firefox, điện thoại thật, phóng to 125%. Test trong `happy-dom` chỉ kiểm lời gọi cuộn và lớp CSS, không đo bố cục |
 | Ngoài phạm vi | Lưới ở `common/reschedule-confirm-form.tsx` cũng không khai cột dưới `md`; chưa đo, chưa sửa. Figma vẽ số tiền hoàn màu xanh ngọc và nhãn "Cọc đã nạp (ví CLINIX)": chưa đổi |
 
+### 3.56 "Lịch hẹn của tôi" trên điện thoại: thẻ lịch, nút "Bộ lọc", "Xóa bộ lọc" cạnh dòng đếm, thẻ trạng thái một hàng (chưa có issue; Đại chốt 02/12/2026 các mục HD-01, HD-02, HD-03, HD-05; làm 03/12/2026; chỉ web; chờ Đại commit và mở PR, Trung review)
+
+Nguồn chốt: các khoá HD-01, HD-02, HD-03, HD-05 trong `ra_ui_lich_hen_quyet_dinh_2026-12-01.json` (ngoài repo; Đại chốt 02/12/2026). HD-04, HD-06 giữ nguyên; HD-07 (chức danh bác sĩ) làm ở PR sau. Claude Code (Claude Sonnet 5.5), nhánh `feat/lich-hen-danh-sach-the` từ `origin/main` `96a166d`, plan-first: phiên kiểm độc lập duyệt kỹ thuật theo ủy quyền của Đại, Đại trả lời phần sản phẩm bằng hộp câu hỏi. Không đổi API, không đổi schema DB, không đổi `package.json` hay lock. Thẻ trạng thái dùng chung với trang Bác sĩ (`common/status-tabs.tsx`): trang Bác sĩ giữ y như cũ. Phần này đụng module của Trung; Đại quyết định sửa, Trung review.
+
+**Câu đã trả lời trong khi làm:**
+
+| Câu | Chốt | Ai |
+|---|---|---|
+| P3 | Chỉ chọn thẻ trạng thái thì KHÔNG hiện liên kết "Xóa bộ lọc"; khi liên kết hiện, bấm thì bỏ cả thẻ | Đại |
+| P4 | Thẻ dùng chữ đã có: "Giá khám X · Cọc yêu cầu Y" hoặc "Giá khám X · Không cần cọc" | Đại |
+| P5 | Cho sửa các file ngoài danh sách ban đầu (`appointment-cards.tsx` mới, `list-messages.ts`, bộ giá đỡ test) | Đại |
+| D1 | Dáng thẻ theo đúng Figma Make (đổi so với kế hoạch đã duyệt): biểu tượng đầu mỗi dòng, ngày và giờ hai dòng, quan hệ ở dòng dưới tên người khám; không thêm chữ | Đại |
+| T1 đến T3, T6 | Một bản trong DOM, đổi thẻ và bảng ở 768 px; HD-05 chỉ dưới 768 px qua prop tuỳ chọn; huy hiệu đếm 5 ô trong khối; liên kết ẩn khi danh sách rỗng; mã ca `UIDS-nn`, mục 3.56 | Phiên kiểm |
+
+**Cách làm:**
+
+| Mục | Nội dung |
+|---|---|
+| HD-01 | Dưới 768 px là danh sách thẻ (`patient/appointment-cards.tsx`, mới), từ 768 px là bảng như cũ; chọn bằng `useMediaQuery` nên mỗi lúc chỉ một bản trong DOM và không gọi API thêm. Thẻ: ngày, giờ và chip trạng thái; bác sĩ · chuyên khoa; người khám và "Bản thân" hoặc "Người thân"; giá và cọc; chân thẻ gồm mã lịch và "Chi tiết" (cao 41,25 px). Không hiện tên dịch vụ (Make có hiện khi khác tên chuyên khoa; không nằm trong danh sách trường của HD-01) |
+| HD-02 | Dưới 1024 px chỉ còn ô tìm và nút "Bộ lọc" (`aria-expanded`, `aria-controls`); khối 5 ô đóng bằng `hidden` nên giá trị đã chọn không mất. Huy hiệu đếm số ô đang áp dụng trong khối; không tính ô tìm, thẻ trạng thái và khoảng ngày sai thứ tự |
+| HD-03 | Liên kết "Xóa bộ lọc" cạnh dòng đếm khi có ô tìm hoặc một trong 5 ô; một lần bấm bỏ hết. Danh sách rỗng thì không hiện (khung rỗng đã có nút cùng tên) |
+| HD-05 | `common/status-tabs.tsx` thêm prop `scrollable` (chỉ trang Bệnh nhân truyền, dưới 768 px): một hàng vuốt ngang, thẻ đang chọn tự cuộn vào vùng nhìn thấy; đệm 5 px để viền tiêu điểm không bị cắt |
+| Lỗi có sẵn sửa kèm | Chữ ẩn `sr-only` trong liên kết "Chi tiết" không bị vùng cuộn của bảng cắt, nên khi bảng cuộn ngang (chuỗi dài viết liền) CẢ TRANG tràn: 699 px ở 768, 676 px ở 1024. Thêm `relative` cho vùng cuộn: còn 0 px |
+
+**Test mới** (mã `UIDS-nn` [đề xuất]; 12 ca):
+
+| Mã | Nội dung | File |
+|---|---|---|
+| UIDS-01 đến 03 | thẻ đủ trường, đúng thứ tự, dáng theo Make (dòng riêng, 5 biểu tượng ẩn); không cọc, người thân, mã trạng thái lạ; ngưỡng 768 đổi thẻ và bảng, không gọi API thêm | `patient/appointment-list-narrow.test.tsx` |
+| UIDS-04 đến 06 | nút "Bộ lọc": đóng mặc định, giữ giá trị; số trên huy hiệu; từ 1024 không có nút | `patient/appointment-list-narrow.test.tsx` |
+| UIDS-07, 08 | liên kết "Xóa bộ lọc": khi nào hiện, bỏ hết; không lặp khi 0 kết quả | `patient/appointment-list-narrow.test.tsx` |
+| UIDS-09, 10 | dưới 768 một hàng và tự cuộn; từ 768 như cũ | `patient/appointment-list-narrow.test.tsx` |
+| UIDS-11 | trang Bác sĩ (vắng prop): lớp CSS y như trước, không cuộn | `common/status-tabs.test.tsx` |
+| UIDS-12 | vùng cuộn của bảng có `relative` | `patient/appointment-list-narrow.test.tsx` |
+
+**Kết quả ở máy (03/12/2026, một worker, đo RAM trước mỗi lệnh):**
+
+| Kiểm | Kết quả |
+|---|---|
+| `tsc -p tsconfig.app.json --noEmit`, `eslint .`, `npm run build` (web) | exit 0 |
+| Prettier (file đổi) | đạt (file có sẵn của `apps/web` giữ CRLF) |
+| Cả bộ web (5 nhóm không chồng nhau, `--testTimeout=30000`) | 630 file, 10.642 ca. Một ca đỏ ở lượt đầu: NSF8-37 (`admin/staff-accounts`, không import file nào đã sửa, ca chập chờn có sẵn); chạy riêng file 52/52 |
+| WXD-99 (`reception/reschedule-requests/replacement-slot.test.tsx`) | một lượt chạy 130 file trước đó đỏ vì cảnh báo `act`, file không liên quan phần sửa; chạy riêng 31/31; trong lượt cả bộ đạt |
+| `jscpd`, gitleaks, int, e2e | không chạy tay (CI đo; không đụng API) |
+
+**Đột biến** (5 ca, mỗi ca chạy file `appointment-list-narrow.test.tsx`; SHA-256 file và `git diff --stat` khôi phục nguyên):
+
+| Mã | Đột biến | Ca đỏ |
+|---|---|---|
+| M1 | huy hiệu tính cả thẻ trạng thái | UIDS-05, 07 |
+| M2 | liên kết hiện cả khi danh sách rỗng | UIDS-08 |
+| M3 | bỏ nhánh "Không cần cọc" (chạy lại sau khi đổi dáng thẻ) | UIDS-02 |
+| M4 | khối lọc mặc định mở | UIDS-04, 05, 06 |
+| M5 | bỏ lời gọi `scrollIntoView` | UIDS-09 |
+
+**Đo trên Chromium** (Vite cổng 5303, proxy tới cổng đóng, API giả bằng `page.route` chỉ cho đường dẫn `/api/`, không yêu cầu ghi nào ra khỏi trình duyệt; 360 đến 1440 px, 360 và 390 ở chế độ điện thoại):
+
+| Đo | Kết quả |
+|---|---|
+| Tràn ngang trang | 0 px ở mọi bề rộng, dữ liệu thường (kể cả khi mở khối lọc) và chuỗi dài viết liền |
+| Thẻ (360, 390, 640, 767) | 0 phần tử lọt ngoài hay bị cắt; thẻ thường cao 235 px (253 đến 272 khi tên bác sĩ, chuyên khoa dài); ở 360 với chuỗi dài, chip xuống dòng dưới giờ |
+| Bảng (768, 1024) | dữ liệu thường không cuộn ngang; chuỗi dài viết liền chỉ cuộn trong vùng bảng |
+| Thẻ trạng thái | một hàng dưới 768; thẻ lộ một phần ở mép phải là thẻ THỨ BA "Đã xác nhận" (360: thấy 75/130 px; 390: 105/130), không phải thẻ thứ tư như ví dụ trong quyết định; viền tiêu điểm thẻ đầu và cuối không bị cắt |
+| Dòng đếm | cao 43,13 px dù có hay không liên kết |
+
+**Hạn chế và việc còn lại:**
+
+| Việc | Nội dung |
+|---|---|
+| Khối lọc đóng | lỗi tải danh sách bộ lọc và lỗi sai thứ tự ngày ẩn theo; mở lại thấy ngay |
+| Ô tìm ở 360, 390 | chữ gợi ý bị cắt bớt vì đứng cạnh nút "Bộ lọc" (giống Make) |
+| Có sẵn, chưa sửa | từ 768 đến khoảng 1000 px thẻ trạng thái vẫn xuống 2 dòng; ở 768 chữ "Chi tiết" và ngày giờ trong bảng xuống 2 dòng; nút trợ lý nổi đè lên thẻ khi cuộn qua |
+| Còn khác Make | nút "Đặt lịch khám" của trang này không rộng cả hàng (ngoài các mục đã chốt; TQ-06 là trang Tổng quan); "Chi tiết" cao 41 px (Make 32 px); chức danh bác sĩ làm ở PR sau |
+| Chưa đo | Safari, Firefox, điện thoại thật, phóng to 125% |
+
+### 3.57 Chức danh bác sĩ ở "Lịch hẹn của tôi" và Tổng quan Bệnh nhân (chưa có issue; Đại chốt 02/12/2026 mục TQ-03, mở lại HD-07; làm 03/12/2026; API và web; chờ Đại commit và mở PR, Trung review)
+
+Nguồn chốt: khoá TQ-03 trong `ra_ui_benh_nhan_tong_quan_ho_so_quyet_dinh_2026-12-03.json` và khoá HD-07 trong `ra_ui_lich_hen_quyet_dinh_2026-12-01.json` (ngoài repo). Claude Code (Claude Sonnet 5.5), nhánh `feat/lich-hen-chuc-danh-bac-si` từ `origin/main` `a69e128`, plan-first: phiên kiểm độc lập duyệt kỹ thuật theo ủy quyền của Đại, Đại trả lời phần sản phẩm bằng hộp câu hỏi. Không đổi schema DB, không đổi `package.json` hay lock. **Web và API phải phát hành cùng nhau** (web đọc nghiêm khoá mới; CD hiện cập nhật cả hai). Đảo một phần câu (l) của F1 ("bác sĩ hiện họ tên như API trả"): nay hiện cả chức danh; quan hệ người thân vẫn không làm. Phần này đụng module của Trung (Tổng quan); Đại quyết định sửa, Trung review.
+
+**Câu đã trả lời trong khi làm:**
+
+| Câu | Chốt | Ai |
+|---|---|---|
+| P1 | Chức danh KHÔNG chấm trước họ tên ("ThS.BS Nguyễn Minh Anh"). Phiếu hẹn Bước 6 và các bước đặt lịch giữ kiểu có chấm như cũ, nên app có hai kiểu viết | Đại |
+| P2 | Không thêm quan hệ người thân | Đại |
+| P5 | Cho sửa các file ngoài danh sách ban đầu (bảng nhãn ở `shared/format/`, `booking-labels.ts`, `done-labels.ts`, fake và test) | Đại |
+| P6 | Dùng lại DB thử `clinix_ui_b1_test` | Đại |
+
+**Hợp đồng `GET /patient/appointments`** (mỗi phần tử của `items`; thứ tự theo JSON thật):
+
+| | Khoá |
+|---|---|
+| Trước (12) | `maLichHen`, `trangThai`, `thoiGian`, `bacSi`, `chuyenKhoa`, `chiNhanh`, `dichVu`, `nguoiKham { hoTen, laBanThan }`, `giaSnapshot`, `tienCoc`, `hanThanhToan`, `choPhepHuy` |
+| Sau (13) | `maLichHen`, `trangThai`, `thoiGian`, `bacSi`, `chuyenKhoa`, `chiNhanh`, `dichVu`, `nguoiKham { hoTen, laBanThan }`, `giaSnapshot`, `tienCoc`, **`chucDanhBacSi`**, `hanThanhToan`, `choPhepHuy` |
+
+`chucDanhBacSi` là mã ENUM `bac_si.chuc_danh` (`BS`, `BS_CKI`, `BS_CKII`, `ThS_BS`, `TS_BS`, `PGS_TS_BS`, `GS_TS_BS`), không bao giờ `null`. Chi tiết (`GET /patient/appointments/:ma`) vẫn 21 khoá. Danh sách của Lễ tân, Bác sĩ, Quản trị viên không đổi (`ITEM_COLUMNS` dùng chung không đổi).
+
+**Cách làm:**
+
+| Mục | Nội dung |
+|---|---|
+| API | Câu trang của Bệnh nhân thêm cột `bs.chuc_danh` (bảng đã JOIN sẵn, không thêm JOIN); câu chi tiết dựng trên cùng bộ cột nên chức danh chỉ viết ở một chỗ (`toItem`) |
+| Web: bảng nhãn | CHUYỂN bảng 7 mã của booking sang `shared/format/doctor-title.ts` (đặt lịch và Tổng quan cùng dùng, `features/` không import chéo) với hai cách ghép: `doctorNameWithTitle` (không chấm, mới) và `doctorNameWithDottedTitle` (phiếu Bước 6, hành vi y cũ). `booking-labels.ts`, `done-labels.ts` xuất lại nên nơi gọi không đổi |
+| Web: hiển thị | Bảng và thẻ "Lịch hẹn của tôi", thẻ lịch và khung nhắc cọc ở Tổng quan ghi chức danh trước họ tên |
+| Web: đọc phản hồi | Bộ đọc danh sách và bộ đọc Tổng quan đọc NGHIÊM `chucDanhBacSi`; mã lạ vẫn qua và hiện nguyên mã |
+
+**Bảy mã cộng mã lạ** (kiểu không chấm, `shared/format/doctor-title.test.ts`):
+
+| Mã | Chữ hiện |
+|---|---|
+| `BS` | BS Nguyễn Minh Anh |
+| `BS_CKI` | BS.CKI Nguyễn Minh Anh |
+| `BS_CKII` | BS.CKII Nguyễn Minh Anh |
+| `ThS_BS` | ThS.BS Nguyễn Minh Anh |
+| `TS_BS` | TS.BS Nguyễn Minh Anh |
+| `PGS_TS_BS` | PGS.TS.BS Nguyễn Minh Anh |
+| `GS_TS_BS` | GS.TS.BS Nguyễn Minh Anh |
+| mã lạ `ChucDanhLa` | ChucDanhLa Lê Thảo Vy |
+
+**Kết quả kiểm (03/12/2026, máy phát triển Windows, nhánh dựng từ `a69e128`; số CI [cần điền] sau khi mở PR):**
+
+| Lệnh | Kết quả |
+|---|---|
+| API đơn vị, 5 file `patient*` ở `appointments/lists/` | 75/75 (trước khi sửa mã đỏ 8 ca) |
+| API int, 5 file (`patient-appointments`, `patient-appointment-detail`, `status-milestones`, `reschedule-detail.reader`, `payment-ports`), DB thử `clinix_ui_b1_test` | `TZ=UTC` 75/75; `TZ=Asia/Ho_Chi_Minh` 75/75 |
+| API e2e, 10 file (booking-health-record-privacy, booking-notifications, booking-patient-appointment-detail, booking-patient-appointments, booking-patient-cancel, booking-patient-reschedule-roles, booking-patient-reschedule, booking-relative-lock, booking-reschedule-request-handle, payment-deposit), `TZ=Asia/Ho_Chi_Minh` | 171/171 |
+| API oxlint, Prettier, `tsc` cấu hình build, `nest build` | đạt |
+| Web `tsc -p tsconfig.app.json --noEmit`, eslint và Prettier (file đã đổi), `npm run build` | đạt |
+| Web cả bộ, 5 nhóm, một worker, `--testTimeout=30000` | 631/631 file, 10.661/10.661 ca, xanh lượt đầu (trước khi sửa mã đỏ 12 ca) |
+| jscpd (Docker, cấu hình `.jscpd.json`) | 2,29% (`main` `a69e128`: 2,31%), ngưỡng 3% |
+
+Ca mới: web 19, API 5. `tsc -p tsconfig.json` của API (gồm cả test) còn báo lỗi ở 5 file PR này không đụng (`socket-chat-realtime.int-spec`, `notification-center.service.spec`, `reminder.architecture.spec`, `payment/architecture.spec`, `test/chat-socket-send.e2e-spec`). Cả bộ đơn vị, int và e2e của API không chạy ở máy, CI đo.
+
+**Đột biến** (mỗi ca sửa một chỗ rồi khôi phục, SHA trùng; 5/5 bị bắt):
+
+| Mã | Đột biến | Ca đỏ |
+|---|---|---|
+| M1 | `toItem` bỏ khoá `chucDanhBacSi` | 9/42 |
+| M2 | Câu trang của Bệnh nhân quay về `ITEM_COLUMNS` | 1/27 (int) |
+| M3 | Bộ đọc danh sách đọc lỏng khoá mới | 2/19 |
+| M4 | Thẻ lịch ở Tổng quan bỏ chức danh | 2/32 |
+| M5 | Khung nhắc cọc bỏ chức danh | 1/32 |
+
+**Đo Chromium** (Vite ở máy, API giả, so với `a69e128` cùng dữ liệu; bề rộng 360 đến 1440 px):
+
+| Trang và dữ liệu | Số đo |
+|---|---|
+| Danh sách, dữ liệu thường | Tràn trang 0 px; bảng không cuộn ngang; chiều cao hàng bảng không đổi dù tên bác sĩ xuống hai dòng thêm ở 768 và 1024 px; thẻ chỉ cao thêm 18,7 px khi dòng bác sĩ phải xuống dòng ("PGS.TS.BS Phạm Thị Hồng Nhung · Sản phụ khoa" ở 360 và 390 px) |
+| Tổng quan, dữ liệu thường | Tràn trang 0 px; chiều cao thẻ lịch bằng trước; khung nhắc cọc ở 390 px thêm một dòng (3 lên 4) |
+| Danh sách, chuỗi dài viết liền | Tràn trang 0 px; không phần tử nào ra ngoài thẻ; bảng cuộn trong vùng của nó bằng trước (351, 350, 94 px ở 768, 1024, 1280) |
+| Tổng quan, chuỗi dài viết liền | **Tràn trang có sẵn trên `main`, số không đổi:** 390, 360, 110, 0, 230, 102, 22 px ở 360, 390, 640, 768, 1024, 1280, 1440; thẻ cao thêm một dòng. Ngoài TQ-03, chưa sửa |
+
+**Giới hạn và chưa làm:**
+
+- Trang chi tiết lịch hẹn, trang xác nhận đổi lịch của Bệnh nhân và ô lọc "Bác sĩ" vẫn chỉ ghi họ tên.
+- Ô tìm vẫn so với họ tên: gõ kèm chức danh sẽ không ra kết quả.
+- Quan hệ cụ thể của người thân ở danh sách không làm (P2).
+- Mã chức danh còn năm bảng nhãn: `shared/format/` (chuyển từ booking sang), `search`, `chatbot`, `doctor/examination/patient`, `admin` (kiểu có chấm).
+- `docs/features/booking/PLAN.md` còn ghi "mười hai khoá" cho danh sách Bệnh nhân (dòng 524, 536, 754, và LSH-19 ở dòng 922), chưa sửa.
+- Ảnh so sánh trước, sau và Make để ngoài repo, đính kèm tay khi mở PR.
+
 ## 4. Ghi chú AI
 
 - Lần lập kế hoạch này dùng Claude Code (model Claude Sonnet 5.5) ngày 08/11/2026: **đã ghi dòng #61 ở `AI_USAGE_LOG.md` bảng 1** (08/11/2026; số PR chưa có thì ghi ở PR kế tiếp). Đã gộp `origin/main` `3143568` (PR 221, patient B7): dòng #60 của main đứng trước dòng #61 này, không sửa chữ dòng nào. Nếu bản nháp dòng AI log của patient B7 cũng dùng số 61 thì báo Đại để đổi số một bên.

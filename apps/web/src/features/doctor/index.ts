@@ -2,6 +2,7 @@
 export { DoctorLayout } from './shell/doctor-layout';
 export type { DoctorLayoutProps } from './shell/doctor-layout';
 export { DOCTOR_ROUTES } from './doctor-routes';
+export { DOCTOR_PROFILE_ROUTES } from './profile/doctor-profile-routes';
 export { DOCTOR_PATHS } from './shell/doctor-paths';
 export { ADMIN_APPROVALS_PATH } from './admin/approvals/approvals-paths';
 export { createAdminApprovalsRoutes } from './admin/approvals/approvals-routes';

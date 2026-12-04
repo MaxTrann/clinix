@@ -95,6 +95,7 @@ const DOCTOR: DoctorItem = {
     mucDatCoc: '100000.00',
   },
   danhGia: { diemTrungBinh: null, soDanhGia: 0 },
+  anhDaiDien: null,
 };
 
 let api: ReturnType<typeof createFakeAuthApi>;
@@ -389,6 +390,21 @@ describe('Luồng chọn dịch vụ → bác sĩ', () => {
       expect.stringMatching(/^\/benh-nhan\/tin-nhan\?bacSi=/),
     );
     expect(screen.queryByText('Buổi sáng')).not.toBeInTheDocument();
+  });
+
+  // Ảnh đại diện PR3 (mã UIS-17 là [đề xuất])
+  it('UIS-17 bước "Bác sĩ & giờ": Bác sĩ có ảnh thì thẻ hiện ảnh thay chữ viết tắt', async () => {
+    doctors = [{ ...DOCTOR, anhDaiDien: 'https://anh.test/bs.webp' }];
+    renderAt(DOCTORS_PATH);
+    const heading = await screen.findByRole('heading', {
+      name: 'BS.CKII Nguyễn Minh Anh',
+    });
+    const card = heading.closest('li') as HTMLElement;
+    expect(card.querySelector('img')).toHaveAttribute(
+      'src',
+      'https://anh.test/bs.webp',
+    );
+    expect(screen.queryByText('MA')).toBeNull();
   });
 
   it('TBS-19 có đánh giá và không cần cọc', async () => {

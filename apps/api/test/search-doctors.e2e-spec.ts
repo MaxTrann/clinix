@@ -1,12 +1,15 @@
 import 'reflect-metadata';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import sharp from 'sharp';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
+import type { ChiNhanh } from '../src/admin/entities/chi-nhanh.entity.js';
 import { AppModule } from '../src/app.module.js';
 import { configureApp } from '../src/app.setup.js';
 import { SessionService } from '../src/auth/session/session.service.js';
 import { expectErrorResponse } from '../src/common/testing/error-assertions.js';
+import { ImageProvider } from '../src/common/upload/image-provider.js';
 import { resetTables } from '../src/database/testing/test-database.js';
 import { SearchFixtures } from '../src/search/testing/search-fixtures.js';
 
@@ -15,13 +18,29 @@ describe('B5 — GET /public/doctors (HTTP, AppModule, MySQL thật)', () => {
   let db: DataSource;
   let fixtures: SearchFixtures;
   let patientToken: string;
+  let mainBranch: ChiNhanh;
   let branchId: string;
   let visibleId: string;
+  // Bản giả của nhà cung cấp ảnh: không gọi Cloudinary, không mạng
+  const provider = {
+    configured: true,
+    prefix: 'test/specialties',
+    articlePrefix: 'test/articles',
+    avatarPrefix: 'test/avatars',
+    upload: vi.fn((_data: Buffer, publicId: string) =>
+      Promise.resolve(`https://anh.test/${publicId}.webp`),
+    ),
+    delete: vi.fn(),
+    download: vi.fn(),
+  };
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(ImageProvider)
+      .useValue(provider)
+      .compile();
     app = module.createNestApplication<NestExpressApplication>();
     configureApp(app);
     await app.init();
@@ -32,6 +51,7 @@ describe('B5 — GET /public/doctors (HTTP, AppModule, MySQL thật)', () => {
   beforeEach(async () => {
     await resetTables(db);
     const branch = await fixtures.branchWithCoordinates();
+    mainBranch = branch;
     branchId = branch.chiNhanhId;
     const visible = await fixtures.publicDoctor(
       branch,
@@ -168,5 +188,78 @@ describe('B5 — GET /public/doctors (HTTP, AppModule, MySQL thật)', () => {
       bodies.push(response.body);
     }
     for (const body of bodies) expect(body).toEqual(bodies[0]);
+  });
+
+  // Ảnh Bác sĩ công khai (ảnh đại diện PR3; mã TBS-23, TBS-24 là [đề xuất])
+  it('TBS-23: Bác sĩ tải ảnh của mình ⇒ danh sách và chi tiết công khai trả đúng link; bỏ ảnh ⇒ null', async () => {
+    const { accessToken } = await app.get(SessionService).create(visibleId);
+    const png = await sharp({
+      create: { width: 64, height: 64, channels: 3, background: '#148cdc' },
+    })
+      .png()
+      .toBuffer();
+    const publicPhotos = async () => {
+      const list = await get('/public/doctors').expect(200);
+      const detail = await get(`/public/doctors/${visibleId}`).expect(200);
+      return [list.body.items[0].anhDaiDien, detail.body.anhDaiDien];
+    };
+
+    expect(await publicPhotos()).toEqual([null, null]);
+    await request(app.getHttpServer())
+      .put('/profile/avatar')
+      .auth(accessToken, { type: 'bearer' })
+      .attach('file', png, 'anh.png')
+      .expect(200);
+    const link = expect.stringMatching(
+      /^https:\/\/anh\.test\/test\/avatars\/[0-9a-f-]{36}\.webp$/,
+    );
+    expect(await publicPhotos()).toEqual([link, link]);
+    await request(app.getHttpServer())
+      .delete('/profile/avatar')
+      .auth(accessToken, { type: 'bearer' })
+      .expect(204);
+    expect(await publicPhotos()).toEqual([null, null]);
+  });
+
+  it('TBS-24: link ảnh của vai trò khác và của Bác sĩ không công khai không có ở phản hồi công khai nào', async () => {
+    await fixtures.admin.receptionist(mainBranch);
+    await fixtures.admin.admin(mainBranch);
+    // Mọi tài khoản trừ Bác sĩ công khai: chờ kích hoạt, ngừng hoạt động, Bệnh nhân, Lễ tân, Quản trị viên
+    const others = await db.query<{ id: string }[]>(
+      'SELECT CAST(tai_khoan_id AS CHAR) AS id FROM tai_khoan WHERE tai_khoan_id <> ?',
+      [visibleId],
+    );
+    expect(others).toHaveLength(5);
+    for (const [index, { id }] of others.entries()) {
+      await fixtures.admin.accountPhoto(
+        id,
+        `https://anh.test/kin-${index}.webp`,
+      );
+    }
+    const first = await get('/public/doctors').expect(200);
+    const specialtyId = first.body.items[0].chuyenKhoa.chuyenKhoaId as string;
+    const paths = [
+      '/public/doctors',
+      `/public/doctors/${visibleId}`,
+      ...others.map(({ id }) => `/public/doctors/${id}`),
+      `/public/doctor-slots?bacSiIds=${others.map(({ id }) => id).join(',')}`,
+      '/public/suggestions?q=a',
+      '/public/specialties',
+      `/public/specialties/${specialtyId}`,
+      '/public/branches',
+      `/public/branches/${branchId}`,
+      '/public/service-groups',
+      '/public/services',
+      '/public/clinic-info',
+      '/public/overview',
+    ];
+    for (const path of paths) {
+      const response = await get(path);
+      expect([path, response.status < 500]).toEqual([path, true]);
+      expect([path, JSON.stringify(response.body)]).toEqual([
+        path,
+        expect.not.stringContaining('anh.test'),
+      ]);
+    }
   });
 });

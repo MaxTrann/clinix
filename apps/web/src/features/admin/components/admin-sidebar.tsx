@@ -1,4 +1,6 @@
 import { NavLink, useLocation } from 'react-router';
+import { AvatarImage } from '../../../shared/avatar/avatar-image';
+import { useMyAvatar } from '../../../shared/avatar/my-avatar-context';
 import { ADMIN_NOTIFICATIONS_PATH } from '../../../shared/routes/notification-paths';
 import {
   ADMIN_DEPOSIT_POLICY_PATH,
@@ -226,6 +228,7 @@ export function AdminSidebar({
   unread,
 }: AdminSidebarProps) {
   const { user } = useAuth();
+  const { image } = useMyAvatar();
   const { pathname } = useLocation();
   const subtitle =
     adminMe.phamVi === 'ToanHeThong'
@@ -249,9 +252,16 @@ export function AdminSidebar({
 
       <div className={styles.profileSection}>
         <div className={styles.profileCard}>
-          <span className={styles.profileMark}>
-            <img src="/assets/admin/profile-avatar.svg" alt="" />
-          </span>
+          {image ? (
+            // Không dùng `.profileMark`: luật `img` của lớp đó ép ảnh về 15 px
+            <span className="inline-block size-[30px] shrink-0 overflow-hidden rounded-full">
+              <AvatarImage blob={image} className="size-full object-cover" />
+            </span>
+          ) : (
+            <span className={styles.profileMark}>
+              <img src="/assets/admin/profile-avatar.svg" alt="" />
+            </span>
+          )}
           <span className={styles.profileText}>
             <strong>{user?.hoTen ?? 'Quản trị viên'}</strong>
             <span title={subtitle}>{subtitle}</span>

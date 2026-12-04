@@ -53,7 +53,8 @@ const EMPTY_DAYS: [string, DoctorDaySlots, string][] = [
 
 describe('khối báo ngày không có khung giờ', () => {
   it.each(EMPTY_DAYS)(
-    'UI35-11 %s: khối giữa cột, nền gray-100, biểu tượng 36 px, câu chính 15 px đậm vừa, câu phụ 13 px; không lưới, không chú giải',
+    // UIS-21 (BS-08, Đại chốt 03/12/2026): nền nhạt một bậc, gray-100 → gray-50
+    'UI35-11/UIS-21 %s: khối giữa cột, nền gray-50, biểu tượng 36 px, câu chính 15 px đậm vừa, câu phụ 13 px; không lưới, không chú giải',
     (_name, value, title) => {
       const { container } = grid(value);
       expect(block(container)).toHaveClass(
@@ -62,9 +63,10 @@ describe('khối báo ngày không có khung giờ', () => {
         'flex-col',
         'items-center',
         'justify-center',
-        'bg-gray-100',
+        'bg-gray-50',
         'text-center',
       );
+      expect(block(container)).not.toHaveClass('bg-gray-100');
       expect(screen.getByText(title)).toHaveClass(
         'text-[15px]',
         'font-semibold',
@@ -116,7 +118,7 @@ describe('khối báo ngày không có khung giờ', () => {
     expect(screen.getByText(NOTE)).toHaveClass('text-gray-500');
   });
 
-  it('UI35-11 cột phải của thẻ bác sĩ tô gray-100 và thành cột flex KHI bên trong có khối ngày rỗng', () => {
+  it('UI35-11/UIS-21 cột phải của thẻ bác sĩ tô gray-50 và thành cột flex KHI bên trong có khối ngày rỗng', () => {
     const { container } = render(
       <MemoryRouter>
         <ul>
@@ -136,18 +138,21 @@ describe('khối báo ngày không có khung giờ', () => {
                 mucDatCoc: '0.00',
               },
               danhGia: { diemTrungBinh: null, soDanhGia: 0 },
+              anhDaiDien: null,
             }}
             schedule={<span data-testid="schedule" />}
           />
         </ul>
       </MemoryRouter>,
     );
-    expect(
-      container.querySelector('[data-testid="schedule"]')?.parentElement,
-    ).toHaveClass(
+    const column = container.querySelector(
+      '[data-testid="schedule"]',
+    )?.parentElement;
+    expect(column).toHaveClass(
       'has-[[data-slot-empty]]:flex',
       'has-[[data-slot-empty]]:flex-col',
-      'has-[[data-slot-empty]]:bg-gray-100',
+      'has-[[data-slot-empty]]:bg-gray-50',
     );
+    expect(column).not.toHaveClass('has-[[data-slot-empty]]:bg-gray-100');
   });
 });

@@ -6,6 +6,7 @@ import type {
   DoctorDetail,
   DoctorItem,
   DoctorQuery,
+  DoctorRatings,
   Items,
   Paged,
   PublicOverview,
@@ -149,6 +150,22 @@ export function getDoctorDetail(
     ...PUBLIC_OPTIONS,
     signal,
   });
+}
+
+// Tab "Đánh giá" của chi tiết bác sĩ (search BS-02): điểm, phân bố sao và một trang nhận xét; 404 như chi tiết bác sĩ.
+export function getDoctorRatings(
+  id: string,
+  params: { page: number; pageSize: number },
+  signal?: AbortSignal,
+): Promise<DoctorRatings> {
+  return request<DoctorRatings>(
+    `public/doctors/${encodeURIComponent(id)}/ratings`,
+    {
+      ...PUBLIC_OPTIONS,
+      query: { page: params.page, pageSize: params.pageSize },
+      signal,
+    },
+  );
 }
 
 // TCBS b3–b6: danh sách bác sĩ. Tham số rỗng bị bỏ để URL gọn và đúng nghĩa "không lọc".

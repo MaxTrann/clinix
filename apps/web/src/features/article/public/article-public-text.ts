@@ -17,6 +17,9 @@ export const PUBLIC_TEXT = {
   searchPlaceholder: 'Tìm theo tiêu đề…',
   // C3: nhóm chip thẻ
   tagGroupLabel: 'Lọc theo thẻ',
+  // Đại chốt 04/12/2026: nút mở hết và thu lại danh sách thẻ phổ biến
+  showMoreTags: 'Xem thêm',
+  showLessTags: 'Thu gọn',
   // C6: chữ khi đang tải
   loading: 'Đang tải bài viết…',
   // Đã chốt (A1, 5.8): danh sách rỗng và nút bỏ lọc

@@ -361,3 +361,117 @@ describe('bộ lọc ở URL: kết quả cũ không đè kết quả mới (ABG
     await waitFor(() => expect(titles()).toEqual(['Sốt xuất huyết']));
   });
 });
+
+// Danh sách chỉ hiện vài thẻ phổ biến nhất kèm "Xem thêm" (Đại chốt 04/12/2026). Một bài mang N thẻ `the-01`…: mỗi thẻ đếm 1 nên bản giả xếp theo tên.
+const tagName = (index: number) => `the-${String(index).padStart(2, '0')}`;
+const withTags = (count: number) =>
+  createFakeArticleApi([
+    makePublished({
+      baiVietId: '1',
+      tieuDe: 'Nhiều thẻ',
+      hashtag: Array.from({ length: count }, (_, i) => tagName(i + 1)),
+    }),
+  ]);
+const labels = (...indexes: number[]) => indexes.map((i) => `#${tagName(i)}`);
+const FIRST_SIX = labels(1, 2, 3, 4, 5, 6);
+// Chip lọc là nút có `aria-pressed`; nút mở rộng thì không
+const tagChips = () =>
+  within(screen.getByRole('group', { name: 'Lọc theo thẻ' }))
+    .getAllByRole('button')
+    .filter((button) => button.hasAttribute('aria-pressed'))
+    .map((button) => button.textContent);
+const toggle = () =>
+  within(screen.getByRole('group', { name: 'Lọc theo thẻ' })).queryByRole(
+    'button',
+    { name: /^(Xem thêm|Thu gọn)$/ },
+  );
+
+describe('thẻ phổ biến thu gọn (ABG-16)', () => {
+  it('ABG-16 `[đề xuất]` 20 thẻ: chỉ 6 thẻ đầu theo thứ tự API kèm "Xem thêm"; mở rồi thu gọn, nút là cùng một phần tử và giữ tiêu điểm', async () => {
+    const api = withTags(20);
+    renderPublicPages({ api });
+    await chipGroup();
+
+    expect(tagChips()).toEqual(FIRST_SIX);
+    const button = toggle()!;
+    expect(button).toHaveTextContent('Xem thêm');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button.className).toContain('min-h-[44px]');
+
+    button.focus();
+    fireEvent.click(button);
+    expect(tagChips()).toHaveLength(20);
+    expect(toggle()).toBe(button);
+    expect(button).toHaveTextContent('Thu gọn');
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    expect(document.activeElement).toBe(button);
+
+    fireEvent.click(button);
+    expect(tagChips()).toEqual(FIRST_SIX);
+    expect(toggle()).toBe(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(document.activeElement).toBe(button);
+    // Mở rộng chỉ là chuyện hiển thị: không gọi lại danh sách
+    expect(api.callsTo('listPublic')).toHaveLength(1);
+  });
+
+  it('ABG-16 `[đề xuất]` biên: đúng 6 thẻ hiện đủ, KHÔNG có nút; 7 thẻ thì có', async () => {
+    const six = renderPublicPages({ api: withTags(6) });
+    await chipGroup();
+    expect(tagChips()).toEqual(FIRST_SIX);
+    expect(toggle()).toBeNull();
+    six.unmount();
+
+    renderPublicPages({ api: withTags(7) });
+    await chipGroup();
+    expect(tagChips()).toEqual(FIRST_SIX);
+    expect(toggle()).toHaveTextContent('Xem thêm');
+  });
+});
+
+describe('thẻ đang lọc luôn hiện khi thu gọn (ABG-17)', () => {
+  it('ABG-17 `[đề xuất]` thẻ đang lọc nằm ngoài 6 thẻ đầu vẫn hiện, đang chọn, giữ thứ tự API', async () => {
+    renderPublicPages({
+      api: withTags(20),
+      path: `/cam-nang?the=${tagName(10)}`,
+    });
+    await chipGroup();
+
+    expect(tagChips()).toEqual([...FIRST_SIX, ...labels(10)]);
+    expect(chip(`#${tagName(10)}`)).toHaveAttribute('aria-pressed', 'true');
+    expect(toggle()).toHaveTextContent('Xem thêm');
+  });
+
+  it('ABG-17 `[đề xuất]` thẻ đang lọc không nằm trong thẻ phổ biến: đứng đầu, rồi tới 6 thẻ đầu', async () => {
+    renderPublicPages({
+      api: withTags(20),
+      path: `/cam-nang?the=${encodeURIComponent('hiếm-gặp')}`,
+    });
+    await chipGroup();
+    await waitFor(() => expect(tagChips()).toContain(`#${tagName(1)}`));
+
+    expect(tagChips()).toEqual(['#hiếm-gặp', ...FIRST_SIX]);
+    expect(chip('#hiếm-gặp')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('ABG-17 `[đề xuất]` chỉ còn đúng thẻ đang lọc bị ẩn thì không có nút; bỏ lọc khi đang mở thì "Thu gọn" hiện lại', async () => {
+    renderPublicPages({ api: withTags(7) });
+    await chipGroup();
+    fireEvent.click(toggle()!);
+    fireEvent.click(chip(`#${tagName(7)}`));
+    await waitFor(() =>
+      expect(chip(`#${tagName(7)}`)).toHaveAttribute('aria-pressed', 'true'),
+    );
+    // Thu gọn cũng đủ 7 chip nên nút không còn việc gì
+    expect(tagChips()).toHaveLength(7);
+    expect(toggle()).toBeNull();
+
+    fireEvent.click(chip(`#${tagName(7)}`));
+    await waitFor(() =>
+      expect(chip(`#${tagName(7)}`)).toHaveAttribute('aria-pressed', 'false'),
+    );
+    expect(toggle()).toHaveTextContent('Thu gọn');
+    expect(toggle()).toHaveAttribute('aria-expanded', 'true');
+    expect(tagChips()).toHaveLength(7);
+  });
+});

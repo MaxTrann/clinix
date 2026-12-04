@@ -27,6 +27,7 @@ function doctor(
       mucDatCoc: '0.00',
     },
     danhGia: { diemTrungBinh: over.diem ?? null, soDanhGia: over.luot ?? 0 },
+    anhDaiDien: null,
   };
 }
 

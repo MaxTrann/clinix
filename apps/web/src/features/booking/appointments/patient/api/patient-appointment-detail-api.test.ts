@@ -72,7 +72,7 @@ const without = <T extends object>(value: T, key: keyof T) => {
 };
 
 describe('parsePatientAppointmentDetail', () => {
-  it('LCT-05 đủ hai mươi mốt khoá ⇒ giữ nguyên mười hai khoá của danh sách, lyDoKham, thanhToan, hoanTien, thoiGianMayChu, moc (booking B19), choPhepDoiLich, yeuCauDoiLich (reschedule B5), chucDanhBacSi, diaChiChiNhanh, moiQuanHe (booking UI6)', () => {
+  it('LCT-05 đủ hai mươi mốt khoá ⇒ giữ nguyên mười ba khoá của danh sách, lyDoKham, thanhToan, hoanTien, thoiGianMayChu, moc (booking B19), choPhepDoiLich, yeuCauDoiLich (reschedule B5), diaChiChiNhanh, moiQuanHe (booking UI6)', () => {
     expect(parsePatientAppointmentDetail(DETAIL)).toEqual(DETAIL);
   });
 

@@ -16,9 +16,12 @@ export interface ProfileBranch {
   ten: string;
 }
 
+/** Đường (tương đối so với gốc API) đọc ảnh đại diện của chính mình. Không bao giờ trả URL Cloudinary hay mã ảnh. */
+export const AVATAR_PATH = 'profile/avatar';
+
 /**
  * Thân phản hồi `GET /profile` (task B1; PLAN patient 5.7; TRACKING B1-C): ĐÚNG 10 khoá này (danh sách trắng).
- * Không có băm mật khẩu, khoá đăng nhập, trạng thái, ví hay mã tài khoản. `anhDaiDien` luôn `null` (Q4: ảnh đại diện hoãn).
+ * Không có băm mật khẩu, khoá đăng nhập, trạng thái, ví hay mã tài khoản. `anhDaiDien` là `AVATAR_PATH` khi đã đặt ảnh, `null` khi chưa (đảo Q4).
  * DTO đầu vào của `PUT /profile` (`UpdateProfileDto`, task B2) nằm ngay dưới.
  */
 export interface ProfileResponse {
@@ -30,7 +33,7 @@ export interface ProfileResponse {
   /** `YYYY-MM-DD` hoặc `null` */
   ngaySinh: string | null;
   diaChi: string | null;
-  anhDaiDien: null;
+  anhDaiDien: typeof AVATAR_PATH | null;
   vaiTro: LoaiTaiKhoan;
   chiNhanh: ProfileBranch | null;
   phamViQuanTri: PhamViQuanTri | null;

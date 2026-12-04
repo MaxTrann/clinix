@@ -134,7 +134,7 @@ export const RECEPTION_NAV: { items: RoleNavItem[] } = {
   ],
 };
 
-// doctor F1 (Figma `466:2`). "Lịch hẹn" do `booking` F11 đặt `to` (doctor F10 gắn route); "Thông báo" do notification F1; "Tin nhắn" do chat F1; "Tổng quan", "Thông tin cá nhân" chưa có trang (nút vô hiệu).
+// doctor F1 (Figma `466:2`). "Lịch hẹn" do `booking` F11 đặt `to` (doctor F10 gắn route); "Thông báo" do notification F1; "Tin nhắn" do chat F1; "Tổng quan" do dashboard F4; "Thông tin cá nhân" do ảnh đại diện PR2b. Mọi mục đã có trang.
 export const DOCTOR_NAV: { items: RoleNavItem[] } = {
   items: [
     // dashboard F4 (T18): `end` để "Tổng quan" chỉ sáng ở đúng `/bac-si-portal`
@@ -159,6 +159,6 @@ export const DOCTOR_NAV: { items: RoleNavItem[] } = {
       to: DOCTOR_NOTIFICATIONS_PATH,
       badge: 'notifications',
     },
-    { label: 'Thông tin cá nhân', icon: User },
+    { label: 'Thông tin cá nhân', icon: User, to: DOCTOR_PATHS.profile },
   ],
 };

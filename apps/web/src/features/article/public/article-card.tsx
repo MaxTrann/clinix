@@ -14,6 +14,7 @@ export const CARD_MAX_TAGS = 3;
 // Thẻ bài ở danh sách và ở khối trang chủ (PLAN article 5.12, ABG-02, ABI-09): ảnh đại diện (hay khung biểu tượng dự phòng khi chưa có ảnh, ảnh lỗi tải hay URL không `https://`),
 // tiêu đề, mô tả ngắn, ngày `dd/MM/yyyy`, tối đa 3 thẻ. Ảnh vẽ bằng `ArticleImage` (`lazy`, `alt=""`, khung 16:9). Cả thẻ là MỘT liên kết (liên kết "kéo giãn" phủ cả thẻ, vùng bấm
 // lớn hơn 44 px); thẻ (hashtag) ở đây chỉ là chữ, không phải liên kết, để không lồng liên kết trong liên kết. Bài thiếu ngày (dữ liệu lệch) không vẽ dòng ngày.
+// Ngày và hashtag thẳng hàng giữa các thẻ cùng hàng: khối dưới neo đáy thẻ, hàng hashtag luôn chiếm đúng MỘT dòng (kể cả khi bài không có thẻ), thẻ dài bị cắt bằng "…".
 export function ArticleCard({
   item,
   titleAs: Title = 'h2',
@@ -48,18 +49,21 @@ export function ArticleCard({
               {date}
             </time>
           )}
-          {tags.length > 0 && (
-            <ul className="flex flex-wrap gap-1.5">
-              {tags.map((tag) => (
-                <li
-                  key={tag}
-                  className="rounded-full bg-brand-soft px-2.5 py-0.5 text-xs text-brand-strong"
-                >
-                  {tagLabel(tag)}
-                </li>
-              ))}
-            </ul>
-          )}
+          {/* `h-5` bằng chiều cao một chip. Cột `minmax(0, max-content)`: thẻ ngắn giữ nguyên chữ, thiếu chỗ thì thẻ dài mới bị cắt */}
+          <div className="h-5">
+            {tags.length > 0 && (
+              <ul className="grid grid-flow-col auto-cols-[minmax(0,max-content)] gap-1.5">
+                {tags.map((tag) => (
+                  <li
+                    key={tag}
+                    className="truncate rounded-full bg-brand-soft px-2.5 py-0.5 text-xs text-brand-strong"
+                  >
+                    {tagLabel(tag)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         </div>
       </div>
     </li>

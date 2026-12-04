@@ -24,8 +24,8 @@ interface UploadRow {
 
 // Bảng giữ khóa ngoại `anh_tai_len_id` (chủ sở hữu của ảnh) và mục đích ảnh tương ứng. CHỈ hằng dưới đây được ghép vào SQL (tên bảng, tên cột), không bao giờ giá trị từ client.
 interface ImageOwner {
-  readonly table: 'chuyen_khoa' | 'bai_viet';
-  readonly idColumn: 'chuyen_khoa_id' | 'bai_viet_id';
+  readonly table: 'chuyen_khoa' | 'bai_viet' | 'tai_khoan';
+  readonly idColumn: 'chuyen_khoa_id' | 'bai_viet_id' | 'tai_khoan_id';
   readonly purpose: UploadPurpose;
   /** `true` thì khi đổi ảnh ghi luôn `cap_nhat_lan_cuoi` bằng đồng hồ ứng dụng (bài viết; chuyên khoa không có cột này). */
   readonly touchUpdatedAt: boolean;
@@ -41,6 +41,12 @@ const ARTICLE_OWNER: ImageOwner = {
   idColumn: 'bai_viet_id',
   purpose: 'BaiViet',
   touchUpdatedAt: true,
+};
+const ACCOUNT_OWNER: ImageOwner = {
+  table: 'tai_khoan',
+  idColumn: 'tai_khoan_id',
+  purpose: 'AnhDaiDien',
+  touchUpdatedAt: false,
 };
 
 @Injectable()
@@ -121,7 +127,24 @@ export class UploadRepository {
     );
   }
 
-  // Lõi dùng chung của assignSpecialty và assignArticle. `imageId`: undefined = giữ nguyên, null = gỡ, chuỗi = gắn ảnh đó.
+  // Ảnh đại diện người dùng: chủ sở hữu CŨNG là người tải (một `accountId`), nên ảnh người khác tải lên không gắn được. `null` = bỏ ảnh.
+  async assignAccountAvatar(
+    manager: EntityManager,
+    accountId: string,
+    imageId: string | null,
+    now: Date,
+  ): Promise<void> {
+    await this.assignImage(
+      ACCOUNT_OWNER,
+      manager,
+      accountId,
+      accountId,
+      imageId,
+      now,
+    );
+  }
+
+  // Lõi dùng chung của assignSpecialty, assignArticle và assignAccountAvatar. `imageId`: undefined = giữ nguyên, null = gỡ, chuỗi = gắn ảnh đó.
   private async assignImage(
     owner: ImageOwner,
     manager: EntityManager,
@@ -189,6 +212,17 @@ export class UploadRepository {
       );
   }
 
+  /** Ảnh đại diện đang gắn của một tài khoản (chỉ đọc `anh_tai_len`, không đụng cột cũ); `null` khi chưa có. */
+  async findAccountAvatar(
+    accountId: string,
+  ): Promise<{ id: string; url: string } | null> {
+    const rows: { id: string; url: string }[] = await this.db.query(
+      'SELECT a.anh_tai_len_id AS id, a.secure_url AS url FROM tai_khoan t JOIN anh_tai_len a ON a.anh_tai_len_id=t.anh_tai_len_id WHERE t.tai_khoan_id=?',
+      [accountId],
+    );
+    return rows[0] ?? null;
+  }
+
   async claimCleanup(now: Date): Promise<CleanupItem[]> {
     return this.db.transaction('READ COMMITTED', async (manager) => {
       const rows: { anh_tai_len_id: string; public_id: string }[] =
@@ -203,10 +237,10 @@ export class UploadRepository {
         );
       const claimed: CleanupItem[] = [];
       for (const row of rows) {
-        // Ảnh còn được chuyên khoa HOẶC bài viết tham chiếu thì KHÔNG nhận việc (hàng rào thứ nhất; hàng rào thứ hai ở `cleanupOwned`).
+        // Ảnh còn được chuyên khoa, bài viết HOẶC tài khoản tham chiếu thì KHÔNG nhận việc (hàng rào thứ nhất; hàng rào thứ hai ở `cleanupOwned`).
         const refs: { used: number }[] = await manager.query(
-          'SELECT 1 AS used FROM chuyen_khoa WHERE anh_tai_len_id=? UNION ALL SELECT 1 FROM bai_viet WHERE anh_tai_len_id=?',
-          [row.anh_tai_len_id, row.anh_tai_len_id],
+          'SELECT 1 AS used FROM chuyen_khoa WHERE anh_tai_len_id=? UNION ALL SELECT 1 FROM bai_viet WHERE anh_tai_len_id=? UNION ALL SELECT 1 FROM tai_khoan WHERE anh_tai_len_id=?',
+          [row.anh_tai_len_id, row.anh_tai_len_id, row.anh_tai_len_id],
         );
         if (refs.length) continue;
         const token = randomUUID();
@@ -230,7 +264,7 @@ export class UploadRepository {
 
   async cleanupOwned(item: CleanupItem, now: Date): Promise<boolean> {
     const rows: { anh_tai_len_id: string }[] = await this.db.query(
-      `SELECT a.anh_tai_len_id FROM anh_tai_len a WHERE a.anh_tai_len_id=? AND a.khoa_don_token=? AND a.khoa_don_den_luc>? AND a.trang_thai='ChoXoa' AND NOT EXISTS (SELECT 1 FROM chuyen_khoa c WHERE c.anh_tai_len_id=a.anh_tai_len_id) AND NOT EXISTS (SELECT 1 FROM bai_viet b WHERE b.anh_tai_len_id=a.anh_tai_len_id)`,
+      `SELECT a.anh_tai_len_id FROM anh_tai_len a WHERE a.anh_tai_len_id=? AND a.khoa_don_token=? AND a.khoa_don_den_luc>? AND a.trang_thai='ChoXoa' AND NOT EXISTS (SELECT 1 FROM chuyen_khoa c WHERE c.anh_tai_len_id=a.anh_tai_len_id) AND NOT EXISTS (SELECT 1 FROM bai_viet b WHERE b.anh_tai_len_id=a.anh_tai_len_id) AND NOT EXISTS (SELECT 1 FROM tai_khoan t WHERE t.anh_tai_len_id=a.anh_tai_len_id)`,
       [item.id, item.token, now],
     );
     return rows.length === 1;

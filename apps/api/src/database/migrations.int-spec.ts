@@ -18,6 +18,7 @@ import { ChiMucTinNhanNguoiGui1794312000000 } from './migrations/1794312000000-c
 import { TaoBangBaiViet1794398400000 } from './migrations/1794398400000-tao-bang-bai-viet.js';
 import { AnhDaiDienBaiViet1794484800000 } from './migrations/1794484800000-anh-dai-dien-bai-viet.js';
 import { MoTaNhomVaDichVu1794571200000 } from './migrations/1794571200000-mo-ta-nhom-va-dich-vu.js';
+import { AnhDaiDienTaiKhoan1794657600000 } from './migrations/1794657600000-anh-dai-dien-tai-khoan.js';
 import { TaoBangMocHoanTien1793534400000 } from './migrations/1793534400000-tao-bang-moc-hoan-tien.js';
 import { TaoBangNghiPhep1793275200000 } from './migrations/1793275200000-tao-bang-nghi-phep.js';
 import { NhatKyPhanCongNghiPhep1793361600000 } from './migrations/1793361600000-nhat-ky-phan-cong-nghi-phep.js';
@@ -145,6 +146,7 @@ const CHI_MUC_TIN_NHAN_NAME = ChiMucTinNhanNguoiGui1794312000000.name;
 const ARTICLE_NAME = TaoBangBaiViet1794398400000.name;
 const ANH_DAI_DIEN_NAME = AnhDaiDienBaiViet1794484800000.name;
 const MO_TA_NAME = MoTaNhomVaDichVu1794571200000.name;
+const ANH_TAI_KHOAN_NAME = AnhDaiDienTaiKhoan1794657600000.name;
 const settings = readTestDbSettings(process.env, 'clinix_migration_test');
 let dataSource: DataSource;
 
@@ -743,6 +745,7 @@ describe('vòng đời migration', () => {
     // article B1 (đổi): migration bốn bảng bài viết đứng sau, cũng được hoàn tác trước (down chỉ chặn khi bai_viet hay hashtag còn dòng; ở đây rỗng).
     // article B4 (đổi): migration ảnh đại diện bài viết đứng sau cùng, cũng được hoàn tác trước (down chỉ chặn khi anh_tai_len còn ảnh mục đích BaiViet; ở đây rỗng).
     // search B1-01, B2-01 (đổi): migration mô tả đứng sau cùng, cũng được hoàn tác trước (down chỉ chặn khi còn mô tả; ở đây rỗng).
+    // ảnh đại diện người dùng (đổi): migration cột tai_khoan.anh_tai_len_id đứng sau cùng (down chỉ chặn khi còn ảnh AnhDaiDien; ở đây rỗng).
     expect(later).toEqual([
       NTC_NAME,
       DOI_LICH_NAME,
@@ -753,6 +756,7 @@ describe('vòng đời migration', () => {
       ARTICLE_NAME,
       ANH_DAI_DIEN_NAME,
       MO_TA_NAME,
+      ANH_TAI_KHOAN_NAME,
     ]);
     const MOC_COLUMNS = [
       'thoi_diem_xac_nhan',
@@ -1659,8 +1663,14 @@ describe('vòng đời migration', () => {
       // article B1 (đổi): trước là `expect(later).toEqual([])` vì chat P2 là migration cuối; nay migration bài viết đứng sau và được hoàn tác trước
       // article B4 (đổi): migration ảnh đại diện bài viết đứng sau nữa, cũng được hoàn tác trước
       // search B1-01, B2-01 (đổi): thêm migration mô tả sau cùng
+      // ảnh đại diện người dùng (đổi): thêm migration cột ảnh của tài khoản sau cùng
       const later = await revertAfter(CHI_MUC_TIN_NHAN_NAME);
-      expect(later).toEqual([ARTICLE_NAME, ANH_DAI_DIEN_NAME, MO_TA_NAME]);
+      expect(later).toEqual([
+        ARTICLE_NAME,
+        ANH_DAI_DIEN_NAME,
+        MO_TA_NAME,
+        ANH_TAI_KHOAN_NAME,
+      ]);
       expect(await indexColumns()).toEqual(['nguoi_gui_id', 'thoi_diem_gui']);
       const upState = await showTinNhan();
       const queryRunner = dataSource.createQueryRunner();
@@ -1719,8 +1729,13 @@ describe('vòng đời migration', () => {
       );
 
       // article B4 (đổi): migration ảnh đại diện đứng sau B1 nên được hoàn tác trước (down của nó không chặn: không có ảnh BaiViet)
+      // ảnh đại diện người dùng (đổi): thêm migration cột ảnh của tài khoản sau cùng
       const later = await revertAfter(ARTICLE_NAME);
-      expect(later).toEqual([ANH_DAI_DIEN_NAME, MO_TA_NAME]);
+      expect(later).toEqual([
+        ANH_DAI_DIEN_NAME,
+        MO_TA_NAME,
+        ANH_TAI_KHOAN_NAME,
+      ]);
       expect(await revertLastMigration(dataSource)).toBe(ARTICLE_NAME);
       expect(await listTables(dataSource)).toEqual(otherTables);
 
@@ -1881,6 +1896,8 @@ describe('vòng đời migration', () => {
         ANH_DAI_DIEN_NAME,
         ...later,
       ]);
+      // Migration đứng sau (ảnh đại diện người dùng) mở rộng CHECK của anh_tai_len: hoàn tác về đúng mốc B4 rồi mới so với bản chụp
+      await revertAfter(ANH_DAI_DIEN_NAME);
       expect(await showTable('bai_viet')).toBe(upArticle);
       expect(await showTable('anh_tai_len')).toBe(upImage);
     });
@@ -2110,6 +2127,108 @@ describe('vòng đời migration', () => {
         ]);
       },
     );
+  });
+
+  describe('ảnh đại diện người dùng: tai_khoan.anh_tai_len_id (AVD-03, AVD-04)', () => {
+    const IMAGE_ID = '7a1c4e90-3b52-4d8f-9a6e-1f0b2c3d4e55';
+    const show = async (table: string): Promise<string> =>
+      (
+        (
+          (await dataSource.query(`SHOW CREATE TABLE \`${table}\``)) as Record<
+            string,
+            string
+          >[]
+        )[0]?.['Create Table'] ?? ''
+      ).replace(/ AUTO_INCREMENT=\d+/, '');
+    const hasColumn = async (): Promise<boolean> =>
+      (
+        (await dataSource.query(
+          "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tai_khoan' AND COLUMN_NAME = 'anh_tai_len_id'",
+        )) as unknown[]
+      ).length > 0;
+    // Người tải 900001 không có thật: chèn bằng `insertWithoutForeignKeys`
+    const insertImage = (id: string, purpose: string) =>
+      insertWithoutForeignKeys(
+        `INSERT INTO anh_tai_len (anh_tai_len_id, public_id, secure_url, nguoi_tai_len_id, muc_dich, trang_thai, tao_luc, het_han_gan_luc, upload_xac_nhan_luc)
+         VALUES ('${id}', 'avd/${id}', 'https://example.test/${id}.webp', 900001, '${purpose}', 'DaGan', '2026-11-02 08:00:00', '2026-11-03 08:00:00', '2026-11-02 08:00:00')`,
+      );
+    const insertAccount = (email: string, imageId: string) =>
+      dataSource.query(
+        `INSERT INTO tai_khoan (ho_ten, so_dien_thoai, email, mat_khau_bam, loai_tai_khoan, anh_tai_len_id)
+         VALUES ('Ảnh Đại Diện', '0900000000', ?, 'bam-gia', 'BenhNhan', ?)`,
+        [email, imageId],
+      );
+    // Dựng lại mọi migration và dọn SAU MỖI ca: còn ảnh AnhDaiDien thì down từ chối và kéo đỏ ca "hoàn tác hết" ở dưới
+    afterEach(async () => {
+      await runPendingMigrations(dataSource);
+      await dataSource.query(
+        "DELETE FROM tai_khoan WHERE email LIKE 'avd%@example.test'",
+      );
+      await dataSource.query('DELETE FROM anh_tai_len');
+    });
+
+    it('AVD-03: down gỡ cột và đưa CHECK về hai mục đích; up lại giống hệt', async () => {
+      await runPendingMigrations(dataSource);
+      const later = await revertAfter(ANH_TAI_KHOAN_NAME);
+      const upAccount = await show('tai_khoan');
+      const upImage = await show('anh_tai_len');
+      expect(await hasColumn()).toBe(true);
+      expect(upImage).toContain('AnhDaiDien');
+
+      expect(await revertLastMigration(dataSource)).toBe(ANH_TAI_KHOAN_NAME);
+      expect(await hasColumn()).toBe(false);
+      expect(await show('tai_khoan')).not.toContain('uq_tai_khoan_anh');
+      const downImage = await show('anh_tai_len');
+      expect(downImage).toContain('BaiViet');
+      expect(downImage).not.toContain('AnhDaiDien');
+
+      expect(await runPendingMigrations(dataSource)).toEqual([
+        ANH_TAI_KHOAN_NAME,
+        ...later,
+      ]);
+      expect(await show('tai_khoan')).toBe(upAccount);
+      expect(await show('anh_tai_len')).toBe(upImage);
+    });
+
+    it('AVD-03: down TỪ CHỐI khi còn ảnh mục đích AnhDaiDien: không đổi gì, migration vẫn được ghi là đã chạy; xoá ảnh thì down được', async () => {
+      await runPendingMigrations(dataSource);
+      const later = await revertAfter(ANH_TAI_KHOAN_NAME);
+      await insertImage(IMAGE_ID, 'AnhDaiDien');
+
+      await expect(revertLastMigration(dataSource)).rejects.toThrow(
+        /còn ảnh mục đích AnhDaiDien/,
+      );
+      expect(await hasColumn()).toBe(true);
+      expect(
+        (await listMigrations(dataSource)).find(
+          (item) => item.name === ANH_TAI_KHOAN_NAME,
+        )?.executed,
+      ).toBe(true);
+
+      await dataSource.query('DELETE FROM anh_tai_len');
+      expect(await revertLastMigration(dataSource)).toBe(ANH_TAI_KHOAN_NAME);
+      expect(await runPendingMigrations(dataSource)).toEqual([
+        ANH_TAI_KHOAN_NAME,
+        ...later,
+      ]);
+    });
+
+    it('AVD-04: CHECK từ chối mục đích lạ; một ảnh tối đa một tài khoản (UNIQUE); không xoá được ảnh còn tài khoản trỏ tới (RESTRICT)', async () => {
+      await runPendingMigrations(dataSource);
+      await expect(insertImage(IMAGE_ID, 'MucDichLa')).rejects.toThrow(
+        /chk_anh_muc_dich/,
+      );
+      await insertImage(IMAGE_ID, 'AnhDaiDien');
+      await insertAccount('avd1@example.test', IMAGE_ID);
+      await expect(
+        insertAccount('avd2@example.test', IMAGE_ID),
+      ).rejects.toThrow(/uq_tai_khoan_anh/);
+      await expect(
+        dataSource.query('DELETE FROM anh_tai_len WHERE anh_tai_len_id = ?', [
+          IMAGE_ID,
+        ]),
+      ).rejects.toThrow(/fk_tai_khoan_anh/);
+    });
   });
 
   // chat P1 (đổi): hạ rồi nâng lại cả 18 migration mất khoảng 23 giây khi chạy riêng, vượt 30 giây mặc định khi chạy cùng cả bộ (đo 27/11/2026): nới riêng ca này (article B1: nay 19 migration)

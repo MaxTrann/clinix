@@ -6,18 +6,58 @@ import { v2 as cloudinary } from 'cloudinary';
 import { Agent } from 'node:https';
 import type { UploadConfig } from './upload-config.js';
 import { ImageProvider } from './image-provider.js';
-import { SPECIALTY_IMAGE_POLICY as P } from './upload-policy.js';
+import {
+  AVATAR_IMAGE_POLICY as A,
+  SPECIALTY_IMAGE_POLICY as P,
+} from './upload-policy.js';
+
+const DELIVERY_ORIGIN = 'https://res.cloudinary.com';
 
 // Không truyền lỗi SDK/cause ra ngoài vì có thể mang URL, credential hoặc payload provider.
 export class CloudinaryImageProvider extends ImageProvider {
   readonly configured: boolean;
   readonly prefix: string;
   readonly articlePrefix: string;
+  readonly avatarPrefix: string;
   constructor(private readonly settings: UploadConfig | null) {
     super();
     this.configured = settings !== null;
     this.prefix = settings?.prefix ?? '';
     this.articlePrefix = settings?.articlePrefix ?? '';
+    this.avatarPrefix = settings?.avatarPrefix ?? '';
+  }
+
+  // Máy chủ tải ảnh về để trả cho chủ tài khoản. Chỉ gọi đúng máy chủ ảnh của Cloudinary qua https (địa chỉ lấy từ DB, kiểm lại để không bao giờ gọi nơi khác),
+  // không đi theo chuyển hướng, có hạn giờ và hạn dung lượng. Không cần khoá API. Lỗi không mang theo địa chỉ ảnh.
+  async download(url: string): Promise<Buffer> {
+    try {
+      const target = new URL(url);
+      if (
+        target.origin !== DELIVERY_ORIGIN ||
+        target.username ||
+        target.password
+      )
+        throw new ServiceUnavailableException();
+      const response = await fetch(url, {
+        redirect: 'error',
+        signal: AbortSignal.timeout(A.downloadMs),
+      });
+      if (!response.ok || !response.body)
+        throw new ServiceUnavailableException();
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      // Đếm khi đọc, không tin Content-Length
+      for await (const chunk of response.body) {
+        size += chunk.byteLength;
+        if (size > A.downloadBytes) throw new ServiceUnavailableException();
+        chunks.push(chunk);
+      }
+      return Buffer.concat(chunks);
+    } catch (error) {
+      if (error instanceof Error && error.name === 'TimeoutError')
+        throw new GatewayTimeoutException();
+      throw new ServiceUnavailableException();
+    }
   }
 
   private options() {

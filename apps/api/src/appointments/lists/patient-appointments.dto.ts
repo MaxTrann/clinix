@@ -95,7 +95,7 @@ export interface PatientAppointmentsQuery {
 }
 
 /**
- * Một dòng danh sách: ĐÚNG mười hai khoá (danh sách trắng, Q31). Không `lich_hen_id`, `benh_nhan_id`, `khung_gio_id`, `ho_so_nguoi_than_id`, không email hay SĐT
+ * Một dòng danh sách: ĐÚNG mười ba khoá (danh sách trắng, Q31). Không `lich_hen_id`, `benh_nhan_id`, `khung_gio_id`, `ho_so_nguoi_than_id`, không email hay SĐT
  * của bác sĩ (LSH-14, H10); `lyDoKham`, `thanhToan`, `hoanTien`, `thoiGianMayChu` thuộc chi tiết (`PatientAppointmentDetail`, B2). `thoiGian`, `hanThanhToan`: ISO 8601 UTC. Tiền: chuỗi decimal.
  */
 export interface PatientAppointmentItem {
@@ -103,6 +103,8 @@ export interface PatientAppointmentItem {
   trangThai: PatientVisibleState;
   thoiGian: string;
   bacSi: string;
+  /** Mã ENUM `bac_si.chuc_danh` (không bao giờ `null`); nhãn do giao diện dựng (TQ-03) */
+  chucDanhBacSi: ChucDanhBacSi;
   chuyenKhoa: string;
   chiNhanh: string;
   dichVu: string;
@@ -114,10 +116,10 @@ export interface PatientAppointmentItem {
 }
 
 /**
- * Chi tiết MỘT lịch hẹn (task B2; PLAN booking 5.8, 5.9, L17; TRACKING 3.15.1): ĐÚNG hai mươi mốt khoá = mười hai khoá của một dòng danh sách (cùng hàm ánh xạ) cộng
+ * Chi tiết MỘT lịch hẹn (task B2; PLAN booking 5.8, 5.9, L17; TRACKING 3.15.1): ĐÚNG hai mươi mốt khoá = mười ba khoá của một dòng danh sách (cùng hàm ánh xạ) cộng
  * `lyDoKham` (chuỗi hoặc `null`), `thanhToan` và `hoanTien` (`null` tới khi `payment` và `wallet` có, qua cổng), `thoiGianMayChu` (ISO 8601 UTC, giữ mili giây:
  * để giao diện bù lệch đồng hồ khi đếm ngược theo `hanThanhToan`), `moc` (booking B19: ba mốc `xacNhan`, `tiepDon`, `hoanThanh`) và hai khoá đổi lịch (reschedule B5: `choPhepDoiLich`, `yeuCauDoiLich`;
- * web đọc NGHIÊM, thiếu hay thừa một khoá là cả trang báo lỗi) và hai khoá của phiếu hẹn Bước 6 (booking UI6, B6-02: `chucDanhBacSi`, `diaChiChiNhanh`; B6-03: `nguoiKham.moiQuanHe`).
+ * web đọc NGHIÊM, thiếu hay thừa một khoá là cả trang báo lỗi) và khoá của phiếu hẹn Bước 6 (booking UI6, B6-02: `diaChiChiNhanh`; B6-03: `nguoiKham.moiQuanHe`; `chucDanhBacSi` đã ở dòng danh sách).
  * Không `lich_hen_id`, `benh_nhan_id`, `khung_gio_id`, `ho_so_nguoi_than_id`, không email hay SĐT
  * của bác sĩ (LSH-14), không `lyDoHuy` (chờ F2, B12 và Figma `691:2` chốt: thêm khoá sau là cộng thêm), không `ly_do_yeu_cau`, id yêu cầu hay người xử lý.
  */
@@ -126,8 +128,6 @@ export interface PatientAppointmentDetail extends PatientAppointmentItem {
   nguoiKham: PatientAppointmentItem['nguoiKham'] & {
     moiQuanHe: MoiQuanHeNguoiThan | null;
   };
-  /** Mã ENUM `bac_si.chuc_danh` (không bao giờ `null`); nhãn do giao diện dựng */
-  chucDanhBacSi: ChucDanhBacSi;
   /** `chi_nhanh.dia_chi` nguyên văn (không bao giờ `null`) */
   diaChiChiNhanh: string;
   lyDoKham: string | null;

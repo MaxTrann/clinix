@@ -2,7 +2,6 @@ import {
   Briefcase,
   CalendarDays,
   Clock,
-  Info,
   MapPin,
   Phone,
   Stethoscope,
@@ -11,6 +10,7 @@ import {
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../../shared/api/errors';
+import { PhotoOrInitials } from '../../../shared/avatar/photo-or-initials';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { DoctorMessageAction } from './doctor-message-action';
 import { LoadingState } from '../../../shared/ui/loading-state';
@@ -30,10 +30,9 @@ import {
   ReviewsPanel,
   SchedulePanel,
 } from './doctor-detail-panels';
+import { useScheduleChoice, type ScheduleChoice } from './use-schedule-choice';
 
 export const DOCTOR_NOT_FOUND_MESSAGE = 'Không tìm thấy bác sĩ này.';
-export const DEMO_NOTE =
-  'Hồ sơ bác sĩ, điểm đánh giá và nội dung giới thiệu trong bản demo là dữ liệu minh họa, chưa được CLINIX xác thực.';
 
 const TABS = [
   { key: 'lich', label: 'Lịch khám' },
@@ -44,12 +43,20 @@ const TABS = [
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
 
-function Panel({ tab, doctor }: { tab: TabKey; doctor: DoctorDetail }) {
+function Panel({
+  tab,
+  doctor,
+  schedule,
+}: {
+  tab: TabKey;
+  doctor: DoctorDetail;
+  schedule: ScheduleChoice;
+}) {
   if (tab === 'gioi-thieu') return <IntroPanel doctor={doctor} />;
   if (tab === 'phong-kham') return <ClinicPanel doctor={doctor} />;
   if (tab === 'huong-dan') return <GuidePanel />;
   if (tab === 'danh-gia') return <ReviewsPanel doctor={doctor} />;
-  return <SchedulePanel />;
+  return <SchedulePanel bacSiId={doctor.bacSiId} choice={schedule} />;
 }
 
 // Hàng "nhãn ... giá trị" của khối "Thông tin khám" (Figma 653:221): nhãn 13,125 xám có biểu tượng 15 px (chỉ Dịch vụ, Đặt cọc), giá trị bên phải.
@@ -77,10 +84,16 @@ function InfoRow({
 
 function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
   const [tab, setTab] = useState<TabKey>('lich');
+  const schedule = useScheduleChoice();
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const clinic = useRemote((signal) => getClinicInfo(signal), []);
   const hotline =
     clinic.state.status === 'ready' ? clinic.state.data.duongDayNong : null;
+
+  // Dải tab cuộn ngang ở điện thoại và Chromium không tự cuộn nút còn thấy một phần, nên phải gọi để tab vừa chọn nằm trọn
+  // trong dải (`nearest`: đã thấy trọn thì không cuộn). Gọi ngay ở thao tác, không dùng effect, để mở trang không tự cuộn.
+  const revealTab = (node: HTMLElement | null) =>
+    node?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
   // Phím mũi tên chuyển tab (mẫu tab của ARIA): giữ focus đi theo tab mới
   const onKeyDown = (event: KeyboardEvent, index: number) => {
@@ -91,20 +104,29 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
     const next = TABS[(index + step + TABS.length) % TABS.length];
     setTab(next.key);
     tabRefs.current[next.key]?.focus();
+    revealTab(tabRefs.current[next.key]);
   };
 
   // Cột phải 365 px, khe 22,5 px (Figma 653:216); thẻ đầu, tab, nút theo Figma 653:65, 653:118, 653:216 (search F14, UIS-10, B4).
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_365px]">
+    // `grid-cols-1`: thiếu nó thì ở màn hẹp cột tự nở theo dải tab (BS-04), dải không cuộn mà cả trang tràn ngang
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_365px]">
       <div>
         <section className="rounded-[15px] border border-gray-200 bg-white p-6">
-          <div className="flex gap-5">
-            <div
-              aria-hidden="true"
-              className="flex size-24 shrink-0 items-center justify-center rounded-[15px] border border-gray-200 bg-brand-soft text-2xl font-semibold text-brand-strong"
-            >
-              {doctorInitials(doctor.hoTen)}
-            </div>
+          {/* Dưới 640 px ảnh đứng trên để tên được cả bề ngang (Make `DoctorDetailPage.tsx:154`; BS-04, Đại 03/12/2026) */}
+          <div className="flex flex-col gap-5 sm:flex-row">
+            <PhotoOrInitials
+              src={doctor.anhDaiDien}
+              className="size-24 shrink-0 rounded-[15px] border border-gray-200 bg-gray-50 object-cover object-top"
+              fallback={
+                <div
+                  aria-hidden="true"
+                  className="flex size-24 shrink-0 items-center justify-center rounded-[15px] border border-gray-200 bg-brand-soft text-2xl font-semibold text-brand-strong"
+                >
+                  {doctorInitials(doctor.hoTen)}
+                </div>
+              }
+            />
             <div className="min-w-0">
               <p className="text-sm font-medium text-brand-strong">
                 {doctor.chuyenKhoa.ten}
@@ -144,17 +166,14 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
               </p>
             </div>
           </div>
-          <p className="mt-5 flex gap-2 rounded-[13.375px] border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-600">
-            <Info className="mt-px size-4 shrink-0" aria-hidden="true" />
-            {DEMO_NOTE}
-          </p>
         </section>
 
         <section className="mt-6 rounded-[15px] border border-gray-200 bg-white">
           <div
             role="tablist"
             aria-label="Thông tin bác sĩ"
-            className="flex flex-wrap border-b border-gray-100"
+            // Dưới 640 px năm tab một hàng cuộn ngang (BS-04). Đệm 5 px chừa chỗ cho viền tiêu điểm vì vùng cuộn cắt phần vẽ tràn ra ngoài (cùng cách với `status-tabs`)
+            className="flex scroll-px-[5px] overflow-x-auto overflow-y-hidden border-b border-gray-100 p-[5px] [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:p-0"
           >
             {TABS.map((item, index) => (
               <button
@@ -168,11 +187,15 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
                 aria-selected={tab === item.key}
                 aria-controls="doctor-tabpanel"
                 tabIndex={tab === item.key ? 0 : -1}
-                onClick={() => setTab(item.key)}
+                onClick={(event) => {
+                  setTab(item.key);
+                  revealTab(event.currentTarget);
+                }}
                 onKeyDown={(event) => onKeyDown(event, index)}
-                className={`h-12 border-b-2 px-5 text-sm font-medium ${
+                // Dưới 640 px gạch chân là phần tử giả nằm đúng đường kẻ đáy của vùng cuộn (cách đáy nút 5 px, bằng phần đệm)
+                className={`relative h-12 shrink-0 whitespace-nowrap border-b-2 px-5 text-sm font-medium max-sm:border-b-0 ${
                   tab === item.key
-                    ? 'border-brand text-brand-strong'
+                    ? 'border-brand text-brand-strong max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:-bottom-[5px] max-sm:after:h-0.5 max-sm:after:bg-brand'
                     : 'border-transparent text-gray-600 hover:text-gray-900'
                 }`}
               >
@@ -186,7 +209,7 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
             aria-labelledby={`doctor-tab-${tab}`}
             className="p-6"
           >
-            <Panel tab={tab} doctor={doctor} />
+            <Panel tab={tab} doctor={doctor} schedule={schedule} />
           </div>
         </section>
       </div>
@@ -226,6 +249,7 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
             onClick={() => {
               setTab('lich');
               tabRefs.current.lich?.focus();
+              revealTab(tabRefs.current.lich);
             }}
             className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-[13.375px] bg-cta text-sm font-medium text-gray-900 hover:bg-cta-hover"
           >
@@ -254,7 +278,8 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
             {doctor.chiNhanh.diaChi}
           </p>
           {hotline && (
-            <>
+            // Đường kẻ tách hai khối (Make `DoctorDetailPage.tsx` `<hr className="my-3">`; BS-06). Không có số thì không có cả khối lẫn đường kẻ
+            <div className="mt-3 border-t border-gray-100 pt-3">
               <h2 className="flex items-center gap-2 text-xl font-semibold leading-normal text-gray-900">
                 <Phone
                   className="size-4 shrink-0 text-brand-strong"
@@ -263,7 +288,7 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
                 Hỗ trợ đặt lịch
               </h2>
               <p className="pt-1 text-sm text-gray-700">{hotline}</p>
-            </>
+            </div>
           )}
         </section>
       </aside>
@@ -271,7 +296,7 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
   );
 }
 
-// Trang "Chi tiết bác sĩ" (Figma 653:2–657:2). Tab Lịch khám chỉ chừa chỗ (`[SAU]`); tab Đánh giá chỉ điểm + số lượt (Q16).
+// Trang "Chi tiết bác sĩ" (Figma 653:2–657:2). Tab Lịch khám chọn ngày và giờ (`doctor-schedule-panel.tsx`); tab Đánh giá chỉ điểm + số lượt (Q16).
 export function DoctorDetailPage() {
   const { id = '' } = useParams();
   const { state, retry } = useRemote(

@@ -117,7 +117,13 @@ function ArticleDetailContent({ id, idSlug }: { id: string; idSlug: string }) {
               src={article.anhDaiDien}
               className="mt-6 rounded-2xl"
             />
-            <div className="mt-6 text-base">
+            {/* CM-02 (Đại 03/12/2026, đảo Q-2 ngày 28/11): mô tả ngắn dưới ảnh theo Make `BlogPage.tsx:160–162`; không có thì không vẽ gì */}
+            {article.moTaNgan && (
+              <p className="mt-6 border-b border-gray-100 pb-4 leading-relaxed break-words text-gray-600 italic">
+                {article.moTaNgan}
+              </p>
+            )}
+            <div className={`text-base ${article.moTaNgan ? 'mt-4' : 'mt-6'}`}>
               <ArticleContent text={article.noiDung} />
             </div>
             {/* article F3: khối "Bài viết có ích không?" dưới thân bài; số đếm ban đầu lấy từ chính chi tiết công khai này */}

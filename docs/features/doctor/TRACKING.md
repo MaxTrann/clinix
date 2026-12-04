@@ -213,3 +213,11 @@ Việc chưa làm; cập nhật cột "Trạng thái" khi hai bên đã thống 
 | Endpoint công khai khung giờ (K1), giao diện chọn giờ (K2) | `search` | Reader D3 sẵn sàng, chưa có người gọi | |
 | Email thông báo, chuông thông báo | `notification` | Chỉ ghi `thong_bao` | |
 | Hoàn tiền, thông báo bệnh nhân | `wallet`, `booking` | Nằm trong `cancel` của booking | |
+
+## 8. Phần đầu ngăn "Chi tiết yêu cầu" xếp một hàng (04/12/2026)
+
+Đại thấy lúc nhập dữ liệu staging: chip chuyên khoa, chi nhánh và huy hiệu trạng thái mỗi thứ một dòng. Nay cùng một hàng, tự xuống dòng khi hẹp; hai đoạn chữ bẻ được chuỗi dài viết liền (`leave-detail-drawer.tsx`). Chỉ web.
+
+- Test WA-17 `[đề xuất]`: đỏ trước khi sửa; sau khi sửa `doctor/admin/approvals` 4 file 63/63.
+- Cùng đợt với thẻ đầu ngăn hồ sơ bác sĩ; đột biến và số đo Chromium ghi ở TRACKING `admin` mục 10.
+- Figma `583:2` chưa sửa theo.

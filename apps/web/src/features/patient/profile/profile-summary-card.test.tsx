@@ -30,7 +30,7 @@ describe('ProfileSummaryCard', () => {
     expect(document.querySelectorAll('span')).toHaveLength(1); // chỉ avatar
   });
 
-  it('CB-12 HS-21 không nút và không biểu tượng máy ảnh (ảnh đại diện hoãn, Q4 = A)', () => {
+  it('CB-12 HS-21 không truyền khối đổi ảnh ⇒ không nút và không biểu tượng', () => {
     const { container } = render(
       <ProfileSummaryCard
         name="Nguyễn Văn A"

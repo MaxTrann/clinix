@@ -103,6 +103,7 @@ export class PublicDoctorService {
         diemTrungBinh: rating?.diemTrungBinh ?? null,
         soDanhGia: rating?.soDanhGia ?? 0,
       },
+      anhDaiDien: c.anhDaiDien ?? null,
     };
   }
 }

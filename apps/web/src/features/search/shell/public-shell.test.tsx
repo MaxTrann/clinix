@@ -83,6 +83,29 @@ it('KC-08: 1280px có điều hướng đầy đủ; 1279px thu thành nút menu
   );
 });
 
+it('UIS-18 ở 1279 px đầu trang có "Đặt lịch" cạnh "Mở menu" (khách và đã đăng nhập), ngăn kéo vẫn giữ "Đặt lịch khám"; 1280 px thì không', () => {
+  for (const loggedIn of [false, true]) {
+    const { media, open, unmount } = setup(1279, loggedIn);
+    const header = screen.getByRole('banner');
+    expect(
+      within(header).getByRole('link', { name: 'Đặt lịch' }),
+    ).toHaveAttribute('href', '/dich-vu-kham');
+
+    const dialog = open();
+    expect(
+      within(dialog).getByRole('link', { name: 'Đặt lịch khám' }),
+    ).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Đóng menu' }));
+
+    act(() => media.resize(1280));
+    expect(screen.queryByRole('link', { name: 'Đặt lịch' })).toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Đặt lịch khám' }),
+    ).toBeInTheDocument();
+    unmount();
+  }
+});
+
 it('KC-08/UIS-02: cửa sổ 1036 px (đo thật, header cần ≥ 1150 px) và 1024 px dùng nút menu, không dựng điều hướng', () => {
   for (const width of [1024, 1036]) {
     const { unmount } = setup(width, true);

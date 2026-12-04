@@ -170,6 +170,7 @@ async function openEdit() {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('HSF-02 danh sách (Figma 535:2)', () => {
@@ -200,6 +201,44 @@ describe('HSF-02 danh sách (Figma 535:2)', () => {
     expect(within(table).getByText('BS. Nguyễn Hoài Nam')).toBeTruthy();
     expect(within(table).getByText('Vô hiệu')).toBeTruthy();
     expect(within(table).getByText('—')).toBeTruthy();
+  });
+
+  // Ảnh đại diện PR3 (mã HSF-06 là [đề xuất]). Link giả, không gọi Cloudinary.
+  it('HSF-06 Bác sĩ có ảnh: bảng và panel hiện ảnh; ảnh tải hỏng thì rơi về chữ viết tắt', async () => {
+    const photo = 'https://anh.test/bs.webp';
+    installApi({ doctors: [doctor({ anhDaiDien: photo })] });
+    renderPage();
+    const table = await screen.findByRole('table', {
+      name: 'Danh sách hồ sơ bác sĩ',
+    });
+    const row = table.querySelector(`img[src="${photo}"]`) as Element;
+    expect(row).toHaveAttribute('alt', '');
+    // Make cắt ảnh canh đỉnh để ảnh dọc không mất khuôn mặt
+    expect(row).toHaveClass(
+      'h-8',
+      'w-8',
+      'rounded-full',
+      'object-cover',
+      'object-top',
+    );
+    expect(within(table).queryByText('MA')).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Xem chi tiết Nguyễn Minh Anh' }),
+    );
+    const panel = await screen.findByRole('dialog', { name: 'Hồ sơ bác sĩ' });
+    await within(panel).findByRole('button', { name: 'Chỉnh sửa hồ sơ' });
+    const header = panel.querySelector(`img[src="${photo}"]`) as Element;
+    expect(header).toHaveClass('h-14', 'w-14');
+
+    fireEvent.error(row);
+    expect(within(table).getByText('MA')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    fireEvent.error(header);
+    expect(within(panel).getByText('MA')).toHaveClass('h-14', 'w-14');
+    expect(document.querySelector(`img[src="${photo}"]`)).toBeNull();
   });
 
   it('BS-43 ô tìm gửi `q` đã trim; lọc chuyên khoa gửi `chuyenKhoaId` và về trang 1', async () => {
@@ -431,5 +470,152 @@ describe('lưu hồ sơ', () => {
     expect(
       within(panel).getByRole('button', { name: 'Tải lại hồ sơ' }),
     ).toBeTruthy();
+  });
+});
+
+// Sửa nhỏ 04/12/2026 (Đại thấy lúc nhập dữ liệu staging): loại thông báo, vị trí thông báo, thẻ đầu ngăn kéo, hai chú thích
+const SAVED = 'Đã lưu hồ sơ bác sĩ.';
+
+async function saveProfile() {
+  const panel = await openEdit();
+  fireEvent.click(within(panel).getByRole('button', { name: 'Lưu thay đổi' }));
+  return panel;
+}
+
+const follows = (first: Node, second: Node) =>
+  Boolean(
+    first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+
+describe('thông báo sau khi lưu', () => {
+  it('HSF-07 `[đề xuất]` lưu xong rồi đóng ngăn kéo: danh sách báo thành công bằng `role="status"` nền xanh, không phải khối lỗi', async () => {
+    installApi();
+    renderPage();
+    const panel = await saveProfile();
+    await within(panel).findByText(SAVED);
+    fireEvent.click(
+      within(panel).getByRole('button', { name: 'Đóng chi tiết' }),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const notice = screen.getByText(SAVED);
+    expect(notice).toHaveAttribute('role', 'status');
+    expect(notice).toHaveClass('bg-success-soft', 'text-success');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('HSF-08 `[đề xuất]` lưu mà hồ sơ không còn: ngăn kéo đóng, danh sách báo lỗi bằng `role="alert"` nền đỏ', async () => {
+    installApi({ patch: () => apiError(404, 'KHONG_TIM_THAY') });
+    renderPage();
+    await saveProfile();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('Không tìm thấy dữ liệu.');
+    expect(alert).toHaveClass('bg-danger-soft', 'text-danger-strong');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('HSF-09 `[đề xuất]` trong ngăn kéo, thông báo nằm DƯỚI thẻ đầu (thẻ kéo lên sát tiêu đề không đè được lên nó)', async () => {
+    installApi();
+    renderPage();
+    const panel = await saveProfile();
+    const notice = await within(panel).findByText(SAVED);
+    const name = within(panel).getByText('ThS.BS. Nguyễn Minh Anh');
+    const heading = within(panel).getByText('Thông tin hồ sơ');
+    expect(follows(name, notice)).toBe(true);
+    expect(follows(notice, heading)).toBe(true);
+  });
+
+  it('HSF-12 `[đề xuất]` lưu xong ngăn kéo cuộn thẻ đầu về đỉnh khung để thấy thông báo: mỗi lần lưu một lần, không cuộn khi mới mở hay chỉ vẽ lại', async () => {
+    const calls: { target: Element; options: unknown }[] = [];
+    vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(function (
+      this: Element,
+      options?: boolean | ScrollIntoViewOptions,
+    ) {
+      calls.push({ target: this, options });
+    });
+    installApi();
+    renderPage();
+    const panel = await openEdit();
+    expect(calls).toHaveLength(0); // mở ngăn và sang form: chưa có thông báo
+    fireEvent.click(
+      within(panel).getByRole('button', { name: 'Lưu thay đổi' }),
+    );
+    const notice = await within(panel).findByText(SAVED);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]?.options).toEqual({ block: 'start', inline: 'nearest' });
+    // Phần tử được cuộn là thẻ đầu, đứng ngay trên thông báo
+    expect(calls[0]?.target).toBe(notice.previousElementSibling);
+    expect(calls[0]?.target).toHaveTextContent('ThS.BS. Nguyễn Minh Anh');
+
+    // Trang vẽ lại khi thông báo vẫn còn: không cuộn lại
+    fireEvent.change(screen.getByLabelText('Tìm bác sĩ'), {
+      target: { value: 'a' },
+    });
+    expect(calls).toHaveLength(1);
+
+    // Lần lưu sau cuộn tiếp
+    fireEvent.click(
+      within(panel).getByRole('button', { name: 'Chỉnh sửa hồ sơ' }),
+    );
+    fireEvent.click(
+      await within(panel).findByRole('button', { name: 'Lưu thay đổi' }),
+    );
+    await within(panel).findByText(SAVED);
+    expect(calls).toHaveLength(2);
+
+    // Đóng rồi mở lại: không còn thông báo trong ngăn nên không cuộn
+    fireEvent.click(
+      within(panel).getByRole('button', { name: 'Đóng chi tiết' }),
+    );
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Xem chi tiết Nguyễn Minh Anh',
+      }),
+    );
+    const reopened = await screen.findByRole('dialog', {
+      name: 'Hồ sơ bác sĩ',
+    });
+    await within(reopened).findByText('Thông tin hồ sơ');
+    expect(calls).toHaveLength(2);
+  });
+});
+
+describe('thẻ đầu ngăn kéo và chú thích form', () => {
+  it('HSF-10 `[đề xuất]` chuyên khoa, chi nhánh, trạng thái chung MỘT hàng tự xuống dòng, dưới dòng tên', async () => {
+    installApi();
+    renderPage();
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: 'Xem chi tiết Nguyễn Minh Anh',
+      }),
+    );
+    const panel = await screen.findByRole('dialog', { name: 'Hồ sơ bác sĩ' });
+    await within(panel).findByText('Thông tin hồ sơ');
+    const row = within(panel).getByText('Đang hoạt động')
+      .parentElement as HTMLElement;
+    expect(row).toHaveClass('flex', 'flex-wrap');
+    expect(row).not.toHaveClass('flex-col');
+    expect(Array.from(row.children, (child) => child.textContent)).toEqual([
+      'Tim mạch',
+      'Chi nhánh Quận 3',
+      'Đang hoạt động',
+    ]);
+    expect(row.previousElementSibling).toHaveTextContent(
+      'ThS.BS. Nguyễn Minh Anh',
+    );
+  });
+
+  it('HSF-11 `[đề xuất]` hai chú thích viết lại bằng lời thường (Đại chốt 04/12/2026), gắn đúng ô', async () => {
+    installApi();
+    renderPage();
+    const panel = await openEdit();
+    expect(
+      within(panel).getByLabelText('Chức danh'),
+    ).toHaveAccessibleDescription(
+      'Dùng để hiển thị trên hồ sơ và tính phụ phí.',
+    );
+    expect(within(panel).getByLabelText('Học vị')).toHaveAccessibleDescription(
+      'Dùng để gợi ý bác sĩ cho bệnh nhân, không ảnh hưởng phụ phí.',
+    );
+    expect(panel.textContent).not.toMatch(/w₂|7 mã|5 mức/);
   });
 });

@@ -150,6 +150,47 @@ describe('kích thước thanh menu công khai theo Figma 257:6 (UIS-02)', () =>
     );
   });
 
+  // PR A "Công khai" (CC-04, Đại chốt 03/12/2026): dưới 1280 px đầu trang có nút "Đặt lịch" nhỏ cạnh nút ba gạch (Make `PublicHeader.tsx:301–317`).
+  // Mã UIS-18 là [đề xuất].
+  const MENU = <button type="button">Mở menu</button>;
+
+  it('UIS-18 có nút ba gạch ⇒ liên kết "Đặt lịch" đứng trước nó trong cùng hộp: cao 37,5 px, một dòng, nền cam token, chữ gray-900', () => {
+    renderHeader({ menuButton: MENU });
+    const link = screen.getByRole('link', { name: 'Đặt lịch' });
+    expect(link).toHaveAttribute('href', '/dat-lich');
+    expect(link).toHaveClass(
+      'h-10',
+      'px-3',
+      'whitespace-nowrap',
+      'bg-cta',
+      'text-gray-900',
+      'hover:bg-cta-hover',
+    );
+    expect(link).not.toHaveClass('text-white');
+    expect(link.querySelector('svg')).toHaveClass('size-4');
+    const box = link.parentElement;
+    expect(box).toHaveClass('flex', 'shrink-0', 'items-center', 'gap-1');
+    expect(box?.lastElementChild).toBe(
+      screen.getByRole('button', { name: 'Mở menu' }),
+    );
+  });
+
+  it('UIS-18 ca âm: chưa có đường dẫn đặt lịch ⇒ đầu trang hẹp không vẽ nút, chỉ còn nút ba gạch', () => {
+    renderHeader({
+      menuButton: MENU,
+      bookingItem: { label: 'Đặt lịch khám' },
+    });
+    expect(screen.queryByRole('link', { name: /Đặt lịch/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Đặt lịch/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Mở menu' })).toBeInTheDocument();
+  });
+
+  it('UIS-18 thanh rộng (không có nút ba gạch) ⇒ chỉ một liên kết đặt lịch là "Đặt lịch khám"', () => {
+    renderHeader();
+    expect(screen.queryByRole('link', { name: 'Đặt lịch' })).toBeNull();
+    expect(screen.getAllByRole('link', { name: /Đặt lịch/ })).toHaveLength(1);
+  });
+
   it('UIS-02 bộ chọn chi nhánh tối đa 150 px (`max-w-40` ở hộp bọc), không còn 210 px (`max-w-56`)', () => {
     render(
       <MemoryRouter>

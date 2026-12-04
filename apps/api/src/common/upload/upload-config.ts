@@ -6,6 +6,8 @@ export interface UploadConfig {
   prefix: string;
   /** Thư mục RIÊNG của ảnh đại diện bài viết (`CLOUDINARY_UPLOAD_PREFIX_ARTICLES`; article B4). */
   articlePrefix: string;
+  /** Thư mục RIÊNG của ảnh đại diện người dùng (`CLOUDINARY_UPLOAD_PREFIX_AVATARS`). */
+  avatarPrefix: string;
 }
 
 type Env = Record<string, unknown>;
@@ -51,6 +53,11 @@ export function readUploadConfig(env: Env): UploadConfig | null {
     'CLOUDINARY_UPLOAD_PREFIX_ARTICLES',
     `clinix/${stage}/articles`,
   );
+  const avatarPrefix = readPrefix(
+    env,
+    'CLOUDINARY_UPLOAD_PREFIX_AVATARS',
+    `clinix/${stage}/avatars`,
+  );
   if (missing.length) return null;
   if (
     !/^[a-zA-Z0-9_-]+$/.test(values[0] ?? '') ||
@@ -66,5 +73,6 @@ export function readUploadConfig(env: Env): UploadConfig | null {
     apiSecret: values[2]!,
     prefix,
     articlePrefix,
+    avatarPrefix,
   };
 }
