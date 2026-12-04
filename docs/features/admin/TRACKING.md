@@ -6286,6 +6286,28 @@ Lệnh đã chạy (`apps/web`): `vitest run src/features/doctor` 83 file, 1485 
 
 **Còn mở:** chưa xem bằng trình duyệt thật (bố cục 375 px, 125%); Figma `468:2`, `469:2` chưa vẽ lịch và nút mới: Trung tự cập nhật Figma.
 
+
+#### 9B.14 UX11 · Chi tiết ca của Bác sĩ: tổng lịch hẹn tính cả Đã hủy và nút "Xem chi tiết" từng lịch (frontend, doctor, 04/12/2026)
+
+Người làm: Trung (`junUTE`). Model: Claude Opus 5.5 (viết mã, chạy kiểm). Nguồn: Trung báo hộp "Chi tiết ca làm việc" ghi "1 lịch hẹn: 1 Hoàn thành · 1 Đã hủy" là sai, và xin nút xem chi tiết lịch hẹn. **Đổi quyết định cũ:** tổng trước đây KHÔNG tính Đã hủy (Đại chọn 23/11/2026, DUX6-05b); Trung chọn tính cả Đã hủy bằng hộp câu hỏi 04/12/2026, **cần báo Đại** vì hàm `summarize` dùng chung với ngăn kéo Lễ tân.
+
+**Thay đổi (chỉ `apps/web`):**
+- `appointments/appointment-group.ts`: `summarize` cộng mọi trạng thái, kể cả Đã hủy; bỏ câu "Chưa có lịch hẹn · N Đã hủy" (giờ là "N lịch hẹn: N Đã hủy"). Ảnh hưởng cả hộp Chi tiết ca của Bác sĩ lẫn ngăn kéo Chi tiết ca, Chi tiết ngày của Lễ tân.
+- `appointments/appointments-panel.tsx`: prop `detailHref` tuỳ chọn; có thì mỗi dòng có liên kết "Xem chi tiết" (nhãn truy cập "Xem chi tiết lịch hẹn lúc HH:mm", không tên người khám).
+- `schedule/shift-detail-dialog.tsx`: truyền `doctorAppointmentDetailPath` (trang chi tiết lịch hẹn của Bác sĩ, booking F11). Ngăn kéo Lễ tân KHÔNG thêm liên kết (ngoài phạm vi yêu cầu).
+
+**Test** (mã `DUX11-nn` `[đề xuất]`): DUX11-01 thay DUX6-05b (`appointment-group.test.ts`); DUX11-02 liên kết từng dòng đúng đường dẫn và nhãn; DUX11-03 ca 1 Hoàn thành + 1 Đã hủy ghi "2 lịch hẹn" (`schedule/shift-appointments.test.tsx`). Sửa kỳ vọng DUX6-27 (130 lịch hẹn), DUX6-27b (chỉ kiểm không có "Xem tất cả"), DUX6-42 (4 lịch hẹn). **Pass.**
+
+Lệnh đã chạy (`apps/web`): `vitest run src/features/doctor` 83 file, 1487 test pass; `eslint src/features/doctor` 0 lỗi; `tsc -b --noEmit` 0 lỗi; Prettier các file đã đổi đạt (`--end-of-line auto`); `npm run build` xanh.
+
+**Còn mở:** báo Đại việc đổi quyết định 23/11; chưa xem bằng trình duyệt thật; Figma `469:2` chưa có nút "Xem chi tiết".
+
+#### 9B.15 Icon CLINIX mới: logo thanh bên Admin và icon tab trình duyệt (frontend, 04/12/2026)
+
+Người làm: Trung (`junUTE`). Model: Claude Opus 5.5. Trung thêm `apps/web/public/assets/icons/clinix-icon.svg` (nền `#0092A8`, bo góc sẵn). Thay đổi: `admin-sidebar.tsx` đổi `/assets/admin/brand.svg` sang icon mới; `admin-layout.module.css` bỏ nền và cho ảnh phủ kín ô `brandMark` 26 px (icon đã có nền); `apps/web/index.html` thêm `<link rel="icon">` trỏ icon mới (trước đó trang chưa có favicon). Không đổi `admin/clinic-info/brand.svg` (đó là icon quả địa cầu của ô "Tên thương hiệu", không phải logo). Không xoá `public/assets/admin/brand.svg` (chờ Trung quyết).
+
+Lệnh đã chạy (`apps/web`): `vitest run src/features/admin src/router` 91 file, 1726 test pass; ESLint 0 lỗi; Prettier đạt; `npm run build` xanh, `dist/index.html` có thẻ icon và `dist/assets/icons/clinix-icon.svg`. **Còn mở:** chưa xem trên trình duyệt thật; logo ở đầu trang công khai, thẻ đăng nhập, thanh bên Bác sĩ/Lễ tân/Bệnh nhân, chân trang vẫn là `Stethoscope` của lucide.
+
 ## 10. Sửa nhỏ giao diện hồ sơ bác sĩ: loại thông báo, thẻ đầu ngăn kéo, chú thích form (04/12/2026)
 
 Đại thấy lúc nhập dữ liệu staging. Chỉ web, không đổi API hay schema. Ngăn "Chi tiết yêu cầu" sửa cùng đợt ghi ở TRACKING `doctor` mục 8.

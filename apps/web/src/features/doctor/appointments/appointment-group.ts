@@ -78,8 +78,9 @@ export function countByState(counts: StateCounts): StateCount[] {
 }
 
 /**
- * Tổng và câu mô tả: "3 lịch hẹn: 1 Đã xác nhận · 1 Đã tiếp đón · 1 Hoàn thành · 2 Đã hủy". Tổng KHÔNG tính "Đã hủy" (khung giờ đã trả lại, Đại chọn
- * 23/11/2026) nhưng "Đã hủy" vẫn hiện riêng ở cuối dòng. Không có lịch nào ⇒ "Chưa có lịch hẹn".
+ * Tổng và câu mô tả: "5 lịch hẹn: 1 Đã xác nhận · 1 Đã tiếp đón · 1 Hoàn thành · 2 Đã hủy". Tổng TÍNH CẢ "Đã hủy" để bằng tổng các số phía sau và
+ * bằng số dòng của danh sách (doctor UX11 [đề xuất], Trung chốt 04/12/2026; trước đó tổng bỏ "Đã hủy" theo lựa chọn 23/11/2026 của Đại, đọc thành
+ * "1 lịch hẹn: 1 Hoàn thành · 1 Đã hủy" là mâu thuẫn). Không có lịch nào ⇒ "Chưa có lịch hẹn".
  */
 export function summarize(counts: StateCounts): {
   total: number;
@@ -87,19 +88,11 @@ export function summarize(counts: StateCounts): {
 } {
   const list = countByState(counts);
   if (list.length === 0) return { total: 0, text: 'Chưa có lịch hẹn' };
-  const total = list
-    .filter((entry) => entry.state !== 'DaHuy')
-    .reduce((sum, entry) => sum + entry.count, 0);
+  const total = list.reduce((sum, entry) => sum + entry.count, 0);
   const parts = list
     .map((entry) => `${entry.count} ${entry.label}`)
     .join(' · ');
-  return {
-    total,
-    text:
-      total === 0
-        ? `Chưa có lịch hẹn · ${parts}`
-        : `${total} lịch hẹn: ${parts}`,
-  };
+  return { total, text: `${total} lịch hẹn: ${parts}` };
 }
 
 /** Giờ cắt ca khi không biết giờ ca nào [đề xuất]; khớp giờ hoạt động mẫu 08:00 đến 12:00 và 13:00 đến 17:00. */

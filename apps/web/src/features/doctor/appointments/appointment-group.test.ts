@@ -82,17 +82,22 @@ describe('đếm theo trạng thái', () => {
     expect(summarize({})).toEqual({ total: 0, text: 'Chưa có lịch hẹn' });
   });
 
-  it('DUX6-05b tổng KHÔNG tính Đã hủy (Đại chọn 23/11/2026), nhưng Đã hủy vẫn hiện riêng ở cuối dòng', () => {
+  // doctor UX11 ĐỔI CÓ CHỦ Ý (trước đây DUX6-05b: tổng KHÔNG tính Đã hủy, Đại chọn 23/11/2026): tổng phải bằng tổng các số phía sau
+  it('DUX11-01 tổng TÍNH CẢ Đã hủy, bằng tổng các số theo trạng thái; Đã hủy vẫn ở cuối dòng', () => {
     expect(
       summarize({ DaXacNhan: 1, DaTiepDon: 1, HoanThanh: 1, DaHuy: 2 }),
     ).toEqual({
-      total: 3,
-      text: '3 lịch hẹn: 1 Đã xác nhận · 1 Đã tiếp đón · 1 Hoàn thành · 2 Đã hủy',
+      total: 5,
+      text: '5 lịch hẹn: 1 Đã xác nhận · 1 Đã tiếp đón · 1 Hoàn thành · 2 Đã hủy',
     });
-    // Chỉ có lịch đã hủy: tổng 0 nhưng vẫn nói rõ có lịch hủy
+    // Ca trong ảnh người dùng gửi: 1 Hoàn thành + 1 Đã hủy ⇒ 2, không còn "1 lịch hẹn"
+    expect(summarize({ HoanThanh: 1, DaHuy: 1 }).text).toBe(
+      '2 lịch hẹn: 1 Hoàn thành · 1 Đã hủy',
+    );
+    // Chỉ có lịch đã hủy: vẫn đếm
     expect(summarize({ DaHuy: 1 })).toEqual({
-      total: 0,
-      text: 'Chưa có lịch hẹn · 1 Đã hủy',
+      total: 1,
+      text: '1 lịch hẹn: 1 Đã hủy',
     });
   });
 });

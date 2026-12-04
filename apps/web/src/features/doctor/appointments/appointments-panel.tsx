@@ -12,6 +12,8 @@ export interface AppointmentsPanelProps {
   onRetry: () => void;
   // Liên kết "Xem tất cả" khi danh sách bị cắt (hộp Bác sĩ); không có thì chỉ báo số còn thiếu
   seeAllHref?: string;
+  // doctor UX11 [đề xuất]: có thì mỗi dòng có liên kết "Xem chi tiết" tới trang chi tiết lịch hẹn (mã lịch chỉ nằm trên đường dẫn, như đường dẫn API)
+  detailHref?: (maLichHen: string) => string;
 }
 
 // Mục "Lịch hẹn trong ca" dùng chung cho hộp "Chi tiết ca làm việc" của Bác sĩ và ngăn kéo "Chi tiết ca" của Lễ tân (doctor UX6; G1, G9; WL-13 [đề xuất]).
@@ -21,6 +23,7 @@ export function AppointmentsPanel({
   state,
   onRetry,
   seeAllHref,
+  detailHref,
 }: AppointmentsPanelProps) {
   const headingId = useId();
   return (
@@ -38,7 +41,11 @@ export function AppointmentsPanel({
         <ErrorState error={state.error} onRetry={onRetry} />
       )}
       {state.status === 'success' && (
-        <Loaded data={state.data} seeAllHref={seeAllHref} />
+        <Loaded
+          data={state.data}
+          seeAllHref={seeAllHref}
+          detailHref={detailHref}
+        />
       )}
     </section>
   );
@@ -47,9 +54,11 @@ export function AppointmentsPanel({
 function Loaded({
   data,
   seeAllHref,
+  detailHref,
 }: {
   data: ShiftAppointments;
   seeAllHref?: string;
+  detailHref?: (maLichHen: string) => string;
 }) {
   if (data.total === 0 && data.lines.length === 0)
     return (
@@ -65,29 +74,46 @@ function Loaded({
         aria-label="Lịch hẹn trong ca"
         className="mt-3 divide-y divide-gray-100 rounded-lg border border-gray-200"
       >
-        {data.lines.map((line) => (
-          <li
-            key={line.maLichHen}
-            className="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-3 px-3 py-3"
-          >
-            <span className="text-sm font-semibold text-gray-900 tabular-nums">
-              {vnTimeOf(line.thoiGian) ?? '—'}
-            </span>
-            <div className="min-w-0">
-              <p className="text-sm font-medium break-words text-gray-900">
-                {line.nguoiKham || '—'}
-              </p>
-              {line.dichVu !== '' && (
-                <p className="text-xs break-words text-gray-600">
-                  {line.dichVu}
+        {data.lines.map((line) => {
+          const time = vnTimeOf(line.thoiGian);
+          return (
+            <li
+              key={line.maLichHen}
+              className={`grid gap-x-3 px-3 py-3 ${detailHref === undefined ? 'grid-cols-[3.25rem_minmax(0,1fr)]' : 'grid-cols-[3.25rem_minmax(0,1fr)_auto] items-start'}`}
+            >
+              <span className="text-sm font-semibold text-gray-900 tabular-nums">
+                {time ?? '—'}
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-medium break-words text-gray-900">
+                  {line.nguoiKham || '—'}
                 </p>
-              )}
-              <div className="mt-1">
-                <AppointmentStateChip status={line.trangThai} />
+                {line.dichVu !== '' && (
+                  <p className="text-xs break-words text-gray-600">
+                    {line.dichVu}
+                  </p>
+                )}
+                <div className="mt-1">
+                  <AppointmentStateChip status={line.trangThai} />
+                </div>
               </div>
-            </div>
-          </li>
-        ))}
+              {detailHref !== undefined && (
+                // Tên nhãn chỉ có GIỜ, không tên người khám (xem chú thích đầu file)
+                <Link
+                  to={detailHref(line.maLichHen)}
+                  aria-label={
+                    time === null
+                      ? 'Xem chi tiết lịch hẹn'
+                      : `Xem chi tiết lịch hẹn lúc ${time}`
+                  }
+                  className="inline-flex min-h-9 items-center rounded-lg border border-gray-200 px-3 text-xs font-medium whitespace-nowrap text-brand-strong transition-colors hover:bg-gray-50"
+                >
+                  Xem chi tiết
+                </Link>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {missing > 0 && (
         <p className="mt-3 text-sm text-gray-700">

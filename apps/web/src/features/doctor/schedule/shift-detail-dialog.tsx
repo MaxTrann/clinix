@@ -5,6 +5,7 @@ import {
   SHIFT_STATUS_LABELS,
   shiftStatusOf,
 } from '../../../shared/schedule/shift-labels';
+import { doctorAppointmentDetailPath } from '../../../shared/routes/booking-paths';
 import { formatWeekdayDate } from '../../../shared/schedule/week';
 import type { DoctorShift } from '../api/schedule-api';
 import { doctorAppointmentsHref } from '../appointments/appointment-links';
@@ -83,6 +84,7 @@ export function ShiftDetailDialog({
           state={state}
           onRetry={retry}
           seeAllHref={doctorAppointmentsHref({ day: shift.ngay, ca: shift.ca })}
+          detailHref={doctorAppointmentDetailPath}
         />
       </div>
       <div
