@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { RemoteState } from '../../../shared/hooks/use-remote';
 import type { DoctorSlotsById, PublicSlot } from '../api/slot-types';
 import { DoctorSlotGrid } from './doctor-slot-grid';
@@ -26,6 +27,10 @@ interface DoctorSlotPanelProps {
   variant: SlotPanelVariant;
   // reschedule F1, TUỲ CHỌN: chuyển xuống lưới để ô `ConTrong` thành nút chọn (xem `SlotCell`); vắng ⇒ liên kết như trước
   onSelect?: (slot: PublicSlot) => void;
+  // BS-01, TUỲ CHỌN (tab "Lịch khám" của chi tiết bác sĩ): `selectedId` và `wide` chuyển xuống lưới; `beforeNote` đứng giữa lưới và câu "chưa giữ chỗ"
+  selectedId?: string | null;
+  wide?: boolean;
+  beforeNote?: ReactNode;
 }
 
 const BUTTON =
@@ -82,6 +87,9 @@ export function DoctorSlotPanel({
   slotDate,
   variant,
   onSelect,
+  selectedId,
+  wide,
+  beforeNote,
 }: DoctorSlotPanelProps) {
   const listing = variant === 'listing';
   const day = slots.status === 'ready' ? slots.data.get(bacSiId) : undefined;
@@ -112,7 +120,12 @@ export function DoctorSlotPanel({
         {/* Bộ đọc đã bảo đảm có đủ phần tử cho mọi id đã hỏi; thiếu thì coi như lỗi tải */}
         {slots.status === 'ready' &&
           (day ? (
-            <DoctorSlotGrid day={day} onSelect={onSelect} />
+            <DoctorSlotGrid
+              day={day}
+              onSelect={onSelect}
+              selectedId={selectedId}
+              wide={wide}
+            />
           ) : (
             <SlotsError
               error={null}
@@ -121,6 +134,7 @@ export function DoctorSlotPanel({
             />
           ))}
       </div>
+      {beforeNote}
       {listing && (
         <p className={`mt-3 text-[11px] leading-[16.5px] ${muted}`}>
           {LISTING_SLOT_NOTE}

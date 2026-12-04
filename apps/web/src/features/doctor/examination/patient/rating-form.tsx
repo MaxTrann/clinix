@@ -47,6 +47,7 @@ export function RatingForm({
   const starsErrorId = `${id}-stars-error`;
   const commentId = `${id}-comment`;
   const commentErrorId = `${id}-comment-error`;
+  const noticeId = `${id}-comment-notice`;
   const countId = `${id}-count`;
 
   const fields = failure?.fields ?? {};
@@ -94,11 +95,18 @@ export function RatingForm({
             {RATING_TEXT.optional}
           </span>
         </label>
+        <span id={noticeId} className="pb-1.5 text-xs text-gray-600">
+          {RATING_TEXT.commentPublic}
+        </span>
         <textarea
           id={commentId}
           rows={2}
           aria-invalid={fields.nhanXet ? true : undefined}
-          aria-describedby={[fields.nhanXet ? commentErrorId : null, countId]
+          aria-describedby={[
+            fields.nhanXet ? commentErrorId : null,
+            noticeId,
+            countId,
+          ]
             .filter((part) => part !== null)
             .join(' ')}
           placeholder={RATING_TEXT.commentPlaceholder}

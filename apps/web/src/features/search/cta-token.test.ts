@@ -26,10 +26,11 @@ const FILES = Object.entries(SOURCES).map(
   ([key, source]) => [key.slice('/src/'.length), strip(source)] as const,
 );
 
-// Sáu nút CTA cam, mỗi nút MỘT `bg-cta` và MỘT `hover:bg-cta-hover`
+// Bảy file nút CTA cam, mỗi file MỘT `bg-cta` và MỘT `hover:bg-cta-hover`
 const CTA_FILES = [
   'features/search/branches/branch-detail-page.tsx',
   'features/search/doctors/doctor-detail-page.tsx',
+  'features/search/doctors/doctor-schedule-panel.tsx',
   'features/search/home/global-search.tsx',
   'features/search/home/home-process.tsx',
   'features/search/shell/public-header.tsx',
@@ -58,7 +59,7 @@ describe('UIA-06 token màu cam `cta` (một nguồn)', () => {
     expect(countOf(compactCss, /--color-cta-hover:/g)).toBe(1);
   });
 
-  it('UIA-06 bộ quét thật sự thấy mã (không xanh giả vì glob rỗng): có đủ sáu file nút CTA', () => {
+  it('UIA-06 bộ quét thật sự thấy mã (không xanh giả vì glob rỗng): có đủ bảy file nút CTA', () => {
     const names = FILES.map(([file]) => file);
     expect(FILES.length).toBeGreaterThan(40);
     for (const file of CTA_FILES) expect(names, file).toContain(file);

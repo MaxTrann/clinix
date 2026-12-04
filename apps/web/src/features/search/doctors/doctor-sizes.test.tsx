@@ -486,6 +486,12 @@ describe('trang Chi tiết bác sĩ theo Figma 653:2 (UIS-10)', () => {
       duongDayNong: '1900 1234',
       email: null,
     });
+    // Tab "Lịch khám" gọi khung giờ (BS-01); `resetAllMocks` làm hàm giả trả `undefined` nên phải đặt giá trị
+    vi.mocked(api.getDoctorSlots).mockResolvedValue(
+      new Map([
+        ['100', { bacSiId: '100', trangThaiNgay: 'KhongCoLich', khungGio: [] }],
+      ]),
+    );
   });
 
   it('UIS-10 chia hai cột: cột phải 365 px, khe 22,5; đường dẫn dùng doctorDisplayName (không chấm sau CKII); chưa tải xong thì hai mục', async () => {
@@ -541,7 +547,7 @@ describe('trang Chi tiết bác sĩ theo Figma 653:2 (UIS-10)', () => {
     );
   });
 
-  it('UIS-10 hàng thông tin: điểm (cỡ lớn), kinh nghiệm, "N phút/lượt", chi nhánh; khe 18,75; ghi chú dữ liệu minh họa có biểu tượng, bo 13,375', async () => {
+  it('UIS-10 hàng thông tin: điểm (cỡ lớn), kinh nghiệm, "N phút/lượt", chi nhánh; khe 18,75', async () => {
     openDetail();
     await screen.findByRole('heading', { level: 1 });
     const spoken = screen.getByText('4.3 (7 đánh giá)');
@@ -557,18 +563,6 @@ describe('trang Chi tiết bác sĩ theo Figma 653:2 (UIS-10)', () => {
       expect(item).toHaveClass('flex', 'gap-1.5');
       expect(item.querySelector('svg')).toHaveClass('size-4');
     }
-    const note = screen.getByText(/dữ liệu minh họa, chưa được CLINIX/);
-    expect(note).toHaveClass(
-      'flex',
-      'gap-2',
-      'rounded-[13.375px]',
-      'border',
-      'bg-gray-50',
-      'px-3',
-      'py-2.5',
-      'text-xs',
-    );
-    expect(note.querySelector('svg')).toHaveClass('size-4');
   });
 
   it('UIS-10 tab cao 45, đệm 18,75, chữ 13,125 đậm vừa; tab đang chọn viền dưới brand; kẻ dưới dải tab gray-100', async () => {

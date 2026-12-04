@@ -14,6 +14,8 @@ export const RATING_TEXT = {
   commentLabel: 'Nhận xét',
   optional: '(tuỳ chọn)',
   commentPlaceholder: 'Chia sẻ trải nghiệm của bạn',
+  // search BS-02: nhận xét hiện ở trang bác sĩ công khai nên phải báo trước khi gõ (Đại duyệt 04/12)
+  commentPublic: 'Nhận xét sẽ hiển thị công khai kèm tên rút gọn của bạn.',
   cancel: 'Huỷ',
   submit: 'Gửi đánh giá',
   submitting: 'Đang gửi...',

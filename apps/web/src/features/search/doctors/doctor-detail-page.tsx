@@ -2,7 +2,6 @@ import {
   Briefcase,
   CalendarDays,
   Clock,
-  Info,
   MapPin,
   Phone,
   Stethoscope,
@@ -31,10 +30,9 @@ import {
   ReviewsPanel,
   SchedulePanel,
 } from './doctor-detail-panels';
+import { useScheduleChoice, type ScheduleChoice } from './use-schedule-choice';
 
 export const DOCTOR_NOT_FOUND_MESSAGE = 'Không tìm thấy bác sĩ này.';
-export const DEMO_NOTE =
-  'Hồ sơ bác sĩ, điểm đánh giá và nội dung giới thiệu trong bản demo là dữ liệu minh họa, chưa được CLINIX xác thực.';
 
 const TABS = [
   { key: 'lich', label: 'Lịch khám' },
@@ -45,12 +43,20 @@ const TABS = [
 ] as const;
 type TabKey = (typeof TABS)[number]['key'];
 
-function Panel({ tab, doctor }: { tab: TabKey; doctor: DoctorDetail }) {
+function Panel({
+  tab,
+  doctor,
+  schedule,
+}: {
+  tab: TabKey;
+  doctor: DoctorDetail;
+  schedule: ScheduleChoice;
+}) {
   if (tab === 'gioi-thieu') return <IntroPanel doctor={doctor} />;
   if (tab === 'phong-kham') return <ClinicPanel doctor={doctor} />;
   if (tab === 'huong-dan') return <GuidePanel />;
   if (tab === 'danh-gia') return <ReviewsPanel doctor={doctor} />;
-  return <SchedulePanel />;
+  return <SchedulePanel bacSiId={doctor.bacSiId} choice={schedule} />;
 }
 
 // Hàng "nhãn ... giá trị" của khối "Thông tin khám" (Figma 653:221): nhãn 13,125 xám có biểu tượng 15 px (chỉ Dịch vụ, Đặt cọc), giá trị bên phải.
@@ -78,6 +84,7 @@ function InfoRow({
 
 function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
   const [tab, setTab] = useState<TabKey>('lich');
+  const schedule = useScheduleChoice();
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const clinic = useRemote((signal) => getClinicInfo(signal), []);
   const hotline =
@@ -159,10 +166,6 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
               </p>
             </div>
           </div>
-          <p className="mt-5 flex gap-2 rounded-[13.375px] border border-gray-200 bg-gray-50 px-3 py-2.5 text-xs text-gray-600">
-            <Info className="mt-px size-4 shrink-0" aria-hidden="true" />
-            {DEMO_NOTE}
-          </p>
         </section>
 
         <section className="mt-6 rounded-[15px] border border-gray-200 bg-white">
@@ -206,7 +209,7 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
             aria-labelledby={`doctor-tab-${tab}`}
             className="p-6"
           >
-            <Panel tab={tab} doctor={doctor} />
+            <Panel tab={tab} doctor={doctor} schedule={schedule} />
           </div>
         </section>
       </div>
@@ -293,7 +296,7 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
   );
 }
 
-// Trang "Chi tiết bác sĩ" (Figma 653:2–657:2). Tab Lịch khám chỉ chừa chỗ (`[SAU]`); tab Đánh giá chỉ điểm + số lượt (Q16).
+// Trang "Chi tiết bác sĩ" (Figma 653:2–657:2). Tab Lịch khám chọn ngày và giờ (`doctor-schedule-panel.tsx`); tab Đánh giá chỉ điểm + số lượt (Q16).
 export function DoctorDetailPage() {
   const { id = '' } = useParams();
   const { state, retry } = useRemote(

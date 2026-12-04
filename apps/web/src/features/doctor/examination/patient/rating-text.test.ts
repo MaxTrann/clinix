@@ -61,4 +61,10 @@ describe('WDG-16 chữ đã duyệt', () => {
     expect(RATING_TEXT.busy).toBe('Hệ thống đang bận, thử lại sau ít phút.');
     expect(RATING_TEXT.sent).toBe('Đã gửi đánh giá của bạn.');
   });
+
+  it('WDC-05 lời báo công khai (search BS-02, Đại duyệt 04/12)', () => {
+    expect(RATING_TEXT.commentPublic).toBe(
+      'Nhận xét sẽ hiển thị công khai kèm tên rút gọn của bạn.',
+    );
+  });
 });

@@ -10,6 +10,9 @@ import { PublicDoctorRepository } from './doctors/public-doctor.repository.js';
 import { PublicDoctorService } from './doctors/public-doctor.service.js';
 import { ExamPriceReader } from '../pricing/exam-price.reader.js';
 import { DoctorRatingReader } from './ratings/doctor-rating.reader.js';
+import { PublicRatingController } from './ratings/public-rating.controller.js';
+import { PublicRatingRepository } from './ratings/public-rating.repository.js';
+import { PublicRatingService } from './ratings/public-rating.service.js';
 import { PublicSpecialtyController } from './specialties/public-specialty.controller.js';
 import { PublicSpecialtyRepository } from './specialties/public-specialty.repository.js';
 import { PublicSpecialtyService } from './specialties/public-specialty.service.js';
@@ -39,6 +42,7 @@ import { PublicSlotService } from './slots/public-slot.service.js';
     PublicDoctorController,
     PublicSuggestionController,
     PublicSlotController,
+    PublicRatingController,
   ],
   providers: [
     PublicClinicInfoService,
@@ -59,6 +63,8 @@ import { PublicSlotService } from './slots/public-slot.service.js';
     PublicSlotRepository,
     ExamPriceReader,
     DoctorRatingReader,
+    PublicRatingService,
+    PublicRatingRepository,
   ],
   // chatbot B2 (T7): chỉ xuất `PublicDoctorService` để module `chatbot` lấy danh sách bác sĩ công khai (danh sách trắng như tra cứu); không xuất repository.
   exports: [PublicDoctorService],
