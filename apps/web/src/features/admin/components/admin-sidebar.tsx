@@ -242,7 +242,7 @@ export function AdminSidebar({
     <aside className={styles.sidebar} aria-label="Điều hướng Admin">
       <div className={styles.brand}>
         <span className={styles.brandMark}>
-          <img src="/assets/admin/brand.svg" alt="" />
+          <img src="/assets/icons/clinix-icon.svg" alt="" />
         </span>
         <span className={styles.brandName}>CLINIX</span>
       </div>

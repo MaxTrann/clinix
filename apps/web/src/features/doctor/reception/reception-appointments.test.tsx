@@ -246,7 +246,7 @@ describe('ngăn kéo "Chi tiết ca" của Lễ tân (G9)', () => {
     ).toEqual(['12:00', '13:30']);
   });
 
-  it('DUX6-42 tổng theo trạng thái ở đầu mục (Đã hủy không vào tổng nhưng vẫn hiện ở cuối)', async () => {
+  it('DUX6-42 tổng theo trạng thái ở đầu mục (doctor UX11: tổng tính cả Đã hủy, Đã hủy hiện ở cuối)', async () => {
     appointments = [
       { doctor: DOCTOR_A, isoUtc: at('08:00'), trangThai: 'DaXacNhan' },
       { doctor: DOCTOR_A, isoUtc: at('08:30'), trangThai: 'DaTiepDon' },
@@ -259,7 +259,7 @@ describe('ngăn kéo "Chi tiết ca" của Lễ tân (G9)', () => {
     );
     expect(
       await within(drawer).findByText(
-        '3 lịch hẹn: 1 Đã xác nhận · 1 Đã tiếp đón · 1 Hoàn thành · 1 Đã hủy',
+        '4 lịch hẹn: 1 Đã xác nhận · 1 Đã tiếp đón · 1 Hoàn thành · 1 Đã hủy',
       ),
     ).toBeVisible();
   });

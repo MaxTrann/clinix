@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import type { DoctorShift } from '../api/schedule-api';
+import { doctorAppointmentDetailPath } from '../../../shared/routes/booking-paths';
 import { doctorAppointmentsHref } from '../appointments/appointment-links';
 import { withEmptyLeaveHistory } from '../testing/fetch-routing';
 import { DoctorSchedulePage } from './doctor-schedule-page';
@@ -239,7 +240,7 @@ describe('Hộp "Chi tiết ca làm việc": mục "Lịch hẹn trong ca" (G1)'
     openDialog();
     expect(
       await screen.findByText(
-        '129 lịch hẹn: 100 Đã xác nhận · 29 Hoàn thành · 1 Đã hủy',
+        '130 lịch hẹn: 100 Đã xác nhận · 29 Hoàn thành · 1 Đã hủy',
       ),
     ).toBeVisible();
     expect(screen.getByText('Còn 127 lịch hẹn nữa.')).toBeVisible();
@@ -251,12 +252,65 @@ describe('Hộp "Chi tiết ca làm việc": mục "Lịch hẹn trong ca" (G1)'
     );
   });
 
-  it('DUX6-27b không bị cắt thì KHÔNG có "Còn … nữa" và không có liên kết', async () => {
+  // doctor UX11 ĐỔI CÓ CHỦ Ý: mỗi dòng có liên kết "Xem chi tiết", nên chỉ kiểm không có liên kết "Xem tất cả"
+  it('DUX6-27b không bị cắt thì KHÔNG có "Còn … nữa" và không có liên kết "Xem tất cả"', async () => {
     fetchMock.mockResolvedValue(json(THREE));
     openDialog();
     await screen.findByRole('list', { name: 'Lịch hẹn trong ca' });
     expect(screen.queryByText(/Còn \d+ lịch hẹn nữa/)).toBeNull();
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(
+      screen.queryByRole('link', { name: 'Xem tất cả trong Lịch hẹn' }),
+    ).toBeNull();
+  });
+
+  it('DUX11-02 mỗi dòng có liên kết "Xem chi tiết" tới trang chi tiết lịch hẹn của Bác sĩ; nhãn chỉ có giờ, không tên người khám', async () => {
+    fetchMock.mockResolvedValue(json(THREE));
+    openDialog();
+    const list = await screen.findByRole('list', { name: 'Lịch hẹn trong ca' });
+    const links = within(list).getAllByRole('link');
+    expect(links.map((link) => link.getAttribute('aria-label'))).toEqual([
+      'Xem chi tiết lịch hẹn lúc 08:00',
+      'Xem chi tiết lịch hẹn lúc 08:30',
+      'Xem chi tiết lịch hẹn lúc 09:00',
+    ]);
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      doctorAppointmentDetailPath('CLX-20261014-00001'),
+      doctorAppointmentDetailPath('CLX-20261014-00002'),
+      doctorAppointmentDetailPath('CLX-20261014-00003'),
+    ]);
+    for (const link of links) {
+      expect(link).toHaveTextContent('Xem chi tiết');
+      expect(link.getAttribute('aria-label')).not.toContain('Bệnh nhân Mẫu');
+    }
+  });
+
+  it('DUX11-03 ca có lịch Đã hủy: tổng tính cả lịch hủy, bằng số dòng; lịch hủy cũng có liên kết "Xem chi tiết"', async () => {
+    fetchMock.mockResolvedValue(
+      json({
+        items: [
+          appointment(1, '2026-10-14T02:30:00.000Z', 'HoanThanh'), // 09:30
+          appointment(2, '2026-10-14T04:30:00.000Z', 'DaHuy'), // 11:30
+        ],
+        total: 2,
+        page: 1,
+        pageSize: 100,
+        demTheoTrangThai: { HoanThanh: 1, DaHuy: 1 },
+      }),
+    );
+    openDialog();
+    expect(
+      await screen.findByText('2 lịch hẹn: 1 Hoàn thành · 1 Đã hủy'),
+    ).toBeVisible();
+    const list = screen.getByRole('list', { name: 'Lịch hẹn trong ca' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
+    expect(
+      within(list).getByRole('link', {
+        name: 'Xem chi tiết lịch hẹn lúc 11:30',
+      }),
+    ).toHaveAttribute(
+      'href',
+      doctorAppointmentDetailPath('CLX-20261014-00002'),
+    );
   });
 
   it('DUX6-28 ca "Nghỉ đã duyệt" vẫn tải và hiện lịch hẹn nếu có', async () => {
