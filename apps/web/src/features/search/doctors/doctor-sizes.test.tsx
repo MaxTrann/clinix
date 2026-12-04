@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import * as api from '../api/search-service';
 import type {
@@ -665,9 +665,104 @@ describe('trang Chi tiết bác sĩ theo Figma 653:2 (UIS-10)', () => {
       email: null,
     });
     openDetail();
-    await screen.findByRole('heading', { name: 'Địa chỉ phòng khám' });
+    const address = await screen.findByRole('heading', {
+      name: 'Địa chỉ phòng khám',
+    });
     expect(
       screen.queryByRole('heading', { name: 'Hỗ trợ đặt lịch' }),
     ).toBeNull();
+    // UIS-20: không có số thì cũng không có đường kẻ mồ côi trong thẻ
+    expect(address.parentElement?.querySelector('.border-t')).toBeNull();
+  });
+
+  // PR A "Công khai" (Đại chốt 03/12/2026): BS-04 ảnh trên tên ở điện thoại và năm tab một hàng; BS-06 đường kẻ giữa hai khối. Mã UIS-19, UIS-20 là [đề xuất].
+  it('UIS-19 đầu trang: dưới 640 px ảnh đứng trên tên, từ 640 px xếp ngang; ảnh vẫn 90 px', async () => {
+    openDetail();
+    const name = await screen.findByRole('heading', { level: 1 });
+    const row = name.parentElement?.parentElement as HTMLElement;
+    expect(row).toHaveClass('flex', 'flex-col', 'gap-5', 'sm:flex-row');
+    expect(row.firstElementChild).toHaveClass('size-24', 'shrink-0');
+    expect(row.lastElementChild).toHaveClass('min-w-0');
+  });
+
+  it('UIS-19 năm tab một hàng: dưới 640 px dải cuộn ngang, nút không co và không xuống dòng; từ 640 px không cuộn', async () => {
+    openDetail();
+    await screen.findByRole('heading', { level: 1 });
+    const list = screen.getByRole('tablist');
+    expect(list).toHaveClass(
+      'flex',
+      'overflow-x-auto',
+      'overflow-y-hidden',
+      'sm:flex-wrap',
+      'sm:overflow-visible',
+    );
+    expect(list).not.toHaveClass('flex-wrap');
+    // Đệm 5 px cả bốn phía để vùng cuộn không cắt viền tiêu điểm; gạch chân tab đang chọn là phần tử giả nằm trên đường kẻ đáy (như `status-tabs`)
+    expect(list).toHaveClass('p-[5px]', 'sm:p-0');
+    const tabs = within(list).getAllByRole('tab');
+    expect(tabs).toHaveLength(5);
+    expect(tabs[0]).toHaveClass(
+      'max-sm:after:-bottom-[5px]',
+      'max-sm:after:bg-brand',
+    );
+    for (const tab of tabs.slice(1)) {
+      expect(tab).not.toHaveClass('max-sm:after:bg-brand');
+    }
+    for (const tab of tabs) {
+      expect(tab).toHaveClass('relative', 'max-sm:border-b-0');
+      expect(tab).toHaveClass('shrink-0', 'whitespace-nowrap');
+    }
+    // Lưới ngoài phải khai một cột co được ở màn hẹp: thiếu `grid-cols-1` thì cột tự nở theo dải tab, dải không cuộn mà cả
+    // trang tràn ngang (đo Chromium ở 390 px: tràn 179 px). happy-dom không dựng bố cục nên chỉ khoá được bằng lớp.
+    expect(list.closest('section')?.parentElement?.parentElement).toHaveClass(
+      'grid',
+      'grid-cols-1',
+    );
+  });
+
+  it('UIS-19 tab vừa chọn (mũi tên, bấm, "Chọn ngày khám") được cuộn vào tầm nhìn của dải; mở trang thì không cuộn', async () => {
+    // Chromium không tự cuộn nút còn thấy một phần khi nó nhận focus (đo 390 px: "Phòng khám" khuất 5,1 px) nên trang phải gọi
+    const calls: Array<[string | null, unknown]> = [];
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = function (
+      this: HTMLElement,
+      options?: boolean | ScrollIntoViewOptions,
+    ) {
+      calls.push([this.textContent, options]);
+    };
+    onTestFinished(() => {
+      HTMLElement.prototype.scrollIntoView = original;
+    });
+    const NEAREST = { block: 'nearest', inline: 'nearest' };
+    openDetail();
+    await screen.findByRole('heading', { level: 1 });
+    expect(calls).toEqual([]);
+
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Lịch khám' }), {
+      key: 'ArrowRight',
+    });
+    expect(calls).toEqual([['Giới thiệu', NEAREST]]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Phòng khám' }));
+    expect(calls.at(-1)).toEqual(['Phòng khám', NEAREST]);
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn ngày khám' }));
+    expect(calls.at(-1)).toEqual(['Lịch khám', NEAREST]);
+    expect(calls).toHaveLength(3);
+  });
+
+  it('UIS-20 "Hỗ trợ đặt lịch" ngăn với địa chỉ bằng đường kẻ, cùng một thẻ', async () => {
+    openDetail();
+    const support = await screen.findByRole('heading', {
+      name: 'Hỗ trợ đặt lịch',
+      level: 2,
+    });
+    const block = support.parentElement as HTMLElement;
+    expect(block).toHaveClass('mt-3', 'border-t', 'border-gray-100', 'pt-3');
+    expect(block).toContainElement(screen.getByText('1900 1234'));
+    const address = screen.getByRole('heading', {
+      name: 'Địa chỉ phòng khám',
+      level: 2,
+    });
+    expect(block).not.toContainElement(address);
+    expect(block.parentElement).toBe(address.parentElement);
   });
 });

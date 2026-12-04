@@ -682,6 +682,13 @@ SHA-256 (12 ký tự đầu) sau khôi phục trùng trước ở cả bảy l�
 
 **Việc chờ.** Đại xem số mục 6 rồi ghi chữ "ĐÃ CHỐT" (X1 chưa ghi); các phát hiện F-1 đến F-5 của kiểm tay đã ghi nợ 399 đến 402 (không sửa mã web), F-6 báo Trung, F-7 đến F-12 là thông tin hay đã sửa ở `KIEM_TAY.md`; Đại sửa Word; Epic #794 đóng sau khi PR X1 merge và mục 10 của PLAN đạt (gợi ý: đóng khi PR X1 merge, vì ABK-01…08 đã có kết quả thật).
 
+### 3.13 CM-02: trang chi tiết hiện mô tả ngắn (03/12/2026; đảo MỘT PHẦN Q-2 ngày 28/11/2026; cùng PR với search TRACKING mục 12)
+
+- **Đại chốt 03/12/2026** (rà giao diện nhóm Công khai) và xác nhận lại bằng hộp câu hỏi khi lập kế hoạch ("Đảo, hiện mô tả"): có `moTaNgan` thì hiện thành đoạn in nghiêng, có đường kẻ dưới, đứng sau ảnh và trước thân bài (Make `BlogPage.tsx:160–162`); không có thì không vẽ gì.
+- Phần còn lại của Q-2 giữ nguyên (`thoiDiemXuatBan = null` thì bỏ dòng ngày). `meta description` vẫn là `moTaNgan` (Q-3, C8).
+- Test: ca ABG-05 "KHÔNG hiện thành đoạn riêng" được thay bằng hai ca ABG-05/CM-02 (có và không có mô tả).
+- Đo Chromium 390 và 1440 px (dữ liệu giả): đoạn in nghiêng có kẻ dưới; thân bài cách trên 15 px khi có mô tả, 22,5 px khi không; mô tả chứa chuỗi 80 ký tự liền vẫn không tràn ngang.
+
 ## 4. Ghi chú AI
 
 **ĐÃ GHI ở PR nhật ký (29/11/2026, sau PR X1):** các hàng dưới đây (và nháp B3, B4, F2, F3, F4, B1, F1, B2 của từng task) đã vào `AI_USAGE_LOG.md` (hàng 226 đến 235; các hàng 227 đến 229 dựng từ mục 1 và mục 3.4 đến 3.6 vì chưa có nháp riêng), `docs/TECH_DEBT.md` (nợ 367 đến 375, 387, 396 đến 402) và bảng 2 của `AI_USAGE_LOG.md` (`AI-BUG-170`, `175`, `176`, `181`, `186`, `191`, `192`, `193`). Kiểm ở `origin/main` `321854c`: AI log đến hàng 224, TECH_DEBT đến 357, `AI-BUG` đến 141. Các bảng nháp giữ làm nguồn; chữ cuối cùng nằm ở hai file đó (nợ 370, 372, 373 đã gộp trùng và cập nhật bằng số đo X1; nợ 374 giữ "`đ` khác `d`, chỉ sửa Word 2.4.6"). **Không ghi:** nợ 380 và 381, `AI-BUG-150` (chưa được duyệt).

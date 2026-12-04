@@ -83,6 +83,11 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
   const hotline =
     clinic.state.status === 'ready' ? clinic.state.data.duongDayNong : null;
 
+  // Dải tab cuộn ngang ở điện thoại và Chromium không tự cuộn nút còn thấy một phần, nên phải gọi để tab vừa chọn nằm trọn
+  // trong dải (`nearest`: đã thấy trọn thì không cuộn). Gọi ngay ở thao tác, không dùng effect, để mở trang không tự cuộn.
+  const revealTab = (node: HTMLElement | null) =>
+    node?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+
   // Phím mũi tên chuyển tab (mẫu tab của ARIA): giữ focus đi theo tab mới
   const onKeyDown = (event: KeyboardEvent, index: number) => {
     const step =
@@ -92,14 +97,17 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
     const next = TABS[(index + step + TABS.length) % TABS.length];
     setTab(next.key);
     tabRefs.current[next.key]?.focus();
+    revealTab(tabRefs.current[next.key]);
   };
 
   // Cột phải 365 px, khe 22,5 px (Figma 653:216); thẻ đầu, tab, nút theo Figma 653:65, 653:118, 653:216 (search F14, UIS-10, B4).
   return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_365px]">
+    // `grid-cols-1`: thiếu nó thì ở màn hẹp cột tự nở theo dải tab (BS-04), dải không cuộn mà cả trang tràn ngang
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_365px]">
       <div>
         <section className="rounded-[15px] border border-gray-200 bg-white p-6">
-          <div className="flex gap-5">
+          {/* Dưới 640 px ảnh đứng trên để tên được cả bề ngang (Make `DoctorDetailPage.tsx:154`; BS-04, Đại 03/12/2026) */}
+          <div className="flex flex-col gap-5 sm:flex-row">
             <PhotoOrInitials
               src={doctor.anhDaiDien}
               className="size-24 shrink-0 rounded-[15px] border border-gray-200 bg-gray-50 object-cover object-top"
@@ -161,7 +169,8 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
           <div
             role="tablist"
             aria-label="Thông tin bác sĩ"
-            className="flex flex-wrap border-b border-gray-100"
+            // Dưới 640 px năm tab một hàng cuộn ngang (BS-04). Đệm 5 px chừa chỗ cho viền tiêu điểm vì vùng cuộn cắt phần vẽ tràn ra ngoài (cùng cách với `status-tabs`)
+            className="flex scroll-px-[5px] overflow-x-auto overflow-y-hidden border-b border-gray-100 p-[5px] [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:p-0"
           >
             {TABS.map((item, index) => (
               <button
@@ -175,11 +184,15 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
                 aria-selected={tab === item.key}
                 aria-controls="doctor-tabpanel"
                 tabIndex={tab === item.key ? 0 : -1}
-                onClick={() => setTab(item.key)}
+                onClick={(event) => {
+                  setTab(item.key);
+                  revealTab(event.currentTarget);
+                }}
                 onKeyDown={(event) => onKeyDown(event, index)}
-                className={`h-12 border-b-2 px-5 text-sm font-medium ${
+                // Dưới 640 px gạch chân là phần tử giả nằm đúng đường kẻ đáy của vùng cuộn (cách đáy nút 5 px, bằng phần đệm)
+                className={`relative h-12 shrink-0 whitespace-nowrap border-b-2 px-5 text-sm font-medium max-sm:border-b-0 ${
                   tab === item.key
-                    ? 'border-brand text-brand-strong'
+                    ? 'border-brand text-brand-strong max-sm:after:absolute max-sm:after:inset-x-0 max-sm:after:-bottom-[5px] max-sm:after:h-0.5 max-sm:after:bg-brand'
                     : 'border-transparent text-gray-600 hover:text-gray-900'
                 }`}
               >
@@ -233,6 +246,7 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
             onClick={() => {
               setTab('lich');
               tabRefs.current.lich?.focus();
+              revealTab(tabRefs.current.lich);
             }}
             className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-[13.375px] bg-cta text-sm font-medium text-gray-900 hover:bg-cta-hover"
           >
@@ -261,7 +275,8 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
             {doctor.chiNhanh.diaChi}
           </p>
           {hotline && (
-            <>
+            // Đường kẻ tách hai khối (Make `DoctorDetailPage.tsx` `<hr className="my-3">`; BS-06). Không có số thì không có cả khối lẫn đường kẻ
+            <div className="mt-3 border-t border-gray-100 pt-3">
               <h2 className="flex items-center gap-2 text-xl font-semibold leading-normal text-gray-900">
                 <Phone
                   className="size-4 shrink-0 text-brand-strong"
@@ -270,7 +285,7 @@ function DoctorDetailContent({ doctor }: { doctor: DoctorDetail }) {
                 Hỗ trợ đặt lịch
               </h2>
               <p className="pt-1 text-sm text-gray-700">{hotline}</p>
-            </>
+            </div>
           )}
         </section>
       </aside>

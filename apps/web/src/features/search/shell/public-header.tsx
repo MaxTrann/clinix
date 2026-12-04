@@ -30,6 +30,11 @@ export interface PublicHeaderProps {
 const ITEM_CLASS =
   'shrink-0 whitespace-nowrap rounded-[0.5rem] px-3 py-2 text-sm font-medium';
 const DISABLED_CLASS = `${ITEM_CLASS} text-gray-500`;
+// Thanh hẹp (dưới 1280 px) chỉ đủ chỗ cho nhãn ngắn; ngăn kéo vẫn ghi đủ "Đặt lịch khám" (Make `PublicHeader.tsx:301–317`; CC-04, Đại 03/12/2026)
+const SHORT_BOOKING_LABEL = 'Đặt lịch';
+// Màu nút đặt lịch, dùng chung cho thanh rộng và thanh hẹp (test `cta-token`: mỗi file khai màu cam một lần). Figma: chữ trắng trên cam không đạt
+// tương phản (2,13:1) nên dùng chữ gray-900 trên nền cam token `cta` (10,30:1; search UI PR-A, G1)
+const CTA_COLORS = 'bg-cta text-gray-900 hover:bg-cta-hover';
 
 function DisabledItem({ item }: { item: PublicNavItem }) {
   return (
@@ -102,8 +107,7 @@ export function PublicActions({
       {bookingItem.to ? (
         <Link
           to={bookingItem.to}
-          // Figma: chữ trắng trên cam không đạt tương phản (2,13:1) nên dùng chữ gray-900 trên nền cam token `cta` (10,30:1; search UI PR-A, G1)
-          className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[0.625rem] bg-cta px-4 py-2 text-sm font-medium text-gray-900 hover:bg-cta-hover"
+          className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[0.625rem] px-4 py-2 text-sm font-medium ${CTA_COLORS}`}
         >
           <CalendarDays className="size-4" aria-hidden="true" />
           {bookingItem.label}
@@ -182,7 +186,20 @@ export function PublicHeader({
             branchPicker={branchPicker}
           />
         )}
-        {menuButton}
+        {menuButton && (
+          <div className="flex shrink-0 items-center gap-1">
+            {bookingItem.to && (
+              <Link
+                to={bookingItem.to}
+                className={`flex h-10 items-center gap-1.5 whitespace-nowrap rounded-[0.625rem] px-3 text-sm font-medium ${CTA_COLORS}`}
+              >
+                <CalendarDays className="size-4" aria-hidden="true" />
+                {SHORT_BOOKING_LABEL}
+              </Link>
+            )}
+            {menuButton}
+          </div>
+        )}
       </div>
     </header>
   );
