@@ -58,6 +58,20 @@ export function validateLeaveForm(
   return errors;
 }
 
+/**
+ * Bấm một ngày trên lịch tháng của hộp xin nghỉ (doctor UX10 [đề xuất]): API nhận MỘT khoảng nên lịch chọn khoảng bằng hai lần bấm.
+ * Đang có đúng một ngày (Từ = Đến, hay mới có Từ) và bấm ngày SAU nó ⇒ mở rộng thành khoảng; mọi trường hợp khác ⇒ bắt đầu lại từ ngày vừa bấm (một ngày).
+ */
+export function pickLeaveRange(
+  tuNgay: string,
+  denNgay: string,
+  day: string,
+): Pick<LeaveFormValues, 'tuNgay' | 'denNgay'> {
+  const singleDay = tuNgay !== '' && (denNgay === '' || denNgay === tuNgay);
+  if (singleDay && day > tuNgay) return { tuNgay, denNgay: day };
+  return { tuNgay: day, denNgay: day };
+}
+
 /** Thân gửi lên: `TheoCa` là khoảng ngày kèm MỘT ca (một ngày khi Từ ngày = Đến ngày); `CaNgay` không có `ca`. Lý do gửi nguyên văn đã cắt hai đầu. */
 export function toCreateInput(values: LeaveFormValues): CreateLeaveInput {
   const lyDo = values.lyDo.trim();

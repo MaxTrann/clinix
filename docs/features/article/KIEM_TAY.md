@@ -66,7 +66,7 @@ Dán mã vào `browser_run_code_unsafe` (không dùng `filename` ở scratchpad:
 
 **3.6 Offline:** `await page.context().setOffline(true)` **sau khi trang đã tải** (đã tải trang trong lúc offline thì chính tài liệu không tải được, không đo được gì); bật lại bằng `setOffline(false)`.
 
-**3.7 Tệp cho ô tải:** `browser_file_upload` chỉ đọc tệp trong repo: dùng `working-doc/search-F8/home-desktop.png` (ảnh hợp lệ) và `working-doc/search-F8/home-mobile.png` (ảnh thứ hai để thay); tệp sai loại: `README.md` ở gốc repo (không phải ảnh).
+**3.7 Tệp cho ô tải:** `browser_file_upload` chỉ đọc tệp trong repo: dùng `apps/web/src/features/payment/topup/assets/momo-logo.png` (ảnh hợp lệ) và `apps/web/src/features/payment/topup/assets/vnpay-logo.png` (ảnh thứ hai để thay); tệp sai loại: `README.md` ở gốc repo (không phải ảnh).
 
 ## 4. Kịch bản
 
@@ -131,7 +131,7 @@ Bốn trang: `/cam-nang`, chi tiết một bài (làm với **bài dài** và **
 | 4 | Danh sách quản trị: Tab (sau 19 điểm của vỏ) qua "Viết bài mới" (đứng ĐẦU, trước chip), chip, ô tìm, ô lọc thẻ, dòng (`Sửa …` rồi nút trạng thái); mở rồi Esc hộp "Lưu trữ bài viết?" (không xác nhận) | thứ tự hợp lý; vòng focus thấy được; Esc đóng hộp, tiêu điểm về nút | A |
 | 5 | Công khai `/cam-nang`: Tab qua ô tìm, chip, thẻ bài, phân trang; bấm "Trang sau" bằng Enter, ghi `document.activeElement` ngay sau đó | **ghi nhận chỗ rơi tiêu điểm khi đổi trang** (F2 chuyển cho X1: nếu về `body` thì ghi là phát hiện, không sửa mã ở X1) | A |
 | 6 | Nút đánh giá (khách, thẻ `Đăng nhập để đánh giá`) bằng Tab và Enter | Tab tới được; Enter đi tới `/dang-nhap` | A |
-| 7 | **Việc F4 để lại, lỗi lưu `ANH_TAI_LEN_KHONG_HOP_LE` (không gọi Cloudinary, không ghi DB):** ở `/admin/bai-viet/moi` đăng ký `page.route` theo `pathname`: `POST /admin/uploads/article-image` ⇒ 201 `{ "uploadId": "11111111-1111-4111-8111-111111111111", "url": "https://example.invalid/anh.webp" }`; `POST /admin/articles` ⇒ 400 `{ "maLoi": "ANH_TAI_LEN_KHONG_HOP_LE", "thongBao": "x" }`. Điền "Tiêu đề" và "Nội dung", chọn `working-doc/search-F8/home-desktop.png` ở ô ảnh, bấm "Lưu" (**yêu cầu bị chặn nên không tới máy chủ**) | chữ lỗi của mã dưới ô ảnh (đo thực tế: `<p>` gắn bằng `aria-describedby`, **KHÔNG có `role=alert`**, khác lỗi tại chỗ ở bước 8 có `role=alert`: ghi nhận F-04b); tiêu điểm vào nút "Đổi ảnh"; nút có `aria-invalid="true"`; nội dung đã nhập còn nguyên. Ghi `document.activeElement` và thuộc tính. (ARIA 1.2 không liệt kê `aria-invalid` cho vai `button`: ghi nhận, không kết luận lỗi) | G (giả) |
+| 7 | **Việc F4 để lại, lỗi lưu `ANH_TAI_LEN_KHONG_HOP_LE` (không gọi Cloudinary, không ghi DB):** ở `/admin/bai-viet/moi` đăng ký `page.route` theo `pathname`: `POST /admin/uploads/article-image` ⇒ 201 `{ "uploadId": "11111111-1111-4111-8111-111111111111", "url": "https://example.invalid/anh.webp" }`; `POST /admin/articles` ⇒ 400 `{ "maLoi": "ANH_TAI_LEN_KHONG_HOP_LE", "thongBao": "x" }`. Điền "Tiêu đề" và "Nội dung", chọn `apps/web/src/features/payment/topup/assets/momo-logo.png` ở ô ảnh, bấm "Lưu" (**yêu cầu bị chặn nên không tới máy chủ**) | chữ lỗi của mã dưới ô ảnh (đo thực tế: `<p>` gắn bằng `aria-describedby`, **KHÔNG có `role=alert`**, khác lỗi tại chỗ ở bước 8 có `role=alert`: ghi nhận F-04b); tiêu điểm vào nút "Đổi ảnh"; nút có `aria-invalid="true"`; nội dung đã nhập còn nguyên. Ghi `document.activeElement` và thuộc tính. (ARIA 1.2 không liệt kê `aria-invalid` cho vai `button`: ghi nhận, không kết luận lỗi) | G (giả) |
 | 8 | Tệp sai loại: chọn `README.md` ở ô ảnh | "Chỉ nhận ảnh JPG, PNG hoặc WebP." ngay, **không có lời gọi API** | A |
 
 ### ABK-05: nội dung độc hại (đo ở 3.5)
@@ -168,11 +168,11 @@ Chỉ khi mục 2.6 đã làm. Dùng bài mới `ABK-07 Bài thử ảnh thật 
 
 | # | Thao tác | Mong đợi | |
 |---|---|---|---|
-| 1 | `Sửa bài viết ABK-07 …` ⇒ ô "Ảnh đại diện" ⇒ "Chọn ảnh" ⇒ `working-doc/search-F8/home-desktop.png` | "Đang tải ảnh lên…" rồi xem trước; nút đổi thành "Đổi ảnh", có "Gỡ ảnh" | G (Cloudinary) |
+| 1 | `Sửa bài viết ABK-07 …` ⇒ ô "Ảnh đại diện" ⇒ "Chọn ảnh" ⇒ `apps/web/src/features/payment/topup/assets/momo-logo.png` | "Đang tải ảnh lên…" rồi xem trước; nút đổi thành "Đổi ảnh", có "Gỡ ảnh" | G (Cloudinary) |
 | 2 | "Lưu" | "Đã lưu bài viết."; ảnh hiện ở thẻ danh sách quản trị? (không có cột ảnh ở danh sách quản trị) | G |
 | 3 | Khách xem ảnh ở **ba nơi**: khối trang chủ, thẻ ở `/cam-nang`, đầu trang chi tiết | ảnh hiện (`loading="lazy"`, `alt=""`), không méo; ảnh lỗi tải ⇒ khung dự phòng | A |
 | 4 | Ghi mã ảnh cũ (SELECT chỉ đọc: `docker compose … exec db mysql … -e "SELECT anh_tai_len_id, trang_thai FROM anh_tai_len"` với mật khẩu do công cụ đọc, không in) | ảnh đang gắn `DaGan` | A |
-| 5 | "Đổi ảnh" ⇒ `working-doc/search-F8/home-mobile.png` ⇒ "Lưu" | ảnh mới hiện ở ba nơi | G (Cloudinary) |
+| 5 | "Đổi ảnh" ⇒ `apps/web/src/features/payment/topup/assets/vnpay-logo.png` ⇒ "Lưu" | ảnh mới hiện ở ba nơi | G (Cloudinary) |
 | 6 | **Ngay sau bước 5** kiểm `anh_tai_len` | ảnh cũ `ChoXoa` (hay đã bị dọn nếu đã qua phút 0: ghi thực tế) | A |
 | 7 | "Gỡ ảnh" ⇒ "Lưu" | ba nơi về khung biểu tượng; ảnh vừa gỡ `ChoXoa` | G |
 | 8 | Chọn tệp quá 10 MB hay GIF | báo lỗi ngay tại chỗ, không gọi API | A |

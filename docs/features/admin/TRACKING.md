@@ -6268,3 +6268,20 @@ Lệnh đã chạy (`apps/api`, MySQL 8.4, `TEST_DB_NAME=clinix_admin_d6_test`):
 **Còn mở:**
 - Ba chú thích cột lỗi thời trong `CREATE TABLE` (nêu trên) chỉ sửa được khi nhóm đồng ý đụng `CREATE TABLE`.
 - D1 (đặc tả 2.4) và D7 (Figma) của cụm 9: Trung tự sửa ở repo `TLCN_CLINIX` và Figma (danh sách thiếu ở mục 9B.11).
+
+#### 9B.13 UX10 · Lịch làm việc của Bác sĩ: lịch tháng trong hộp xin nghỉ và nút "Xin nghỉ ca này" (frontend, doctor, 04/12/2026)
+
+Người làm: Trung (`junUTE`). Model: Claude Opus 5.5 (viết mã, chạy kiểm). Nguồn: đề xuất của Trung (hộp xin nghỉ khó dùng); Trung báo đã thống nhất với Đại vì đây là module `doctor` và lệch Figma có chủ ý. Ba câu sản phẩm chốt bằng hộp câu hỏi 04/12/2026: (a) lịch chọn **một khoảng** (bấm ngày đầu rồi ngày cuối), khớp API hiện có, không đổi backend; (b) nút trong Chi tiết ca điền sẵn **Theo ca**, đúng ngày và ca, **ẩn** khi ca đã qua ngày hoặc đã có yêu cầu nghỉ Chờ duyệt hay Đã duyệt; (c) làm ngay.
+
+**Thay đổi (chỉ `apps/web`):**
+- `schedule/leave-calendar.tsx` (mới): lịch tháng bên trái hộp "Yêu cầu nghỉ lịch làm việc"; mỗi ngày hiện ca S/C theo màu trạng thái ca; ngày đã qua bị khoá; lưới ARIA + roving tabindex như `DayPicker` (UX5). Đặt ở `schedule/` vì dùng bảng màu Ô LỊCH (`status-styles`), mà DUX3-37 cấm `leave/` import bảng này.
+- `leave/leave-form.ts`: hàm thuần `pickLeaveRange` (lần bấm thứ hai sau ngày đầu mở rộng thành khoảng, còn lại bắt đầu lại).
+- `leave/leave-request-dialog.tsx`: hộp rộng `max-w-3xl`, hai cột từ `md` (lịch trái, form phải), màn hẹp lịch nằm trên; thêm prop `initial` để điền sẵn.
+- `schedule/shift-detail-dialog.tsx`: nút "Xin nghỉ ca này" cạnh "Đóng". `schedule/doctor-schedule-page.tsx`: mở hộp xin nghỉ điền sẵn, đóng thì trả focus về ô ca.
+- `leave/leave-request.test.tsx`: WN-01 đổi cách đếm lượt tải lịch (chỉ đếm khoảng của trang, vì lịch trong hộp cũng gọi `/doctor/schedule`).
+
+**Test** (mã `DUX10-nn` `[đề xuất]`, `leave/leave-calendar.test.tsx`): DUX10-01 `pickLeaveRange` (6 ca), DUX10-02 ca và trạng thái trên ô, hôm nay, ngày đã qua khoá; DUX10-03 chọn khoảng, bấm ngày đã qua, bấm lần ba; DUX10-04 gửi đúng thân; DUX10-05 gõ Từ ngày tháng khác thì lịch nhảy theo, Enter chọn ngày; DUX10-06 không lùi về tháng đã qua; DUX10-07 nút trong Chi tiết ca điền sẵn và trả focus; DUX10-08 ẩn nút ở ca Chờ duyệt và ca đã qua. **Pass.**
+
+Lệnh đã chạy (`apps/web`): `vitest run src/features/doctor` 83 file, 1485 test pass; `eslint src/features/doctor` 0 lỗi; `tsc -b --noEmit` 0 lỗi; Prettier các file đã đổi đạt; `npm run build` xanh.
+
+**Còn mở:** chưa xem bằng trình duyệt thật (bố cục 375 px, 125%); Figma `468:2`, `469:2` chưa vẽ lịch và nút mới: Trung tự cập nhật Figma.
