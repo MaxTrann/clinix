@@ -18,6 +18,19 @@ export interface ShiftDetailDialogProps {
   // Ô đã mở hộp thoại: nhận lại focus khi đóng
   returnFocusRef: RefObject<HTMLElement | null>;
   onClose: () => void;
+  // UX10: có thì hiện nút "Xin nghỉ ca này" (chỉ khi ca chưa qua ngày và chưa có yêu cầu nghỉ đang chờ hay đã duyệt)
+  onRequestLeave?: (shift: DoctorShift) => void;
+  // Hôm nay theo giờ Việt Nam (`YYYY-MM-DD`), để ẩn nút ở ca đã qua ngày
+  today?: string;
+}
+
+/** Ca còn xin nghỉ được: chưa qua ngày, và chưa có yêu cầu nghỉ `ChoDuyet` hay `DaDuyet` (bị từ chối thì xin lại được). Server vẫn kiểm lại. */
+function canRequestLeave(shift: DoctorShift, today: string): boolean {
+  return (
+    shift.ngay >= today &&
+    shift.nghiPhep !== 'ChoDuyet' &&
+    shift.nghiPhep !== 'DaDuyet'
+  );
 }
 
 // Hộp "Chi tiết ca làm việc" (Figma `469:2`, WL-06): ngày, ca + giờ, chi nhánh. Từ doctor UX6 (G1) có thêm mục "Lịch hẹn trong ca": MỘT lời gọi
@@ -27,7 +40,13 @@ export function ShiftDetailDialog({
   shift,
   returnFocusRef,
   onClose,
+  onRequestLeave,
+  today,
 }: ShiftDetailDialogProps) {
+  const showLeave =
+    onRequestLeave !== undefined &&
+    today !== undefined &&
+    canRequestLeave(shift, today);
   const closeRef = useRef<HTMLButtonElement>(null);
   const status = shiftStatusOf(shift.nghiPhep);
   const hours = formatShiftHours(shift.batDau, shift.ketThuc);
@@ -66,7 +85,9 @@ export function ShiftDetailDialog({
           seeAllHref={doctorAppointmentsHref({ day: shift.ngay, ca: shift.ca })}
         />
       </div>
-      <div className="border-t border-gray-100 px-6 py-4">
+      <div
+        className={`grid gap-3 border-t border-gray-100 px-6 py-4 ${showLeave ? 'grid-cols-2' : ''}`}
+      >
         <button
           ref={closeRef}
           type="button"
@@ -75,6 +96,15 @@ export function ShiftDetailDialog({
         >
           Đóng
         </button>
+        {showLeave && (
+          <button
+            type="button"
+            onClick={() => onRequestLeave(shift)}
+            className="min-h-10 w-full rounded-lg bg-brand-strong text-sm font-semibold text-white transition-colors hover:bg-cyan-800"
+          >
+            Xin nghỉ ca này
+          </button>
+        )}
       </div>
     </ModalFrame>
   );

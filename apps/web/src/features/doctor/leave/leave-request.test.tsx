@@ -163,7 +163,12 @@ describe('gửi yêu cầu nghỉ (F4)', () => {
     await waitFor(() =>
       expect(calls('GET', '/doctor/leave-requests')).toHaveLength(2),
     );
-    expect(calls('GET', '/doctor/schedule')).toHaveLength(2);
+    // UX10: lịch tháng trong hộp cũng gọi `/doctor/schedule` (khoảng của lưới tháng), nên chỉ đếm lượt của TRANG (tuần 12/10–18/10)
+    expect(
+      calls('GET', '/doctor/schedule').filter(([input]) =>
+        String(input).includes('tuNgay=2026-10-12'),
+      ),
+    ).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Yêu cầu nghỉ' })).toHaveFocus();
   });
 
