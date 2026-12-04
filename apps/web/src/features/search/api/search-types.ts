@@ -135,6 +135,24 @@ export interface DoctorDetail extends Omit<DoctorItem, 'chiNhanh'> {
   chiNhanh: DoctorItem['chiNhanh'] & { lichHoatDong: WeekdayHours[] };
 }
 
+/** Một nhận xét công khai (danh sách trắng): tên đã rút gọn ở máy chủ; `ngay` là `YYYY-MM-DD` giờ Việt Nam. */
+export interface DoctorReview {
+  tenRutGon: string;
+  soSao: number;
+  ngay: string;
+  nhanXet: string;
+}
+
+/**
+ * `GET /public/doctors/:id/ratings`. Điểm, số lượt, phân bố tính trên mọi đánh giá đang hiển thị;
+ * `items`/`total` chỉ gồm đánh giá có nhận xét, mới nhất trước.
+ */
+export interface DoctorRatings extends Paged<DoctorReview> {
+  diemTrungBinh: string | null;
+  soDanhGia: number;
+  phanBo: { soSao: number; soLuot: number }[];
+}
+
 /** Tham số lọc của `GET /public/doctors`; thiếu/rỗng = không lọc. */
 export interface DoctorQuery {
   dichVuKhamId?: string;

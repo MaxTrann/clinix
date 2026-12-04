@@ -1,13 +1,14 @@
 import { Clock, MapPin } from 'lucide-react';
 import type { DoctorDetail } from '../api/search-types';
 import { groupWeeklyHours } from '../format/weekly-hours';
-import { SCHEDULE_PLACEHOLDER, NO_RATING_LABEL } from './doctor-card';
+import { SCHEDULE_PLACEHOLDER } from './doctor-card';
 import { BOOKING_GUIDE_STEPS } from './doctor-detail-text';
+
+// Tab "Đánh giá" (search BS-02) nằm ở file riêng
+export { ReviewsPanel } from './doctor-reviews-panel';
 
 export const NO_DESCRIPTION_MESSAGE = 'Bác sĩ chưa có mô tả chuyên môn.';
 export const ILLUSTRATIVE_NOTE = 'Nội dung minh họa, chưa xác thực.';
-export const REVIEWS_PLACEHOLDER =
-  'Danh sách nhận xét sẽ hiển thị khi chức năng đánh giá được triển khai.';
 
 // Tab "Lịch khám": chỗ chừa cho phần khung giờ `[SAU]` (PLAN search 5.6); K2 thay nội dung tab này.
 export function SchedulePanel() {
@@ -84,27 +85,6 @@ export function GuidePanel() {
           <li key={step}>{step}</li>
         ))}
       </ol>
-    </>
-  );
-}
-
-// Tab "Đánh giá": chỉ điểm và số lượt (Q16); danh sách nhận xét và phân bố sao là `[SAU]`.
-export function ReviewsPanel({ doctor }: { doctor: DoctorDetail }) {
-  const { diemTrungBinh, soDanhGia } = doctor.danhGia;
-  return (
-    <>
-      <h2 className="text-xl font-semibold text-gray-900">Đánh giá</h2>
-      {diemTrungBinh !== null ? (
-        <p className="mt-3 text-gray-700">
-          <strong className="text-3xl text-brand-strong">
-            {Number(diemTrungBinh).toFixed(1)}
-          </strong>{' '}
-          / 5 · {soDanhGia} đánh giá
-        </p>
-      ) : (
-        <p className="mt-3 text-gray-700">{NO_RATING_LABEL}</p>
-      )}
-      <p className="mt-3 text-sm text-gray-600">{REVIEWS_PLACEHOLDER}</p>
     </>
   );
 }
