@@ -219,7 +219,7 @@ function FormBody({
       <Field
         id={id('chucDanh')}
         label="Chức danh"
-        hint="7 mã — hiển thị hồ sơ và tra phụ phí."
+        hint="Dùng để hiển thị trên hồ sơ và tính phụ phí."
         error={fieldErrors.chucDanh}
       >
         {(describedBy) => (
@@ -245,7 +245,7 @@ function FormBody({
       <Field
         id={id('hocVi')}
         label="Học vị"
-        hint="5 mức — dùng tính điểm gợi ý bác sĩ (w₂), không ảnh hưởng phụ phí."
+        hint="Dùng để gợi ý bác sĩ cho bệnh nhân, không ảnh hưởng phụ phí."
         error={fieldErrors.hocVi}
       >
         {(describedBy) => (
