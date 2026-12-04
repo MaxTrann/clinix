@@ -109,6 +109,12 @@ describe('UIS-15 đầu trang chi tiết bác sĩ', () => {
       duongDayNong: null,
       email: null,
     });
+    // Tab "Lịch khám" gọi khung giờ (BS-01): hàm giả chưa đặt giá trị thì trang vỡ
+    vi.mocked(api.getDoctorSlots).mockResolvedValue(
+      new Map([
+        ['100', { bacSiId: '100', trangThaiNgay: 'KhongCoLich', khungGio: [] }],
+      ]),
+    );
     render(
       <MemoryRouter initialEntries={['/bac-si/100']}>
         <Routes>

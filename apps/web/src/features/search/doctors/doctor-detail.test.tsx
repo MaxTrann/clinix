@@ -167,7 +167,7 @@ describe('Trang Chi tiết bác sĩ', () => {
     ).toBeInTheDocument();
   });
 
-  it('TBS-20 năm tab; mở đầu là Lịch khám chừa chỗ (không có khung giờ)', async () => {
+  it('TBS-20 năm tab; mở đầu là Lịch khám có dải "Ngày khám" (nội dung ở doctor-schedule.test.tsx)', async () => {
     renderAt('/bac-si/100');
     await screen.findByRole('tablist');
     const names = screen.getAllByRole('tab').map((tab) => tab.textContent);
@@ -183,9 +183,8 @@ describe('Trang Chi tiết bác sĩ', () => {
       'true',
     );
     expect(
-      screen.getByText('Lịch khám sẽ hiển thị ở bước đặt lịch'),
+      screen.getByRole('group', { name: 'Ngày khám' }),
     ).toBeInTheDocument();
-    expect(screen.queryByText('Buổi sáng')).not.toBeInTheDocument();
   });
 
   it('TBS-20 tab Giới thiệu: có mô tả; không có mô tả ⇒ thông báo', async () => {

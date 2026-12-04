@@ -8,3 +8,7 @@ export const CELL_TONE: Record<SlotStatus, string> = {
   DaDat: 'border-gray-200 bg-gray-100 text-gray-600',
   HetHan: 'border-dashed border-gray-200 bg-gray-50 text-gray-600',
 };
+
+// Ô đang chọn: nền đặc như thẻ ngày đang chọn (`date-strip.tsx`; ADR 0004: chữ trắng trên cyan-700)
+export const CELL_SELECTED =
+  'border-brand-strong bg-brand-strong text-white shadow-sm';

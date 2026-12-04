@@ -14,6 +14,10 @@ export const SLOT_STATUS_LABEL: Record<SlotStatus, string> = {
   HetHan: 'Hết hạn',
 };
 
+// Tab "Lịch khám" của chi tiết bác sĩ (BS-01, Đại chốt 04/12/2026): chữ nguyên văn Make `PublicSlotGrid.tsx` và `DoctorDetailPage.tsx`
+export const SLOT_SELECTED_LABEL = 'Đã chọn';
+export const SLOT_CONTINUE_LABEL = 'Tiếp tục đặt lịch';
+
 // Thứ tự chú giải như Figma 446:367
 export const SLOT_LEGEND_ORDER: readonly SlotStatus[] = [
   'ConTrong',
@@ -61,6 +65,9 @@ export const SLOT_COUNT_REST = ' khung giờ còn trống';
 // Tên truy cập của ô: "09:30, còn trống"
 export const slotAccessibleName = (time: string, status: SlotStatus): string =>
   `${time}, ${SLOT_STATUS_LABEL[status].toLowerCase()}`;
+// Ô đang chọn: "09:30, đã chọn" (tên truy cập phải chứa chữ đang hiện)
+export const slotSelectedName = (time: string): string =>
+  `${time}, ${SLOT_SELECTED_LABEL.toLowerCase()}`;
 
 // Dòng dưới lưới ở chuyên khoa và Đội ngũ bác sĩ (Figma 259:2, 260:2); ở Bước 3 ý này nằm ở banner đầu trang
 export const LISTING_SLOT_NOTE =
