@@ -564,6 +564,28 @@ describe('chi tiết yêu cầu (F8)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('WA-17 `[đề xuất]` phần đầu ngăn kéo: chuyên khoa, chi nhánh, huy hiệu chung MỘT hàng tự xuống dòng', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    const table = await screen.findByRole('table');
+    await user.click(
+      within(table).getAllByRole('button', {
+        name: 'ThS.BS. Nguyễn Minh Anh',
+      })[0],
+    );
+    const drawer = await screen.findByRole('dialog', {
+      name: 'ThS.BS. Nguyễn Minh Anh',
+    });
+    const row = within(drawer).getByText(Q3.ten).parentElement as HTMLElement;
+    expect(row).toHaveClass('flex', 'flex-wrap');
+    expect(row).not.toHaveClass('flex-col');
+    expect(Array.from(row.children, (child) => child.textContent)).toEqual([
+      'Tim mạch',
+      Q3.ten,
+      'Chờ duyệt',
+    ]);
+  });
+
   it('WA-08 chi tiết lỗi tải: vẫn thấy phần đầu, có "Thử lại"', async () => {
     const user = userEvent.setup();
     detailResponse = () =>

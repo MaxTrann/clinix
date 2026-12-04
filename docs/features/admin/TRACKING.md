@@ -6285,3 +6285,62 @@ Người làm: Trung (`junUTE`). Model: Claude Opus 5.5 (viết mã, chạy ki�
 Lệnh đã chạy (`apps/web`): `vitest run src/features/doctor` 83 file, 1485 test pass; `eslint src/features/doctor` 0 lỗi; `tsc -b --noEmit` 0 lỗi; Prettier các file đã đổi đạt; `npm run build` xanh.
 
 **Còn mở:** chưa xem bằng trình duyệt thật (bố cục 375 px, 125%); Figma `468:2`, `469:2` chưa vẽ lịch và nút mới: Trung tự cập nhật Figma.
+
+## 10. Sửa nhỏ giao diện hồ sơ bác sĩ: loại thông báo, thẻ đầu ngăn kéo, chú thích form (04/12/2026)
+
+Đại thấy lúc nhập dữ liệu staging. Chỉ web, không đổi API hay schema. Ngăn "Chi tiết yêu cầu" sửa cùng đợt ghi ở TRACKING `doctor` mục 8.
+
+### 10.1 Đã làm
+
+- "Đã lưu hồ sơ bác sĩ." ở trang danh sách trước đây hiện nền đỏ `role="alert"` như lỗi. Nay thông báo có loại: thành công xanh `role="status"`, lỗi đỏ `role="alert"` (`doctor-profiles-page.tsx`). Chữ không đổi.
+- Trong ngăn kéo, thẻ đầu kéo lên (`-mt-4`) đè đáy thông báo (theo lớp: khoảng cách 11,25 px, kéo lên 15 px). Nay thông báo đứng dưới thẻ đầu (`ProfileView` nhận `notice`).
+- Thẻ đầu: tên một dòng; chuyên khoa, chi nhánh, trạng thái cùng một hàng tự xuống dòng, dùng chung cho Xem và Chỉnh sửa.
+- Hai chú thích ở form viết lại (Đại chọn 04/12/2026): "Dùng để hiển thị trên hồ sơ và tính phụ phí." và "Dùng để gợi ý bác sĩ cho bệnh nhân, không ảnh hưởng phụ phí."
+- Đo Chromium tìm thêm một lỗi: ở khung thấp, bấm Lưu ở cuối form thì thông báo nằm khuất phía trên (0/35 px nhìn thấy), vì ngăn giữ vị trí cuộn khi đổi từ form sang xem. Theo mã thì lỗi có từ trước đợt sửa này (chưa đo bản cũ). Nay khi thông báo mới xuất hiện, ngăn cuộn thẻ đầu về đỉnh khung (`scrollIntoView`, không hiệu ứng).
+
+### 10.2 Test
+
+| Mã `[đề xuất]` | Nội dung | Trước khi sửa mã | Sau |
+|---|---|---|---|
+| HSF-07 | Lưu xong, đóng ngăn kéo: danh sách báo `role="status"` nền xanh, không có `role="alert"` | Đỏ | Xanh |
+| HSF-08 | Lưu gặp `KHONG_TIM_THAY`: ngăn đóng, danh sách báo `role="alert"` nền đỏ | Xanh (giữ hành vi) | Xanh |
+| HSF-09 | Trong ngăn kéo, thông báo nằm sau thẻ đầu, trước "Thông tin hồ sơ" | Đỏ | Xanh |
+| HSF-10 | Chuyên khoa, chi nhánh, trạng thái chung một khối `flex-wrap` dưới tên | Đỏ | Xanh |
+| HSF-11 | Hai chú thích mới gắn đúng ô, không còn "w₂", "7 mã", "5 mức" | Đỏ | Xanh |
+| HSF-12 | Lưu xong thì thẻ đầu được cuộn về đỉnh khung, mỗi lần lưu một lần; không cuộn khi mới mở ngăn, khi sang form hay khi trang chỉ vẽ lại | Đỏ | Xanh |
+
+Chạy ở `apps/web`, một worker: `admin/doctor-profiles` 2 file 31/31; `staff-accounts/doctor-profiles-link` cùng `styles` 4 file 39/39; `tsc -p tsconfig.app.json --noEmit` và ESLint các tệp đổi thoát 0. Prettier `--check` báo 6 tệp chỉ vì CRLF; kiểm bản LF qua stdin thì cả 6 đúng. Cả bộ web: CI đo.
+
+### 10.3 Đột biến
+
+Mỗi ca sửa một chỗ, chạy một tệp test với một worker, khôi phục rồi so SHA-256 của `git diff` trước khi sang ca sau. Cả 6 ca đỏ đúng mã. M3 chạy lại sau khi sửa lỗi cuộn; khi đó HSF-12 đỏ theo vì thẻ đầu không còn đứng ngay trên thông báo.
+
+| Ca | Đổi | Chỗ | Test đỏ |
+|---|---|---|---|
+| M1 | Thông báo ở danh sách luôn là loại lỗi | `doctor-profiles-page.tsx:233` | HSF-07 |
+| M2 | "Không tìm thấy dữ liệu." thành loại thành công | `doctor-profiles-page.tsx:297` | HSF-08 |
+| M3 | Vẽ thông báo trên thẻ đầu | `doctor-profile-view.tsx:133` | HSF-09, HSF-12 |
+| M4 | Phần đầu ngăn "Chi tiết yêu cầu" xếp dọc lại | `leave-detail-drawer.tsx:49` | WA-17 |
+| M5 | Bỏ `useEffect` cuộn thẻ đầu | `doctor-profile-view.tsx:123` | HSF-12 |
+| M6 | Bỏ mảng phụ thuộc (cuộn lại mỗi lần vẽ) | `doctor-profile-view.tsx:129` | HSF-12 |
+
+### 10.4 Đo Chromium
+
+Vite cổng 5304, mọi `/api` giả bằng `page.route`, không đụng máy chủ hay DB. Hai bộ dữ liệu: thường, và tên, chuyên khoa, chi nhánh là chuỗi viết liền rất dài ("khó").
+
+- Thông báo trong ngăn hồ sơ cách đáy thẻ đầu 15 px, không bị đè, ở bề rộng 320, 360, 390, 640, 1024, 1440 px.
+- Trước khi sửa lỗi cuộn: bấm Lưu ở cuối form thì thông báo thấy 0/35 px ở 1366×650, 1366×560, 390×650, 320×568 (dữ liệu thường) và ba cỡ với dữ liệu khó.
+- Sau khi sửa: thấy 35/35 px ở cả 22 lượt (11 cỡ màn × 2 bộ dữ liệu), cả lần lưu thứ nhất và thứ hai; trang nền dịch 0 px; mở ngăn và mở lại không cuộn.
+- Ở cao 900 px, dữ liệu thường, rộng từ 390 px: nội dung vừa khung nên không cuộn gì. Nơi form dài hơn khung thì sau khi lưu ngăn cuộn 3 px, thẻ đầu nằm sát đỉnh khung.
+- Hàng chuyên khoa, chi nhánh, trạng thái (dữ liệu thường): 1 dòng từ 640 px (thẻ cao 90 px), 2 dòng ở 360 và 390 px (105 px), 3 dòng ở 320 px (146 px). Dữ liệu khó: 3 dòng, không phần tử nào lòi khỏi thẻ; `overflow-wrap: anywhere` có hiệu lực.
+- Form sửa: không tràn ngang; hai chú thích cao 1 hoặc 2 dòng.
+- Danh sách sau khi đóng ngăn: thông báo nền xanh, nằm trong màn, không có khối `role="alert"`.
+- Ngăn "Chi tiết yêu cầu" (Chờ duyệt, Đã duyệt, Từ chối), dữ liệu thường: phần đầu 1 dòng từ 360 px, 2 dòng ở 320 px; không tràn.
+- Ở 320 px trang tràn ngang 15 px trong mọi trạng thái: `body` có `min-width: 320px` (`styles/index.css`) cộng thanh cuộn 15 px của Chromium; không do đợt này.
+- Chưa đo: máy thật, Firefox, Safari, trình đọc màn hình.
+
+### 10.5 Còn mở
+
+- Figma `536:2`, `537:2` chưa sửa theo.
+- Thẻ đầu cách thanh tiêu đề và hai mép ngăn khoảng 3 px (đo 3,00 / 3,00 / 2,8 đến 3,4 px): khung đệm 18 px, thẻ kéo ra 15 px (`-mx-4 -mt-4`, chữ gốc 15 px). Lớp có từ trước, chưa sửa; có thể đổi thành `-mx-[18px] -mt-[18px]`.
+- Tiêu đề ngăn dùng chung (`admin/components/admin-detail-panel.tsx`) không ngắt chuỗi dài viết liền: ở ngăn "Chi tiết yêu cầu", tên 40 ký tự trở lên viết liền đẩy nút "Đóng" ra ngoài ngăn (24 ký tự, hoặc 60 ký tự có dấu cách, thì không). Ngoài phạm vi đợt này; đã soạn nháp hàng nợ kỹ thuật cho Đại quyết.

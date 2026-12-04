@@ -29,6 +29,31 @@ const SEARCH_MAX_LENGTH = 100;
 
 type PanelMode = 'view' | 'edit';
 
+type Notice = { tone: 'success' | 'error'; text: string };
+
+// Thành công là phản hồi sau khi lưu (xanh, `status`); lỗi cần được đọc ngay (đỏ, `alert`)
+const NOTICE_STYLES: Record<Notice['tone'], string> = {
+  success: 'border-success-line bg-success-soft text-success',
+  error: 'border-danger-line bg-danger-soft text-danger-strong',
+};
+
+function NoticeBanner({
+  notice,
+  className = '',
+}: {
+  notice: Notice;
+  className?: string;
+}) {
+  return (
+    <p
+      role={notice.tone === 'success' ? 'status' : 'alert'}
+      className={`rounded-xl border px-3 py-2 text-sm ${NOTICE_STYLES[notice.tone]} ${className}`}
+    >
+      {notice.text}
+    </p>
+  );
+}
+
 export function DoctorProfilesPage() {
   const scope = useAdminScope().phamVi;
   const [search, setSearch] = useState('');
@@ -53,7 +78,7 @@ export function DoctorProfilesPage() {
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mode, setMode] = useState<PanelMode>('view');
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [saved, setSaved] = useState<DoctorDetail | null>(null);
   const detail = useRemote<DoctorDetail | null>(
     (signal) =>
@@ -205,12 +230,7 @@ export function DoctorProfilesPage() {
       </div>
 
       {notice !== null && selectedId === null && (
-        <p
-          role="alert"
-          className="rounded-xl border border-danger-line bg-danger-soft px-3 py-2 text-sm text-danger-strong"
-        >
-          {notice}
-        </p>
+        <NoticeBanner notice={notice} />
       )}
 
       {list.state.status === 'loading' && (
@@ -247,23 +267,18 @@ export function DoctorProfilesPage() {
           <AccountLoadError error={detail.state.error} onRetry={detail.retry} />
         )}
         {doctor !== null && mode === 'view' && (
-          <>
-            {notice !== null && (
-              <p
-                role="status"
-                className="mb-3 rounded-xl border border-success-line bg-success-soft px-3 py-2 text-sm text-success"
-              >
-                {notice}
-              </p>
-            )}
-            <ProfileView
-              doctor={doctor}
-              onEdit={() => {
-                setNotice(null);
-                setMode('edit');
-              }}
-            />
-          </>
+          <ProfileView
+            doctor={doctor}
+            notice={
+              notice !== null && (
+                <NoticeBanner notice={notice} className="mb-3" />
+              )
+            }
+            onEdit={() => {
+              setNotice(null);
+              setMode('edit');
+            }}
+          />
         )}
         {doctor !== null && mode === 'edit' && (
           <DoctorProfileForm
@@ -274,12 +289,12 @@ export function DoctorProfilesPage() {
             onSaved={(next) => {
               setSaved(next);
               setMode('view');
-              setNotice('Đã lưu hồ sơ bác sĩ.');
+              setNotice({ tone: 'success', text: 'Đã lưu hồ sơ bác sĩ.' });
               list.retry();
             }}
             onNotFound={() => {
               closeDetail();
-              setNotice('Không tìm thấy dữ liệu.');
+              setNotice({ tone: 'error', text: 'Không tìm thấy dữ liệu.' });
               list.retry();
             }}
             onReload={() => {
