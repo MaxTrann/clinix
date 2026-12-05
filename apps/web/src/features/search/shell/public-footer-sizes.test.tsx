@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { PublicFooter, type PublicFooterProps } from './public-footer';
+import { BRAND_ICON_SRC } from '../../../shared/ui/brand-icon';
 
 // search F14, nhóm G4: chân trang theo Figma `257:1008`. Mã ca UIS-nn là [đề xuất] (PLAN search F14). Mức W (`css: false`): khoá LỚP CSS.
 // Gốc `html` là 15 px: `py-12` = 45 px, `gap-8` = 30 px, `mt-8` = 30 px, `pt-6` = 22,5 px, `size-8` = 30 px, `size-5` = 18,75 px.
@@ -53,7 +54,7 @@ describe('kích thước chân trang công khai theo Figma 257:1008 (UIS-08)', (
     expect(brand).toHaveClass('text-xl');
     const logo = brand.previousElementSibling;
     expect(logo).toHaveClass('size-8');
-    expect(logo).toHaveAttribute('src', '/assets/icons/clinix-icon.svg');
+    expect(logo).toHaveAttribute('src', BRAND_ICON_SRC);
     const legal = within(footer).getByText(/Bảo lưu mọi quyền/).parentElement;
     expect(legal).toHaveClass('mt-8', 'pt-6', 'border-t');
     expect(legal).not.toHaveClass('mt-7.5');

@@ -3,6 +3,7 @@ import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { MyAvatarProvider } from '../avatar/my-avatar-provider';
 import { RoleShell } from './role-shell';
+import { BRAND_ICON_SRC } from './brand-icon';
 
 // Ảnh của tôi ở thanh bên của khung Bệnh nhân, Bác sĩ, Lễ tân (ảnh đại diện PR2; kế hoạch mục 5.3). Mã ca PW-nn là [đề xuất].
 function renderShell() {
@@ -39,7 +40,7 @@ const sidebar = () =>
 // Ảnh đại diện trong thanh bên; bỏ qua ảnh logo CLINIX (từ 04/12/2026 logo cũng là `<img>`)
 const avatarImage = () =>
   Array.from(sidebar().querySelectorAll('img')).find(
-    (img) => img.getAttribute('src') !== '/assets/icons/clinix-icon.svg',
+    (img) => img.getAttribute('src') !== BRAND_ICON_SRC,
   );
 const flush = () =>
   act(async () => {

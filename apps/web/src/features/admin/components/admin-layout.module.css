@@ -37,7 +37,7 @@
   place-items: center;
 }
 
-/* Icon CLINIX mới (`/assets/icons/clinix-icon.svg`) đã có nền xanh và bo góc sẵn nên ảnh phủ kín ô, ô không tô nền riêng */
+/* Icon CLINIX mới (`BRAND_ICON_SRC` của `shared/ui/brand-icon.ts`) đã có nền xanh và bo góc sẵn nên ảnh phủ kín ô, ô không tô nền riêng */
 .brandMark {
   width: 26px;
   height: 26px;
