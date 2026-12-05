@@ -14,6 +14,7 @@ import {
   TIMEOUT_ERROR_MESSAGE,
 } from '../../../shared/api/error-message';
 import { ApiError } from '../../../shared/api/errors';
+import { BRAND_ICON_SRC } from '../../../shared/ui/brand-icon';
 import { apiError, createFakeAuthApi } from '../../../test/fake-auth-api';
 import { resetAuthForTest, restoreSession } from '../../auth/auth-session';
 import { SAVED_MESSAGE } from '../../patient/profile/profile-errors';
@@ -383,7 +384,7 @@ describe('trang Thông tin cá nhân của Bác sĩ', () => {
     await titledName();
     const aside = screen.getByRole('complementary', { name: SHELL });
     // Ảnh đại diện; logo CLINIX (từ 04/12/2026 cũng là `<img>`) không tính
-    const AVATAR = 'img:not([src="/assets/icons/clinix-icon.svg"])';
+    const AVATAR = `img:not([src="${BRAND_ICON_SRC}"])`;
     expect(aside.querySelector(AVATAR)).toBeNull();
 
     await pickFile(imageFile());

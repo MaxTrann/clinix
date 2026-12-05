@@ -6,6 +6,7 @@ import {
   ADMIN_DEPOSIT_POLICY_PATH,
   ADMIN_WITHDRAWALS_PATH,
 } from '../../../shared/routes/wallet-paths';
+import { BRAND_ICON_SRC } from '../../../shared/ui/brand-icon';
 import { unreadBadgeText, unreadLabel } from '../../../shared/ui/unread-badge';
 import { ROLE_HOME_PATHS, useAuth } from '../../auth';
 import type { AdminMe } from '../admin-me';
@@ -245,7 +246,7 @@ export function AdminSidebar({
     <aside className={styles.sidebar} aria-label="Điều hướng Admin">
       <div className={styles.brand}>
         <span className={styles.brandMark}>
-          <img src="/assets/icons/clinix-icon.svg" alt="" />
+          <img src={BRAND_ICON_SRC} alt="" />
         </span>
         <span className={styles.brandName}>CLINIX</span>
       </div>

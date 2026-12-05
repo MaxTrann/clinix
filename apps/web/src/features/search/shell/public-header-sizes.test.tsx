@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { BranchPicker } from './branch-picker';
 import { PublicHeader, type PublicHeaderProps } from './public-header';
+import { BRAND_ICON_SRC } from '../../../shared/ui/brand-icon';
 
 // search F14, nhóm G1: kích thước thanh menu theo Figma `257:6`. Mã ca UIS-nn là [đề xuất] (PLAN search F14).
 // Mức W (`css: false`): khoá LỚP CSS, không đo bố cục; số đo thật (getBoundingClientRect) ghi ở TRACKING mục 6.
@@ -43,7 +44,7 @@ describe('kích thước thanh menu công khai theo Figma 257:6 (UIS-02)', () =>
     expect(logo).toHaveClass('gap-2.5');
     const box = logo.firstElementChild;
     expect(box).toHaveClass('size-8');
-    expect(box).toHaveAttribute('src', '/assets/icons/clinix-icon.svg');
+    expect(box).toHaveAttribute('src', BRAND_ICON_SRC);
     expect(box).toHaveAttribute('alt', '');
     expect(within(logo).getByText('CLINIX')).toHaveClass('text-xl');
   });

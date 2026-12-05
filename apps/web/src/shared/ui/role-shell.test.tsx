@@ -8,6 +8,7 @@ import {
   type RoleNavItem,
   type RoleShellLogout,
 } from './role-shell';
+import { BRAND_ICON_SRC } from './brand-icon';
 
 // patient F1 (TRACKING F1-H). Mã ca RS-nn là [đề xuất]; mỗi ca ghi mã KG của PLAN mục 7.5 mà nó phủ.
 const ITEMS: RoleNavItem[] = [
@@ -135,10 +136,7 @@ it('RS-04 KG-09 landmark: thanh bên, menu, thanh trên, vùng nội dung; thẻ
   const logo = screen.getByRole('link', { name: 'CLINIX – Trang chủ' });
   expect(logo).toHaveAttribute('href', '/');
   // Icon CLINIX mới (04/12/2026) thay ô ống nghe
-  expect(logo.querySelector('img')).toHaveAttribute(
-    'src',
-    '/assets/icons/clinix-icon.svg',
-  );
+  expect(logo.querySelector('img')).toHaveAttribute('src', BRAND_ICON_SRC);
 });
 
 it('RS-05 Q21b không có chuông, không có số đếm', () => {
