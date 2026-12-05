@@ -1,4 +1,5 @@
-import { CalendarDays, Stethoscope } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
+import { BrandMark } from '../../../shared/ui/brand-mark';
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import type { RoleShellLogout } from '../../../shared/ui/role-shell';
@@ -157,9 +158,7 @@ export function PublicHeader({
         className={`${PUBLIC_CONTAINER} flex h-16 items-center justify-between gap-4`}
       >
         <Link to="/" className="flex items-center gap-2.5 rounded-[0.625rem]">
-          <span className="flex size-8 items-center justify-center rounded-[0.625rem] bg-brand">
-            <Stethoscope className="size-5 text-white" aria-hidden="true" />
-          </span>
+          <BrandMark className="size-8" />
           <span className="text-xl font-semibold text-gray-900">CLINIX</span>
         </Link>
 

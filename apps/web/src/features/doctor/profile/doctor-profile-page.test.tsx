@@ -382,7 +382,9 @@ describe('trang Thông tin cá nhân của Bác sĩ', () => {
     const { profile } = await renderPage();
     await titledName();
     const aside = screen.getByRole('complementary', { name: SHELL });
-    expect(aside.querySelector('img')).toBeNull();
+    // Ảnh đại diện; logo CLINIX (từ 04/12/2026 cũng là `<img>`) không tính
+    const AVATAR = 'img:not([src="/assets/icons/clinix-icon.svg"])';
+    expect(aside.querySelector(AVATAR)).toBeNull();
 
     await pickFile(imageFile());
     expect(screen.getByText('Ảnh xem trước — chưa lưu')).toBeInTheDocument();
@@ -391,7 +393,7 @@ describe('trang Thông tin cá nhân của Bác sĩ', () => {
 
     await screen.findByText('Đã cập nhật ảnh đại diện.');
     expect(profile.avatar.count('PUT')).toBe(1);
-    await waitFor(() => expect(aside.querySelector('img')).not.toBeNull());
+    await waitFor(() => expect(aside.querySelector(AVATAR)).not.toBeNull());
   });
 
   it('PW-101 mã chức danh, học vị lạ hiện nguyên mã, trang không vỡ', async () => {

@@ -1,8 +1,9 @@
-import { ChevronRight, LogOut, Stethoscope, User } from 'lucide-react';
+import { ChevronRight, LogOut, User } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { AvatarImage } from '../avatar/avatar-image';
 import { useMyAvatar } from '../avatar/my-avatar-context';
+import { BrandMark } from './brand-mark';
 import type { RoleNavItem, RoleShellLogout } from './role-shell';
 import {
   messagesUnreadLabel,
@@ -188,9 +189,7 @@ export function RoleShellSidebar({
           aria-label="CLINIX – Trang chủ"
           className="flex w-fit items-center gap-2 rounded-[0.625rem]"
         >
-          <span className="flex size-7 items-center justify-center rounded-[0.625rem] bg-brand">
-            <Stethoscope className="size-4 text-white" aria-hidden="true" />
-          </span>
+          <BrandMark className="size-7" />
           <span className="text-base font-semibold text-gray-900">CLINIX</span>
         </Link>
         {closeButton}

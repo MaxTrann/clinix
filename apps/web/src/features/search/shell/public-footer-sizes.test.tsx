@@ -45,14 +45,15 @@ describe('kích thước chân trang công khai theo Figma 257:1008 (UIS-08)', (
     expect(grid).not.toHaveClass('md:grid-cols-3');
   });
 
-  it('UIS-08 logo 30 px, biểu tượng 18,75 px, chữ 18,75 px; đường phân cách cách trên 30 px, đệm 22,5 px', () => {
+  // ĐỔI CÓ CHỦ Ý (icon CLINIX mới, 04/12/2026): ô nền xanh + ống nghe thay bằng MỘT ảnh 30 px đã có nền và bo góc
+  it('UIS-08 logo là ảnh icon CLINIX 30 px, chữ 18,75 px; đường phân cách cách trên 30 px, đệm 22,5 px', () => {
     renderFooter();
     const footer = screen.getByRole('contentinfo');
     const brand = within(footer).getByText('CLINIX');
     expect(brand).toHaveClass('text-xl');
     const logo = brand.previousElementSibling;
     expect(logo).toHaveClass('size-8');
-    expect(logo?.querySelector('svg')).toHaveClass('size-5');
+    expect(logo).toHaveAttribute('src', '/assets/icons/clinix-icon.svg');
     const legal = within(footer).getByText(/Bảo lưu mọi quyền/).parentElement;
     expect(legal).toHaveClass('mt-8', 'pt-6', 'border-t');
     expect(legal).not.toHaveClass('mt-7.5');
