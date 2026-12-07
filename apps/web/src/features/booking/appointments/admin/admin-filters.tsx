@@ -63,15 +63,13 @@ function BranchField({ list, options }: AdminFiltersProps) {
 }
 
 // Bộ lọc của "Lịch hẹn" của Quản trị viên (Figma `511:2`, `621:2`; F12, UI-08 dựng lại theo hình học `511:299`): HÀNG 1 là ô tìm (rộng gấp đôi), `Từ ngày`, `Đến ngày` (luôn hiện, mặc định trống);
-// HÀNG 2 là sáu ô bằng nhau: `Chi nhánh`, `Chuyên khoa`, `Bác sĩ`, `Loại dịch vụ`, `Trạng thái lịch`, `Thanh toán`. KHÔNG có chip ngày (khác Lễ tân). Ô `Thanh toán` VÔ HIỆU kèm "Chưa được triển
-// khai" (nếp LTN-05): B4 không có tham số này (Đại duyệt 14/11/2026). Ô tìm bo vừa (`soft`), không hình viên thuốc như Bệnh nhân. Các ô dùng chung với ba trang danh sách khác ở `common/filter-controls.tsx`.
+// HÀNG 2 là năm ô bằng nhau: `Chi nhánh`, `Chuyên khoa`, `Bác sĩ`, `Loại dịch vụ`, `Trạng thái lịch`. KHÔNG có chip ngày (khác Lễ tân). Figma còn ô lọc `Thanh toán`: B4 không có tham số này
+// nên không đưa lên màn hình (07/12/2026). Ô tìm bo vừa (`soft`), không hình viên thuốc như Bệnh nhân. Các ô dùng chung với ba trang danh sách khác ở `common/filter-controls.tsx`.
 export function AdminFilters({ list, options }: AdminFiltersProps) {
   const specialtyId = useId();
   const doctorId = useId();
   const serviceId = useId();
   const statusId = useId();
-  const paymentId = useId();
-  const paymentNoteId = useId();
   const specialties = options.specialties.state;
   const doctors = options.doctors.state;
   const services = options.services.state;
@@ -106,8 +104,8 @@ export function AdminFilters({ list, options }: AdminFiltersProps) {
         />
       </div>
 
-      {/* Hàng 2: sáu ô bằng nhau, đúng thứ tự Figma */}
-      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      {/* Hàng 2: năm ô bằng nhau, đúng thứ tự Figma */}
+      <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <BranchField list={list} options={options} />
 
         <SelectField
@@ -192,26 +190,6 @@ export function AdminFilters({ list, options }: AdminFiltersProps) {
                 {APPOINTMENT_STATE_LABELS[state]}
               </option>
             ))}
-          </SelectBox>
-        </Field>
-
-        {/* `Thanh toán` (Figma `511:2`): B4 không nhận tham số này nên ô VÔ HIỆU, không gửi gì. Câu giải thích hiện dưới ô và gắn bằng `aria-describedby` */}
-        <Field
-          label={LIST_TEXT.paymentLabel}
-          htmlFor={paymentId}
-          note={
-            <p id={paymentNoteId} className="mt-1 text-xs text-gray-600">
-              {LIST_TEXT.paymentFilterNotReady}
-            </p>
-          }
-        >
-          <SelectBox
-            id={paymentId}
-            disabled
-            aria-describedby={paymentNoteId}
-            className={`${fieldControl(FIELD_HEIGHT.adminSelect)} bg-gray-50`}
-          >
-            <option value="">{LIST_TEXT.allStatuses}</option>
           </SelectBox>
         </Field>
       </div>

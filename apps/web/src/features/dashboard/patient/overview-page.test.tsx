@@ -232,7 +232,7 @@ afterEach(() => {
 });
 
 describe('dashboard F5 — trang mở đầu và điều hướng', () => {
-  it('DNV-03: Bệnh nhân vào /benh-nhan ⇒ ở lại (không replace), "Tổng quan" sáng, menu tám mục và "Về trang chủ", mỗi nguồn MỘT lời gọi', async () => {
+  it('DNV-03: Bệnh nhân vào /benh-nhan ⇒ ở lại (không replace), "Tổng quan" sáng, menu bảy mục (DMT-02) và "Về trang chủ", mỗi nguồn MỘT lời gọi', async () => {
     await signIn();
     answer();
     const router = renderAt('/benh-nhan');
@@ -249,7 +249,7 @@ describe('dashboard F5 — trang mở đầu và điều hướng', () => {
       name: 'Điều hướng Bệnh nhân',
     });
     const nav = within(aside).getByRole('navigation', { name: 'Menu chính' });
-    expect(within(nav).getAllByRole('listitem')).toHaveLength(8);
+    expect(within(nav).getAllByRole('listitem')).toHaveLength(7);
     expect(
       within(nav).getByRole('link', { name: 'Tổng quan' }),
     ).toHaveAttribute('aria-current', 'page');

@@ -329,12 +329,13 @@ describe('Trang Chi tiết chi nhánh', () => {
     expect(screen.getByText('Đang là chi nhánh của bạn')).toBeInTheDocument();
   });
 
-  it('"Xem bác sĩ tại chi nhánh" là nút vô hiệu tới khi có trang bác sĩ (F6)', async () => {
+  it('DMT-01 đã bỏ nút "Xem bác sĩ tại chi nhánh" (chưa có trang lọc bác sĩ theo chi nhánh); nút chọn chi nhánh còn nguyên', async () => {
     renderAt('/chi-nhanh/3');
     await screen.findByRole('heading', { name: 'Chi nhánh Hà Nội' });
+    expect(screen.queryByText(/Xem bác sĩ tại chi nhánh/)).toBeNull();
     expect(
-      screen.getByRole('button', { name: /Xem bác sĩ tại chi nhánh/ }),
-    ).toBeDisabled();
+      screen.getByRole('button', { name: 'Chọn làm chi nhánh của tôi' }),
+    ).toBeEnabled();
   });
 
   it('chưa có dịch vụ nào ⇒ thông báo, không hiện danh sách rỗng', async () => {

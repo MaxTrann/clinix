@@ -30,7 +30,6 @@ const PATIENT_MENU = [
   'Lịch hẹn của tôi',
   'Hồ sơ khám bệnh',
   'Ví của tôi',
-  'Danh sách chờ',
   'Tin nhắn',
   'Thông báo',
   'Hồ sơ người khám',
@@ -79,7 +78,7 @@ afterEach(() => {
 
 describe('khung Bệnh nhân', () => {
   // Đổi ở dashboard F5 (DNV-03): `/benh-nhan` là trang Tổng quan, không còn chuyển hướng tới Hồ sơ người khám; "Tổng quan" là liên kết đang chọn
-  it('PL-01 DNV-03 KG-01 BN vào /benh-nhan: ở lại trang Tổng quan (không replace), menu đúng thứ tự Figma, họ tên + "Bệnh nhân"', async () => {
+  it('PL-01 DNV-03 KG-01 BN vào /benh-nhan: ở lại trang Tổng quan (không replace), menu đúng thứ tự Figma (DMT-02), họ tên + "Bệnh nhân"', async () => {
     // Trang Tổng quan gọi lịch sắp tới và ví nên cần phiên THẬT qua API giả (chỉ `signedInAs` thì không có token, API trả 401)
     api.startSession();
     await restoreSession();
@@ -117,6 +116,7 @@ describe('khung Bệnh nhân', () => {
     // bốn mục còn lại vô hiệu (KG-04). Đổi có duyệt ở booking F1 và doctor-exam F5 (Đại, 16/11/2026); payment F1 đổi 3 ⇒ 4 liên kết, 5 ⇒ 4 nút vô hiệu;
     // notification F1 đổi 4 ⇒ 5 liên kết ("Thông báo", WTB-05), 4 ⇒ 3 nút vô hiệu; chat F1 (27/11/2026) đổi 5 ⇒ 6 liên kết ("Tin nhắn", WCH-01), 3 ⇒ 2 nút vô hiệu.
     // dashboard F5 (29/11/2026) mở "Tổng quan": 7 liên kết, 1 nút vô hiệu ("Danh sách chờ")
+    // DMT-02 (07/12/2026) bỏ mục "Danh sách chờ" chưa làm: menu còn 7 liên kết, không còn nút vô hiệu
     expect(within(menu).getAllByRole('link')).toHaveLength(7);
     expect(
       within(menu).getByRole('link', { name: 'Lịch hẹn của tôi' }),
@@ -127,9 +127,7 @@ describe('khung Bệnh nhân', () => {
     expect(
       within(menu).getByRole('link', { name: 'Ví của tôi' }),
     ).toHaveAttribute('href', PATIENT_WALLET_PATH);
-    const disabledItems = within(menu).getAllByRole('button');
-    expect(disabledItems).toHaveLength(1);
-    for (const button of disabledItems) expect(button).toBeDisabled();
+    expect(within(menu).queryByRole('button')).toBeNull();
     expect(
       within(aside).getByRole('link', { name: 'Về trang chủ' }),
     ).toHaveAttribute('href', '/');
@@ -324,7 +322,6 @@ const RECEPTION_MENU = [
   'Tra cứu bệnh nhân',
   'Lịch làm việc bác sĩ',
   'Yêu cầu đổi lịch',
-  'Danh sách chờ',
   'Tin nhắn',
   'Thông báo',
   'Thông tin cá nhân',
@@ -345,7 +342,7 @@ describe('khung Lễ tân', () => {
   });
 
   // Đổi ở dashboard F3 (DNV-01): `/le-tan` là trang Tổng quan, không còn chuyển hướng tới Tra cứu bệnh nhân; "Tổng quan" là liên kết đang chọn
-  it('PL-09 DNV-01 KG-02 KG-04 KG-06 LT vào /le-tan: ở lại trang Tổng quan (không replace), 9 mục đúng thứ tự Figma, họ tên + "Lễ tân", không có "Về trang chủ"', async () => {
+  it('PL-09 DNV-01 KG-02 KG-04 KG-06 LT vào /le-tan: ở lại trang Tổng quan (không replace), 8 mục đúng thứ tự Figma (DMT-02), họ tên + "Lễ tân", không có "Về trang chủ"', async () => {
     // Trang Tổng quan gọi GET /api/reception/dashboard nên cần phiên THẬT qua API giả (chỉ `signedInAs` thì không có token, API trả 401)
     api.startSession();
     await restoreSession();
@@ -378,6 +375,7 @@ describe('khung Lễ tân', () => {
     // reschedule F4 (WXD-01, Đại và phiên kiểm duyệt 25/11/2026) mở thêm "Yêu cầu đổi lịch": 6 liên kết, 3 nút vô hiệu.
     // chat F1 (27/11/2026) (WCH-01) mở thêm "Tin nhắn": 7 liên kết, 2 nút vô hiệu.
     // dashboard F3 (29/11/2026) mở "Tổng quan": 8 liên kết, 1 nút vô hiệu ("Danh sách chờ").
+    // DMT-02 (07/12/2026) bỏ mục "Danh sách chờ" chưa làm: còn 8 liên kết, không còn nút vô hiệu.
     expect(within(menu).getAllByRole('link')).toHaveLength(8);
     const appointments = within(menu).getByRole('link', {
       name: 'Quản lý lịch hẹn',
@@ -389,9 +387,7 @@ describe('khung Lễ tân', () => {
     });
     expect(profile).toHaveAttribute('href', RECEPTION_PATHS.profile);
     expect(profile).not.toHaveAttribute('aria-current');
-    const disabled = within(menu).getAllByRole('button');
-    expect(disabled).toHaveLength(1);
-    for (const button of disabled) expect(button).toBeDisabled();
+    expect(within(menu).queryByRole('button')).toBeNull();
     // Figma `483:2`: cuối thanh bên chỉ có nút Đăng xuất
     expect(screen.queryByRole('link', { name: 'Về trang chủ' })).toBeNull();
     expect(logoutButtons()).toHaveLength(2);
@@ -585,7 +581,7 @@ describe('khung Lễ tân', () => {
       'Lịch làm việc bác sĩ',
       // Đổi ở reschedule F4: "Yêu cầu đổi lịch" có trang, đứng sau "Lịch làm việc bác sĩ" và trước "Thông báo" theo thứ tự menu Figma
       'Yêu cầu đổi lịch',
-      // Đổi ở chat F1 (27/11/2026): "Tin nhắn" có trang, đứng sau "Yêu cầu đổi lịch" ("Danh sách chờ" vô hiệu ở giữa không nhận focus) và trước "Thông báo"
+      // Đổi ở chat F1 (27/11/2026): "Tin nhắn" có trang, đứng sau "Yêu cầu đổi lịch" và trước "Thông báo"
       'Tin nhắn',
       // Đổi ở notification F1: "Thông báo" là liên kết theo thứ tự menu; chuông (liên kết chỉ có biểu tượng, tên truy cập ở `aria-label`) đứng trước nút Đăng xuất của thanh trên
       'Thông báo',
@@ -612,7 +608,7 @@ describe('màn hẹp của hai khung', () => {
       .getAllByRole('listitem')
       .map((item) => item.textContent?.replace(' (chưa được triển khai)', ''));
 
-  it('PL-16 KG-08 Bệnh nhân 390px: không có thanh bên, "Mở menu" mở ngăn kéo "Điều hướng Bệnh nhân" đủ 8 mục; chọn mục thì đóng', async () => {
+  it('PL-16 KG-08 Bệnh nhân 390px: không có thanh bên, "Mở menu" mở ngăn kéo "Điều hướng Bệnh nhân" đủ 7 mục; chọn mục thì đóng', async () => {
     fakeMatchMedia(390);
     signedInAs('BenhNhan');
     const router = renderAt(PATIENT_PATHS.profile);
@@ -637,7 +633,7 @@ describe('màn hẹp của hai khung', () => {
     );
   });
 
-  it('PL-17 KG-08 Lễ tân 390px: ngăn kéo "Điều hướng Lễ tân" đủ 9 mục, không có "Về trang chủ"; Esc đóng', async () => {
+  it('PL-17 KG-08 Lễ tân 390px: ngăn kéo "Điều hướng Lễ tân" đủ 8 mục, không có "Về trang chủ"; Esc đóng', async () => {
     fakeMatchMedia(390);
     signedInAs('LeTan');
     renderAt(RECEPTION_PATHS.lookup);

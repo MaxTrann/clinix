@@ -17,6 +17,7 @@ const WIDE_PAGES = [
   './branches/branch-list-page.tsx',
   './doctors/doctor-detail-page.tsx',
   './doctors/doctor-team-page.tsx',
+  './info/info-page-layout.tsx',
   './specialties/specialty-detail-page.tsx',
   './specialties/specialty-list-page.tsx',
   './home/home-page.tsx',

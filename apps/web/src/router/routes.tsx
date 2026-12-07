@@ -6,20 +6,30 @@ import {
 import { AUTH_PAGE_ROUTES, RequireAuth } from '../features/auth';
 import { BOOKING_WIZARD_ROUTES } from '../features/booking';
 import {
+  AboutPage,
   BranchDetailPage,
   BranchListPage,
   DoctorDetailPage,
   DoctorListPage,
   DoctorTeamPage,
+  FaqPage,
   HomePage,
+  PrivacyPage,
   PublicLayout,
   ServiceGroupPage,
   ServiceListPage,
   SpecialtyDetailPage,
   SpecialtyListPage,
+  TermsPage,
 } from '../features/search';
 import { STAFF_ACTIVATION_ROUTES } from '../features/staff-activation';
 import { NotFoundPage } from '../pages/not-found-page';
+import {
+  ABOUT_PATH,
+  FAQ_PATH,
+  PRIVACY_PATH,
+  TERMS_PATH,
+} from '../shared/routes/info-paths';
 import { LoadingState } from '../shared/ui/loading-state';
 import { createRoleRoutes } from './role-routes';
 import { PUBLIC_NAV } from './public-nav';
@@ -68,6 +78,11 @@ export function createAppRoutes(
             { path: 'bac-si/:id', element: <DoctorDetailPage /> },
             // "Cẩm nang sức khỏe" (article F2): danh sách `/cam-nang` và chi tiết `/cam-nang/:idSlug`
             ...ARTICLE_PUBLIC_ROUTES,
+            // Bốn trang thông tin tĩnh (chân trang và khối hỗ trợ ở Ví trỏ tới)
+            { path: ABOUT_PATH, element: <AboutPage /> },
+            { path: FAQ_PATH, element: <FaqPage /> },
+            { path: PRIVACY_PATH, element: <PrivacyPage /> },
+            { path: TERMS_PATH, element: <TermsPage /> },
             { path: '*', element: <NotFoundPage /> },
           ],
         },

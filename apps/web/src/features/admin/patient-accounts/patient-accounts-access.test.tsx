@@ -255,7 +255,7 @@ describe('TKF9-53 lớp thứ ba: máy chủ vẫn từ chối', () => {
 
 describe('TKF9-54 các mục menu khác không bị đổi', () => {
   // admin F7 (Trung, 22/11/2026): "Bác sĩ" đã thành liên kết tới màn hồ sơ bác sĩ; phần còn lại của ca giữ nguyên
-  it('TKF9-54 mục "Danh sách chờ" vẫn là nút vô hiệu; "Chuyên khoa" và "Bác sĩ" (F7) là liên kết', async () => {
+  it('TKF9-54 DMT-03 mục "Danh sách chờ" không còn trên menu; "Chuyên khoa" và "Bác sĩ" (F7) là liên kết', async () => {
     await startAs('QuanTriVien');
     auth.failNext('/admin/me', () => json({ phamVi: 'ToanHeThong' }));
     renderApp('/admin');
@@ -265,9 +265,7 @@ describe('TKF9-54 các mục menu khác không bị đổi', () => {
       'href',
       '/admin/bac-si',
     );
-    expect(
-      screen.getByRole('button', { name: 'Danh sách chờ' }),
-    ).toBeDisabled();
+    expect(screen.queryByText('Danh sách chờ')).toBeNull();
     expect(screen.getByRole('link', { name: 'Chuyên khoa' })).toHaveAttribute(
       'href',
       '/admin/chuyen-khoa',

@@ -508,19 +508,23 @@ describe('trang Ví của tôi (payment F1)', () => {
     ).toBeNull();
   });
 
-  it('ba mục "Hỗ trợ & hướng dẫn" hiện đúng Figma nhưng vô hiệu (chưa có trang đích)', async () => {
+  it('TTI-06 ba mục "Hỗ trợ & hướng dẫn" là liên kết tới điều khoản (mục #vi), chính sách bảo mật và câu hỏi thường gặp', async () => {
     installFakeWalletApi();
     renderPage();
     const box = screen
       .getByRole('heading', { name: 'Hỗ trợ & hướng dẫn' })
       .closest('section') as HTMLElement;
-    const buttons = within(box).getAllByRole('button');
-    expect(buttons.map((b) => b.textContent)).toEqual([
-      'Điều khoản sử dụng ví (chưa được triển khai)',
-      'Bảo mật tài khoản (chưa được triển khai)',
-      'Câu hỏi thường gặp (chưa được triển khai)',
+    expect(
+      within(box)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+      ['Điều khoản sử dụng ví', '/dieu-khoan-su-dung#vi'],
+      ['Bảo mật tài khoản', '/chinh-sach-bao-mat'],
+      ['Câu hỏi thường gặp', '/cau-hoi-thuong-gap'],
     ]);
-    for (const button of buttons) expect(button).toBeDisabled();
+    expect(within(box).queryByRole('button')).toBeNull();
+    expect(box.textContent).not.toMatch(/chưa được triển khai/i);
     await historyTable();
   });
 });

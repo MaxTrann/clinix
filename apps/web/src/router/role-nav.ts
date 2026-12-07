@@ -3,7 +3,6 @@ import {
   ClipboardList,
   House,
   LayoutDashboard,
-  ListOrdered,
   Bell,
   MessageCircle,
   RefreshCw,
@@ -40,7 +39,8 @@ import type { RoleNavItem } from '../shared/ui/role-shell';
 
 // Menu của các khung theo vai trò (Q21d). Module có trang mới chỉ thêm `to` cho mục của mình ở đây và ghép route ở role-routes.tsx;
 // mục chưa có `to` hiện là nút vô hiệu. Thứ tự và tên biểu tượng theo Figma `416:2` (Bệnh nhân), `483:2` (Lễ tân); hình khớp lucide-react
-// trừ Calendar, ListOrdered, MessageCircle lệch nhẹ (Figma dùng bản vẽ cũ của lucide), xem docs/features/patient/TRACKING.md F2-B.
+// trừ Calendar, MessageCircle lệch nhẹ (Figma dùng bản vẽ cũ của lucide), xem docs/features/patient/TRACKING.md F2-B.
+// Figma còn mục "Danh sách chờ": chức năng chưa làm nên không đưa lên menu (07/12/2026).
 export const PATIENT_NAV: { items: RoleNavItem[]; footerItems: RoleNavItem[] } =
   {
     items: [
@@ -65,7 +65,6 @@ export const PATIENT_NAV: { items: RoleNavItem[]; footerItems: RoleNavItem[] } =
       },
       // payment F1: trang Ví của tôi (không `end`: trang kết quả nạp của F2 nằm dưới đường dẫn này vẫn sáng mục)
       { label: 'Ví của tôi', icon: Wallet, to: PATIENT_WALLET_PATH },
-      { label: 'Danh sách chờ', icon: ListOrdered },
       // chat F1: trang Tin nhắn, số HỘI THOẠI chưa đọc (`count` do router điền ở role-shells.tsx; không `end`: `?hoiThoai=` vẫn sáng mục)
       {
         label: 'Tin nhắn',
@@ -87,7 +86,7 @@ export const PATIENT_NAV: { items: RoleNavItem[]; footerItems: RoleNavItem[] } =
   };
 
 // patient F2. Không có `footerItems` (Figma Lễ tân không có "Về trang chủ"). "Tra cứu bệnh nhân" không đặt `end`: trang con của F8 vẫn sáng mục này.
-// "Thông tin cá nhân" có trang từ patient F4 (không đặt `end`: trang không có trang con); "Lịch làm việc bác sĩ" do `doctor`, "Quản lý lịch hẹn", "Yêu cầu đổi lịch", "Danh sách chờ" do `booking`.
+// "Thông tin cá nhân" có trang từ patient F4 (không đặt `end`: trang không có trang con); "Lịch làm việc bác sĩ" do `doctor`, "Quản lý lịch hẹn", "Yêu cầu đổi lịch" do `booking`.
 export const RECEPTION_NAV: { items: RoleNavItem[] } = {
   items: [
     // dashboard F3 (T18): `end` để "Tổng quan" chỉ sáng ở đúng `/le-tan`, không sáng ở mọi trang con
@@ -115,7 +114,6 @@ export const RECEPTION_NAV: { items: RoleNavItem[] } = {
       icon: RefreshCw,
       to: RECEPTION_RESCHEDULE_REQUESTS_PATH,
     },
-    { label: 'Danh sách chờ', icon: ListOrdered },
     // chat F1: trang Tin nhắn (hộp thư chung của chi nhánh), số hội thoại chưa đọc
     {
       label: 'Tin nhắn',

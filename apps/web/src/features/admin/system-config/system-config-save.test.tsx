@@ -215,7 +215,10 @@ describe('CHF5-28 lỗi từng ô phía web: chuyển sang tab của ô sai đ�
     renderConfigPage();
     await loaded();
     typeInto('thoiGianGiuCho', '0');
-    typeInto('soMucChoToiDa', 'x');
+    // Tab thứ hai chỉ còn nhắc lịch: thêm một mốc để trống là lỗi của tab đó
+    openTab('Nhắc lịch');
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm mốc' }));
+    openTab('Lịch khám & tiếp đón');
     typeInto('trongSoW1', '2');
     fireEvent.click(saveButton());
 
@@ -228,10 +231,8 @@ describe('CHF5-28 lỗi từng ô phía web: chuyển sang tab của ô sai đ�
     );
     await waitFor(() => expect(document.activeElement).toBe(first));
 
-    openTab('Danh sách chờ & nhắc lịch');
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Nhập số nguyên từ 0 đến 10.',
-    );
+    openTab('Nhắc lịch');
+    expect(screen.getByRole('alert')).toHaveTextContent('không trùng nhau');
     openTab('Quy tắc nâng cao');
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Nhập số từ 0 đến 1, tối đa 2 chữ số thập phân.',
@@ -265,19 +266,20 @@ describe('CHF5-28 lỗi từng ô phía web: chuyển sang tab của ô sai đ�
     expect(await confirmDialog()).toBeInTheDocument();
   });
 
-  it('CHF5-28 mốc nhắc lịch để trống: chuyển sang tab "Danh sách chờ & nhắc lịch", focus ô mốc đầu tiên, câu báo nêu miền', async () => {
+  it('CHF5-28 mốc nhắc lịch để trống: chuyển sang tab "Nhắc lịch", focus ô mốc đầu tiên, câu báo nêu miền', async () => {
     setup();
     renderConfigPage();
     await loaded();
-    openTab('Danh sách chờ & nhắc lịch');
+    openTab('Nhắc lịch');
     fireEvent.click(screen.getByRole('button', { name: 'Thêm mốc' }));
     expect(reminderInputs()).toHaveLength(4);
     openTab('Lịch khám & tiếp đón');
     fireEvent.click(saveButton());
 
-    expect(
-      screen.getByRole('tab', { name: 'Danh sách chờ & nhắc lịch' }),
-    ).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Nhắc lịch' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     await waitFor(() =>
       expect(document.activeElement).toBe(reminderInputs()[0]),
     );
@@ -538,8 +540,28 @@ const REQUIRED_INPUTS = {
   trongSoW2: '0,4',
 } as const;
 
+describe('DMT-06 hai tham số danh sách chờ không có ô: lưu cấu hình vẫn chạy', () => {
+  it('DMT-06 sửa một ô rồi lưu: hộp xác nhận chỉ liệt kê ô đó, thân PUT không có hai khoá danh sách chờ', async () => {
+    const api = setup();
+    renderConfigPage();
+    await loaded();
+    typeInto('thoiGianGiuCho', '20');
+    const dialog = await openDialog();
+    expect(within(dialog).getAllByRole('listitem')).toHaveLength(1);
+    expect(dialog).not.toHaveTextContent(/danh sách chờ|mục chờ/i);
+    fireEvent.change(reasonBox(dialog), { target: { value: 'Tăng giữ chỗ' } });
+    fireEvent.click(confirmButton(dialog));
+
+    await waitFor(() => expect(api.puts()).toHaveLength(1));
+    expect(api.puts()[0].body).toEqual({
+      lyDo: 'Tăng giữ chỗ',
+      thoiGianGiuCho: 20,
+    });
+  });
+});
+
 describe('CHF5-35 chưa có cấu hình: tạo lần đầu (Q35, CH A3)', () => {
-  it('CHF5-35 banner, 11 ô trống (không giá trị ngầm), 7 ô bắt buộc có dấu *, 5 ô còn lại có gợi ý "Mặc định", nút "Tạo cấu hình"', async () => {
+  it('CHF5-35 banner, 9 ô số trống (không giá trị ngầm), 7 ô bắt buộc có dấu *, 2 ô số còn lại có gợi ý "Mặc định", nút "Tạo cấu hình"', async () => {
     setup({ config: EMPTY_CONFIG });
     renderConfigPage();
     await loaded();
@@ -555,8 +577,6 @@ describe('CHF5-35 chưa có cấu hình: tạo lần đầu (Q35, CH A3)', () =>
       'soLanTuDoiLichToiDa',
       'checkInTruocPhut',
       'checkInSauPhut',
-      'thoiHanPhanHoiLoiMoi',
-      'soMucChoToiDa',
       'nguongNoShow',
       'soNgayBaoTruocDoiGioLam',
       'trongSoW1',
@@ -570,12 +590,7 @@ describe('CHF5-35 chưa có cấu hình: tạo lần đầu (Q35, CH A3)', () =>
       expect(fieldOf(key), key).toHaveAttribute('aria-required', 'true');
       expect(fieldOf(key), key).not.toHaveAttribute('placeholder');
     }
-    for (const key of [
-      'thoiGianGiuCho',
-      'thoiHanPhanHoiLoiMoi',
-      'soMucChoToiDa',
-      'nguongNoShow',
-    ] as const) {
+    for (const key of ['thoiGianGiuCho', 'nguongNoShow'] as const) {
       expect(fieldOf(key), key).toHaveAttribute('placeholder', 'Mặc định');
       expect(fieldOf(key), key).not.toHaveAttribute('aria-required');
     }
@@ -597,7 +612,7 @@ describe('CHF5-35 chưa có cấu hình: tạo lần đầu (Q35, CH A3)', () =>
     // tab 3 có 3 ô (số ngày báo trước, hai trọng số)
     const expectedPerTab: [string, number][] = [
       ['Lịch khám & tiếp đón', 4],
-      ['Danh sách chờ & nhắc lịch', 0],
+      ['Nhắc lịch', 0],
       ['Quy tắc nâng cao', 3],
     ];
     for (const [tab, count] of expectedPerTab) {
@@ -611,7 +626,7 @@ describe('CHF5-35 chưa có cấu hình: tạo lần đầu (Q35, CH A3)', () =>
     expect(fieldOf('checkInTruocPhut')).toHaveAttribute('aria-invalid', 'true');
   });
 
-  it('CHF5-35 nhập đủ bảy ô ⇒ hộp "Xác nhận tạo cấu hình hệ thống" liệt kê "Chưa có → giá trị"; PUT chỉ có bảy khoá + lyDo; sau lưu hiện đủ 12 giá trị của phản hồi, banner mất', async () => {
+  it('CHF5-35 nhập đủ bảy ô ⇒ hộp "Xác nhận tạo cấu hình hệ thống" liệt kê "Chưa có → giá trị"; PUT chỉ có bảy khoá + lyDo (DMT-06); sau lưu hiện giá trị của phản hồi, banner mất', async () => {
     const api = setup({
       config: EMPTY_CONFIG,
       // máy chủ điền 5 giá trị DEFAULT của DB
@@ -664,7 +679,7 @@ describe('CHF5-35 chưa có cấu hình: tạo lần đầu (Q35, CH A3)', () =>
     await loaded();
     for (const [key, value] of Object.entries(REQUIRED_INPUTS))
       typeInto(key as keyof typeof REQUIRED_INPUTS, value);
-    openTab('Danh sách chờ & nhắc lịch');
+    openTab('Nhắc lịch');
     fireEvent.click(screen.getByRole('button', { name: 'Thêm mốc' }));
     fireEvent.click(screen.getByRole('button', { name: 'Thêm mốc' }));
     fireEvent.change(reminderInputs()[0], { target: { value: '48' } });
@@ -687,7 +702,7 @@ describe('CHF5-36 danh sách mốc nhắc lịch: thêm, xoá, giới hạn 1 đ
     setup();
     renderConfigPage();
     await loaded();
-    openTab('Danh sách chờ & nhắc lịch');
+    openTab('Nhắc lịch');
 
     const add = screen.getByRole('button', { name: 'Thêm mốc' });
     fireEvent.click(add);

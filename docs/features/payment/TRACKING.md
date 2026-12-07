@@ -215,3 +215,8 @@ Việc chưa làm; cập nhật cột "Trạng thái" khi hai bên đã thống 
 - **Thứ tự bắt buộc:** P1 (migration, `[ĐỒNG BỘ TL]` cả ba `docs/database/*`) merge TRƯỚC mọi task khác; P4 trước P3 (Q22); X1 trước B2, B4, B5, B6, B8, B11; X2 trước B3, B4.
 - **Dữ liệu tiền:** không log số tiền gắn người, mã giao dịch cổng, chữ ký hay token; tiền là chuỗi decimal, không `Number`.
 - **Hai cửa sổ `doctor-exam` (B3, B4)** đang sửa `docs/features/doctor-exam/*`, `docs/TECH_DEBT.md`, `AI_USAGE_LOG.md`: `git fetch` và `git log origin/main -- <file>` đầu mỗi phiên; không sửa các file đó trong PR kế hoạch.
+
+## 8. "Hỗ trợ & hướng dẫn" ở Ví thành liên kết thật (07/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review; nhánh `feat/web-trang-thong-tin-don-muc-thua` trên `origin/main` `63fa2ca`; chỉ web)
+
+- Ba mục mở "Điều khoản sử dụng" (đúng mục `#vi`), "Chính sách bảo mật" và "Câu hỏi thường gặp"; bỏ chữ ẩn "chưa được triển khai".
+- Bản đầy đủ (quyết định, kiểm, đột biến, đo Chromium): TRACKING `search` mục 15.

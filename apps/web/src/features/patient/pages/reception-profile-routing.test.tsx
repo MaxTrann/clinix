@@ -118,9 +118,8 @@ describe('Lễ tân vào "Thông tin cá nhân" (KG-04, KG-06, HS-21)', () => {
     // Cạnh menu chỉ còn 2 mục vô hiệu (F2 có 8, F4 mở thêm 1, doctor F5 mở thêm 1, booking F8 mở thêm 1: "Quản lý lịch hẹn" nay có trang;
     // notification F1 mở thêm 1: "Thông báo"; reschedule F4 mở thêm 1: "Yêu cầu đổi lịch", Đại cho phép sửa số đếm 25/11/2026;
     // chat F1 (27/11/2026) mở thêm 1: "Tin nhắn", còn 2; dashboard F3 (29/11/2026) mở "Tổng quan", còn 1)
-    const disabled = within(menuOf(await aside())).getAllByRole('button');
-    expect(disabled).toHaveLength(1);
-    for (const button of disabled) expect(button).toBeDisabled();
+    // DMT-02 (07/12/2026) bỏ mục "Danh sách chờ": menu không còn mục vô hiệu
+    expect(within(menuOf(await aside())).queryByRole('button')).toBeNull();
   });
 });
 

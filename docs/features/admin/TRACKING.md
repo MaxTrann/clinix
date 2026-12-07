@@ -6366,3 +6366,9 @@ Vite cổng 5304, mọi `/api` giả bằng `page.route`, không đụng máy ch
 - Figma `536:2`, `537:2` chưa sửa theo.
 - Thẻ đầu cách thanh tiêu đề và hai mép ngăn khoảng 3 px (đo 3,00 / 3,00 / 2,8 đến 3,4 px): khung đệm 18 px, thẻ kéo ra 15 px (`-mx-4 -mt-4`, chữ gốc 15 px). Lớp có từ trước, chưa sửa; có thể đổi thành `-mx-[18px] -mt-[18px]`.
 - Tiêu đề ngăn dùng chung (`admin/components/admin-detail-panel.tsx`) không ngắt chuỗi dài viết liền: ở ngăn "Chi tiết yêu cầu", tên 40 ký tự trở lên viết liền đẩy nút "Đóng" ra ngoài ngăn (24 ký tự, hoặc 60 ký tự có dấu cách, thì không). Ngoài phạm vi đợt này; đã soạn nháp hàng nợ kỹ thuật cho Đại quyết.
+
+## 11. Gỡ các mục menu chưa làm và hai ô danh sách chờ (07/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review; nhánh `feat/web-trang-thong-tin-don-muc-thua` trên `origin/main` `63fa2ca`; chỉ web)
+
+- Menu Admin bỏ "Danh sách chờ", "Email Preview", "Nhật ký hành động", "Phụ phí bác sĩ" và ba file icon của chúng; mọi mục còn lại đều là liên kết (bỏ nhánh nút vô hiệu và hai quy tắc CSS của nó).
+- "Cài đặt hệ thống": ẩn "số mục chờ tối đa" và "thời hạn phản hồi lời mời" (`HIDDEN_KEYS`), tab đổi tên "Nhắc lịch". API và DB không đổi; lần Lưu không gửi hai khoá này.
+- Bản đầy đủ (quyết định, kiểm, đột biến, đo Chromium): TRACKING `search` mục 15.

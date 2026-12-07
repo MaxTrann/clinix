@@ -6,7 +6,13 @@ import {
   Shield,
   type LucideIcon,
 } from 'lucide-react';
+import { Link } from 'react-router';
 import { formatVnd } from '../../../shared/money/format-vnd';
+import {
+  FAQ_PATH,
+  PRIVACY_PATH,
+  TERMS_WALLET_PATH,
+} from '../../../shared/routes/info-paths';
 import type { LatestWithdrawal as Withdrawal } from '../api/wallet-types';
 import { BADGE_TONE } from './tone-classes';
 import {
@@ -75,13 +81,12 @@ function WithdrawalRow({ withdrawal }: { withdrawal: Withdrawal }) {
   );
 }
 
-const SUPPORT_ITEMS: { label: string; icon: LucideIcon }[] = [
-  { label: WALLET_TEXT.supportTerms, icon: FileText },
-  { label: WALLET_TEXT.supportSecurity, icon: Shield },
-  { label: WALLET_TEXT.supportFaq, icon: CircleHelp },
+const SUPPORT_ITEMS: { label: string; to: string; icon: LucideIcon }[] = [
+  { label: WALLET_TEXT.supportTerms, to: TERMS_WALLET_PATH, icon: FileText },
+  { label: WALLET_TEXT.supportSecurity, to: PRIVACY_PATH, icon: Shield },
+  { label: WALLET_TEXT.supportFaq, to: FAQ_PATH, icon: CircleHelp },
 ];
 
-// Ba mục chưa có trang đích: nút vô hiệu, chữ phụ cho trình đọc màn hình như mục menu chưa có `to` (Trung chọn 17/11/2026)
 export function SupportLinks() {
   return (
     <section
@@ -98,12 +103,11 @@ export function SupportLinks() {
         </h2>
       </div>
       <ul>
-        {SUPPORT_ITEMS.map(({ label, icon: Icon }) => (
+        {SUPPORT_ITEMS.map(({ label, to, icon: Icon }) => (
           <li key={label} className="border-b border-[#f5f5f5] last:border-b-0">
-            <button
-              type="button"
-              disabled
-              className="flex w-full items-center justify-between px-[14px] py-[10px] text-left disabled:cursor-not-allowed"
+            <Link
+              to={to}
+              className="flex w-full items-center justify-between px-[14px] py-[10px] hover:bg-gray-50"
             >
               <span className="flex items-center gap-[9px] text-[12px] leading-[18px] text-gray-700">
                 <Icon
@@ -111,13 +115,12 @@ export function SupportLinks() {
                   className="size-[13px] text-[#49bce2]"
                 />
                 {label}
-                <span className="sr-only"> {WALLET_TEXT.notAvailable}</span>
               </span>
               <ChevronRight
                 aria-hidden="true"
                 className="size-[13px] text-gray-300"
               />
-            </button>
+            </Link>
           </li>
         ))}
       </ul>

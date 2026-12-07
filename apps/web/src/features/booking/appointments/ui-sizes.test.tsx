@@ -68,7 +68,7 @@ describe('kích thước danh sách theo Figma từng màn (UIF-10)', () => {
     }
   });
 
-  it('UIF-10 Admin (Figma 511:2): h1 `text-2xl`; ô tìm và hai ô ngày cao 35,6 px (`h-9.5`; Figma 35,4 px), sáu ô chọn cao 33,75 px (`h-9`; Figma 34,2 px)', async () => {
+  it('UIF-10 Admin (Figma 511:2): h1 `text-2xl`; ô tìm và hai ô ngày cao 35,6 px (`h-9.5`; Figma 35,4 px), năm ô chọn cao 33,75 px (`h-9`; Figma 34,2 px)', async () => {
     renderAdminAppointments('/admin/lich-hen');
     await adminLoaded();
     const h1 = screen.getByRole('heading', {
@@ -87,7 +87,8 @@ describe('kích thước danh sách theo Figma từng màn (UIF-10)', () => {
       noArbitraryRem(control);
     }
     const selects = screen.getAllByRole('combobox');
-    expect(selects).toHaveLength(6);
+    // DMT-04 (07/12/2026): bỏ ô lọc `Thanh toán` chưa dùng được
+    expect(selects).toHaveLength(5);
     for (const box of selects) {
       expect(box).toHaveClass('h-9', 'appearance-none');
       noArbitraryRem(box);

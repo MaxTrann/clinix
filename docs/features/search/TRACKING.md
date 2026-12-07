@@ -1312,3 +1312,74 @@ Còn nhãn "Ngày khám" và dòng "Lịch khám <ngày>"; câu dưới lưới 
 - Dải ngày dùng chung ở 390 px: Tab tới thẻ chỉ ló một phần thì Chromium không tự cuộn (thấy 29% và 12%); Enter ở thẻ cuối thì thẻ đang chọn thấy 12%. Khối `DateStrip` không đổi ở PR này; ghi nợ TECH_DEBT 442 (PR nhật ký).
 - Có từ trước: 320 px tràn 15 px; tên viết liền rất dài tràn 605 px ở 390 px.
 - `PLAN.md` dòng 281 còn nhắc ghi chú "Nội dung minh họa".
+
+## 15. Bốn trang thông tin và dọn các mục giao diện không bấm được (07/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review; nhánh `feat/web-trang-thong-tin-don-muc-thua` trên `origin/main` `63fa2ca`; chỉ web)
+
+Không đổi API, DB, thư viện, `package.json`. `PLAN.md` không sửa. Mục này là bản đầy đủ; `admin`, `booking`, `doctor`, `payment` chỉ ghi phần của mình và trỏ về đây.
+
+### 15.1 Quyết định
+
+- **Bốn trang công khai** `/ve-chung-toi`, `/cau-hoi-thuong-gap`, `/chinh-sach-bao-mat`, `/dieu-khoan-su-dung`; chữ nguyên văn file nội dung Đại duyệt (53/53 đơn vị chữ khớp đúng thứ tự, so bằng script ngoài repo có đối chứng âm). Menu "Liên hệ" mở `/chi-nhanh`; chân trang trỏ tới bốn trang; ba mục "Hỗ trợ & hướng dẫn" ở Ví thành liên kết.
+- **Gỡ thứ không bấm được:** menu "Danh sách chờ" (Bệnh nhân, Lễ tân, Admin); "Email Preview", "Nhật ký hành động", "Phụ phí bác sĩ" ở menu Admin; nút "Xem bác sĩ tại chi nhánh"; ô lọc "Thanh toán" vô hiệu; liên kết "Quản lý lịch hẹn" mà Admin thấy trong ngăn kéo lịch làm việc. Nút khoá theo nghiệp vụ giữ nguyên.
+- **Đại chốt 07/12/2026 (hộp câu hỏi):** ẩn hai ô cấu hình của danh sách chờ ở "Cài đặt hệ thống" (tab đổi tên "Nhắc lịch"); chốt ba câu chữ trong nội dung trang (vắng mặt, "Hồ sơ người khám", cookie).
+- **Phiên kiểm duyệt kỹ thuật:** cuộn bằng hook riêng của trang thông tin và bộ xử lý ở chân trang (không `ScrollRestoration` toàn ứng dụng); nhánh "mục vô hiệu" chỉ bỏ ở `AdminSidebar`; xoá ba file icon không còn nơi dùng.
+
+### 15.2 Cách làm
+
+- `shared/routes/info-paths.ts` giữ bốn đường dẫn và `#vi` (search không được import booking, ví và router cùng đọc được).
+- `search/info/`: `info-content.ts` (chữ), `info-page-layout.tsx` (khung chung; câu hỏi dùng `<details>/<summary>` của trình duyệt), `info-pages.tsx`.
+- react-router giữ vị trí cuộn khi đổi route. Khung trang thông tin cuộn tới `#...` nếu có, ngược lại lên đầu, trừ khi Quay lại hay tải lại (`POP`). Liên kết chân trang cuộn lên đầu khi bấm chuột trái không kèm phím (mở tab mới thì trang đang xem đứng yên).
+- `system-config-params.ts`: `HIDDEN_KEYS` ghi rõ hai khoá không hiện; `PARAMS` giữ nguyên nên tab Lịch sử vẫn đọc được lần sửa cũ; thân PUT không gửi hai khoá (test chứng minh).
+- Ngăn kéo lịch làm việc dùng chung: liên kết chỉ dựng khi `withAppointments`; chân ngăn kéo bỏ khoảng cách dưới của phần tử cuối.
+
+### 15.3 Kiểm ở máy (số đo thật; một worker)
+
+| Lượt | Kết quả |
+|---|---|
+| Test viết trước, chạy trên mã cũ | 19 file: 18 đỏ (gồm hai file test mới chưa nạp được), 1 xanh; 27 ca đỏ, 235 xanh |
+| Sau khi viết mã: trang mới, khung công khai, `styles`, các file test đã sửa | 35 file, 645/645 |
+| Cả bộ web (6 phần `--shard`), mã cuối | 645 file; lượt đầu 3 ca đỏ vì còn đếm số cũ (`UIF-10` sáu ô lọc, `DNV-03` menu tám mục, `DLW-01` menu chín mục); sửa số đếm, chạy lại ba file 59/59; mọi ca còn lại xanh (tổng 10.874 ca) |
+| `tsc -p tsconfig.app.json --noEmit`, `tsc -b`, ESLint cả web, Prettier file đã đổi, `vite build` | đạt (cảnh báo gói trên 500 kB có từ trước: `index` 632,02 kB) |
+
+23 ca test mới, các ca cũ liên quan sửa theo. Mã ca (`[đề xuất]`): TTI-01 đến TTI-06 (đường dẫn, route, chữ, liên kết, cuộn, Ví), DMT-01 đến DMT-06 (những thứ đã gỡ). RAM trống thấp nhất trong các lượt chạy 9,62 GB.
+
+### 15.4 Đột biến (mỗi ca một lượt vitest, một worker; khôi phục byte gốc và kiểm SHA-256)
+
+| Ca | Đổi | Đo |
+|---|---|---|
+| M1 | liên kết chân trang không cuộn lên đầu | 1 đỏ TTI-05 |
+| M2 | khung trang có `#...` vẫn kéo lên đầu | 2 đỏ TTI-05 |
+| M3 | liên kết điều khoản ở Ví mất `#vi` | 1 đỏ TTI-06 |
+| M4 | Admin cũng thấy liên kết đặt lịch trong ngăn kéo | 2 đỏ DMT-05 (`DUX6-52`, `WA-01`) |
+
+Bốn ca đều bị bắt, không ca nào đỏ vì hết giờ.
+
+### 15.5 Đo Chromium
+
+Vite `127.0.0.1:5304`, proxy trỏ cổng chết, `/api` giả bằng `page.route`, yêu cầu ghi bị chặn (đếm được 0), không lỗi trang; thanh cuộn kiểu máy bàn chiếm 15 px. Đo ở 320, 390, 640, 1024, 1279, 1280, 1440 px (cao 800).
+
+| Đo | Số |
+|---|---|
+| Bốn trang, tràn ngang `scrollWidth − clientWidth` (câu hỏi đo cả lúc mở đủ 6 câu) | 0 px từ 390; 15 px ở 320 |
+| "Liên hệ" (ngăn kéo dưới 1280, menu ngang từ 1280) | mở `/chi-nhanh`, cuộn 0, ngăn kéo đã đóng |
+| Liên kết chân trang, bấm từ cuối trang (cuộn tới 1.893 px) | đúng trang, cuộn về 0, ở cả 7 bề rộng; kể cả bấm lại trang đang đứng và liên kết "Chuyên khoa" có sẵn |
+| "Điều khoản sử dụng ví" (cao 800 và 560) | tới `#vi`; đỉnh mục cách mép trên 14,6 đến 15,3 px, mục nằm trọn trong khung nhìn |
+| "Bảo mật tài khoản", "Câu hỏi thường gặp" ở Ví | đúng trang, cuộn 0 |
+| Mở thẳng `/dieu-khoan-su-dung#vi` (1440×800) | cuộn 355, đỉnh mục 15 px |
+| Menu Admin | Toàn hệ thống 16 liên kết, Chi nhánh 12; 0 nút; 0 mục đã gỡ |
+| Hàng lọc phụ Admin Lịch hẹn | 5 cột một hàng từ 1024 (không hở mép phải), 2 cột ba hàng ở 640, 1 cột ở 320, 390 |
+| Ngăn kéo lịch làm việc | Admin: 0 liên kết "Quản lý lịch hẹn"; Lễ tân: 1 ở cả hai ngăn; khoảng đệm đáy 15 px ở mọi trường hợp |
+| "Cài đặt hệ thống" | tab "Nhắc lịch", không còn chữ "danh sách chờ" |
+| `/chi-nhanh/1` | không còn nút "Xem bác sĩ tại chi nhánh" |
+
+- Ở cao 800, từ 1024 px, đỉnh `#vi` dừng ở 28,6 px thay vì 15 px: lúc cuộn trang mới cuộn được tối đa 342 px, dữ liệu chân trang về sau làm tối đa thành 368 px (đo tại thời điểm gọi `scrollIntoView`). Mục vẫn nằm trọn trong khung nhìn.
+- **15 px ở 320 có từ trước:** `body { min-width: 320px }` (`styles/index.css`) cộng thanh cuộn 15 px.
+- **Admin Lịch hẹn tràn ngang ở màn hẹp, có từ trước và ngoài phạm vi:** 564 px (320), 494 (390), 244 (640), 24 (1024), 0 từ 1279. Phần tử thò ra là chữ `sr-only` trong bảng; khung `overflow-x-auto` ở `booking/appointments/admin/appointment-table.tsx` thiếu `relative`. PR này không sửa file đó.
+- RAM trống thấp nhất trong lượt đo lặp lại: 7,39 GB (40 mẫu, mỗi 5 giây). Lượt đo đầu không lấy mẫu trong lúc chạy nên đã đo lại; số hai lượt giống nhau.
+
+### 15.6 Còn mở
+
+- Chưa có frame Figma cho bốn trang thông tin: theo kiểu chữ các trang công khai sẵn có.
+- Câu "Kết nối dùng HTTPS." đúng trên staging, không đúng khi chạy ở máy.
+- Hộp ẩn đánh giá bác sĩ còn câu "…được ghi vào Nhật ký hành động." trong khi chưa có màn xem nhật ký (nhật ký vẫn ghi ở DB).
+- `TECH_DEBT` 146 và 242 còn nhắc ô lọc vô hiệu và mục mờ đã gỡ (cập nhật ở PR nhật ký).

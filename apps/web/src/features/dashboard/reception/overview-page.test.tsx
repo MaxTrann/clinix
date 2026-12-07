@@ -161,7 +161,7 @@ afterEach(() => {
 });
 
 describe('dashboard F3 — trang mở đầu và điều hướng', () => {
-  it('DLW-01, DNV-01: Lễ tân vào /le-tan ⇒ ở lại (không replace), "Tổng quan" sáng, menu chín mục; số không tham số, bảng theo NGÀY của máy chủ', async () => {
+  it('DLW-01, DNV-01: Lễ tân vào /le-tan ⇒ ở lại (không replace), "Tổng quan" sáng, menu tám mục (DMT-02); số không tham số, bảng theo NGÀY của máy chủ', async () => {
     await signIn();
     answer(SAMPLE);
     const router = renderAt('/le-tan');
@@ -175,7 +175,7 @@ describe('dashboard F3 — trang mở đầu và điều hướng', () => {
     expect(
       within(nav).getByRole('link', { name: 'Tổng quan' }),
     ).toHaveAttribute('aria-current', 'page');
-    expect(within(nav).getAllByRole('listitem')).toHaveLength(9);
+    expect(within(nav).getAllByRole('listitem')).toHaveLength(8);
     expect(dashboardCalls()).toHaveLength(1);
     expect(dashboardCalls()[0]).not.toContain('?');
     // Ngày và tên chi nhánh lấy từ máy chủ; bảng dùng đúng ngày đó, bốn trạng thái, không gửi chi nhánh (W5)
