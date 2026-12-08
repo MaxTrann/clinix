@@ -9,8 +9,14 @@ import { configureApp } from '../src/app.setup.js';
 import { SessionService } from '../src/auth/session/session.service.js';
 import { expectErrorResponse } from '../src/common/testing/error-assertions.js';
 import { resetTables } from '../src/database/testing/test-database.js';
+import { todayVN } from '../src/common/time/time.js';
 import { DoctorFixtures } from '../src/doctor/testing/doctor-fixtures.js';
 import { auditAdminControllers } from '../src/rbac/testing/admin-route-audit.js';
+import {
+  formatCalendarDate,
+  isoWeekdayOfEpochDay,
+  parseCalendarDate,
+} from '../src/scheduling/calendar-date.js';
 
 // Doctor B2 — POST /admin/doctor-shifts/preview qua HTTP thật + MySQL thật:
 // PC-03, PC-05, PC-06, PC-07, PC-08, PC-09, PC-10, PC-11, PC-12, PC-14, PC-15, PC-16, PC-17, PC-18, PC-25 (phần), BD-01.
@@ -20,8 +26,11 @@ describe('B2 — xem trước phân công', () => {
   let fx: DoctorFixtures;
   let sessions: SessionService;
   const url = '/admin/doctor-shifts/preview';
-  // Thứ Hai 2026-12-07 ở tương lai so với đồng hồ thật của test.
-  const MON = '2026-12-07';
+  // Thứ Hai cách hôm nay 2 đến 3 tuần theo đồng hồ thật nên không bao giờ thành ngày đã qua (ngày ghi cứng 2026-12-07 từng làm CI đỏ).
+  const FIRST_DAY = (parseCalendarDate(todayVN()) as number) + 14;
+  const MON_DAY = FIRST_DAY + ((8 - isoWeekdayOfEpochDay(FIRST_DAY)) % 7);
+  const monPlus = (offset: number) => formatCalendarDate(MON_DAY + offset);
+  const MON = monPlus(0);
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -108,7 +117,7 @@ describe('B2 — xem trước phân công', () => {
     const second = await fx.admin.doctor(branch);
     const res = await preview(
       rule([doctorId, second.account.taiKhoanId], {
-        denNgay: '2026-12-25',
+        denNgay: monPlus(18),
         thuTrongTuan: [1, 2, 3, 4, 5],
         cas: ['CaSang', 'CaChieu'],
       }),
@@ -151,8 +160,8 @@ describe('B2 — xem trước phân công', () => {
     );
     const res = await preview(
       rule([doctorId], {
-        tuNgay: '2026-12-13',
-        denNgay: '2026-12-13',
+        tuNgay: monPlus(6),
+        denNgay: monPlus(6),
         thuTrongTuan: [7],
       }),
       systemToken,
@@ -203,10 +212,10 @@ describe('B2 — xem trước phân công', () => {
   it('PC-14 vi phạm ở bác sĩ thứ hai ⇒ viPham[] đúng bác sĩ, ngày; bác sĩ đầu sạch', async () => {
     const { branch, doctor, doctorId, systemToken } = await setup();
     const second = await fx.admin.doctor(branch);
-    await fx.admin.shift(second.profile, { ngay: '2026-12-08', ca: 'CaSang' });
+    await fx.admin.shift(second.profile, { ngay: monPlus(1), ca: 'CaSang' });
     const res = await preview(
       rule([doctorId, second.account.taiKhoanId], {
-        denNgay: '2026-12-09',
+        denNgay: monPlus(2),
         thuTrongTuan: [1, 2, 3],
       }),
       systemToken,
@@ -215,7 +224,7 @@ describe('B2 — xem trước phân công', () => {
     expect(res.body.viPham).toEqual([
       {
         bacSiId: second.account.taiKhoanId,
-        ngay: '2026-12-08',
+        ngay: monPlus(1),
         ca: 'CaSang',
         maLoi: 'CA_DA_PHAN_CONG',
       },
@@ -232,23 +241,20 @@ describe('B2 — xem trước phân công', () => {
         maLoi,
       );
     await bad(
-      { tuNgay: '2026-12-01', denNgay: '2027-03-03', thuTrongTuan: every },
+      { tuNgay: monPlus(-6), denNgay: monPlus(86), thuTrongTuan: every },
       'KHOANG_NGAY_KHONG_HOP_LE',
     );
     await bad(
-      { tuNgay: '2026-12-08', denNgay: '2026-12-08' },
+      { tuNgay: monPlus(1), denNgay: monPlus(1) },
       'KHOANG_NGAY_KHONG_HOP_LE',
     );
-    await bad(
-      { tuNgay: '2026-12-08', denNgay: '2026-12-07' },
-      'KHOANG_NGAY_KHONG_HOP_LE',
-    );
+    await bad({ tuNgay: monPlus(1), denNgay: MON }, 'KHOANG_NGAY_KHONG_HOP_LE');
     const many = Array.from({ length: 20 }, (_, i) => String(i + 1));
     expectErrorResponse(
       await preview(
         rule(many, {
-          tuNgay: '2026-12-01',
-          denNgay: '2026-12-26',
+          tuNgay: monPlus(-6),
+          denNgay: monPlus(19),
           thuTrongTuan: every,
           cas: ['CaSang', 'CaChieu'],
         }),
