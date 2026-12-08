@@ -13,6 +13,7 @@ import { expectErrorResponse } from '../src/common/testing/error-assertions.js';
 import { resetTables } from '../src/database/testing/test-database.js';
 import { ShiftAssignmentRepository } from '../src/doctor/shifts/shift-assignment.repository.js';
 import { createGate } from '../src/doctor/testing/concurrency-harness.js';
+import { todayVN } from '../src/common/time/time.js';
 import { DoctorFixtures } from '../src/doctor/testing/doctor-fixtures.js';
 import { assertInvariants } from '../src/doctor/testing/invariants.js';
 import {
@@ -29,8 +30,11 @@ describe('B3 — phân công ca (ghi)', () => {
   let fx: DoctorFixtures;
   let sessions: SessionService;
   const url = '/admin/doctor-shifts';
-  // Thứ Hai 2026-12-07 ở tương lai so với đồng hồ thật của test.
-  const MON = '2026-12-07';
+  // Thứ Hai cách hôm nay 2 đến 3 tuần theo đồng hồ thật nên không bao giờ thành ngày đã qua (ngày ghi cứng 2026-12-07 từng làm CI đỏ).
+  const FIRST_DAY = (parseCalendarDate(todayVN()) as number) + 14;
+  const MON_DAY = FIRST_DAY + ((8 - isoWeekdayOfEpochDay(FIRST_DAY)) % 7);
+  const monPlus = (offset: number) => formatCalendarDate(MON_DAY + offset);
+  const MON = monPlus(0);
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -113,7 +117,7 @@ describe('B3 — phân công ca (ghi)', () => {
     const second = await fx.admin.doctor(branch);
     const res = await assign(
       rule([doctorId, second.account.taiKhoanId], {
-        denNgay: '2026-12-11',
+        denNgay: monPlus(4),
         thuTrongTuan: [1, 2, 3, 4, 5],
         cas: ['CaSang', 'CaChieu'],
       }),
@@ -235,7 +239,7 @@ describe('B3 — phân công ca (ghi)', () => {
     const second = await fx.admin.doctor(branch);
     await assign(
       rule([doctorId, second.account.taiKhoanId], {
-        denNgay: '2026-12-08',
+        denNgay: monPlus(1),
         thuTrongTuan: [1, 2],
         cas: ['CaSang', 'CaChieu'],
       }),
@@ -271,7 +275,7 @@ describe('B3 — phân công ca (ghi)', () => {
         typeof log.changes === 'string' ? JSON.parse(log.changes) : log.changes;
       expect(changes).toEqual({
         tu_ngay: MON,
-        den_ngay: '2026-12-08',
+        den_ngay: monPlus(1),
         thu_trong_tuan: [1, 2],
         ca: ['CaSang', 'CaChieu'],
         so_ca: 4,
@@ -297,8 +301,8 @@ describe('B3 — phân công ca (ghi)', () => {
       ca: 'CaSang',
     });
     await db.query(
-      "UPDATE khung_gio SET trang_thai = 'DangGiuCho', giu_cho_den = '2026-12-07 07:30:00' WHERE khung_gio_id = ?",
-      [slotIds[0]],
+      "UPDATE khung_gio SET trang_thai = 'DangGiuCho', giu_cho_den = ? WHERE khung_gio_id = ?",
+      [`${MON} 07:30:00`, slotIds[0]],
     );
     // CaChieu cùng ngày là ca mới; CaSang đã có nên không nằm trong yêu cầu.
     await assign(rule([doctorId], { cas: ['CaChieu'] }), systemToken).expect(
@@ -310,7 +314,7 @@ describe('B3 — phân công ca (ghi)', () => {
         [slotIds[0]],
       );
     expect(rows).toEqual([
-      { trangThai: 'DangGiuCho', giuChoDen: '2026-12-07 07:30:00' },
+      { trangThai: 'DangGiuCho', giuChoDen: `${MON} 07:30:00` },
     ]);
   });
 
