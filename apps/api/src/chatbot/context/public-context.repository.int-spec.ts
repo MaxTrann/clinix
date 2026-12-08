@@ -257,7 +257,7 @@ describe('PublicContextRepository.readEntities (MySQL thật)', () => {
     });
   });
 
-  it('B2-74: cọc 0 thì không có chính sách hoàn (null); cọc > 0 chưa có mốc thì mảng rỗng; không đòi mốc thì không đọc', async () => {
+  it('B2-74: cọc 0 thì không có chính sách hoàn (null); cọc > 0 chưa có mốc thì bảng mặc định; không đòi mốc thì không đọc', async () => {
     const branch = await seedBranch(world);
     const free = await seedDoctor(world, branch, {
       hoTen: 'A B',
@@ -277,7 +277,11 @@ describe('PublicContextRepository.readEntities (MySQL thật)', () => {
       refundServiceIds: [free.dichVuKhamId, paid.dichVuKhamId],
     });
     expect(got.services.get(free.dichVuKhamId)?.refund).toBeNull();
-    expect(got.services.get(paid.dichVuKhamId)?.refund).toEqual([]);
+    expect(got.services.get(paid.dichVuKhamId)?.refund).toEqual([
+      { soGioTruocToiThieu: 24, tyLeHoan: 100 },
+      { soGioTruocToiThieu: 2, tyLeHoan: 50 },
+      { soGioTruocToiThieu: 0, tyLeHoan: 0 },
+    ]);
 
     await seedRefundTiers(world.db, paid.dichVuKhamId, [[24, 100]]);
     const notAsked = await world.repository.readEntities({

@@ -10,7 +10,7 @@ import type {
 // Luật nghiệp vụ đầy đủ (giờ trùng, tỷ lệ tăng, tối đa 6 mốc…) là của máy chủ (`policy.rules.ts` của B10): web chỉ chặn những gì không thể gửi được (ô rỗng, chữ) và cọc vượt giá
 // (so trên CHUỖI bằng BigInt, không qua `Number`: WCP-06). Mọi chữ là [đề xuất] (Figma chưa có frame lỗi, PLAN 4.5).
 
-/** Bảng mẫu "Chính sách hủy / hoàn mặc định — Toàn hệ thống" (Figma `553:2`; Q7: chỉ là HẰNG ở web, không lưu; nút "Áp dụng bảng mẫu" chép vào mốc riêng). */
+/** Bảng mẫu "Chính sách hủy / hoàn mặc định — Toàn hệ thống" (Figma `553:2`; hằng, không lưu ở DB). API áp CÙNG bảng này cho dịch vụ chưa khai mốc (`DEFAULT_REFUND_TIERS`); đổi một nơi phải đổi nơi kia. */
 export const DEFAULT_TIERS: readonly RefundTier[] = [
   { soGioTruocToiThieu: 24, tyLeHoan: 100 },
   { soGioTruocToiThieu: 2, tyLeHoan: 50 },
@@ -126,8 +126,8 @@ export function buildInput(
     : { errors, input: { mucDatCoc: deposit, moc } };
 }
 
-/** Cảnh báo WCP-04: có cọc mà không có mốc nào ⇒ Bệnh nhân hủy sẽ không được hoàn (vẫn lưu được, booking Q15). */
-export function noRefundWarning(draft: PolicyDraft): boolean {
+/** Lưu ý WCP-04: có cọc mà không có mốc riêng ⇒ hệ thống áp bảng mặc định (vẫn lưu được). */
+export function defaultPolicyNotice(draft: PolicyDraft): boolean {
   const deposit = draft.deposit.trim();
   return (
     DEPOSIT_DIGITS.test(deposit) && deposit !== '0' && draft.tiers.length === 0

@@ -196,7 +196,7 @@ describe('màn Đặt cọc & Hoàn tiền (payment F5)', () => {
     const { api } = renderDepositPolicy();
     fireEvent.click(await serviceButton(/Tim mạch/));
     const warning =
-      'Có đặt cọc nhưng chưa có mốc hoàn nào: Bệnh nhân hủy lịch sẽ không được hoàn cọc.';
+      'Chưa có mốc hoàn riêng: hệ thống áp dụng bảng mặc định. Muốn không hoàn cọc, thêm mốc 0 giờ với 0%.';
     expect(await depositInput()).toHaveValue('0');
     expect(screen.queryByText(warning)).toBeNull();
     type(await depositInput(), '100000');

@@ -714,7 +714,7 @@ Loại: **U** đơn vị, **I** tích hợp (MySQL thật), **E** e2e qua `AppMo
 | CSD-10 | I | ép lỗi ở `INSERT` mốc giữa chừng ⇒ hoàn tác trọn, mốc cũ còn nguyên | HĐK thất bại · B10 |
 | CSD-11 ★ | I | **không hồi tố:** lịch tạo trước giữ snapshot cũ, lịch tạo sau (qua `create` thật) chụp chính sách mới | HĐK; Q4 booking · B10 |
 | CSD-12 ★ | I | lịch `ChoThanhToan` tạo trước khi đổi cọc vẫn đòi đúng `tien_coc_snapshot` cũ ở thanh toán | E6 · B10, B5 |
-| CSD-13 | I | cọc > 0 và mảng mốc rỗng ⇒ lưu được; lịch tạo sau có `chinh_sach_hoan_snapshot = []` (không hoàn) | booking Q15 · B10 |
+| CSD-13 | I | cọc > 0 và mảng mốc rỗng ⇒ lưu được; lịch tạo sau chụp bảng mặc định (đổi 08/12, TRACKING §9) | booking Q15 · B10 |
 | CSD-14 | E | đúng vai trò: Quản trị viên `ToanHeThong` 200; `ChiNhanh`, Bệnh nhân, Lễ tân, Bác sĩ 403; chưa đăng nhập 401 | Q10 · B10 |
 | CSD-15 | E | dịch vụ không tồn tại ⇒ 404 cùng thân; khoá lạ ở thân ⇒ 400 `TRUONG_KHONG_DUOC_PHEP`; `Cache-Control: no-store` | 5.11 · B10 |
 | CSD-16 | I | hai PUT đồng thời cùng dịch vụ ⇒ kết quả là MỘT bản trọn vẹn, không trộn mốc | DTT · B10 |

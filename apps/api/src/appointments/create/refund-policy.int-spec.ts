@@ -3,6 +3,13 @@ import { useIntegrationHooks } from '../../auth/testing/int-hooks.js';
 import { BookingFixtures } from '../testing/booking-fixtures.js';
 import { RefundPolicyReader } from './refund-policy.js';
 
+// Bảng mặc định cho dịch vụ chưa khai mốc (quyết định 08/12/2026)
+const DEFAULT_SNAPSHOT = [
+  { so_gio_truoc_toi_thieu: 24, ty_le_hoan: 100 },
+  { so_gio_truoc_toi_thieu: 2, ty_le_hoan: 50 },
+  { so_gio_truoc_toi_thieu: 0, ty_le_hoan: 0 },
+];
+
 // Task B7 — BCK-04 (TRACKING booking 3.18.3): `RefundPolicyReader` trên bảng `moc_hoan_tien` THẬT (P6 đã merge, dựng bằng migration): chỉ mốc của ĐÚNG dịch vụ, sắp giảm dần, không mốc ⇒ `[]`,
 // cọc 0 ⇒ `null` mà KHÔNG truy vấn bảng. Hàm thuần và em giả: refund-policy.spec.ts (BCK-03). Dữ liệu giả.
 let db: DataSource;
@@ -80,13 +87,13 @@ describe('RefundPolicyReader trên moc_hoan_tien thật (BCK-04)', () => {
     }
   });
 
-  it('BCK-04 cọc > 0 mà dịch vụ chưa có mốc ⇒ mảng RỖNG (không hoàn), khác null; dù dịch vụ khác có mốc', async () => {
+  it('BCK-04 cọc > 0 mà dịch vụ chưa có mốc ⇒ bảng mặc định, không lấy nhầm mốc của dịch vụ khác', async () => {
     const withTiers = (await fx.admin.catalog()).service.dichVuKhamId;
     const without = (await fx.admin.catalog()).service.dichVuKhamId;
     await addTiers(withTiers, [[24, 100]]);
 
     expect(await reader.read(db.manager, without, '50000.00')).toStrictEqual(
-      [],
+      DEFAULT_SNAPSHOT,
     );
   });
 
@@ -118,9 +125,9 @@ describe('RefundPolicyReader trên moc_hoan_tien thật (BCK-04)', () => {
     ).toStrictEqual([{ so_gio_truoc_toi_thieu: 24, ty_le_hoan: 100 }]);
     expect(
       await reader.read(db.manager, '9007199254740992', '10.00'),
-    ).toStrictEqual([]);
+    ).toStrictEqual(DEFAULT_SNAPSHOT);
     expect(
       await reader.read(db.manager, '9007199254740994', '10.00'),
-    ).toStrictEqual([]);
+    ).toStrictEqual(DEFAULT_SNAPSHOT);
   });
 });

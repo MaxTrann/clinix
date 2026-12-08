@@ -2,6 +2,7 @@ import type { EntityManager } from 'typeorm';
 import { vi } from 'vitest';
 import {
   buildRefundPolicySnapshot,
+  DEFAULT_REFUND_TIERS,
   RefundPolicyReader,
   toRefundPolicyView,
 } from './refund-policy.js';
@@ -19,11 +20,18 @@ describe('buildRefundPolicySnapshot: ba trường hợp (Q15, Q16)', () => {
     expect(buildRefundPolicySnapshot('0.00', [])).toBeNull();
   });
 
-  it('BCK-03 cọc > 0 và chưa có mốc ⇒ mảng RỖNG (= không hoàn), khác null', () => {
-    const snapshot = buildRefundPolicySnapshot('50000.00', []);
+  it('BCK-03 cọc > 0 và chưa có mốc ⇒ bảng mặc định 24 giờ 100%, 2 giờ 50%, 0 giờ 0%', () => {
+    expect(buildRefundPolicySnapshot('50000.00', [])).toStrictEqual([
+      { so_gio_truoc_toi_thieu: 24, ty_le_hoan: 100 },
+      { so_gio_truoc_toi_thieu: 2, ty_le_hoan: 50 },
+      { so_gio_truoc_toi_thieu: 0, ty_le_hoan: 0 },
+    ]);
+  });
 
-    expect(snapshot).toStrictEqual([]);
-    expect(snapshot).not.toBeNull();
+  it('BCK-03 mốc riêng 0 giờ 0% giữ nguyên (cách khai "không hoàn"), không bị thay bằng bảng mặc định', () => {
+    expect(buildRefundPolicySnapshot('50000.00', [tier(0, 0)])).toStrictEqual([
+      { so_gio_truoc_toi_thieu: 0, ty_le_hoan: 0 },
+    ]);
   });
 
   it('BCK-03 cọc > 0 có mốc ⇒ giảm dần theo số giờ, dù đầu vào lộn thứ tự', () => {
@@ -156,11 +164,11 @@ describe('RefundPolicyReader (đơn vị, em giả)', () => {
     ]);
   });
 
-  it('BCK-04 cọc > 0 và bảng không có mốc của dịch vụ ⇒ mảng rỗng', async () => {
+  it('BCK-04 cọc > 0 và bảng không có mốc của dịch vụ ⇒ bảng mặc định', async () => {
     const { em } = build([]);
 
     expect(await new RefundPolicyReader().read(em, '7', '10.00')).toStrictEqual(
-      [],
+      buildRefundPolicySnapshot('10.00', DEFAULT_REFUND_TIERS),
     );
   });
 });

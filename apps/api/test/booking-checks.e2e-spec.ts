@@ -189,7 +189,7 @@ describe('POST /booking/checks: đường thành công (DL-24, BCK-11)', () => {
     expect(tomTat.tienCoc).toBe(gia.mucDatCoc);
   });
 
-  it('BCK-05, BCK-06 cọc > 0: chinhSachHoan từ moc_hoan_tien thật (chưa mốc ⇒ []; có mốc ⇒ giảm dần camelCase) và soDuVi từ cổng ví; cọc 0 thì chinhSachHoan null, soDuVi null', async () => {
+  it('BCK-05, BCK-06 cọc > 0: chinhSachHoan từ moc_hoan_tien thật (chưa mốc ⇒ bảng mặc định; có mốc ⇒ giảm dần camelCase) và soDuVi từ cổng ví; cọc 0 thì chinhSachHoan null, soDuVi null', async () => {
     const w = await world();
     const wallet = portOf<WalletBalancePort>(WALLET_BALANCE_PORT);
     const available = vi
@@ -206,7 +206,11 @@ describe('POST /booking/checks: đường thành công (DL-24, BCK-11)', () => {
       ['50000.00', w.dichVuKhamId],
     );
     const noTiers = resultOf(await w.checkSlot(0, w.token)).tomTat;
-    expect(noTiers.chinhSachHoan).toStrictEqual([]);
+    expect(noTiers.chinhSachHoan).toStrictEqual([
+      { soGioTruocToiThieu: 24, tyLeHoan: 100 },
+      { soGioTruocToiThieu: 2, tyLeHoan: 50 },
+      { soGioTruocToiThieu: 0, tyLeHoan: 0 },
+    ]);
     expect(noTiers.soDuVi).toBe('99000.00');
     expect(available).toHaveBeenCalledTimes(1);
     expect(available).toHaveBeenCalledWith(w.patientId);

@@ -16,7 +16,7 @@ import {
   buildInput,
   draftFromPolicy,
   emptyTier,
-  noRefundWarning,
+  defaultPolicyNotice,
   saveFeedbackFor,
   templateTiers,
   type FieldErrors,
@@ -302,13 +302,13 @@ function PolicyForm({
         </button>
       </fieldset>
 
-      {noRefundWarning(draft) && (
+      {defaultPolicyNotice(draft) && (
         <p className="flex items-start gap-2 rounded-xl border border-warning-line bg-warning-soft px-3 py-2 text-sm text-warning">
           <AlertTriangle
             aria-hidden="true"
             className="mt-0.5 size-4 shrink-0"
           />
-          {POLICY_TEXT.noRefundWarning}
+          {POLICY_TEXT.defaultPolicyNotice}
         </p>
       )}
 

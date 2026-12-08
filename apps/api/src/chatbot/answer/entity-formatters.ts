@@ -84,7 +84,7 @@ export function formatWeeklyHours(rows: readonly ScheduleRow[]): string {
 }
 
 /**
- * Mốc hoàn của dịch vụ. `null` là dịch vụ không đặt cọc (không có chính sách); `[]` là có cọc mà chưa có mốc (không hoàn);
+ * Mốc hoàn của dịch vụ. `null` là dịch vụ không đặt cọc (không có chính sách); `[]` là không hoàn (`RefundPolicyReader` thay bằng bảng mặc định khi dịch vụ chưa khai mốc);
  * còn lại sắp theo số giờ GIẢM DẦN rồi nêu từng khoảng. Quá giờ hẹn luôn không hoàn (`refund-calculator.ts`).
  */
 export function formatRefundTiers(

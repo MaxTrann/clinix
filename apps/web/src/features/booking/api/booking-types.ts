@@ -46,7 +46,7 @@ export interface BookingConfirmation extends BookingSummary {
   phuPhi: string;
   giaApDung: string;
   tienCoc: string;
-  // `null` khi cọc 0; `[]` khi cọc > 0 mà chưa có mốc (không hoàn); mảng mốc giảm dần khi có
+  // `null` khi cọc 0; cọc > 0 thì mảng mốc giảm dần (chưa khai mốc: bảng mặc định)
   chinhSachHoan: RefundTier[] | null;
   // Khoá LUÔN có mặt: chuỗi hoặc `null` (cọc 0, hay cổng ví còn là bản `Noop`). `null` KHÔNG có nghĩa "không đủ tiền".
   soDuVi: string | null;

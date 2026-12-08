@@ -48,7 +48,7 @@ export interface BookingSummary {
   phuPhi: string;
   giaApDung: string;
   tienCoc: string;
-  /** `null` khi cọc 0; `[]` khi cọc > 0 chưa có mốc (không hoàn); mảng giảm dần khi có mốc */
+  /** `null` khi cọc 0; cọc > 0 thì mảng mốc giảm dần (chưa khai mốc: bảng mặc định) */
   chinhSachHoan: RefundTierView[] | null;
   /** Chỉ hỏi cổng ví khi cọc > 0; `null` khi cọc 0 hoặc chưa có ví thật. Khoá LUÔN có mặt. `null` KHÔNG có nghĩa là thiếu tiền */
   soDuVi: string | null;

@@ -6,7 +6,7 @@ export const WITHDRAW_TEXT = {
   // Figma `431:2`: "Tối đa 350.000đ (số dư khả dụng hiện tại)" (số lấy từ API)
   maxHint: (max: string) => `Tối đa ${max} (số dư khả dụng hiện tại)`,
   notice:
-    'Số dư không bị trừ ngay — chỉ bị trừ khi Admin duyệt yêu cầu. Thông tin tài khoản nhận tiền sẽ thu thập ở bước sau.',
+    'Số dư không bị trừ ngay — chỉ bị trừ khi Admin duyệt yêu cầu. Việc chuyển tiền được thực hiện ngoài hệ thống.',
   submit: 'Gửi yêu cầu rút tiền',
   // Figma `437:2`
   held: (amount: string) =>
