@@ -1,4 +1,5 @@
 import { Mail, MapPin, Phone } from 'lucide-react';
+import type { MouseEvent } from 'react';
 import { BrandMark } from '../../../shared/ui/brand-mark';
 import { Link } from 'react-router';
 import type { ClinicInfo, SpecialtySummary } from '../api/search-types';
@@ -25,6 +26,14 @@ const LINK_CLASS = 'text-sm text-gray-300 hover:text-white';
 // Các `ul` liên kết cũng đặt `text-sm`: dòng của `li` lấy cỡ chữ gốc 15 px (cao 22,5 px) nếu chỉ `a` nhỏ hơn;
 // Figma 257:1038 mỗi dòng cao 19 px, cách nhau 7,5 px (đo 1440 px: dòng 22,5 px làm cột cao hơn 3,75 px mỗi mục).
 
+// Chân trang nằm cuối trang và react-router giữ nguyên vị trí cuộn khi đổi route: bấm liên kết thì đưa lên đầu trang đích.
+// Bấm để mở tab hay cửa sổ khác (nút giữa, kèm Ctrl/Cmd/Shift/Alt) thì trang đang đứng giữ nguyên.
+function scrollToTop(event: MouseEvent) {
+  if (event.button !== 0) return;
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  window.scrollTo(0, 0);
+}
+
 function FooterLink({ item }: { item: PublicNavItem }) {
   if (!item.to) {
     return (
@@ -35,7 +44,7 @@ function FooterLink({ item }: { item: PublicNavItem }) {
     );
   }
   return (
-    <Link to={item.to} className={LINK_CLASS}>
+    <Link to={item.to} className={LINK_CLASS} onClick={scrollToTop}>
       {item.label}
     </Link>
   );
@@ -102,6 +111,7 @@ export function PublicFooter({
                     <Link
                       to={`/chuyen-khoa/${encodeURIComponent(item.chuyenKhoaId)}`}
                       className={LINK_CLASS}
+                      onClick={scrollToTop}
                     >
                       {item.ten}
                     </Link>

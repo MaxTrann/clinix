@@ -3,6 +3,7 @@ import {
   CONFIG_PATH,
   FULL_CONFIG,
   apiError,
+  FIELD_LABEL,
   fieldOf,
   installFetch,
   json,
@@ -19,8 +20,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe('CHF5-20 tải thành công: nhóm tham số, bốn tab, đủ 12 giá trị (CH-20)', () => {
-  it('CHF5-20 hiện tiêu đề, bốn tab (tab đầu được chọn), giá trị và nhãn của cả 12 tham số', async () => {
+describe('CHF5-20 tải thành công: nhóm tham số, bốn tab, đủ giá trị của 10 tham số có ô (CH-20)', () => {
+  it('CHF5-20 hiện tiêu đề, bốn tab (tab đầu được chọn), giá trị và nhãn của 10 tham số có ô; DMT-06 không có ô danh sách chờ', async () => {
     const api = installFetch(() => json(FULL_CONFIG));
     renderConfigPage();
 
@@ -35,7 +36,7 @@ describe('CHF5-20 tải thành công: nhóm tham số, bốn tab, đủ 12 giá 
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map((tab) => tab.textContent)).toEqual([
       'Lịch khám & tiếp đón',
-      'Danh sách chờ & nhắc lịch',
+      'Nhắc lịch',
       'Quy tắc nâng cao',
       'Lịch sử thay đổi',
     ]);
@@ -53,8 +54,6 @@ describe('CHF5-20 tải thành công: nhóm tham số, bốn tab, đủ 12 giá 
       ['nguongNoShow', '3'],
       ['soLichHenToiDaMoiHoSo', '3'],
       ['soLanTuDoiLichToiDa', '2'],
-      ['soMucChoToiDa', '2'],
-      ['thoiHanPhanHoiLoiMoi', '60'],
       ['soNgayBaoTruocDoiGioLam', '3'],
       ['trongSoW1', '0,60'],
       ['trongSoW2', '0,40'],
@@ -66,6 +65,13 @@ describe('CHF5-20 tải thành công: nhóm tham số, bốn tab, đủ 12 giá 
       '24',
       '2',
     ]);
+
+    // DMT-06 (07/12/2026): hai tham số của danh sách chờ (chưa làm) có giá trị từ máy chủ nhưng không có ô
+    expect(screen.queryByLabelText(FIELD_LABEL.soMucChoToiDa)).toBeNull();
+    expect(
+      screen.queryByLabelText(FIELD_LABEL.thoiHanPhanHoiLoiMoi),
+    ).toBeNull();
+    expect(screen.queryByText(/danh sách chờ/i)).toBeNull();
 
     // Đúng một lần GET, không PUT, không banner "chưa cấu hình", không nút "Đã sửa"
     expect(
@@ -91,12 +97,10 @@ describe('CHF5-20 tải thành công: nhóm tham số, bốn tab, đủ 12 giá 
       screen.getByRole('tabpanel', { name: 'Lịch khám & tiếp đón' }),
     ).toBeVisible();
     expect(
-      document.getElementById('system-config-panel-waitlist'),
+      document.getElementById('system-config-panel-reminders'),
     ).toHaveAttribute('hidden');
-    openTab('Danh sách chờ & nhắc lịch');
-    expect(
-      screen.getByRole('tabpanel', { name: 'Danh sách chờ & nhắc lịch' }),
-    ).toBeVisible();
+    openTab('Nhắc lịch');
+    expect(screen.getByRole('tabpanel', { name: 'Nhắc lịch' })).toBeVisible();
     expect(
       screen.getByRole('group', { name: 'Mốc nhắc trước giờ hẹn' }),
     ).toBeInTheDocument();

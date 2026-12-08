@@ -221,3 +221,8 @@ Việc chưa làm; cập nhật cột "Trạng thái" khi hai bên đã thống 
 - Test WA-17 `[đề xuất]`: đỏ trước khi sửa; sau khi sửa `doctor/admin/approvals` 4 file 63/63.
 - Cùng đợt với thẻ đầu ngăn hồ sơ bác sĩ; đột biến và số đo Chromium ghi ở TRACKING `admin` mục 10.
 - Figma `583:2` chưa sửa theo.
+
+## 9. Admin không còn liên kết "Quản lý lịch hẹn" trong ngăn kéo lịch làm việc (07/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review; nhánh `feat/web-trang-thong-tin-don-muc-thua` trên `origin/main` `63fa2ca`; chỉ web)
+
+- Ngăn "Chi tiết ca" và "Chi tiết ngày" dùng chung: liên kết chỉ dựng cho Lễ tân (`withAppointments`); trước đây Admin thấy một nút vô hiệu.
+- Bản đầy đủ (quyết định, kiểm, đột biến, đo Chromium): TRACKING `search` mục 15.

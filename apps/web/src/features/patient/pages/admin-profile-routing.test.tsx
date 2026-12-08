@@ -77,7 +77,7 @@ describe('mục menu và đường dẫn của Quản trị viên (KG-04, KG-06)
     ).toHaveAttribute('href', '/admin/thong-tin-phong-kham');
   });
 
-  it('AQ-03 KG-04 chỉ mục này đổi từ nút vô hiệu thành liên kết: mười sáu liên kết, mọi nút còn lại vô hiệu, "Thông báo" ngay trên là liên kết từ notification F3; nhãn và thứ tự nhóm "Tài khoản" không đổi', async () => {
+  it('AQ-03 KG-04 chỉ mục này đổi từ nút vô hiệu thành liên kết: mười sáu liên kết, menu không còn nút vô hiệu (DMT-03), "Thông báo" ngay trên là liên kết từ notification F3; nhãn và thứ tự nhóm "Tài khoản" không đổi', async () => {
     await renderAdminProfilePage();
     const menu = menuOf(await adminSidebar());
 
@@ -112,12 +112,8 @@ describe('mục menu và đường dẫn của Quản trị viên (KG-04, KG-06)
       'Thông báo',
       'Thông tin cá nhân',
     ]);
-    const buttons = within(menu).getAllByRole('button');
-    expect(buttons.length).toBeGreaterThan(0);
-    for (const button of buttons) expect(button).toBeDisabled();
-    expect(
-      within(menu).queryByRole('button', { name: 'Thông tin cá nhân' }),
-    ).toBeNull();
+    // DMT-03 (07/12/2026): các mục chưa làm đã bỏ, menu chỉ còn liên kết
+    expect(within(menu).queryByRole('button')).toBeNull();
     expect(
       within(menu).getByRole('link', { name: 'Thông báo' }),
     ).toHaveAttribute('href', '/admin/thong-bao');

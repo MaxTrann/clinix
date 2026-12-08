@@ -563,7 +563,7 @@ describe('ngăn kéo "Chi tiết ngày" của Lễ tân (G11)', () => {
 });
 
 describe('Admin dùng chung ngăn kéo nhưng KHÔNG gọi API của Lễ tân', () => {
-  it('DUX6-52 nguồn "admin": mở ngăn kéo ca và ngày không gọi /reception/appointments; nút "Quản lý lịch hẹn" vẫn vô hiệu', async () => {
+  it('DUX6-52 DMT-05 nguồn "admin": mở ngăn kéo ca và ngày không gọi /reception/appointments; không có nút "Quản lý lịch hẹn" nào', async () => {
     fetchMock.mockImplementation((input) => {
       const url = new URL(String(input), 'http://localhost');
       if (url.pathname.endsWith('/admin/doctor-shifts/doctors'))
@@ -598,9 +598,7 @@ describe('Admin dùng chung ngăn kéo nhưng KHÔNG gọi API của Lễ tân',
     const drawer = await openShift(
       /ThS.BS. Nguyễn Minh Anh, Ca sáng, Thứ 4, 14\/10\/2026/,
     );
-    expect(
-      within(drawer).getByRole('button', { name: /Quản lý lịch hẹn/ }),
-    ).toHaveAttribute('aria-disabled', 'true');
+    expect(within(drawer).queryByText(/Quản lý lịch hẹn/)).toBeNull();
     expect(within(drawer).queryByRole('link')).toBeNull();
     expect(within(drawer).queryByText('Lịch hẹn trong ca')).toBeNull();
     fireEvent.click(within(drawer).getByRole('button', { name: 'Đóng' }));
@@ -612,9 +610,9 @@ describe('Admin dùng chung ngăn kéo nhưng KHÔNG gọi API của Lễ tân',
     const day = await screen.findByRole('dialog', {
       name: 'Thứ 4, 14/10/2026',
     });
-    expect(
-      within(day).getByRole('button', { name: /Xem trong Quản lý lịch hẹn/ }),
-    ).toHaveAttribute('aria-disabled', 'true');
+    expect(within(day).queryByText(/Quản lý lịch hẹn/)).toBeNull();
+    expect(within(day).queryByRole('link')).toBeNull();
+    expect(within(day).getByRole('button', { name: 'Đóng' })).toBeVisible();
     expect(appointmentCalls()).toHaveLength(0);
   });
 });

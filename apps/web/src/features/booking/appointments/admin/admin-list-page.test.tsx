@@ -139,7 +139,7 @@ const follows = (before: HTMLElement, after: HTMLElement) =>
   );
 
 describe('bộ lọc theo Figma 511:2 và cột Thanh toán (F12)', () => {
-  it('UIF-08 hàng 1 = ô tìm + `Từ ngày` + `Đến ngày`, hàng 2 = sáu ô chọn đúng thứ tự Figma (`Thanh toán` cuối); ô tìm bo vừa (không hình viên thuốc); mỗi ô chọn có mũi tên tự vẽ', async () => {
+  it('UIF-08 hàng 1 = ô tìm + `Từ ngày` + `Đến ngày`, hàng 2 = năm ô chọn đúng thứ tự Figma (DMT-04: ô `Thanh toán` chưa dùng được đã bỏ); ô tìm bo vừa (không hình viên thuốc); mỗi ô chọn có mũi tên tự vẽ', async () => {
     renderAdminAppointments(LIST_URL);
     await listLoaded();
     const row2 = [
@@ -148,9 +148,8 @@ describe('bộ lọc theo Figma 511:2 và cột Thanh toán (F12)', () => {
       'Bác sĩ',
       'Loại dịch vụ',
       'Trạng thái lịch',
-      'Thanh toán',
     ].map((name) => screen.getByRole('combobox', { name }));
-    // Đúng sáu ô chọn trên trang và đúng thứ tự (so bằng danh tính phần tử, không so cấu trúc)
+    // Đúng năm ô chọn trên trang và đúng thứ tự (so bằng danh tính phần tử, không so cấu trúc)
     const allBoxes = screen.getAllByRole('combobox');
     expect(allBoxes).toHaveLength(row2.length);
     allBoxes.forEach((box, index) => expect(box).toBe(row2[index]));
@@ -162,10 +161,12 @@ describe('bộ lọc theo Figma 511:2 và cột Thanh toán (F12)', () => {
     expect(follows(row1[0], row1[1])).toBe(true);
     expect(follows(row1[1], row1[2])).toBe(true);
     expect(follows(row1[2], row2[0])).toBe(true);
-    // Ô tìm và hai ô ngày chung MỘT hàng lưới; sáu ô chọn chung một hàng lưới khác
+    // Ô tìm và hai ô ngày chung MỘT hàng lưới; năm ô chọn chung một hàng lưới khác
     expect(row1[0].closest('.grid')).toBe(row1[1].closest('.grid'));
     expect(row1[1].closest('.grid')).toBe(row1[2].closest('.grid'));
-    expect(row2[0].closest('.grid')).toBe(row2[5].closest('.grid'));
+    expect(row2[0].closest('.grid')).toBe(row2[4].closest('.grid'));
+    // Lưới chia đúng bằng số ô, không để cột trống ở cuối hàng
+    expect(row2[0].closest('.grid')).toHaveClass('lg:grid-cols-5');
     expect(row1[0].closest('.grid')).not.toBe(row2[0].closest('.grid'));
     // Nhãn nhìn thấy "Tìm kiếm" đứng trên ô tìm
     expect(screen.getByText('Tìm kiếm', { selector: 'p' })).toBeVisible();
@@ -240,13 +241,14 @@ describe('bộ lọc theo Figma 511:2 và cột Thanh toán (F12)', () => {
     expect(screen.queryByText(/thanh toán đủ/i)).toBeNull();
   });
 
-  it('UIF-09 ô lọc `Thanh toán` VÔ HIỆU kèm "Chưa được triển khai" (B4 không có tham số): không gửi `thanhToan`, đổi ô khác cũng không gửi', async () => {
+  it('UIF-09 DMT-04 không còn ô lọc `Thanh toán` (B4 không có tham số); cột `Thanh toán` của bảng giữ nguyên; không gửi `thanhToan`', async () => {
     const { api } = renderAdminAppointments(LIST_URL);
-    await listLoaded();
-    const payment = screen.getByRole('combobox', { name: 'Thanh toán' });
-    expect(payment).toBeDisabled();
-    expect(payment).toHaveAccessibleDescription('Chưa được triển khai');
-    expect(within(payment).getAllByRole('option')).toHaveLength(1);
+    const region = await listLoaded();
+    expect(screen.queryByRole('combobox', { name: 'Thanh toán' })).toBeNull();
+    expect(screen.queryByText(/chưa được triển khai/i)).toBeNull();
+    expect(
+      within(region).getByRole('columnheader', { name: 'Thanh toán' }),
+    ).toBeVisible();
     fireEvent.change(
       screen.getByRole('combobox', { name: 'Trạng thái lịch' }),
       {

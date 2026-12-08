@@ -35,39 +35,24 @@ interface DrawerProps {
   // Ô hoặc tiêu đề cột đã mở ngăn kéo: nhận lại focus khi đóng
   returnFocusRef: RefObject<HTMLElement | null>;
   onClose: () => void;
-  // Chỉ Lễ tân (doctor UX6): hiện lịch hẹn và bật nút "Quản lý lịch hẹn". Admin dùng chung ngăn kéo nhưng `GET /reception/appointments` chỉ cho `LeTan`
-  // (Admin nhận 403), nên Admin để `false`: không gọi API và nút giữ nguyên vô hiệu.
+  // Chỉ Lễ tân (doctor UX6): hiện lịch hẹn và liên kết "Quản lý lịch hẹn". Admin dùng chung ngăn kéo nhưng `GET /reception/appointments` chỉ cho `LeTan`
+  // (Admin nhận 403), nên Admin để `false`: không gọi API, không có liên kết.
   withAppointments?: boolean;
 }
 
 const DRAWER_WIDTH = 'max-w-md';
-const DISABLED_ACTION =
-  'flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-gray-200 text-sm font-semibold text-gray-600';
+// Chân ngăn kéo: nút cuối cùng (Đóng, Gỡ ca hay liên kết) không giữ khoảng cách dưới
+const FOOTER_CLASS = 'border-t border-gray-100 px-6 py-4 [&>:last-child]:mb-0';
 const LINK_ACTION =
   'flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-brand-strong text-sm font-semibold text-white transition-colors hover:bg-cyan-800';
 
-// Nút dẫn sang "Quản lý lịch hẹn" (booking F8; doctor UX6 bật cho Lễ tân). Có `href` ⇒ liên kết thật (react-router `Link`, không tải lại trang);
-// không có ⇒ nút vô hiệu như trước (Admin). Vô hiệu dùng `aria-disabled` thay cho `disabled` để trình đọc màn hình vẫn đọc được lý do và Tab vẫn dừng ở nút.
-function BookingLinkButton({ label, href }: { label: string; href?: string }) {
-  if (href !== undefined)
-    return (
-      <Link to={href} className={LINK_ACTION}>
-        <CalendarDays aria-hidden="true" className="size-4" />
-        {label}
-      </Link>
-    );
+// Liên kết sang "Quản lý lịch hẹn" của Lễ tân (booking F8; doctor UX6). Chỉ Lễ tân: Admin chưa có trang nhận bộ lọc ngày/bác sĩ này.
+function BookingLink({ label, href }: { label: string; href: string }) {
   return (
-    <button
-      type="button"
-      aria-disabled="true"
-      title="Chưa được triển khai"
-      onClick={(event) => event.preventDefault()}
-      className={DISABLED_ACTION}
-    >
+    <Link to={href} className={LINK_ACTION}>
       <CalendarDays aria-hidden="true" className="size-4" />
       {label}
-      <span className="sr-only"> (chưa được triển khai)</span>
-    </button>
+    </Link>
   );
 }
 
@@ -144,7 +129,7 @@ export function ShiftDrawer({
           <ShiftAppointments doctor={doctor} shift={shift} />
         )}
       </div>
-      <div className="border-t border-gray-100 px-6 py-4">
+      <div className={FOOTER_CLASS}>
         <button
           ref={closeRef}
           type="button"
@@ -154,17 +139,15 @@ export function ShiftDrawer({
           Đóng
         </button>
         {actions}
-        <BookingLinkButton
-          label="Quản lý lịch hẹn"
-          href={
-            withAppointments
-              ? receptionAppointmentsHref({
-                  day: shift.ngay,
-                  doctorId: doctor.bacSiId,
-                })
-              : undefined
-          }
-        />
+        {withAppointments && (
+          <BookingLink
+            label="Quản lý lịch hẹn"
+            href={receptionAppointmentsHref({
+              day: shift.ngay,
+              doctorId: doctor.bacSiId,
+            })}
+          />
+        )}
       </div>
     </ModalFrame>
   );
@@ -338,7 +321,7 @@ function DayDrawerView({
           );
         })}
       </div>
-      <div className="border-t border-gray-100 px-6 py-4">
+      <div className={FOOTER_CLASS}>
         <button
           ref={closeRef}
           type="button"
@@ -347,12 +330,12 @@ function DayDrawerView({
         >
           Đóng
         </button>
-        <BookingLinkButton
-          label="Xem trong Quản lý lịch hẹn"
-          href={
-            withAppointments ? receptionAppointmentsHref({ day }) : undefined
-          }
-        />
+        {withAppointments && (
+          <BookingLink
+            label="Xem trong Quản lý lịch hẹn"
+            href={receptionAppointmentsHref({ day })}
+          />
+        )}
       </div>
     </ModalFrame>
   );

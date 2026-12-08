@@ -159,7 +159,8 @@ describe('route quản trị bài viết (ABW-01)', () => {
     await renderApp('/admin', { scope: CHI_NHANH });
 
     const nav = within(await sidebar());
-    expect(await nav.findByText('Nhật ký hành động')).toBeVisible();
+    // Mốc chờ: một mục cùng nhóm mà Admin chi nhánh vẫn thấy, để ca âm không đúng chỉ vì menu chưa vẽ
+    expect(await nav.findByText('Kiểm duyệt đánh giá')).toBeVisible();
     expect(nav.queryByText('Bài viết')).toBeNull();
     expect(nav.queryByRole('link', { name: 'Bài viết' })).toBeNull();
   });

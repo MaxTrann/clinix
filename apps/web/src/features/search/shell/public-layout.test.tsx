@@ -84,7 +84,7 @@ const mainNav = () =>
   screen.getByRole('navigation', { name: 'Điều hướng chính' });
 
 describe('PublicHeader', () => {
-  it('KC-01 mục theo thứ tự Figma; Trang chủ có aria-current; mục chưa có trang là nút vô hiệu', () => {
+  it('KC-01 TTI-04 mục theo thứ tự Figma; Trang chủ có aria-current; "Liên hệ" mở danh sách chi nhánh, không còn mục vô hiệu', () => {
     setAuthState({ status: 'unauthenticated' });
     renderAt('/');
     const nav = within(mainNav());
@@ -116,17 +116,18 @@ describe('PublicHeader', () => {
       'aria-current',
       'page',
     );
-    // article F2 (ABG-01): "Cẩm nang" mở trang danh sách bài viết nên là liên kết thật; chỉ "Liên hệ" còn là nút vô hiệu
+    // article F2 (ABG-01): "Cẩm nang" mở trang danh sách bài viết nên là liên kết thật
     expect(nav.getByRole('link', { name: 'Cẩm nang' })).toHaveAttribute(
       'href',
       '/cam-nang',
     );
     expect(nav.queryByRole('button', { name: /Cẩm nang/ })).toBeNull();
-    for (const name of ['Liên hệ']) {
-      expect(
-        nav.getByRole('button', { name: new RegExp(name) }),
-      ).toBeDisabled();
-    }
+    // TTI-04: "Liên hệ" dùng trang chi nhánh có sẵn (không làm trang mới)
+    expect(nav.getByRole('link', { name: 'Liên hệ' })).toHaveAttribute(
+      'href',
+      '/chi-nhanh',
+    );
+    expect(nav.queryByRole('button', { name: /Liên hệ/ })).toBeNull();
     // search F5: "Đặt lịch khám" mở luồng chọn dịch vụ nên là liên kết thật
     expect(
       within(screen.getByRole('banner')).getByRole('link', {

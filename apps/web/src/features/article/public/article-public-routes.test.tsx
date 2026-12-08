@@ -16,7 +16,7 @@ import {
 } from '../testing/article-fixtures';
 
 // article F2, ABG-01 (menu) và phần ghép route: `ARTICLE_PUBLIC_ROUTES` nằm TRONG khung `PublicLayout` ở `router/routes.tsx` (có header, footer công khai), qua lớp HTTP thật với `fetch` giả
-// đúng hợp đồng B2. Menu "Cẩm nang" (đầu trang) và "Cẩm nang sức khỏe" (chân trang) là liên kết `/cam-nang`; "Liên hệ" vẫn vô hiệu.
+// đúng hợp đồng B2. Menu "Cẩm nang" (đầu trang) và "Cẩm nang sức khỏe" (chân trang) là liên kết `/cam-nang`; "Liên hệ" trỏ tới trang chi nhánh.
 const fetchMock = vi.fn<typeof fetch>();
 const DETAIL = toPublicDetail(
   makePublished({
@@ -70,7 +70,7 @@ function renderAt(path: string) {
 }
 
 describe('menu công khai (ABG-01)', () => {
-  it('ABG-01 cấu hình menu: "Cẩm nang" (đầu trang) và "Cẩm nang sức khỏe" (chân trang) có `to` là `/cam-nang`; "Liên hệ" vẫn không có `to`', () => {
+  it('ABG-01 cấu hình menu: "Cẩm nang" (đầu trang) và "Cẩm nang sức khỏe" (chân trang) có `to` là `/cam-nang`; "Liên hệ" trỏ `/chi-nhanh`', () => {
     expect(ARTICLE_LIST_PATH).toBe('/cam-nang');
     expect(
       PUBLIC_NAV.navItems.find((item) => item.label === 'Cẩm nang')?.to,
@@ -81,10 +81,10 @@ describe('menu công khai (ABG-01)', () => {
     ).toBe('/cam-nang');
     expect(
       PUBLIC_NAV.navItems.find((item) => item.label === 'Liên hệ')?.to,
-    ).toBeUndefined();
+    ).toBe('/chi-nhanh');
   });
 
-  it('ABG-01 khi hiển thị: header có liên kết "Cẩm nang" ⇒ /cam-nang, chân trang có "Cẩm nang sức khỏe" ⇒ /cam-nang; "Liên hệ" là nút vô hiệu', async () => {
+  it('ABG-01 khi hiển thị: header có liên kết "Cẩm nang" ⇒ /cam-nang, chân trang có "Cẩm nang sức khỏe" ⇒ /cam-nang; "Liên hệ" ⇒ /chi-nhanh', async () => {
     renderAt('/');
     await screen.findByRole('heading', { level: 1, name: /Đặt lịch khám/ });
 
@@ -96,7 +96,10 @@ describe('menu công khai (ABG-01)', () => {
       '/cam-nang',
     );
     expect(nav.queryByRole('button', { name: /Cẩm nang/ })).toBeNull();
-    expect(nav.getByRole('button', { name: /Liên hệ/ })).toBeDisabled();
+    expect(nav.getByRole('link', { name: 'Liên hệ' })).toHaveAttribute(
+      'href',
+      '/chi-nhanh',
+    );
 
     const footer = within(screen.getByRole('contentinfo'));
     expect(

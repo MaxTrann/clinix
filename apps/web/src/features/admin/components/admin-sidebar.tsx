@@ -27,9 +27,6 @@ type IconName =
   | 'posts'
   | 'reviews'
   | 'deposit'
-  | 'email'
-  | 'audit'
-  | 'surcharge'
   | 'settings'
   | 'notification'
   | 'profile';
@@ -49,9 +46,6 @@ const ICONS: Record<IconName, string> = {
   posts: '/assets/admin/posts.svg',
   reviews: '/assets/admin/reviews.svg',
   deposit: '/assets/admin/deposit.svg',
-  email: '/assets/admin/email.svg',
-  audit: '/assets/admin/audit.svg',
-  surcharge: '/assets/admin/surcharge.svg',
   settings: '/assets/admin/settings.svg',
   notification: '/assets/admin/notification.svg',
   profile: '/assets/admin/profile.svg',
@@ -60,7 +54,7 @@ const ICONS: Record<IconName, string> = {
 interface MenuItem {
   label: string;
   icon: IconName;
-  to?: string;
+  to: string;
   // Chỉ Admin Toàn hệ thống thấy mục này (Figma ẩn với Admin Chi nhánh)
   systemOnly?: boolean;
   // Đường dẫn khác `to` mà mục này vẫn sáng (các tab cùng một mục menu)
@@ -74,6 +68,8 @@ interface MenuGroup {
   items: MenuItem[];
 }
 
+// Chỉ đưa lên menu những mục đã có trang. Figma còn "Danh sách chờ", "Email Preview", "Nhật ký hành động", "Phụ phí bác sĩ":
+// chức năng chưa làm (07/12/2026), làm xong thì thêm lại mục kèm `to`.
 const MENU_GROUPS: MenuGroup[] = [
   {
     label: 'Vận hành',
@@ -96,7 +92,6 @@ const MENU_GROUPS: MenuGroup[] = [
         // doctor F8; ghi bằng chữ để không import chéo features/
         to: `${ROLE_HOME_PATHS.QuanTriVien}/duyet-yeu-cau`,
       },
-      { label: 'Danh sách chờ', icon: 'list' },
     ],
   },
   {
@@ -166,14 +161,11 @@ const MENU_GROUPS: MenuGroup[] = [
         systemOnly: true,
         to: ADMIN_DEPOSIT_POLICY_PATH,
       },
-      { label: 'Email Preview', icon: 'email', systemOnly: true },
     ],
   },
   {
     label: 'Hệ thống',
     items: [
-      { label: 'Nhật ký hành động', icon: 'audit' },
-      { label: 'Phụ phí bác sĩ', icon: 'surcharge', systemOnly: true },
       {
         label: 'Cài đặt hệ thống',
         icon: 'settings',
@@ -295,38 +287,25 @@ export function AdminSidebar({
                     : null;
                 return (
                   <li key={item.label}>
-                    {item.to ? (
-                      <NavLink
-                        to={item.to}
-                        // Có số: tên của liên kết là "Thông báo, N chưa đọc" như chuông; số hiển thị ẩn với trình đọc màn hình
-                        aria-label={
-                          badge !== null ? unreadLabel(unread ?? 0) : undefined
-                        }
-                        className={({ isActive }) =>
-                          `${styles.menuItem} ${styles.menuItemLink} ${isActive || isAlsoActive(item, pathname) ? styles.activeLink : ''}`
-                        }
-                      >
-                        <SidebarIcon name={item.icon} />
-                        <span>{item.label}</span>
-                        {badge !== null && (
-                          <span aria-hidden="true" className={styles.menuBadge}>
-                            {badge}
-                          </span>
-                        )}
-                        <SidebarIcon name="chevron-right" />
-                      </NavLink>
-                    ) : (
-                      <button
-                        type="button"
-                        className={styles.menuItem}
-                        disabled
-                        aria-disabled="true"
-                        title="Chưa được triển khai"
-                      >
-                        <SidebarIcon name={item.icon} />
-                        <span>{item.label}</span>
-                      </button>
-                    )}
+                    <NavLink
+                      to={item.to}
+                      // Có số: tên của liên kết là "Thông báo, N chưa đọc" như chuông; số hiển thị ẩn với trình đọc màn hình
+                      aria-label={
+                        badge !== null ? unreadLabel(unread ?? 0) : undefined
+                      }
+                      className={({ isActive }) =>
+                        `${styles.menuItem} ${styles.menuItemLink} ${isActive || isAlsoActive(item, pathname) ? styles.activeLink : ''}`
+                      }
+                    >
+                      <SidebarIcon name={item.icon} />
+                      <span>{item.label}</span>
+                      {badge !== null && (
+                        <span aria-hidden="true" className={styles.menuBadge}>
+                          {badge}
+                        </span>
+                      )}
+                      <SidebarIcon name="chevron-right" />
+                    </NavLink>
                   </li>
                 );
               })}

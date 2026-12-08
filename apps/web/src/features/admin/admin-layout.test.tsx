@@ -89,8 +89,6 @@ describe('Admin F1 shell', () => {
       // payment F7 (Q10): Admin chi nhánh không thấy màn tài chính ví
       'Yêu cầu rút tiền',
       'Đặt cọc & Hoàn tiền',
-      'Email Preview',
-      'Phụ phí bác sĩ',
       'Cài đặt hệ thống',
       // article F1 (T14): Admin chi nhánh không thấy mục "Bài viết" (chỉ Toàn hệ thống biên tập)
       'Bài viết',
@@ -103,12 +101,23 @@ describe('Admin F1 shell', () => {
       }),
     );
 
+    // DMT-03 (07/12/2026): bốn mục chưa làm đã bỏ khỏi menu của cả hai phạm vi
+    const removedItems = [
+      'Danh sách chờ',
+      'Email Preview',
+      'Nhật ký hành động',
+      'Phụ phí bác sĩ',
+    ];
+    const groupHeading = (name: string) =>
+      screen.queryByRole('heading', { level: 2, name });
+
     renderAdmin();
     expect(await screen.findByText('Bác sĩ')).toBeInTheDocument();
-    for (const label of systemOnlyItems) {
+    for (const label of [...systemOnlyItems, ...removedItems]) {
       expect(screen.queryByText(label)).toBeNull();
     }
-    expect(screen.getByText('Nhật ký hành động')).toBeInTheDocument();
+    // Nhóm "Hệ thống" của Admin Chi nhánh không còn mục nào nên ẩn cả tiêu đề nhóm
+    expect(groupHeading('Hệ thống')).toBeNull();
     cleanup();
 
     api.failNext('/admin/me', () => response({ phamVi: 'ToanHeThong' }));
@@ -117,6 +126,10 @@ describe('Admin F1 shell', () => {
     for (const label of systemOnlyItems) {
       expect(screen.getByText(label)).toBeInTheDocument();
     }
+    for (const label of removedItems) {
+      expect(screen.queryByText(label)).toBeNull();
+    }
+    expect(groupHeading('Hệ thống')).toBeInTheDocument();
   });
 
   it('AF1-03 loading che shell; 403 hiện trang Không đủ quyền', async () => {
@@ -185,7 +198,7 @@ describe('Admin F1 shell', () => {
     expect(router.state.location.pathname).toBe('/dang-nhap');
   });
 
-  it('AF1-06 bật các menu F2-F4 đã triển khai và giữ menu còn lại tắt, không badge giả', async () => {
+  it('AF1-06 DMT-03 bật các menu F2-F4 đã triển khai, không còn mục vô hiệu nào, không badge giả', async () => {
     await signIn();
     api.failNext('/admin/me', () => response({ phamVi: 'ToanHeThong' }));
     renderAdmin();
@@ -211,9 +224,7 @@ describe('Admin F1 shell', () => {
     expect(
       screen.getByRole('link', { name: 'Kiểm duyệt đánh giá' }),
     ).toHaveAttribute('href', '/admin/kiem-duyet-danh-gia');
-    const disabledItems = navigation.querySelectorAll('button');
-    expect(disabledItems.length).toBeGreaterThan(0);
-    expect([...disabledItems].every((item) => item.disabled)).toBe(true);
+    expect(navigation.querySelectorAll('button')).toHaveLength(0);
     expect(navigation.querySelector('[data-badge]')).toBeNull();
   });
 

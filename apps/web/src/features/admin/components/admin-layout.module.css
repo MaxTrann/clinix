@@ -193,10 +193,6 @@
   list-style: none;
 }
 
-.menuItem {
-  cursor: default;
-}
-
 .menuItemLink {
   cursor: pointer;
   text-decoration: none;
@@ -210,11 +206,6 @@
 .activeLink.menuItemLink:hover {
   background: #0092b8;
   color: #fff;
-}
-
-.menuItem:disabled {
-  opacity: 1;
-  color: #4a5565;
 }
 
 .sidebarFooter {

@@ -109,7 +109,7 @@ export const PARAMS: Record<ConfigKey, ParamDef> = {
   },
 };
 
-export type TabId = 'booking' | 'waitlist' | 'advanced';
+export type TabId = 'booking' | 'reminders' | 'advanced';
 
 export interface ParamGroup {
   title: string;
@@ -121,6 +121,13 @@ export interface ParamTab {
   label: string;
   groups: ParamGroup[];
 }
+
+// Tham số của "Danh sách chờ" (chức năng chưa làm) KHÔNG có ô trên màn hình (07/12/2026). Vẫn nằm trong `PARAMS` để khớp API và để tab
+// "Lịch sử thay đổi" đọc được nhãn; không có ô thì không bao giờ "đã đổi" nên không vào thân PUT (API không bắt buộc hai khoá này).
+export const HIDDEN_KEYS: ConfigKey[] = [
+  'soMucChoToiDa',
+  'thoiHanPhanHoiLoiMoi',
+];
 
 // Ba tab tham số theo Figma 557:2 và 558:2 (tên tab thứ nhất là `[đề xuất]`); tab thứ tư "Lịch sử thay đổi" (578:2) dựng riêng.
 export const PARAM_TABS: ParamTab[] = [
@@ -140,15 +147,9 @@ export const PARAM_TABS: ParamTab[] = [
     ],
   },
   {
-    id: 'waitlist',
-    label: 'Danh sách chờ & nhắc lịch',
-    groups: [
-      {
-        title: 'Danh sách chờ',
-        keys: ['soMucChoToiDa', 'thoiHanPhanHoiLoiMoi'],
-      },
-      { title: 'Nhắc lịch', keys: ['thoiDiemNhacLich'] },
-    ],
+    id: 'reminders',
+    label: 'Nhắc lịch',
+    groups: [{ title: 'Nhắc lịch', keys: ['thoiDiemNhacLich'] }],
   },
   {
     id: 'advanced',
@@ -169,7 +170,7 @@ export function tabOf(key: ConfigKey): TabId {
   const tab = PARAM_TABS.find((item) =>
     item.groups.some((group) => group.keys.includes(key)),
   );
-  // Mọi khoá đều nằm trong một thẻ (test CHF5-02); nhánh này chỉ để thoả kiểu
+  // Mọi khoá có ô đều nằm trong một thẻ (test CHF5-02); khoá ẩn không bao giờ có lỗi ô nên nhánh này chỉ để thoả kiểu
   return tab ? tab.id : 'booking';
 }
 

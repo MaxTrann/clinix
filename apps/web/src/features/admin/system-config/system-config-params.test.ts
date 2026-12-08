@@ -1,6 +1,7 @@
 import { readCssSource } from '../../../test/css-source';
 import {
   DISPLAY_ORDER,
+  HIDDEN_KEYS,
   PARAMS,
   PARAM_TABS,
   REMINDER_LIMITS,
@@ -78,13 +79,15 @@ describe('CHF5-01 bảng 12 tham số của web khớp CONFIG_PARAMS của API (
 });
 
 describe('CHF5-02 mỗi tham số có nhãn, đơn vị và đúng một thẻ trên màn hình', () => {
-  it('CHF5-02 12 khoá, mỗi khoá một thẻ; DISPLAY_ORDER là hoán vị của CONFIG_KEYS; tabOf đúng', () => {
+  it('CHF5-02 DMT-06 mười khoá mỗi khoá một thẻ, hai khoá danh sách chờ cố ý không có ô; DISPLAY_ORDER đúng thứ tự; tabOf đúng', () => {
     expect(Object.keys(PARAMS)).toEqual([...CONFIG_KEYS]);
     const placed = PARAM_TABS.flatMap((tab) =>
       tab.groups.flatMap((group) => group.keys),
     );
-    expect([...placed].sort()).toEqual([...CONFIG_KEYS].sort());
-    expect(new Set(placed).size).toBe(12);
+    // Khoá mới thêm mà quên cả thẻ lẫn danh sách ẩn thì ca này đỏ
+    expect(HIDDEN_KEYS).toEqual(['soMucChoToiDa', 'thoiHanPhanHoiLoiMoi']);
+    expect([...placed, ...HIDDEN_KEYS].sort()).toEqual([...CONFIG_KEYS].sort());
+    expect(new Set(placed).size).toBe(10);
     expect([...DISPLAY_ORDER]).toEqual(placed);
     for (const key of CONFIG_KEYS) {
       expect(PARAMS[key].label.length, key).toBeGreaterThan(0);
@@ -92,11 +95,11 @@ describe('CHF5-02 mỗi tham số có nhãn, đơn vị và đúng một thẻ t
     }
     expect(PARAM_TABS.map((tab) => tab.label)).toEqual([
       'Lịch khám & tiếp đón',
-      'Danh sách chờ & nhắc lịch',
+      'Nhắc lịch',
       'Quy tắc nâng cao',
     ]);
     expect(tabOf('thoiGianGiuCho')).toBe('booking');
-    expect(tabOf('thoiDiemNhacLich')).toBe('waitlist');
+    expect(tabOf('thoiDiemNhacLich')).toBe('reminders');
     expect(tabOf('trongSoW2')).toBe('advanced');
   });
 

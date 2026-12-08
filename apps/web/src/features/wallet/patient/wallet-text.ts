@@ -26,12 +26,11 @@ export const WALLET_TEXT = {
   latestWithdrawal: 'Yêu cầu rút gần nhất',
   noWithdrawal: 'Chưa có yêu cầu rút tiền',
 
-  // Ba mục chưa có trang đích: nút vô hiệu, nếp mục menu chưa có `to` (Trung chọn 17/11/2026)
+  // Ba mục dẫn tới trang thông tin công khai (đường dẫn ở `shared/routes/info-paths.ts`)
   supportTitle: 'Hỗ trợ & hướng dẫn',
   supportTerms: 'Điều khoản sử dụng ví',
   supportSecurity: 'Bảo mật tài khoản',
   supportFaq: 'Câu hỏi thường gặp',
-  notAvailable: '(chưa được triển khai)',
 
   historyTitle: 'Lịch sử giao dịch',
   historySubtitle: 'Bao gồm giao dịch ví và yêu cầu rút tiền.',

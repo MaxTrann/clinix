@@ -247,7 +247,7 @@ describe('lưới Admin Toàn hệ thống (F6)', () => {
     expect(callsTo('/admin/leave-requests')).toHaveLength(0);
   });
 
-  it('WA-01 ngăn kéo "Chi tiết ca" của Admin Toàn hệ thống ghi chi nhánh của ca', async () => {
+  it('WA-01 DMT-05 ngăn kéo "Chi tiết ca" của Admin Toàn hệ thống ghi chi nhánh của ca, không có nút "Quản lý lịch hẹn"', async () => {
     await renderAdmin();
     fireEvent.click(
       await screen.findByRole('button', {
@@ -258,9 +258,8 @@ describe('lưới Admin Toàn hệ thống (F6)', () => {
       name: 'BS. Lê Thảo Vy',
     });
     expect(drawer).toHaveTextContent('Chi nhánh: CLINIX Chi nhánh Quận 7');
-    expect(
-      within(drawer).getByRole('button', { name: /Quản lý lịch hẹn/ }),
-    ).toHaveAttribute('aria-disabled', 'true');
+    expect(within(drawer).queryByText(/Quản lý lịch hẹn/)).toBeNull();
+    expect(within(drawer).getByRole('button', { name: 'Đóng' })).toBeVisible();
   });
 
   it('bác sĩ ngoài phạm vi hoặc không có (?bacSiId=): Admin nhận 404 ⇒ "Không tìm thấy dữ liệu.", không có "Thử lại"', async () => {

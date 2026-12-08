@@ -265,7 +265,7 @@ describe('NSF8-57 lớp thứ ba: máy chủ vẫn từ chối', () => {
 });
 
 describe('NSF8-58 các mục menu khác không bị đổi', () => {
-  it('NSF8-58 "Bác sĩ" vẫn trỏ /admin/bac-si, "Chuyên khoa" vẫn trỏ /admin/chuyen-khoa; "Danh sách chờ" vẫn vô hiệu', async () => {
+  it('NSF8-58 DMT-03 "Bác sĩ" vẫn trỏ /admin/bac-si, "Chuyên khoa" vẫn trỏ /admin/chuyen-khoa; "Danh sách chờ" không còn trên menu', async () => {
     await startAs('QuanTriVien');
     auth.failNext('/admin/me', () => json({ phamVi: 'ToanHeThong' }));
     renderApp('/admin');
@@ -279,8 +279,6 @@ describe('NSF8-58 các mục menu khác không bị đổi', () => {
       'href',
       '/admin/chuyen-khoa',
     );
-    expect(
-      screen.getByRole('button', { name: 'Danh sách chờ' }),
-    ).toBeDisabled();
+    expect(screen.queryByText('Danh sách chờ')).toBeNull();
   });
 });

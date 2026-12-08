@@ -126,16 +126,6 @@ function BranchDetailBody({
             {CHOOSE_BRANCH_LABEL}
           </button>
         )}
-        {/* Trang bác sĩ theo chi nhánh là F6 */}
-        <button
-          type="button"
-          disabled
-          title="Chưa được triển khai"
-          className="rounded-[0.625rem] bg-gray-100 px-4 py-2 text-sm font-medium text-gray-500"
-        >
-          Xem bác sĩ tại chi nhánh
-          <span className="sr-only"> (chưa được triển khai)</span>
-        </button>
       </div>
 
       <h2 className="mt-8 text-xl font-semibold text-gray-900">
