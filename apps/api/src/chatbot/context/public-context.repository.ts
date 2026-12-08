@@ -52,7 +52,7 @@ export interface ResolvedService {
   readonly giaMacDinh: string;
   readonly mucDatCoc: string;
   readonly thoiLuong: number;
-  /** Chỉ có nghĩa với dịch vụ trong `refundServiceIds`: `null` là không đặt cọc, `[]` là có cọc chưa có mốc. */
+  /** Chỉ có nghĩa với dịch vụ trong `refundServiceIds`: `null` là không đặt cọc; có cọc mà chưa khai mốc thì là bảng mặc định (`DEFAULT_REFUND_TIERS`). */
   readonly refund: RefundTierView[] | null;
 }
 

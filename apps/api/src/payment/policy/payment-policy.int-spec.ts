@@ -318,7 +318,7 @@ describe('CSD ghi: thay toàn bộ cọc và mốc trong một giao dịch', () 
     }
   });
 
-  it('CSD-13 cọc > 0 và mảng mốc rỗng: lưu được; lịch tạo sau có chinh_sach_hoan_snapshot = [] (không hoàn)', async () => {
+  it('CSD-13 cọc > 0 và mảng mốc rỗng: lưu được; lịch tạo sau chụp bảng mặc định', async () => {
     const w = await createAppointmentWorld(db, fx);
     await policies().replace(system, w.dichVuKhamId, body('100000', MAU));
     await policies().replace(system, w.dichVuKhamId, body('80000', []));
@@ -330,7 +330,11 @@ describe('CSD ghi: thay toàn bộ cọc và mốc trong một giao dịch', () 
     await w.create(0);
     const [row] = await lichHenRows(db);
     expect(row).toMatchObject({ coc: '80000.00', chinhSachSqlNull: '0' });
-    expect(row!.chinhSach).toEqual([]);
+    expect(row!.chinhSach).toEqual([
+      { so_gio_truoc_toi_thieu: 24, ty_le_hoan: 100 },
+      { so_gio_truoc_toi_thieu: 2, ty_le_hoan: 50 },
+      { so_gio_truoc_toi_thieu: 0, ty_le_hoan: 0 },
+    ]);
   });
 
   it('CSD-17 PUT không đổi cột nào khác của dich_vu_kham (tên, giá, thời lượng, nhóm) và không đụng dịch vụ khác hay mốc của dịch vụ khác', async () => {

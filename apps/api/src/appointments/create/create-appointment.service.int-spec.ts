@@ -222,14 +222,18 @@ describe('đường thành công: cọc > 0 dừng ở ChoThanhToan (DL-02, DL-2
     expect(Number(row!.chinhSachSqlNull)).toBe(0);
   });
 
-  it('DL-21 cọc > 0 chưa có mốc ⇒ [] (không hoàn gì), KHÁC với SQL NULL của cọc 0đ', async () => {
+  it('DL-21 cọc > 0 chưa có mốc ⇒ chụp bảng mặc định, KHÁC với SQL NULL của cọc 0đ', async () => {
     const w = await world();
     await w.deposit('50000.00');
 
     await w.create(0);
 
     const [row] = await lichHenRows(db);
-    expect(row!.chinhSach).toEqual([]);
+    expect(row!.chinhSach).toEqual([
+      { so_gio_truoc_toi_thieu: 24, ty_le_hoan: 100 },
+      { so_gio_truoc_toi_thieu: 2, ty_le_hoan: 50 },
+      { so_gio_truoc_toi_thieu: 0, ty_le_hoan: 0 },
+    ]);
     expect(Number(row!.chinhSachSqlNull)).toBe(0);
   });
 

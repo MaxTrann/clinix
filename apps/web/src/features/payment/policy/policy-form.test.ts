@@ -9,7 +9,7 @@ import {
   draftFromPolicy,
   emptyTier,
   isZeroAmount,
-  noRefundWarning,
+  defaultPolicyNotice,
   saveFeedbackFor,
   templateTiers,
   type PolicyDraft,
@@ -129,11 +129,11 @@ describe('policy-form (payment F5)', () => {
     expect(isZeroAmount('0.01')).toBe(false);
   });
 
-  it('WCP-04 cảnh báo khi có cọc mà không có mốc; cọc 0 hay có mốc thì không', () => {
-    expect(noRefundWarning(draft('100000', []))).toBe(true);
-    expect(noRefundWarning(draft('0', []))).toBe(false);
-    expect(noRefundWarning(draft('100000', [['24', '100']]))).toBe(false);
-    expect(noRefundWarning(draft('abc', []))).toBe(false);
+  it('WCP-04 lưu ý bảng mặc định khi có cọc mà không có mốc; cọc 0 hay có mốc thì không', () => {
+    expect(defaultPolicyNotice(draft('100000', []))).toBe(true);
+    expect(defaultPolicyNotice(draft('0', []))).toBe(false);
+    expect(defaultPolicyNotice(draft('100000', [['24', '100']]))).toBe(false);
+    expect(defaultPolicyNotice(draft('abc', []))).toBe(false);
   });
 
   it('WCP-03 lỗi máy chủ theo `loi[].ma` gắn đúng ô cho CẢ HAI dạng tên trường (luật B10 `moc[1]` và ValidationPipe `moc.1`), không banner khi đã gắn được ô', () => {

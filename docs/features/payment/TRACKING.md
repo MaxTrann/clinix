@@ -220,3 +220,13 @@ Việc chưa làm; cập nhật cột "Trạng thái" khi hai bên đã thống 
 
 - Ba mục mở "Điều khoản sử dụng" (đúng mục `#vi`), "Chính sách bảo mật" và "Câu hỏi thường gặp"; bỏ chữ ẩn "chưa được triển khai".
 - Bản đầy đủ (quyết định, kiểm, đột biến, đo Chromium): TRACKING `search` mục 15.
+
+## 9. Dịch vụ chưa khai mốc hoàn dùng bảng mặc định (08/12/2026; Đại quyết; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review; nhánh `feat/hoan-coc-bang-mac-dinh`)
+
+- Đổi phần "bảng mặc định" của Q7 (15/11). Trước đây bảng chỉ để nhập nhanh: dịch vụ có cọc mà không có mốc thì hủy được hoàn 0%, trong khi màn Quản trị ghi "Các dịch vụ không có chính sách riêng sẽ dùng bảng này".
+- `buildRefundPolicySnapshot`: cọc > 0 và chưa có mốc ⇒ `DEFAULT_REFUND_TIERS` (24 giờ 100%, 2 giờ 50%, 0 giờ 0%), trùng `DEFAULT_TIERS` của web. Kiểm trước khi đặt, tạo lịch và Trợ lý AI cùng đọc qua hàm này.
+- Không hồi tố: lịch đã đặt giữ nguyên snapshot (kể cả `[]`); đổi lịch vẫn chép snapshot cũ. Không đổi DDL, không đổi API.
+- Muốn không hoàn cọc cho một dịch vụ: khai một mốc 0 giờ 0%. Câu lưu ý trong khung sửa chính sách đổi theo.
+- Tab Rút tiền: bỏ câu "Thông tin tài khoản nhận tiền sẽ thu thập ở bước sau" (không có bước nào, không có trường dữ liệu), thay bằng "Việc chuyển tiền được thực hiện ngoài hệ thống".
+- `[ĐỒNG BỘ TL]` đặc tả 2.4.46 đã ghi quy tắc bảng mặc định.
+- Kiểm: integration `appointments`, `chatbot`, `payment`, `wallet` 130 file 1.789 ca, chỉ CSD-13 đỏ vì kỳ vọng cũ, đã sửa và chạy lại đạt; e2e đặt, hủy, đổi lịch, thanh toán, ví, chatbot, lễ tân 35 file 624/624; web 22 file 210/210; unit `payment` 84/84; `tsc` web đạt. Cả bộ để CI chạy.

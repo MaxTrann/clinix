@@ -201,7 +201,12 @@ describe('BookingSummaryReader trên MySQL thật (BCK-05)', () => {
     await db.query('DELETE FROM moc_hoan_tien WHERE dich_vu_kham_id = ?', [
       w.dichVuKhamId,
     ]);
-    expect((await w.read()).chinhSachHoan).toStrictEqual([]);
+    // Hết mốc riêng ⇒ bảng mặc định (quyết định 08/12/2026)
+    expect((await w.read()).chinhSachHoan).toStrictEqual([
+      { soGioTruocToiThieu: 24, tyLeHoan: 100 },
+      { soGioTruocToiThieu: 2, tyLeHoan: 50 },
+      { soGioTruocToiThieu: 0, tyLeHoan: 0 },
+    ]);
   });
 
   it('BCK-05 quét JSON: không khoá nào kết thúc bằng Id, không email, SĐT, băm mật khẩu hay mã lịch hẹn', async () => {

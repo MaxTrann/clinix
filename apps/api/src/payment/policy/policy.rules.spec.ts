@@ -138,7 +138,7 @@ describe('policy.rules (payment B10)', () => {
     ]);
   });
 
-  it('CSD-13 cọc > 0 mà không có mốc nào hợp lệ (mảng rỗng = không hoàn); cọc 0 kèm mốc cũng hợp lệ', () => {
+  it('CSD-13 cọc > 0 mà không có mốc nào hợp lệ (mảng rỗng = dùng bảng mặc định lúc đặt); cọc 0 kèm mốc cũng hợp lệ', () => {
     expect(codes(policy({ moc: [] }))).toEqual([]);
     expect(codes(policy({ mucDatCoc: '0', moc: GOOD_TIERS }))).toEqual([]);
   });

@@ -2,7 +2,7 @@ import { Info, SlidersHorizontal } from 'lucide-react';
 import { DEFAULT_TIERS } from './policy-form';
 import { POLICY_TEXT } from './policy-text';
 
-// Bảng "Chính sách hủy / hoàn mặc định — Toàn hệ thống" (payment F5; Figma `553:301`). CHỈ ĐỌC: Q7 chốt bảng này là hằng ở web, không lưu ở DB, nên không có nút "Chỉnh sửa" của `569:2`
+// Bảng "Chính sách hủy / hoàn mặc định — Toàn hệ thống" (payment F5; Figma `553:301`). CHỈ ĐỌC: bảng là hằng, không lưu ở DB (API áp cùng bảng cho dịch vụ chưa khai mốc), nên không có nút "Chỉnh sửa" của `569:2`
 // (Trung chọn 18/11/2026); muốn dùng cho một dịch vụ thì bấm "Áp dụng bảng mẫu" ở khung sửa của dịch vụ đó.
 export function DefaultPolicyPanel() {
   return (

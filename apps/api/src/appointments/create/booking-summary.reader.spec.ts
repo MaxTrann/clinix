@@ -334,7 +334,7 @@ describe('BookingSummaryReader: chính sách hoàn (BCK-03, BCK-04, B7-E)', () =
     ).toBe(false);
   });
 
-  it('BCK-03 cọc > 0 chưa có mốc ⇒ [] (không hoàn), khác null', async () => {
+  it('BCK-03 cọc > 0 chưa có mốc ⇒ bảng mặc định, khác null', async () => {
     const { reader, em } = build({
       summary: { mucDatCoc: '50000.00' },
       tiers: [],
@@ -343,7 +343,11 @@ describe('BookingSummaryReader: chính sách hoàn (BCK-03, BCK-04, B7-E)', () =
     const summary = await reader.read(em, INPUT);
 
     expect(summary.tienCoc).toBe('50000.00');
-    expect(summary.chinhSachHoan).toStrictEqual([]);
+    expect(summary.chinhSachHoan).toStrictEqual([
+      { soGioTruocToiThieu: 24, tyLeHoan: 100 },
+      { soGioTruocToiThieu: 2, tyLeHoan: 50 },
+      { soGioTruocToiThieu: 0, tyLeHoan: 0 },
+    ]);
   });
 
   it('BCK-03 cọc > 0 có mốc ⇒ camelCase, giảm dần dù DB trả lộn thứ tự, đọc đúng dịch vụ của bác sĩ', async () => {
@@ -409,7 +413,7 @@ describe('BookingSummaryReader.readPricing (B8)', () => {
     ).toBe(false);
   });
 
-  it('DL-21 cọc > 0 chưa có mốc ⇒ [] (không hoàn gì), khác null', async () => {
+  it('DL-21 cọc > 0 chưa có mốc ⇒ bảng mặc định dạng snapshot, khác null', async () => {
     const { reader, em } = build({
       summary: { mucDatCoc: '50000.00' },
       tiers: [],
@@ -417,7 +421,11 @@ describe('BookingSummaryReader.readPricing (B8)', () => {
 
     expect(
       (await reader.readPricing(em, { bacSiId: '5' })).chinhSachHoan,
-    ).toStrictEqual([]);
+    ).toStrictEqual([
+      { so_gio_truoc_toi_thieu: 24, ty_le_hoan: 100 },
+      { so_gio_truoc_toi_thieu: 2, ty_le_hoan: 50 },
+      { so_gio_truoc_toi_thieu: 0, ty_le_hoan: 0 },
+    ]);
   });
 
   it('DL-21 cọc > 0 có mốc ⇒ dạng SNAKE_CASE của snapshot (không phải camelCase của API), giảm dần dù DB trả lộn thứ tự, đọc đúng dịch vụ', async () => {

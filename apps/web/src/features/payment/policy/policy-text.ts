@@ -30,8 +30,8 @@ export const POLICY_TEXT = {
   hoursOf: (index: number) => `Hủy trước (giờ) của mốc ${index + 1}`,
   rateOf: (index: number) => `Hoàn cọc (%) của mốc ${index + 1}`,
   noTiers: 'Chưa có mốc nào.',
-  noRefundWarning:
-    'Có đặt cọc nhưng chưa có mốc hoàn nào: Bệnh nhân hủy lịch sẽ không được hoàn cọc.',
+  defaultPolicyNotice:
+    'Chưa có mốc hoàn riêng: hệ thống áp dụng bảng mặc định. Muốn không hoàn cọc, thêm mốc 0 giờ với 0%.',
   save: 'Lưu',
   saving: 'Đang lưu…',
   cancel: 'Hủy',
