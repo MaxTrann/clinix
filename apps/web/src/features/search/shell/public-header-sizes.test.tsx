@@ -66,8 +66,36 @@ describe('kích thước thanh menu công khai theo Figma 257:6 (UIS-02)', () =>
         'shrink-0',
         'px-3',
         'py-2',
+        'text-[0.9375rem]',
       );
+      expect(entry).not.toHaveClass('text-sm');
     }
+  });
+
+  it('UIS-02 khách: menu dồn về phía bộ chọn chi nhánh (`ml-auto`), có khe giữa các mục', () => {
+    renderHeader();
+    expect(
+      screen.getByRole('navigation', { name: 'Điều hướng chính' }),
+    ).toHaveClass('ml-auto', 'mr-2', 'gap-1');
+  });
+
+  it('UIS-02 đã đăng nhập: menu bỏ khe để tên chi nhánh và họ tên không bị cắt', () => {
+    renderHeader({
+      user: {
+        name: 'Bệnh nhân mẫu',
+        homePath: '/benh-nhan',
+        logout: {
+          onLogout: () => undefined,
+          pending: false,
+          failed: false,
+          failedMessage: '',
+        },
+      },
+    });
+    const nav = screen.getByRole('navigation', { name: 'Điều hướng chính' });
+    expect(nav).toHaveClass('ml-auto');
+    expect(nav).not.toHaveClass('gap-1');
+    expect(nav).not.toHaveClass('mr-2');
   });
 
   it('UIS-02 đã đăng nhập vẫn giữ khung và mục một dòng (nút tài khoản thay "Đăng nhập")', () => {
@@ -194,7 +222,7 @@ describe('kích thước thanh menu công khai theo Figma 257:6 (UIS-02)', () =>
     expect(screen.getAllByRole('link', { name: /Đặt lịch/ })).toHaveLength(1);
   });
 
-  it('UIS-02 bộ chọn chi nhánh tối đa 150 px (`max-w-40` ở hộp bọc), không còn 210 px (`max-w-56`)', () => {
+  it('UIS-02 bộ chọn chi nhánh tối đa 180 px (`max-w-48` ở hộp bọc) để hiện đủ tên chi nhánh, không còn 150 px', () => {
     render(
       <MemoryRouter>
         <BranchPicker
@@ -213,7 +241,8 @@ describe('kích thước thanh menu công khai theo Figma 257:6 (UIS-02)', () =>
     const trigger = screen.getByRole('button', {
       name: /Chi nhánh đang chọn/,
     });
-    expect(trigger.parentElement).toHaveClass('max-w-40', 'min-w-0');
+    expect(trigger.parentElement).toHaveClass('max-w-48', 'min-w-0');
+    expect(trigger.parentElement).not.toHaveClass('max-w-40');
     expect(trigger.parentElement).not.toHaveClass('max-w-56');
     expect(trigger).toHaveClass('max-w-full');
   });

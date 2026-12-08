@@ -192,31 +192,28 @@ describe('bốn trang thông tin: nội dung', () => {
 
 const footer = () => screen.getByRole('contentinfo');
 
-describe('menu "Liên hệ" và liên kết chân trang', () => {
-  it('TTI-04 "Liên hệ" ở menu ngang là liên kết tới /chi-nhanh', async () => {
+describe('menu đầu trang và liên kết chân trang', () => {
+  it('TTI-04 menu ngang không còn mục "Liên hệ"; trang chi nhánh vẫn vào được từ chân trang', () => {
     renderAt(ABOUT_PATH);
 
     const nav = within(
       screen.getByRole('navigation', { name: 'Điều hướng chính' }),
     );
-    expect(nav.getByRole('link', { name: 'Liên hệ' })).toHaveAttribute(
-      'href',
-      '/chi-nhanh',
-    );
-    expect(nav.queryByRole('button', { name: /Liên hệ/ })).toBeNull();
+    expect(nav.getByRole('link', { name: 'Cẩm nang' })).toBeInTheDocument();
+    expect(nav.queryByText('Liên hệ')).toBeNull();
+    expect(
+      within(footer()).getByRole('link', { name: 'Chi nhánh' }),
+    ).toHaveAttribute('href', '/chi-nhanh');
   });
 
-  it('TTI-04 "Liên hệ" trong ngăn kéo (màn hẹp) cũng tới /chi-nhanh, bấm thì đóng ngăn kéo', async () => {
+  it('TTI-04 ngăn kéo (màn hẹp) cũng không còn mục "Liên hệ"', () => {
     fakeMatchMedia(390);
-    const router = renderAt(ABOUT_PATH);
+    renderAt(ABOUT_PATH);
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở menu' }));
-    const dialog = screen.getByRole('dialog');
-    await act(async () =>
-      fireEvent.click(within(dialog).getByRole('link', { name: 'Liên hệ' })),
-    );
-    expect(router.state.location.pathname).toBe('/chi-nhanh');
-    expect(screen.queryByRole('dialog')).toBeNull();
+    const dialog = within(screen.getByRole('dialog'));
+    expect(dialog.getByRole('link', { name: 'Cẩm nang' })).toBeInTheDocument();
+    expect(dialog.queryByText('Liên hệ')).toBeNull();
   });
 
   it.each(PAGES)(

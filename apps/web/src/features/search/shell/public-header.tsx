@@ -26,10 +26,12 @@ export interface PublicHeaderProps {
   menuButton?: ReactNode;
 }
 
-// Số đo theo Figma `257:6` (gốc 15px): cao 60px (`h-16`), chữ 13,125px, mục py 7,5px px 11,25px, bo 7,375px, khe 3,75px.
+// Số đo theo Figma `257:6` (gốc 15px): cao 60px (`h-16`), mục py 7,5px px 11,25px, bo 7,375px, khe 3,75px.
+// Lệch Figma có chủ ý từ khi bỏ mục "Liên hệ": chữ menu 14px thay 13,125px (15px làm tên chi nhánh và họ tên bị cắt khi đã đăng nhập),
+// và menu dồn về phía bộ chọn chi nhánh (`ml-auto`).
 // `whitespace-nowrap shrink-0`: Figma để mỗi mục MỘT dòng; thiếu hai lớp này thì khi chật mục bị xuống hai dòng (search F14, UIS-02).
 const ITEM_CLASS =
-  'shrink-0 whitespace-nowrap rounded-[0.5rem] px-3 py-2 text-sm font-medium';
+  'shrink-0 whitespace-nowrap rounded-[0.5rem] px-3 py-2 text-[0.9375rem] font-medium';
 const DISABLED_CLASS = `${ITEM_CLASS} text-gray-500`;
 // Thanh hẹp (dưới 1280 px) chỉ đủ chỗ cho nhãn ngắn; ngăn kéo vẫn ghi đủ "Đặt lịch khám" (Make `PublicHeader.tsx:301–317`; CC-04, Đại 03/12/2026)
 const SHORT_BOOKING_LABEL = 'Đặt lịch';
@@ -98,7 +100,7 @@ export function PublicActions({
 > & { compact?: boolean }) {
   // Hàng ngang: `min-w-0` (cả hộp này và hộp bọc bộ chọn, menu tài khoản) để nhãn `truncate` co lại khi chật; thiếu nó,
   // `whitespace-nowrap` của nhãn làm bề rộng tối thiểu bằng cả chuỗi và hàng tràn khung (đo 1280 px, search F14 M5).
-  // Trần bề rộng (150 và 210 px) đặt ở hộp bọc, còn nút dùng `max-w-full`: <button> co theo nội dung chứ không theo hộp bọc.
+  // Trần bề rộng (180 và 210 px) đặt ở hộp bọc, còn nút dùng `max-w-full`: <button> co theo nội dung chứ không theo hộp bọc.
   // `gap-3` (11,25 px, Figma không có ba hành động này): tổng bề rộng đã đăng nhập, tên ngắn, từ 1202 xuống 1194,5 ≤ 1200.
   return (
     <div
@@ -165,7 +167,8 @@ export function PublicHeader({
         {!menuButton && (
           <nav
             aria-label="Điều hướng chính"
-            className="flex items-center gap-1"
+            // Đã đăng nhập: nút họ tên rộng hơn "Đăng nhập" nên bỏ khe giữa các mục để tên chi nhánh và họ tên không bị cắt
+            className={`ml-auto flex items-center ${user ? '' : 'mr-2 gap-1'}`}
           >
             {navItems.map((item) => (
               <NavEntry
