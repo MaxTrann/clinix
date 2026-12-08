@@ -53,7 +53,7 @@ export function BranchPicker({
     }`;
 
   return (
-    <div ref={containerRef} className="relative min-w-0 max-w-40">
+    <div ref={containerRef} className="relative min-w-0 max-w-48">
       <button
         ref={triggerRef}
         type="button"

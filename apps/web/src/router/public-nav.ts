@@ -20,8 +20,7 @@ export const PUBLIC_NAV: PublicNavConfig = {
     { label: 'Chuyên khoa', to: '/chuyen-khoa' },
     { label: 'Bác sĩ', to: DOCTOR_TEAM_PATH },
     { label: 'Cẩm nang', to: ARTICLE_LIST_PATH },
-    // Không có trang liên hệ riêng: thông tin liên hệ là của từng chi nhánh
-    { label: 'Liên hệ', to: '/chi-nhanh' },
+    // Bỏ mục "Liên hệ" của Figma cho thoáng: không có trang liên hệ riêng, thông tin liên hệ nằm ở chân trang
   ],
   // Q19d: mở luồng chọn nhóm dịch vụ (TCBS b1) khi có trang
   bookingItem: { label: 'Đặt lịch khám', to: BOOKING_PATH },

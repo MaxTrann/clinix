@@ -1396,3 +1396,11 @@ Vite `127.0.0.1:5304`, proxy trỏ cổng chết, `/api` giả bằng `page.rout
 - Chỉ đổi cách vẽ ở `public-footer.tsx`; hàm gộp giờ (`weekly-hours.ts`) và trang chi tiết chi nhánh giữ nguyên.
 - Test chân trang: dữ liệu mẫu thêm khoảng chiều và kiểm hai khoảng giờ là hai phần tử riêng.
 - Đo Chromium trên mã đã sửa (dữ liệu staging) ở 1440, 1024 và 390 px: trang không tràn ngang, hai khoảng giờ nằm hai dòng.
+
+### 15.9 Bỏ mục "Liên hệ" trên menu đầu trang (08/12/2026; sau PR #858 `3ac0727`; nhánh `feat/web-bo-muc-lien-he`)
+
+- Đại chọn bỏ hẳn cho menu thoáng hơn (thay quyết định trỏ "Liên hệ" tới `/chi-nhanh` ở mục 15). Lệch Figma `257:6` có chủ ý.
+- Trang chi nhánh vẫn vào được từ liên kết "Chi nhánh" ở chân trang và "Xem tất cả chi nhánh" trong bộ chọn chi nhánh; địa chỉ, hotline, email ở chân trang.
+- Sửa `router/public-nav.ts` và các ca TTI-04, KC-01, ABG-01.
+- Đại duyệt thêm: menu dồn về phía bộ chọn chi nhánh (`ml-auto`), chữ mục 13,125 → 14 px (15 px làm tên chi nhánh và họ tên bị cắt khi đã đăng nhập), trần bộ chọn chi nhánh 150 → 180 px. Đã đăng nhập thì bỏ khe giữa các mục. Ngăn kéo màn hẹp dùng chung cỡ chữ 14 px. Lệch số đo Figma `257:6` có chủ ý (ca UIS-02).
+- Đo Chromium trên mã đã sửa (dữ liệu staging, tên giả lập "Nguyễn Thị Minh Anh") ở 1440 và 1280 px, chi nhánh Quận 7 và Thủ Đức, khách và đã đăng nhập: không tràn ngang, không cắt tên.

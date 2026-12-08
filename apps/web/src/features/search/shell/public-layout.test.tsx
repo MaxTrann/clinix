@@ -84,7 +84,7 @@ const mainNav = () =>
   screen.getByRole('navigation', { name: 'Điều hướng chính' });
 
 describe('PublicHeader', () => {
-  it('KC-01 TTI-04 mục theo thứ tự Figma; Trang chủ có aria-current; "Liên hệ" mở danh sách chi nhánh, không còn mục vô hiệu', () => {
+  it('KC-01 TTI-04 mục theo thứ tự Figma (đã bỏ "Liên hệ"); Trang chủ có aria-current; không còn mục vô hiệu', () => {
     setAuthState({ status: 'unauthenticated' });
     renderAt('/');
     const nav = within(mainNav());
@@ -99,7 +99,6 @@ describe('PublicHeader', () => {
         'Chuyên khoa',
         'Bác sĩ',
         'Cẩm nang',
-        'Liên hệ',
       ]),
     );
     // F6: Bác sĩ mở trang Đội ngũ bác sĩ
@@ -122,12 +121,8 @@ describe('PublicHeader', () => {
       '/cam-nang',
     );
     expect(nav.queryByRole('button', { name: /Cẩm nang/ })).toBeNull();
-    // TTI-04: "Liên hệ" dùng trang chi nhánh có sẵn (không làm trang mới)
-    expect(nav.getByRole('link', { name: 'Liên hệ' })).toHaveAttribute(
-      'href',
-      '/chi-nhanh',
-    );
-    expect(nav.queryByRole('button', { name: /Liên hệ/ })).toBeNull();
+    // TTI-04: mục "Liên hệ" đã bỏ khỏi menu đầu trang
+    expect(nav.queryByText('Liên hệ')).toBeNull();
     // search F5: "Đặt lịch khám" mở luồng chọn dịch vụ nên là liên kết thật
     expect(
       within(screen.getByRole('banner')).getByRole('link', {
