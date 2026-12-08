@@ -153,10 +153,20 @@ export function PublicFooter({
                     {hours.groups.map((group) => (
                       <li
                         key={group.label}
-                        className="flex justify-between gap-4 text-sm text-gray-300"
+                        className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-300"
                       >
-                        <span>{group.label}</span>
-                        <span>{group.text}</span>
+                        <span className="whitespace-nowrap">{group.label}</span>
+                        {/* Cột chân trang hẹp: mỗi khoảng giờ một dòng; không đủ chỗ thì cả khối xuống dưới nhãn */}
+                        <span className="ml-auto text-right">
+                          {group.text.split(', ').map((range) => (
+                            <span
+                              key={range}
+                              className="block whitespace-nowrap"
+                            >
+                              {range}
+                            </span>
+                          ))}
+                        </span>
                       </li>
                     ))}
                   </ul>
