@@ -41,7 +41,10 @@ const NO_COORDS_BRANCH: BranchSummary = {
 };
 const STORAGE_KEY = 'clinix.chiNhanhDangChon';
 
-const open = { sang: { tu: '08:00', den: '12:00' }, chieu: null };
+const open = {
+  sang: { tu: '08:00', den: '12:00' },
+  chieu: { tu: '13:00', den: '17:00' },
+};
 const detailOf = (branch: BranchSummary) => ({
   ...branch,
   lichHoatDong: [1, 2, 3, 4, 5, 6, 7].map((thuTrongTuan) => ({
@@ -422,6 +425,9 @@ describe('Bảo mật và chân trang', () => {
     expect(within(hours).getByText('Thứ 2 – Thứ 7')).toBeInTheDocument();
     expect(within(hours).getByText('Chủ nhật')).toBeInTheDocument();
     expect(within(hours).getByText('Nghỉ')).toBeInTheDocument();
+    // Mỗi khoảng giờ một phần tử riêng để xuống dòng gọn trong cột hẹp
+    expect(within(hours).getByText('08:00 – 12:00')).toBeInTheDocument();
+    expect(within(hours).getByText('13:00 – 17:00')).toBeInTheDocument();
   });
 
   it('"Toàn quốc": chân trang ẩn khối giờ và không gọi chi tiết chi nhánh', async () => {

@@ -1389,3 +1389,10 @@ Vite `127.0.0.1:5304`, proxy trỏ cổng chết, `/api` giả bằng `page.rout
 - Đại duyệt bản mới theo góc nhìn người đi khám: đoạn mở đầu, ba mục "Khám tại CLINIX", "Đặt lịch dễ dàng", "Đồng hành cùng bạn", câu cuối về đồ án giữ nguyên. Bỏ đoạn kể bốn nhóm người dùng.
 - Trang kể tên năm chuyên khoa mẫu: Admin đổi danh mục thì sửa chữ theo.
 - Chỉ đổi `info-content.ts` và ca TTI-03; khung trang không đổi.
+
+### 15.8 Khối "Giờ nhận khám" ở chân trang (08/12/2026; cùng nhánh)
+
+- Cột chân trang hẹp làm "Thứ 2 – Thứ 6" và hai khoảng giờ bị ngắt giữa chừng. Đại duyệt cách hiện mới: nhãn thứ nằm trên một dòng, mỗi khoảng giờ một dòng căn phải; không đủ chỗ thì khối giờ xuống dưới nhãn.
+- Chỉ đổi cách vẽ ở `public-footer.tsx`; hàm gộp giờ (`weekly-hours.ts`) và trang chi tiết chi nhánh giữ nguyên.
+- Test chân trang: dữ liệu mẫu thêm khoảng chiều và kiểm hai khoảng giờ là hai phần tử riêng.
+- Đo Chromium trên mã đã sửa (dữ liệu staging) ở 1440, 1024 và 390 px: trang không tràn ngang, hai khoảng giờ nằm hai dòng.
