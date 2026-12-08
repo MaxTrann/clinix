@@ -101,15 +101,20 @@ describe('bốn trang thông tin: đường dẫn và khung', () => {
 });
 
 describe('bốn trang thông tin: nội dung', () => {
-  it('TTI-03 "Về chúng tôi": ba đoạn, có câu nói rõ đây là đồ án và dữ liệu minh hoạ', () => {
+  it('TTI-03 "Về chúng tôi": ba mục cho người đi khám, câu cuối nói rõ đây là đồ án và dữ liệu minh hoạ', () => {
     renderAt(ABOUT_PATH);
 
+    expect(h2Names()).toEqual([
+      'Khám tại CLINIX',
+      'Đặt lịch dễ dàng',
+      'Đồng hành cùng bạn',
+    ]);
     const paragraphs = [...main().querySelectorAll('p')];
-    expect(paragraphs).toHaveLength(3);
+    expect(paragraphs).toHaveLength(9);
     expect(paragraphs[0]).toHaveTextContent(
-      'CLINIX là hệ thống đặt lịch khám bệnh trực tuyến cho phòng khám đa khoa nhiều chi nhánh.',
+      'CLINIX là phòng khám đa khoa với nhiều chi nhánh.',
     );
-    expect(paragraphs[2]).toHaveTextContent(
+    expect(paragraphs[8]).toHaveTextContent(
       'Đây là sản phẩm của một đồ án sinh viên. Chi nhánh, bác sĩ và giá khám trên trang là dữ liệu minh hoạ, không dùng để khám chữa bệnh thật.',
     );
   });

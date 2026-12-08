@@ -1383,3 +1383,9 @@ Vite `127.0.0.1:5304`, proxy trỏ cổng chết, `/api` giả bằng `page.rout
 - Câu "Kết nối dùng HTTPS." đúng trên staging, không đúng khi chạy ở máy.
 - Hộp ẩn đánh giá bác sĩ còn câu "…được ghi vào Nhật ký hành động." trong khi chưa có màn xem nhật ký (nhật ký vẫn ghi ở DB).
 - `TECH_DEBT` 146 và 242 còn nhắc ô lọc vô hiệu và mục mờ đã gỡ (cập nhật ở PR nhật ký).
+
+### 15.7 Viết lại "Về chúng tôi" (08/12/2026; sau PR #857 `d5ed7a0`; nhánh `feat/web-ve-chung-toi-chi-tiet`)
+
+- Đại duyệt bản mới theo góc nhìn người đi khám: đoạn mở đầu, ba mục "Khám tại CLINIX", "Đặt lịch dễ dàng", "Đồng hành cùng bạn", câu cuối về đồ án giữ nguyên. Bỏ đoạn kể bốn nhóm người dùng.
+- Trang kể tên năm chuyên khoa mẫu: Admin đổi danh mục thì sửa chữ theo.
+- Chỉ đổi `info-content.ts` và ca TTI-03; khung trang không đổi.

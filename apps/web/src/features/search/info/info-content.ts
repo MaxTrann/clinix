@@ -23,13 +23,39 @@ export interface InfoPageContent {
   questions?: InfoQuestion[];
 }
 
+// Bản dài viết cho người đi khám, Đại duyệt ngày 08/12/2026
 export const ABOUT_CONTENT: InfoPageContent = {
   title: 'Về chúng tôi',
   sections: [
     {
       paragraphs: [
-        'CLINIX là hệ thống đặt lịch khám bệnh trực tuyến cho phòng khám đa khoa nhiều chi nhánh. Bạn chọn dịch vụ, bác sĩ và khung giờ còn trống, đặt cọc qua ví rồi đến khám đúng hẹn.',
-        'Hệ thống phục vụ bốn nhóm người dùng: Bệnh nhân đặt và quản lý lịch hẹn, Lễ tân tiếp đón, Bác sĩ khám và ghi hồ sơ khám, Quản trị viên quản lý chi nhánh, dịch vụ và lịch làm việc.',
+        'CLINIX là phòng khám đa khoa với nhiều chi nhánh. Đi khám thường mất thời gian vì phải đến sớm và chờ đợi mà chưa biết mình sẽ gặp bác sĩ nào. Chúng tôi xây dựng CLINIX để bạn đặt lịch khám trực tuyến, biết trước mình khám với ai, lúc nào và ở đâu.',
+      ],
+    },
+    {
+      heading: 'Khám tại CLINIX',
+      paragraphs: [
+        'Chúng tôi nhận khám theo chuyên khoa và khám tổng quát. Các chuyên khoa gồm Nội tổng quát, Nhi khoa, Tim mạch, Da liễu, Tai Mũi Họng và nhiều chuyên khoa khác, để cả gia đình bạn có thể khám ở cùng một nơi.',
+        'Trước khi đặt, bạn xem được chuyên khoa, chức danh, số năm kinh nghiệm và đánh giá của từng bác sĩ. Đánh giá chỉ đến từ những người đã khám xong, nên bạn có thêm cơ sở để chọn.',
+        'Giá khám và tiền đặt cọc được hiển thị rõ trước khi bạn xác nhận. Phần phí còn lại thanh toán tại quầy.',
+      ],
+    },
+    {
+      heading: 'Đặt lịch dễ dàng',
+      paragraphs: [
+        'Bạn chọn dịch vụ, bác sĩ và khung giờ còn trống tại chi nhánh thuận tiện nhất. Bạn có thể đặt cho mình hoặc cho người thân bằng hồ sơ đã lưu, không phải khai lại mỗi lần.',
+        'Nếu bận đột xuất, bạn đổi hoặc huỷ lịch ngay trên web theo quy định. Tiền cọc được hoàn vào ví CLINIX tuỳ thời điểm bạn huỷ.',
+      ],
+    },
+    {
+      heading: 'Đồng hành cùng bạn',
+      paragraphs: [
+        'Trước giờ khám, chúng tôi gửi email nhắc lịch. Sau khi khám, bạn xem lại được hồ sơ khám bác sĩ đã ghi và gửi đánh giá.',
+        'Khi cần hỗ trợ, bạn nhắn tin với chi nhánh. Mục Cẩm nang sức khỏe có các bài viết để bạn tìm hiểu thêm, còn Trợ lý AI giải đáp để bạn tham khảo, không thay cho chẩn đoán của bác sĩ.',
+      ],
+    },
+    {
+      paragraphs: [
         'Đây là sản phẩm của một đồ án sinh viên. Chi nhánh, bác sĩ và giá khám trên trang là dữ liệu minh hoạ, không dùng để khám chữa bệnh thật.',
       ],
     },
