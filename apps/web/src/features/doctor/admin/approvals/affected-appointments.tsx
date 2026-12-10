@@ -8,21 +8,29 @@ const STATE_LABELS = {
 
 // Mục "Lịch hẹn bị ảnh hưởng (N)" của ngăn kéo (Q32; Figma `583:2` chỉ vẽ N = 0). Server trả tối đa 20 lịch đầu theo giờ hẹn; `tong` là số thật,
 // `conNua` báo còn lịch chưa liệt kê. Không in SĐT/email/lý do khám vì server không trả (PD-20).
+// `approved`: đơn đã duyệt thì server chỉ còn đếm lịch CHỜ HỦY, nên 0 nghĩa là không còn gì phải hủy, không ghi "(0)" hay "không có lịch bị ảnh hưởng".
 export function AffectedAppointmentsList({
   data,
+  approved = false,
 }: {
   data: AffectedAppointments;
+  approved?: boolean;
 }) {
+  const nothingLeft = approved && data.tong === 0;
   return (
     <section
       aria-label="Lịch hẹn bị ảnh hưởng"
       className="flex flex-col gap-2 border-t border-gray-100 pt-4"
     >
       <h3 className="text-xs font-semibold tracking-wide text-gray-500 uppercase">
-        Lịch hẹn bị ảnh hưởng ({data.tong})
+        Lịch hẹn bị ảnh hưởng{nothingLeft ? '' : ` (${data.tong})`}
       </h3>
       {data.tong === 0 ? (
-        <p className="text-sm text-gray-500">Không có lịch hẹn bị ảnh hưởng.</p>
+        <p className="text-sm text-gray-500">
+          {nothingLeft
+            ? 'Không còn lịch hẹn nào chờ hủy.'
+            : 'Không có lịch hẹn bị ảnh hưởng.'}
+        </p>
       ) : (
         <>
           <ul className="flex flex-col divide-y divide-gray-100 rounded-lg border border-gray-100">

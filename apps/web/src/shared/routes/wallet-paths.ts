@@ -18,3 +18,9 @@ export const ADMIN_DEPOSIT_POLICY_PATH = `/admin/${ADMIN_DEPOSIT_POLICY_SEGMENT}
 // (nếp trên). Ca WP-03 khoá nó nằm dưới `ROLE_HOME_PATHS.QuanTriVien`.
 export const ADMIN_WITHDRAWALS_SEGMENT = 'yeu-cau-rut-tien';
 export const ADMIN_WITHDRAWALS_PATH = `/admin/${ADMIN_WITHDRAWALS_SEGMENT}`;
+
+// Tab của màn tài chính ví nằm ở `?tab=` để liên kết (thông báo) mở đúng tab; không có `tab` là "Yêu cầu rút tiền". Giá trị là nhãn tab không dấu (`[đề xuất]`)
+export const ADMIN_FINANCE_TAB_PARAM = 'tab';
+export const ADMIN_SPECIAL_REFUND_TAB = 'hoan-tien-dac-biet';
+export const ADMIN_UNPOSTED_TOPUP_TAB = 'nap-vi-chua-cong';
+export const ADMIN_UNPOSTED_TOPUPS_PATH = `${ADMIN_WITHDRAWALS_PATH}?${ADMIN_FINANCE_TAB_PARAM}=${ADMIN_UNPOSTED_TOPUP_TAB}`;

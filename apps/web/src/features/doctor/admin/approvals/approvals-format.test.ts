@@ -1,5 +1,5 @@
 import type { AdminLeaveItem } from '../../api/admin-leave-api';
-import { formatLeaveTime } from './approvals-format';
+import { formatAffectedCount, formatLeaveTime } from './approvals-format';
 
 // Doctor UX7 (issue #582): cột Thời gian của trang Duyệt yêu cầu (cũng là "Thời gian" của ngăn chi tiết và hộp Duyệt). Hàm thuần, không render.
 function item(overrides: Partial<AdminLeaveItem>): AdminLeaveItem {
@@ -20,6 +20,19 @@ function item(overrides: Partial<AdminLeaveItem>): AdminLeaveItem {
     ...overrides,
   };
 }
+
+describe('formatAffectedCount', () => {
+  it('WA-07 đơn đã duyệt mà máy chủ đếm 0 (đã hủy xong) ⇒ để trống; còn lịch chờ hủy và đơn chờ duyệt giữ số', () => {
+    const of = (
+      trangThai: AdminLeaveItem['trangThai'],
+      soLichHenBiAnhHuong: number | null,
+    ) => formatAffectedCount(item({ trangThai, soLichHenBiAnhHuong }));
+    expect(of('DaDuyet', 0)).toBeNull();
+    expect(of('DaDuyet', 3)).toBe('3 lịch');
+    expect(of('ChoDuyet', 0)).toBe('0 lịch');
+    expect(of('TuChoi', null)).toBeNull();
+  });
+});
 
 describe('formatLeaveTime (UX7)', () => {
   it('DUX7-49 "Theo ca" một ngày giữ chữ cũ "Ca <ca> ngày <ngày>", cho cả ca sáng và ca chiều', () => {

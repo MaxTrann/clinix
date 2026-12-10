@@ -199,11 +199,11 @@ describe('nhãn giờ hàng ở trang Lễ tân và Admin (doctor UX9)', () => {
     expect(within(table).getByText(BRANCH_2.ten)).toBeVisible();
     // Ô trống ở hàng Chiều (nhãn không giờ) vẫn là nút "+" của đúng bác sĩ
     const plus = within(table).getByRole('button', {
-      name: `Phân công ca: ${DOCTOR_B.hoTen}, Ca chiều, Thứ 2, 12/10/2026`,
+      name: `Phân công ca: ${DOCTOR_B.hoTen}, Ca chiều, Thứ 4, 14/10/2026`,
     });
     fireEvent.click(plus);
     expect(onAssignCell).toHaveBeenCalledWith(
-      { bacSiId: '12', ngay: '2026-10-12', ca: 'CaChieu' },
+      { bacSiId: '12', ngay: '2026-10-14', ca: 'CaChieu' },
       plus,
     );
   });

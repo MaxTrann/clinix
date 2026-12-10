@@ -1076,6 +1076,46 @@ describe('Duyệt yêu cầu nghỉ (F9)', () => {
     ).toBeNull();
   });
 
+  it('WA-07, WA-08 yêu cầu đã duyệt mà không còn lịch chờ hủy: cột hiện "—", ngăn kéo không ghi "(0)" hay "Không có lịch hẹn bị ảnh hưởng."', async () => {
+    const approved = {
+      trangThai: 'DaDuyet',
+      thoiDiemXuLy: '2026-10-19T03:00:00.000Z',
+    } as const;
+    listResponse = () => page([leave(approved)]);
+    detailResponse = () =>
+      jsonResponse({
+        ...ITEMS[0],
+        ...approved,
+        lyDo: 'x',
+        lichHenBiAnhHuong: NO_AFFECTED,
+      });
+    const user = userEvent.setup();
+    await renderPage();
+    const table = await screen.findByRole('table');
+    const column = within(table)
+      .getAllByRole('columnheader')
+      .findIndex((h) => h.textContent === 'Lịch hẹn bị ảnh hưởng');
+    const [, row] = within(table).getAllByRole('row');
+    expect(row.children[column]).toHaveTextContent(/^—$/);
+
+    await user.click(
+      within(table).getByRole('button', { name: 'ThS.BS. Nguyễn Minh Anh' }),
+    );
+    const drawer = await screen.findByRole('dialog');
+    expect(
+      await within(drawer).findByText('Không còn lịch hẹn nào chờ hủy.'),
+    ).toBeVisible();
+    expect(
+      within(drawer).getByRole('heading', { name: 'Lịch hẹn bị ảnh hưởng' }),
+    ).toBeVisible();
+    expect(
+      within(drawer).queryByText('Không có lịch hẹn bị ảnh hưởng.'),
+    ).toBeNull();
+    expect(
+      within(drawer).queryByRole('button', { name: 'Xử lý lại' }),
+    ).toBeNull();
+  });
+
   it('WA-12 ngăn kéo yêu cầu đã duyệt còn lịch chưa huỷ có "Xử lý lại"', async () => {
     listResponse = () =>
       page([

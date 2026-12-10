@@ -88,7 +88,12 @@ export function LeaveDetailDrawer({
         {detail.state.status === 'error' && (
           <ErrorState error={detail.state.error} onRetry={detail.retry} />
         )}
-        {affected !== null && <AffectedAppointmentsList data={affected} />}
+        {affected !== null && (
+          <AffectedAppointmentsList
+            data={affected}
+            approved={item.trangThai === 'DaDuyet'}
+          />
+        )}
         {item.trangThai === 'ChoDuyet' && (
           <div className="grid grid-cols-2 gap-3 border-t border-gray-100 pt-4">
             <button

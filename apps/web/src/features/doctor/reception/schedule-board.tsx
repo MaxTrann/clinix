@@ -17,7 +17,10 @@ import {
   type ReceptionDoctorRow,
   type ReceptionShift,
 } from '../api/reception-api';
-import type { ShiftCode } from '../../../shared/schedule/shift-labels';
+import {
+  SHIFT_ORDER,
+  type ShiftCode,
+} from '../../../shared/schedule/shift-labels';
 import { STATUS_STYLES } from '../schedule/status-styles';
 import { DayDrawer, ShiftDrawer } from './reception-drawers';
 import {
@@ -25,7 +28,7 @@ import {
   ReceptionToolbar,
   type ReceptionFilters,
 } from './reception-filters';
-import { ReceptionGrid } from './reception-grid';
+import { ReceptionGrid, type GridDoctorRow } from './reception-grid';
 import {
   describeReceptionError,
   NO_SCHEDULE_LABEL,
@@ -144,15 +147,16 @@ export function ScheduleBoard({
     );
   }
 
-  // Lọc trạng thái ở giao diện (Q15): mỗi bác sĩ chỉ giữ ca có trạng thái được chọn
-  const rows = useMemo(() => {
+  // Lọc trạng thái ở giao diện (Q15): mỗi bác sĩ chỉ giữ ca có trạng thái được chọn; ca bị giấu vẫn giữ riêng để lưới không vẽ "+" đè lên
+  const rows = useMemo((): readonly GridDoctorRow[] => {
     if (state.status !== 'success') return [];
     if (filters.status === ALL) return state.data.items;
+    const matches = (shift: ReceptionShift) =>
+      receptionStatusOf(shift.nghiPhep) === filters.status;
     return state.data.items.map((doctor) => ({
       ...doctor,
-      ca: doctor.ca.filter(
-        (shift) => receptionStatusOf(shift.nghiPhep) === filters.status,
-      ),
+      ca: doctor.ca.filter(matches),
+      hiddenShifts: doctor.ca.filter((shift) => !matches(shift)),
     }));
   }, [state, filters.status]);
 
@@ -160,6 +164,15 @@ export function ScheduleBoard({
   const pageCount = Math.max(1, Math.ceil(total / GRID_PAGE_SIZE));
   const failure =
     state.status === 'error' ? describeReceptionError(state.error) : null;
+  // Rỗng: không có bác sĩ, hoặc lọc trạng thái mà trang này không còn ca nào. Nhiều trang thì trang khác có thể còn ca nên nói rõ "Trang này"
+  const noShiftOnPage =
+    filters.status !== ALL && rows.every((doctor) => doctor.ca.length === 0);
+  let emptyMessage: string | null = null;
+  if (state.status === 'success' && (rows.length === 0 || noShiftOnPage))
+    emptyMessage =
+      rows.length > 0 && pageCount > 1
+        ? 'Trang này không có ca nào khớp bộ lọc.'
+        : 'Không có bác sĩ nào phù hợp với bộ lọc.';
 
   return (
     <>
@@ -225,14 +238,13 @@ export function ScheduleBoard({
           )}
         </div>
       )}
-      {state.status === 'success' && rows.length === 0 && (
-        <EmptyState message="Không có bác sĩ nào phù hợp với bộ lọc." />
-      )}
-      {state.status === 'success' && rows.length > 0 && (
+      {emptyMessage !== null && <EmptyState message={emptyMessage} />}
+      {state.status === 'success' && emptyMessage === null && (
         <ReceptionGrid
           weekStart={weekStart}
           today={today}
           rows={rows}
+          shiftCodes={filters.ca === ALL ? SHIFT_ORDER : [filters.ca]}
           triggerRef={triggerRef}
           onSelectShift={(doctor, shift) => setShiftOpen({ doctor, shift })}
           onSelectDay={setDayOpen}

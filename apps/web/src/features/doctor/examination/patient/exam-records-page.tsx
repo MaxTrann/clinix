@@ -9,7 +9,6 @@ import { PersonFilter } from './person-filter';
 import { RecordList } from './record-list';
 import { RecordPane } from './record-pane';
 import { useExamBrowser, type ExamBrowser } from './use-exam-browser';
-import { useExamDetail } from './use-exam-detail';
 
 // Cột trái của hai cột: danh sách ca của tháng đang xem (bước B). Đang tải / lỗi kèm `Thử lại` chạy lại ĐÚNG bước B / rỗng / thẻ danh sách.
 function ListColumn({
@@ -49,7 +48,6 @@ function ListColumn({
 // Rỗng ba mức (Q6, L6): tài khoản chưa có ca hoàn thành nào (`nguoiKham[]` rỗng), năm không có ca, tháng không có ca.
 export function ExamRecordsPage() {
   const browser = useExamBrowser();
-  const detail = useExamDetail(browser.selectedCase);
   const paneRef = useRef<HTMLElement>(null);
   // Chỉ chuyển tiêu điểm vào ngăn sau khi NGƯỜI DÙNG chọn ca; mở thẳng `?ca=` thì không (không cướp tiêu điểm lúc vào trang)
   const focusPane = useRef(false);
@@ -103,7 +101,9 @@ export function ExamRecordsPage() {
             onMonth={browser.selectMonth}
           />
         </div>
-        {yearEmpty && <EmptyState message={noneInYear(year)} />}
+        {yearEmpty && !browser.openingCase && (
+          <EmptyState message={noneInYear(year)} />
+        )}
         {counts.status === 'ready' && month !== null && (
           <div className="mt-5 grid items-start gap-[15px] xl:grid-cols-[340px_minmax(0,1fr)]">
             <div className="min-w-0">
@@ -116,8 +116,8 @@ export function ExamRecordsPage() {
             </div>
             <RecordPane
               caseCode={selectedCase}
-              detail={detail.state}
-              onRetry={detail.retry}
+              detail={browser.detail}
+              onRetry={browser.retryDetail}
               paneRef={paneRef}
             />
           </div>
