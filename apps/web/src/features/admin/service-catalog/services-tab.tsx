@@ -1,8 +1,10 @@
 import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Pencil, Plus, Search } from 'lucide-react';
+import { useRemote } from '../../../shared/hooks/use-remote';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { AdminPagination } from '../components/admin-pagination';
+import { listSpecialtyOptions } from '../doctor-profiles/doctor-profile-service';
 import { feedbackFor, type FormFeedback } from './catalog-errors';
 import { createService, updateService } from './service-catalog-service';
 import { ServiceForm } from './service-form';
@@ -26,6 +28,20 @@ export function ServicesTab({ canEdit }: { canEdit: boolean }) {
     '',
   );
   const groups = groupsState.status === 'success' ? groupsState.data.items : [];
+  // Danh sách chuyên khoa chỉ cần cho ô chọn trong form: tải khi có form đang mở
+  const formOpen = canEdit && (createOpen || editing !== null);
+  const specialtyOptions = useRemote(
+    (signal) => (formOpen ? listSpecialtyOptions(signal) : Promise.resolve([])),
+    [formOpen ? 1 : 0],
+  );
+  const specialtyProps = {
+    specialties:
+      specialtyOptions.state.status === 'ready'
+        ? specialtyOptions.state.data
+        : null,
+    specialtiesFailed: specialtyOptions.state.status === 'error',
+    onRetrySpecialties: specialtyOptions.retry,
+  };
 
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(searchInput.trim()), 250);
@@ -99,6 +115,7 @@ export function ServicesTab({ canEdit }: { canEdit: boolean }) {
         ) : (
           <ServiceForm
             groups={groups}
+            {...specialtyProps}
             pending={formPending}
             feedback={formFeedback}
             onCancel={() => setCreateOpen(false)}
@@ -232,6 +249,8 @@ export function ServicesTab({ canEdit }: { canEdit: boolean }) {
                           </div>
                           <div className="mt-1 text-xs text-text-muted">
                             {service.thoiLuong} phút
+                            {service.tenChuyenKhoa &&
+                              ` · Chuyên khoa ${service.tenChuyenKhoa}`}
                           </div>
                         </td>
                         <td className="px-[15px] py-[11.25px] text-[13.125px] text-text-secondary">
@@ -268,6 +287,7 @@ export function ServicesTab({ canEdit }: { canEdit: boolean }) {
                               key={service.dichVuKhamId}
                               service={editing}
                               groups={groups}
+                              {...specialtyProps}
                               pending={formPending}
                               feedback={formFeedback}
                               onCancel={() => setEditing(null)}

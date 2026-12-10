@@ -11,6 +11,7 @@ import {
   maskAuditEnums,
   maskLichHenDoiLich,
   maskLichHenMoc,
+  maskDichVuChuyenKhoa,
   maskMoTaDanhMuc,
   maskNghiTheoCaNhieuNgay,
   maskThongBaoChiMucTaiKhoan,
@@ -318,9 +319,9 @@ describe('migration khớp schema chính thức (docs/database/clinix_mysql.sql)
 
   it('văn bản DDL danh mục trùng TỪNG CÂU, cùng thứ tự, với file SQL chính thức', () => {
     // Hai câu ALTER thêm `mo_ta` đến sau (search B1-01, B2-01): được che; trạng thái cuối so bằng SHOW CREATE TABLE ở test phía trên và MOTA-12
-    const official = maskMoTaDanhMuc(officialStatementsFor(CATALOG_TABLES)).map(
-      normalizeStatement,
-    );
+    const official = maskDichVuChuyenKhoa(
+      maskMoTaDanhMuc(officialStatementsFor(CATALOG_TABLES)),
+    ).map(normalizeStatement);
     expect(official.length).toBeGreaterThan(0);
     expect(
       [
@@ -425,6 +426,14 @@ describe('search B1-01, B2-01 — cột mô tả của hai bảng dịch vụ', 
           ORDER BY ORDINAL_POSITION`,
         [table],
       )) as Record<string, string | null>[];
+      // `dich_vu_kham` còn cột `chuyen_khoa_id` thêm SAU `mo_ta` (DVCK-24)
+      if (table === 'dich_vu_kham')
+        expect(columns.pop()).toMatchObject({
+          name: 'chuyen_khoa_id',
+          type: 'bigint',
+          nullable: 'YES',
+          def: null,
+        });
       expect(columns.at(-1)).toEqual({
         name: 'mo_ta',
         type: 'varchar(255)',

@@ -1,6 +1,8 @@
+import { applyDecorators } from '@nestjs/common';
 import { Transform } from 'class-transformer';
 import {
   IsInt,
+  IsOptional,
   IsString,
   Length,
   Max,
@@ -28,6 +30,19 @@ const isPositiveBigint = (value: unknown): boolean =>
 const WHOLE_AMOUNT = /^[1-9][0-9]{0,9}$/u;
 const isPositiveWholeAmount = (value: unknown): boolean =>
   typeof value === 'string' && WHOLE_AMOUNT.test(value);
+
+// Chuyên khoa của dịch vụ: không gửi khoá thì là `undefined` (sửa: giữ nguyên), `null` là mọi chuyên khoa.
+const ServiceSpecialtyId = (): PropertyDecorator =>
+  applyDecorators(
+    IsOptional(),
+    ValidateBy({
+      name: 'isSpecialtyId',
+      validator: {
+        validate: isPositiveBigint,
+        defaultMessage: () => 'CHUYEN_KHOA_ID_KHONG_HOP_LE',
+      },
+    }),
+  );
 
 export class CreateServiceDto {
   @ValidateBy({
@@ -61,6 +76,9 @@ export class CreateServiceDto {
 
   @CatalogDescription()
   moTa?: string | null;
+
+  @ServiceSpecialtyId()
+  chuyenKhoaId?: string | null;
 }
 
 export class UpdateServiceDto {
@@ -99,6 +117,9 @@ export class UpdateServiceDto {
 
   @CatalogDescription()
   moTa?: string | null;
+
+  @ServiceSpecialtyId()
+  chuyenKhoaId?: string | null;
 }
 
 export class ServiceListDto extends PageQueryDto {

@@ -73,6 +73,10 @@ const BUSINESS_FIELD_ERRORS: Record<string, [FieldName, string]> = {
   EMAIL_DA_DUNG: ['email', EMAIL_IN_USE_MESSAGE],
   CHUC_DANH_HOC_VI_KHONG_TUONG_THICH: ['hocVi', TITLE_DEGREE_MESSAGE],
   DICH_VU_KHONG_O_CHI_NHANH: ['dichVuKhamId', SERVICE_NOT_AT_BRANCH_MESSAGE],
+  DICH_VU_KHAC_CHUYEN_KHOA: [
+    'dichVuKhamId',
+    'Dịch vụ khám chính thuộc chuyên khoa khác với chuyên khoa của bác sĩ.',
+  ],
 };
 
 function lookup<T>(table: Record<string, T>, key: string): T | undefined {

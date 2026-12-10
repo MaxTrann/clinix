@@ -104,7 +104,7 @@ describe('NSF8-82 mở hộp, tải tuỳ chọn (NS-13)', () => {
       pageBranchCalls + 1,
     );
     expect(api.calls('GET', '/admin/options/specialties')).toHaveLength(1);
-    expect(api.calls('GET', '/admin/services')).toHaveLength(0);
+    expect(api.calls('GET', '/admin/services')).toHaveLength(1);
 
     fireEvent.keyDown(document, { key: 'Escape' });
     await waitFor(() => expect(dialogs()).toHaveLength(0));
@@ -1259,5 +1259,27 @@ describe('NSF8-95 sau lỗi mạng hay hết hạn chờ, hộp được mở kh
     expectUnlocked();
     fireEvent.click(within(dialogOf()).getByRole('button', { name: 'Huỷ' }));
     await waitFor(() => expect(dialogs()).toHaveLength(0));
+  });
+});
+
+describe('DVCK-14 tạo Bác sĩ: dịch vụ khám theo chuyên khoa', () => {
+  it('chỉ hiện dịch vụ hợp chuyên khoa; đổi chuyên khoa thì bỏ chọn dịch vụ không còn hợp', async () => {
+    installFakeStaffApi({
+      accounts: [makeStaff(1)],
+      serviceSpecialties: { '12': '1' },
+    });
+    renderStaffPage();
+    await openReady();
+    const options = () =>
+      [...select('Dịch vụ khám chính').options].map((o) => o.value);
+
+    choose('Chi nhánh', '5');
+    expect(options()).toEqual(['', '11', '12']);
+    choose('Chuyên khoa', '2');
+    expect(options()).toEqual(['', '11']);
+    choose('Chuyên khoa', '1');
+    choose('Dịch vụ khám chính', '12');
+    choose('Chuyên khoa', '2');
+    expect(select('Dịch vụ khám chính').value).toBe('');
   });
 });

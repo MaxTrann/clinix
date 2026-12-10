@@ -58,6 +58,8 @@ function installApi(
   options: {
     doctors?: DoctorDetail[];
     patch?: (body: unknown) => Response | Promise<Response>;
+    /** Chuyên khoa mà dịch vụ đòi hỏi (mã dịch vụ → mã chuyên khoa) */
+    serviceSpecialties?: Record<string, string>;
   } = {},
 ) {
   const doctors = options.doctors ?? [doctor()];
@@ -114,7 +116,10 @@ function installApi(
           { dichVuKhamId: '11', giaMacDinh: '300000.00' },
           { dichVuKhamId: '12', giaMacDinh: '250000.00' },
           { dichVuKhamId: '13', giaMacDinh: '200000.00' },
-        ],
+        ].map((item) => ({
+          ...item,
+          chuyenKhoaId: options.serviceSpecialties?.[item.dichVuKhamId] ?? null,
+        })),
         total: 3,
         page: 1,
         pageSize: 100,
@@ -339,6 +344,24 @@ describe('BS-42 panel Chỉnh sửa (Figma 537:2)', () => {
         'Chỉ Quản trị viên toàn hệ thống được đổi chi nhánh của bác sĩ.',
       ),
     ).toBeTruthy();
+  });
+});
+
+describe('DVCK-16 dịch vụ khám theo chuyên khoa', () => {
+  it('ô dịch vụ chỉ hiện dịch vụ hợp chuyên khoa; đổi chuyên khoa thì bỏ chọn dịch vụ cũ', async () => {
+    installApi({ serviceSpecialties: { '11': '1', '13': '2' } });
+    renderPage();
+    const panel = await openEdit();
+    const service = () =>
+      within(panel).getByLabelText('Dịch vụ khám chính') as HTMLSelectElement;
+    const values = () => [...service().options].map((o) => o.value);
+
+    expect(values()).toEqual(['', '11']);
+    fireEvent.change(within(panel).getByLabelText('Chuyên khoa'), {
+      target: { value: '2' },
+    });
+    expect(service().value).toBe('');
+    expect(values()).toEqual(['', '13']);
   });
 });
 

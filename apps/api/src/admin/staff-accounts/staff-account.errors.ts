@@ -17,6 +17,8 @@ export const STAFF_ACCOUNT_ERROR_CODES = {
   TITLE_DEGREE_MISMATCH: 'CHUC_DANH_HOC_VI_KHONG_TUONG_THICH',
   // 400 (cũng cho dịch vụ không tồn tại: không có hàng liên kết chi nhánh–dịch vụ)
   SERVICE_NOT_AT_BRANCH: 'DICH_VU_KHONG_O_CHI_NHANH',
+  // 400: dịch vụ khai chuyên khoa khác chuyên khoa của bác sĩ (cũng dùng ở sửa hồ sơ bác sĩ)
+  SERVICE_SPECIALTY_MISMATCH: 'DICH_VU_KHAC_CHUYEN_KHOA',
 } as const;
 
 // "Thiếu" và "sai" của một trường dùng CHUNG một mã (trường vắng cũng không hợp lệ).
@@ -63,6 +65,12 @@ export const titleDegreeMismatch = (): AppException =>
 export const serviceNotAtBranch = (): AppException =>
   new AppException(400, STAFF_ACCOUNT_ERROR_CODES.SERVICE_NOT_AT_BRANCH, {
     thongBao: 'Dịch vụ khám chính không được cung cấp tại chi nhánh đã chọn.',
+  });
+
+export const serviceSpecialtyMismatch = (): AppException =>
+  new AppException(400, STAFF_ACCOUNT_ERROR_CODES.SERVICE_SPECIALTY_MISMATCH, {
+    thongBao:
+      'Dịch vụ khám chính thuộc chuyên khoa khác với chuyên khoa của bác sĩ.',
   });
 
 export const emailInUse = (): AppException =>

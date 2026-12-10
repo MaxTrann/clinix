@@ -11,6 +11,7 @@ import {
   servicesOf,
   validate,
   withBranch,
+  withSpecialty,
   withRole,
   withScope,
   withTitle,
@@ -480,5 +481,29 @@ describe('NSF8-74 thân chưa hợp lệ là lỗi lập trình, không gửi b�
     expect(() =>
       buildBody(make({ vaiTro: 'QuanTriVien', phamVi: 'ChiNhanh' })),
     ).toThrow();
+  });
+});
+
+describe('DVCK-15 withSpecialty: dịch vụ theo chuyên khoa', () => {
+  const branches: BranchChoice[] = [
+    {
+      chiNhanhId: '5',
+      ten: 'Chi nhánh Quận 1',
+      dichVuKham: [
+        { dichVuKhamId: '11', ten: 'Khám tổng quát', chuyenKhoaId: null },
+        { dichVuKhamId: '12', ten: 'Khám tim mạch', chuyenKhoaId: '1' },
+      ],
+    },
+  ];
+
+  it.each([
+    ['dịch vụ thuộc khoa khác thì bỏ chọn', '12', '2', ''],
+    ['đúng khoa thì giữ', '12', '1', '12'],
+    ['dịch vụ mọi chuyên khoa thì giữ', '11', '2', '11'],
+    ['bỏ chọn chuyên khoa thì giữ', '12', '', '12'],
+  ])('%s', (_name, service, specialty, expected) => {
+    expect(
+      withSpecialty(doctor({ dichVuKhamId: service }), specialty, branches),
+    ).toMatchObject({ chuyenKhoaId: specialty, dichVuKhamId: expected });
   });
 });

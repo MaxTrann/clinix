@@ -14,6 +14,7 @@ import type {
 } from '../doctor-profiles/doctor-profile-types';
 import { formatRole } from './staff-rules';
 import type { AdminScopeName, StaffRole } from './staff-types';
+import { serviceFitsSpecialty } from '../service-catalog/service-specialty';
 
 // Mô hình biểu mẫu "Tạo tài khoản nhân sự" (admin F8 PR2; PLAN NS b1 đến b7, A1 đến A4): giá trị các ô, ô nào thuộc vai trò nào, kiểm trước khi gửi
 // và dựng thân `POST /admin/staff-accounts`. Hàm THUẦN: không React, không API. Server vẫn kiểm lại mọi thứ (NS A1 đến A4); đây chỉ là lớp giao diện.
@@ -47,6 +48,8 @@ export type FieldErrors = Partial<Record<FieldName, string>>;
 export interface ServiceChoice {
   dichVuKhamId: string;
   ten: string;
+  // Chuyên khoa mà dịch vụ đòi hỏi; `null` = mọi chuyên khoa
+  chuyenKhoaId?: string | null;
 }
 
 export interface BranchChoice {
@@ -138,6 +141,23 @@ export function servicesOf(
   branches: readonly BranchChoice[],
 ): ServiceChoice[] {
   return branches.find((b) => b.chiNhanhId === chiNhanhId)?.dichVuKham ?? [];
+}
+
+/** Đổi chuyên khoa: dịch vụ đang chọn thuộc chuyên khoa khác thì bỏ chọn (buộc chọn lại). */
+export function withSpecialty(
+  values: CreateValues,
+  chuyenKhoaId: string,
+  branches: readonly BranchChoice[],
+): CreateValues {
+  const current = servicesOf(values.chiNhanhId, branches).find(
+    (service) => service.dichVuKhamId === values.dichVuKhamId,
+  );
+  const keep = !current || serviceFitsSpecialty(current, chuyenKhoaId);
+  return {
+    ...values,
+    chuyenKhoaId,
+    dichVuKhamId: keep ? values.dichVuKhamId : '',
+  };
 }
 
 /** Đổi chi nhánh: dịch vụ đang chọn mà chi nhánh mới không có thì bỏ chọn (buộc chọn lại). */

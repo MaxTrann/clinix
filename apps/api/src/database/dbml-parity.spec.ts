@@ -216,7 +216,12 @@ describe('clinix.dbml khớp clinix_mysql.sql ở mô tả nhóm dịch vụ và
       expect(line).toBeDefined();
       expect(line).toContain('varchar(255)');
       expect(line).not.toContain('not null');
-      expect(dbmlColumns(dbml, table)).toEqual([...sqlColumns(table), 'mo_ta']);
+      // `dich_vu_kham` còn cột `chuyen_khoa_id` thêm SAU `mo_ta` (DVCK-11)
+      expect(dbmlColumns(dbml, table)).toEqual([
+        ...sqlColumns(table),
+        'mo_ta',
+        ...(table === 'dich_vu_kham' ? ['chuyen_khoa_id'] : []),
+      ]);
       expect(
         officialStatementsFor([table])
           .map(normalizeStatement)
@@ -316,5 +321,24 @@ describe('clinix.dbml khớp clinix_mysql.sql ở ảnh đại diện người d
     );
     expect(withoutLine).not.toBe(dbml);
     expect(avatarColumnLine(withoutLine)).toBeUndefined();
+  });
+});
+
+describe('clinix.dbml khớp clinix_mysql.sql ở chuyên khoa của dịch vụ khám', () => {
+  it('DVCK-11: dich_vu_kham khai chuyen_khoa_id cho phép NULL, trỏ tới chuyen_khoa, khớp câu ADD COLUMN của SQL', () => {
+    const line = dbmlBlock(dbml, 'Table dich_vu_kham').find((item) =>
+      item.startsWith('  chuyen_khoa_id '),
+    );
+    expect(line).toContain('ref: > chuyen_khoa.chuyen_khoa_id');
+    expect(line).not.toContain('not null');
+    expect(
+      officialStatementsFor(['dich_vu_kham'])
+        .map(normalizeStatement)
+        .filter((sql) =>
+          sql.startsWith(
+            'ALTER TABLE `dich_vu_kham` ADD COLUMN `chuyen_khoa_id` bigint NULL ',
+          ),
+        ),
+    ).toHaveLength(1);
   });
 });

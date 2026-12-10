@@ -25,6 +25,9 @@ export interface ServiceCatalogItem {
   thoiLuong: number;
   giaMacDinh: string;
   moTa: string | null;
+  // `null` = mọi chuyên khoa
+  chuyenKhoaId: string | null;
+  tenChuyenKhoa: string | null;
 }
 
 export interface ServiceGroupInput {
@@ -40,6 +43,7 @@ export interface ServiceInput {
   thoiLuong: number;
   giaMacDinh: string;
   moTa: string | null;
+  chuyenKhoaId: string | null;
 }
 
 export interface CatalogListQuery {

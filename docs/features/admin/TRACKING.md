@@ -6372,3 +6372,51 @@ Vite cổng 5304, mọi `/api` giả bằng `page.route`, không đụng máy ch
 - Menu Admin bỏ "Danh sách chờ", "Email Preview", "Nhật ký hành động", "Phụ phí bác sĩ" và ba file icon của chúng; mọi mục còn lại đều là liên kết (bỏ nhánh nút vô hiệu và hai quy tắc CSS của nó).
 - "Cài đặt hệ thống": ẩn "số mục chờ tối đa" và "thời hạn phản hồi lời mời" (`HIDDEN_KEYS`), tab đổi tên "Nhắc lịch". API và DB không đổi; lần Lưu không gửi hai khoá này.
 - Bản đầy đủ (quyết định, kiểm, đột biến, đo Chromium): TRACKING `search` mục 15.
+
+## 12. Dịch vụ khám theo chuyên khoa (10/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review)
+
+### 12.1 Vì sao
+
+Trên staging, bước 2 đặt lịch chỉ có một dịch vụ "Khám theo chuyên khoa" dùng chung cho bác sĩ mọi khoa, nên không đặt được mức cọc, mốc hoàn tiền riêng từng khoa. Tách mỗi khoa một dịch vụ thì không có gì ngăn gán bác sĩ khoa này vào dịch vụ khoa khác.
+
+### 12.2 Đã làm
+
+- **DB:** `dich_vu_kham.chuyen_khoa_id` NULL + khóa ngoại `ON DELETE RESTRICT` (migration `1794744000000`), ba file `docs/database/*`, quy tắc service 73.
+- **API:** dịch vụ nhận `chuyenKhoaId`, trả thêm `tenChuyenKhoa`; 400 `CHUYEN_KHOA_KHONG_HOP_LE`, 409 `CHUYEN_KHOA_DICH_VU_DANG_DUNG`. Tạo tài khoản bác sĩ và sửa hồ sơ: 400 `DICH_VU_KHAC_CHUYEN_KHOA` (đọc `FOR SHARE` trên dòng dịch vụ).
+- **Web:** ô "Chuyên khoa" ở form dịch vụ, danh sách dịch vụ ghi chuyên khoa; hộp tạo tài khoản và form hồ sơ bác sĩ chỉ hiện dịch vụ hợp khoa, đổi khoa thì bỏ chọn dịch vụ không còn hợp.
+- **`[ĐỤNG admin]` (phần bác sĩ của Trung):** `admin/doctors/doctor-update.{service,repository}.ts` và web `admin/doctor-profiles/`.
+
+### 12.3 Test
+
+| Mã | Nội dung | File |
+|---|---|---|
+| DVCK-01…03 | Migration trùng schema chính thức, mốc cuối sổ | `database/migration-source.spec.ts` |
+| DVCK-04…08 | Luật đặt chuyên khoa cho dịch vụ | `admin/services/test/service.service.spec.ts` |
+| DVCK-09, 10 | Tạo tài khoản bác sĩ lệch / đúng khoa | `admin/staff-accounts/test/staff-account.service.spec.ts` |
+| DVCK-11 | DBML khớp SQL | `database/dbml-parity.spec.ts` |
+| DVCK-12…18 | Web: form dịch vụ, hộp tạo tài khoản, hồ sơ bác sĩ, câu lỗi | `features/admin/*` |
+| DVCK-19…22 | MySQL thật: ba đường chặn và khóa chống đua | `admin/services/test/service-specialty.int-spec.ts` |
+| DVCK-23, 24 | Hạ rồi nâng migration; vị trí cột | `database/migrations.int-spec.ts`, `schema-parity.int-spec.ts` |
+| DVCK-25 | HTTP: sai dạng, không tồn tại, Admin chi nhánh | `test/admin-services.e2e-spec.ts` |
+
+### 12.4 Đột biến (12/12 bị test bắt)
+
+6 phía API (bỏ kiểm khi tạo tài khoản; bỏ chặn bác sĩ khoa khác; bỏ kiểm chuyên khoa đang hoạt động; bỏ ca chỉ đổi chuyên khoa; bỏ `FOR SHARE`; sai dấu câu đếm) và 6 phía web (bỏ lọc; đổi khoa vẫn giữ dịch vụ ở hai form; không gửi chuyên khoa; tải chuyên khoa khi chưa mở form; không ghép chuyên khoa vào dịch vụ chi nhánh).
+
+### 12.5 Chạy thử trên app thật (MySQL 8.4 tạm, Chromium 1280 px)
+
+Thêm "Khám Thần kinh"; đặt chuyên khoa cho dịch vụ đang có bác sĩ khoa khác bị chặn dưới đúng ô; hộp tạo tài khoản và form hồ sơ lọc đúng; gọi thẳng API với cặp lệch khoa bị 400/409; hạ migration bị từ chối khi còn dữ liệu.
+
+### 12.6 Kết quả kiểm ở máy local
+
+- API: unit 10744/10744, lint, build đạt.
+- Tích hợp `admin/` + `database/` (MySQL 8.4): lượt đầu 561/565, 4 test đỏ vì liệt kê cứng migration và cột cuối bảng; đã cập nhật, hai file đó chạy lại 53/53; file mới 5/5. Tích hợp của module khác để CI chạy.
+- E2E 7 file của các route admin liên quan: 60/61, sửa test liệt kê trường phản hồi, `admin-services` chạy lại 9/9.
+- Web: 10902/10903, lint, `tsc`, build đạt; test đỏ `WPF6-40` (hẹn giờ, 5029 ms so ngưỡng 5000 ms) chạy riêng đạt 6/6. Một lượt riêng phần admin đỏ `CHF5-39`, chạy riêng 3 lần đều 29/29. Cả hai ở thư mục không sửa.
+
+### 12.7 Còn mở
+
+- Phía bệnh nhân không đổi mã.
+- Hộp tạo tài khoản và form hồ sơ đọc chuyên khoa của dịch vụ từ `GET /admin/services` (tối đa 100 dòng); vượt số đó thì API vẫn chặn.
+- Dữ liệu staging (tách dịch vụ theo khoa, chuyển bác sĩ) chưa làm.
+- Class Diagram (`ChuyenKhoa` 0..1 — 0..* `DichVuKham`) và đặc tả 2.4 ở repo tài liệu chưa đồng bộ.

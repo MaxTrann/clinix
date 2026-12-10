@@ -19,6 +19,7 @@ import { TaoBangBaiViet1794398400000 } from './migrations/1794398400000-tao-bang
 import { AnhDaiDienBaiViet1794484800000 } from './migrations/1794484800000-anh-dai-dien-bai-viet.js';
 import { MoTaNhomVaDichVu1794571200000 } from './migrations/1794571200000-mo-ta-nhom-va-dich-vu.js';
 import { AnhDaiDienTaiKhoan1794657600000 } from './migrations/1794657600000-anh-dai-dien-tai-khoan.js';
+import { DichVuChuyenKhoa1794744000000 } from './migrations/1794744000000-dich-vu-chuyen-khoa.js';
 import { TaoBangMocHoanTien1793534400000 } from './migrations/1793534400000-tao-bang-moc-hoan-tien.js';
 import { TaoBangNghiPhep1793275200000 } from './migrations/1793275200000-tao-bang-nghi-phep.js';
 import { NhatKyPhanCongNghiPhep1793361600000 } from './migrations/1793361600000-nhat-ky-phan-cong-nghi-phep.js';
@@ -147,6 +148,7 @@ const ARTICLE_NAME = TaoBangBaiViet1794398400000.name;
 const ANH_DAI_DIEN_NAME = AnhDaiDienBaiViet1794484800000.name;
 const MO_TA_NAME = MoTaNhomVaDichVu1794571200000.name;
 const ANH_TAI_KHOAN_NAME = AnhDaiDienTaiKhoan1794657600000.name;
+const DICH_VU_KHOA_NAME = DichVuChuyenKhoa1794744000000.name;
 const settings = readTestDbSettings(process.env, 'clinix_migration_test');
 let dataSource: DataSource;
 
@@ -757,6 +759,7 @@ describe('vòng đời migration', () => {
       ANH_DAI_DIEN_NAME,
       MO_TA_NAME,
       ANH_TAI_KHOAN_NAME,
+      DICH_VU_KHOA_NAME,
     ]);
     const MOC_COLUMNS = [
       'thoi_diem_xac_nhan',
@@ -1670,6 +1673,7 @@ describe('vòng đời migration', () => {
         ANH_DAI_DIEN_NAME,
         MO_TA_NAME,
         ANH_TAI_KHOAN_NAME,
+        DICH_VU_KHOA_NAME,
       ]);
       expect(await indexColumns()).toEqual(['nguoi_gui_id', 'thoi_diem_gui']);
       const upState = await showTinNhan();
@@ -1735,6 +1739,7 @@ describe('vòng đời migration', () => {
         ANH_DAI_DIEN_NAME,
         MO_TA_NAME,
         ANH_TAI_KHOAN_NAME,
+        DICH_VU_KHOA_NAME,
       ]);
       expect(await revertLastMigration(dataSource)).toBe(ARTICLE_NAME);
       expect(await listTables(dataSource)).toEqual(otherTables);
@@ -2228,6 +2233,68 @@ describe('vòng đời migration', () => {
           IMAGE_ID,
         ]),
       ).rejects.toThrow(/fk_tai_khoan_anh/);
+    });
+  });
+
+  describe('dịch vụ khám theo chuyên khoa: dich_vu_kham.chuyen_khoa_id (DVCK-23)', () => {
+    const show = async (): Promise<string> =>
+      (
+        (
+          (await dataSource.query(
+            'SHOW CREATE TABLE `dich_vu_kham`',
+          )) as Record<string, string>[]
+        )[0]?.['Create Table'] ?? ''
+      ).replace(/ AUTO_INCREMENT=\d+/, '');
+    const insertId = async (sql: string): Promise<string> =>
+      String(((await dataSource.query(sql)) as { insertId: number }).insertId);
+
+    it('down TỪ CHỐI khi còn dịch vụ đã khai chuyên khoa; bỏ chọn thì down gỡ cột và khóa ngoại, up lại giống hệt', async () => {
+      await runPendingMigrations(dataSource);
+      const later = await revertAfter(DICH_VU_KHOA_NAME);
+      const upState = await show();
+      expect(upState).toContain('fk_dich_vu_kham_chuyen_khoa');
+      const specialty = await insertId(
+        "INSERT INTO chuyen_khoa (ten) VALUES ('DVCK-23')",
+      );
+      const group = await insertId(
+        "INSERT INTO nhom_dich_vu (ten) VALUES ('DVCK-23')",
+      );
+      const service = await insertId(
+        `INSERT INTO dich_vu_kham (nhom_dich_vu_id, ten, thoi_luong, gia_mac_dinh, chuyen_khoa_id) VALUES (${group}, 'DVCK-23', 30, 100000, ${specialty})`,
+      );
+      try {
+        await expect(revertLastMigration(dataSource)).rejects.toThrow(
+          /còn dịch vụ đã khai chuyên khoa/,
+        );
+        expect(await show()).toBe(upState);
+        // RESTRICT: không xoá được chuyên khoa còn dịch vụ trỏ tới
+        await expect(
+          dataSource.query(
+            `DELETE FROM chuyen_khoa WHERE chuyen_khoa_id = ${specialty}`,
+          ),
+        ).rejects.toThrow(/fk_dich_vu_kham_chuyen_khoa/);
+        await dataSource.query(
+          `UPDATE dich_vu_kham SET chuyen_khoa_id = NULL WHERE dich_vu_kham_id = ${service}`,
+        );
+        expect(await revertLastMigration(dataSource)).toBe(DICH_VU_KHOA_NAME);
+        expect(await show()).not.toContain('chuyen_khoa_id');
+        expect(await runPendingMigrations(dataSource)).toEqual([
+          DICH_VU_KHOA_NAME,
+          ...later,
+        ]);
+        expect(await show()).toBe(upState);
+      } finally {
+        await runPendingMigrations(dataSource);
+        await dataSource.query(
+          `DELETE FROM dich_vu_kham WHERE dich_vu_kham_id = ${service}`,
+        );
+        await dataSource.query(
+          `DELETE FROM nhom_dich_vu WHERE nhom_dich_vu_id = ${group}`,
+        );
+        await dataSource.query(
+          `DELETE FROM chuyen_khoa WHERE chuyen_khoa_id = ${specialty}`,
+        );
+      }
     });
   });
 

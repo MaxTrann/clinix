@@ -9,6 +9,7 @@ import type {
   ServiceOption,
   SpecialtyOption,
 } from './doctor-profile-types';
+import { serviceFitsSpecialty } from '../service-catalog/service-specialty';
 
 // Logic THUẦN của panel Chỉnh sửa hồ sơ bác sĩ (admin F7): giá trị form, kiểm trước khi gửi, các ô phụ thuộc nhau. Không React, test riêng được.
 // Server (B13) vẫn kiểm lại mọi thứ; phần kiểm ở đây chỉ để báo sớm.
@@ -67,6 +68,21 @@ export function servicesOf(
   branches: readonly BranchOption[],
 ): ServiceOption[] {
   return branches.find((b) => b.chiNhanhId === chiNhanhId)?.dichVuKham ?? [];
+}
+
+/** Đổi chuyên khoa: dịch vụ đang chọn thuộc chuyên khoa khác thì bỏ chọn, buộc chọn lại. */
+export function withSpecialty(
+  values: ProfileFormValues,
+  chuyenKhoaId: string,
+  services: readonly ServiceOption[],
+): ProfileFormValues {
+  const current = services.find((s) => s.dichVuKhamId === values.dichVuKhamId);
+  const keep = !current || serviceFitsSpecialty(current, chuyenKhoaId);
+  return {
+    ...values,
+    chuyenKhoaId,
+    dichVuKhamId: keep ? values.dichVuKhamId : '',
+  };
 }
 
 /**

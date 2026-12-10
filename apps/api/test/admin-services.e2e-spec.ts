@@ -83,6 +83,8 @@ describe('B3 DV — HTTP AppModule/auth/C1/MySQL thật', () => {
       thoiLuong: 30,
       giaMacDinh: '250.00',
       moTa: null,
+      chuyenKhoaId: null,
+      tenChuyenKhoa: null,
     });
     expect(created.body).not.toHaveProperty('mucDatCoc');
     expect((await getOne(id).expect(200)).body).toEqual(created.body);
@@ -139,6 +141,35 @@ describe('B3 DV — HTTP AppModule/auth/C1/MySQL thật', () => {
       'Đã sửa',
     );
     expect((await patch(id, { moTa: '   ' }).expect(200)).body.moTa).toBeNull();
+  });
+
+  it('DVCK-25: chuyenKhoaId qua HTTP: sai dạng hay không tồn tại là 400, không ghi; Admin chi nhánh là 403', async () => {
+    const created = await post({
+      nhomDichVuId: groupId,
+      ten: 'Chuyên khoa',
+      thoiLuong: 30,
+      giaMacDinh: '100000',
+      chuyenKhoaId: null,
+    }).expect(201);
+    const id = String(created.body.dichVuKhamId);
+    for (const chuyenKhoaId of ['0', 'abc', 5]) {
+      const rejected = await patch(id, { chuyenKhoaId });
+      expectErrorResponse(rejected, 400, 'DU_LIEU_KHONG_HOP_LE');
+      expect(rejected.body.loi).toEqual([
+        { truong: 'chuyenKhoaId', ma: 'CHUYEN_KHOA_ID_KHONG_HOP_LE' },
+      ]);
+    }
+    expectErrorResponse(
+      await patch(id, { chuyenKhoaId: '999999' }),
+      400,
+      'CHUYEN_KHOA_KHONG_HOP_LE',
+    );
+    expectErrorResponse(
+      await patch(id, { chuyenKhoaId: '999999' }, branchToken),
+      403,
+      'KHONG_DU_QUYEN',
+    );
+    expect((await getOne(id).expect(200)).body.chuyenKhoaId).toBeNull();
   });
 
   it('DV-08/09/10/11/18: validation, field lạ, group not found và ID', async () => {

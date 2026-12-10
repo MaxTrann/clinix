@@ -19,6 +19,15 @@ const duplicateName = () =>
   });
 const groupNotFound = () => new AppException(400, 'NHOM_DICH_VU_KHONG_TON_TAI');
 const durationInUse = () => new AppException(409, 'THOI_LUONG_DANG_DUNG');
+const specialtyNotFound = () =>
+  new AppException(400, 'CHUYEN_KHOA_KHONG_HOP_LE', {
+    thongBao: 'Chuyên khoa không tồn tại hoặc đã ngừng hoạt động.',
+  });
+const specialtyInUse = () =>
+  new AppException(409, 'CHUYEN_KHOA_DICH_VU_DANG_DUNG', {
+    thongBao:
+      'Dịch vụ đang có bác sĩ thuộc chuyên khoa khác. Chuyển các bác sĩ đó sang dịch vụ khác rồi mới đặt chuyên khoa này.',
+  });
 
 @Injectable()
 export class ServiceService {
@@ -48,6 +57,8 @@ export class ServiceService {
       const name = normalizeServiceName(input.ten);
       if (await this.services.nameExists(manager, input.nhomDichVuId, name))
         throw duplicateName();
+      if (input.chuyenKhoaId)
+        await this.lockSpecialtyOrThrow(manager, input.chuyenKhoaId);
       return this.services.create(manager, input, name);
     });
   }
@@ -59,7 +70,8 @@ export class ServiceService {
       input.ten === undefined &&
       input.thoiLuong === undefined &&
       input.giaMacDinh === undefined &&
-      input.moTa === undefined
+      input.moTa === undefined &&
+      input.chuyenKhoaId === undefined
     )
       throw new AppException(400, 'DU_LIEU_KHONG_HOP_LE');
 
@@ -92,12 +104,30 @@ export class ServiceService {
       )
         throw durationInUse();
 
+      // Chỉ kiểm khi ĐẶT chuyên khoa khác: giữ nguyên (kể cả chuyên khoa đã ngừng) hay bỏ về mọi chuyên khoa đều được
+      if (input.chuyenKhoaId && input.chuyenKhoaId !== current.chuyenKhoaId) {
+        await this.lockSpecialtyOrThrow(manager, input.chuyenKhoaId);
+        if (
+          await this.services.hasDoctorOfOtherSpecialty(
+            manager,
+            id,
+            input.chuyenKhoaId,
+          )
+        )
+          throw specialtyInUse();
+      }
+
       return this.services.update(manager, id, groupId, input, name);
     });
   }
 
   private async lockGroupOrThrow(manager: EntityManager, id: string) {
     if (!(await this.services.lockGroup(manager, id))) throw groupNotFound();
+  }
+
+  private async lockSpecialtyOrThrow(manager: EntityManager, id: string) {
+    if (!(await this.services.lockActiveSpecialty(manager, id)))
+      throw specialtyNotFound();
   }
 
   private async write<T>(

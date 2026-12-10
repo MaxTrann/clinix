@@ -20,6 +20,8 @@ describe('B3 service — DV-08/14/15/16/20', () => {
     // payment B10: cọc hiện hành của dịch vụ (0 = không cọc, nên các ca DV-* cũ không bị nhánh GIA_DUOI_MUC_COC chạm tới)
     mucDatCoc: '0.00',
     moTa: null,
+    chuyenKhoaId: null,
+    tenChuyenKhoa: null,
   };
   const manager = {} as EntityManager;
   const transaction = () =>
@@ -250,4 +252,123 @@ describe('B3 service — DV-08/14/15/16/20', () => {
     expect(withPrice).toContain('gia_mac_dinh=?');
     expect(withPriceParameters).toEqual(['1', '150000', '5']);
   });
+});
+
+describe('dịch vụ khám theo chuyên khoa: đặt chuyên khoa cho dịch vụ', () => {
+  const repo = new ServiceRepository(new DataSource({ type: 'mysql' }));
+  const service = new ServiceService(repo, new BranchAccessPolicy());
+  const system = { kind: 'ToanHeThong' } as const;
+  const manager = {} as EntityManager;
+  const current = {
+    dichVuKhamId: '5',
+    nhomDichVuId: '1',
+    ten: 'Khám Mắt',
+    thoiLuong: 30,
+    giaMacDinh: '100000.00',
+    mucDatCoc: '0.00',
+    moTa: null,
+    chuyenKhoaId: null as string | null,
+    tenChuyenKhoa: null,
+  };
+  const row = { ...current, tenNhom: 'Khám chuyên khoa' };
+
+  const arrange = (opts: {
+    stored?: string | null;
+    active?: boolean;
+    otherDoctors?: boolean;
+  }) => {
+    vi.spyOn(repo, 'transaction').mockImplementation(async (work) =>
+      work(manager),
+    );
+    vi.spyOn(repo, 'lock').mockResolvedValue({
+      ...current,
+      chuyenKhoaId: opts.stored ?? null,
+    });
+    vi.spyOn(repo, 'lockGroup').mockResolvedValue(true);
+    vi.spyOn(repo, 'nameExists').mockResolvedValue(false);
+    return {
+      active: vi
+        .spyOn(repo, 'lockActiveSpecialty')
+        .mockResolvedValue(opts.active ?? true),
+      others: vi
+        .spyOn(repo, 'hasDoctorOfOtherSpecialty')
+        .mockResolvedValue(opts.otherDoctors ?? false),
+      update: vi.spyOn(repo, 'update').mockResolvedValue(row),
+      create: vi.spyOn(repo, 'create').mockResolvedValue(row),
+    };
+  };
+
+  afterEach(() => vi.restoreAllMocks());
+
+  const input = {
+    nhomDichVuId: '1',
+    ten: 'Khám Mắt',
+    thoiLuong: 30,
+    giaMacDinh: '100000',
+  };
+
+  it('DVCK-04: tạo dịch vụ với chuyên khoa đang hoạt động thì ghi; ca âm: không hoạt động thì 400, không ghi', async () => {
+    const ok = arrange({});
+    await service.create(system, { ...input, chuyenKhoaId: '6' });
+    expect(ok.active).toHaveBeenCalledWith(manager, '6');
+    expect(ok.create).toHaveBeenCalledTimes(1);
+
+    vi.restoreAllMocks();
+    const bad = arrange({ active: false });
+    await expect(
+      service.create(system, { ...input, chuyenKhoaId: '6' }),
+    ).rejects.toMatchObject({ status: 400, maLoi: 'CHUYEN_KHOA_KHONG_HOP_LE' });
+    expect(bad.create).not.toHaveBeenCalled();
+  });
+
+  it.each([{ chuyenKhoaId: null }, {}])(
+    'DVCK-05: tạo dịch vụ cho mọi chuyên khoa (%j) không kiểm bảng chuyên khoa',
+    async (extra) => {
+      const spies = arrange({});
+      await service.create(system, { ...input, ...extra });
+      expect(spies.active).not.toHaveBeenCalled();
+      expect(spies.create).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it('DVCK-06: đặt chuyên khoa khi còn bác sĩ khoa khác đang dùng thì 409, không ghi; không còn thì ghi', async () => {
+    const blocked = arrange({ otherDoctors: true });
+    await expect(
+      service.update(system, '5', { chuyenKhoaId: '6' }),
+    ).rejects.toMatchObject({
+      status: 409,
+      maLoi: 'CHUYEN_KHOA_DICH_VU_DANG_DUNG',
+    });
+    expect(blocked.others).toHaveBeenCalledWith(manager, '5', '6');
+    expect(blocked.update).not.toHaveBeenCalled();
+
+    vi.restoreAllMocks();
+    const free = arrange({});
+    await service.update(system, '5', { chuyenKhoaId: '6' });
+    expect(free.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('DVCK-07: đặt chuyên khoa không hoạt động thì 400 trước khi đếm bác sĩ', async () => {
+    const spies = arrange({ active: false });
+    await expect(
+      service.update(system, '5', { chuyenKhoaId: '6' }),
+    ).rejects.toMatchObject({ status: 400, maLoi: 'CHUYEN_KHOA_KHONG_HOP_LE' });
+    expect(spies.others).not.toHaveBeenCalled();
+    expect(spies.update).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['giữ nguyên chuyên khoa đang có', '6', { chuyenKhoaId: '6' }],
+    ['bỏ về mọi chuyên khoa', '6', { chuyenKhoaId: null }],
+    ['chỉ đổi tên', '6', { ten: 'Khám Mắt tổng quát' }],
+  ])(
+    'DVCK-08: %s thì không kiểm chuyên khoa hay bác sĩ',
+    async (_name, stored, body) => {
+      const spies = arrange({ stored, active: false, otherDoctors: true });
+      await service.update(system, '5', body);
+      expect(spies.active).not.toHaveBeenCalled();
+      expect(spies.others).not.toHaveBeenCalled();
+      expect(spies.update).toHaveBeenCalledTimes(1);
+    },
+  );
 });

@@ -1578,3 +1578,7 @@ ALTER TABLE `tai_khoan` ADD UNIQUE KEY `uq_tai_khoan_anh` (`anh_tai_len_id`);
 ALTER TABLE `tai_khoan` ADD CONSTRAINT `fk_tai_khoan_anh` FOREIGN KEY (`anh_tai_len_id`) REFERENCES `anh_tai_len` (`anh_tai_len_id`) ON DELETE RESTRICT;
 ALTER TABLE `anh_tai_len` DROP CHECK `chk_anh_muc_dich`;
 ALTER TABLE `anh_tai_len` ADD CONSTRAINT `chk_anh_muc_dich` CHECK (`muc_dich` IN ('ChuyenKhoa','BaiViet','AnhDaiDien'));
+
+-- Dịch vụ khám theo chuyên khoa (10/12/2026): chuyên khoa của dịch vụ; chỉ bác sĩ cùng chuyên khoa được nhận. Cột nullable đứng cuối bảng; NULL thì mọi chuyên khoa.
+ALTER TABLE `dich_vu_kham` ADD COLUMN `chuyen_khoa_id` bigint NULL COMMENT 'Chỉ bác sĩ cùng chuyên khoa được nhận dịch vụ này, NULL thì mọi chuyên khoa';
+ALTER TABLE `dich_vu_kham` ADD CONSTRAINT `fk_dich_vu_kham_chuyen_khoa` FOREIGN KEY (`chuyen_khoa_id`) REFERENCES `chuyen_khoa` (`chuyen_khoa_id`) ON DELETE RESTRICT;

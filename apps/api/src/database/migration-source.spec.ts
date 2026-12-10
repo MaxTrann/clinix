@@ -71,6 +71,10 @@ import {
   ANH_DAI_DIEN_TAI_KHOAN_SQL,
   AnhDaiDienTaiKhoan1794657600000,
 } from './migrations/1794657600000-anh-dai-dien-tai-khoan.js';
+import {
+  DICH_VU_CHUYEN_KHOA_SQL,
+  DichVuChuyenKhoa1794744000000,
+} from './migrations/1794744000000-dich-vu-chuyen-khoa.js';
 import { ARTICLE_TABLES } from '../article/article.constants.js';
 import { getMetadataArgsStorage } from 'typeorm';
 import { ThongBao } from '../admin/entities/thong-bao.entity.js';
@@ -82,10 +86,12 @@ import {
   splitSqlStatements,
   targetTable,
   isAnhDaiDienBaiVietStatement,
+  isDichVuChuyenKhoaStatement,
   isMoTaDanhMucStatement,
   maskAnhDaiDienBaiViet,
   maskAnhDaiDienNguoiDung,
   maskAuditEnums,
+  maskDichVuChuyenKhoa,
   maskLichHenDoiLich,
   maskLichHenMoc,
   maskMoTaDanhMuc,
@@ -127,9 +133,9 @@ const OPERATIONS_TABLES = [
 describe('migration P1 khớp schema SQL chính thức', () => {
   it('sao chép đúng từng câu DDL, cùng thứ tự, từ clinix_mysql.sql', () => {
     // Hai câu ALTER thêm `mo_ta` đến sau (search B1-01, B2-01): được che, xem MOTA-06
-    const official = maskMoTaDanhMuc(officialStatementsFor(CATALOG_TABLES)).map(
-      normalizeStatement,
-    );
+    const official = maskDichVuChuyenKhoa(
+      maskMoTaDanhMuc(officialStatementsFor(CATALOG_TABLES)),
+    ).map(normalizeStatement);
     expect(official.length).toBeGreaterThan(0);
     expect(
       [
@@ -1516,5 +1522,41 @@ describe('migration ảnh đại diện người dùng khớp schema SQL chính 
       expect(maskAnhDaiDienNguoiDung([lookalike]), lookalike).toEqual([
         lookalike,
       ]);
+  });
+});
+
+describe('dịch vụ khám theo chuyên khoa: migration khớp schema chính thức', () => {
+  const official = officialStatementsFor(['dich_vu_kham', 'bac_si']).filter(
+    isDichVuChuyenKhoaStatement,
+  );
+  const migration = DICH_VU_CHUYEN_KHOA_SQL.map(normalizeStatement);
+
+  it('DVCK-01: hai câu ALTER trùng từng câu, cùng thứ tự, với clinix_mysql.sql; ca âm: đảo thứ tự hay bỏ một câu thì không còn trùng', () => {
+    expect(official).toHaveLength(2);
+    expect(migration).toEqual(official.map(normalizeStatement));
+    expect([...migration].reverse()).not.toEqual(official);
+    expect(migration.slice(1)).not.toEqual(official);
+  });
+
+  it('DVCK-02: mặt nạ bỏ đúng hai câu, câu na ná không bị che', () => {
+    const everything = officialStatementsFor(['dich_vu_kham', 'bac_si']);
+    const masked = maskDichVuChuyenKhoa(everything);
+    expect(everything.filter((sql) => !masked.includes(sql))).toEqual(official);
+    for (const lookalike of [
+      'ALTER TABLE `bac_si` ADD COLUMN `chuyen_khoa_id` bigint NULL',
+      'ALTER TABLE `dich_vu_kham` ADD COLUMN `khac` int',
+      'ALTER TABLE `dich_vu_kham` ADD CONSTRAINT `fk_khac` FOREIGN KEY (`khac`) REFERENCES `x` (`id`)',
+    ])
+      expect(maskDichVuChuyenKhoa([lookalike]), lookalike).toEqual([lookalike]);
+  });
+
+  it('DVCK-03: mốc 1794744000000 là migration cuối, lớn hơn mọi mốc trước, tên lớp kết thúc bằng mốc', () => {
+    const index = MIGRATIONS.indexOf(DichVuChuyenKhoa1794744000000);
+    expect(MIGRATIONS[index - 1]).toBe(AnhDaiDienTaiKhoan1794657600000);
+    for (const earlier of MIGRATIONS.slice(0, index))
+      expect(Number(/(\d{13})$/.exec(earlier.name)?.[1])).toBeLessThan(
+        1794744000000,
+      );
+    expect(DichVuChuyenKhoa1794744000000.name).toMatch(/1794744000000$/);
   });
 });

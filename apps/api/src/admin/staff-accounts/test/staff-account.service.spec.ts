@@ -92,6 +92,7 @@ class World {
   branchExists = true;
   specialtyActive = true;
   serviceAtBranch = true;
+  serviceSpecialty: string | null = null;
   emailOwner: EmailOwner | null = null;
   lockedOwner: EmailOwner | null | 'same' = 'same';
   insertAccountErrors: Error[] = [];
@@ -189,6 +190,10 @@ class World {
     lockServiceAtBranch: (): Promise<boolean> => {
       this.log.push('lockServiceAtBranch');
       return Promise.resolve(this.serviceAtBranch);
+    },
+    lockServiceSpecialty: (): Promise<string | null> => {
+      this.log.push('lockServiceSpecialty');
+      return Promise.resolve(this.serviceSpecialty);
     },
     insertAccount: (
       _em: EntityManager,
@@ -293,6 +298,7 @@ describe('thứ tự đúng và từ chối sớm (NS-01…NS-08, NS-13, NS-16, 
       'branchExists',
       'lockActiveSpecialty',
       'lockServiceAtBranch',
+      'lockServiceSpecialty',
       'findByEmail',
       'insertAccount',
       'insertDoctor',
@@ -429,6 +435,21 @@ describe('thứ tự đúng và từ chối sớm (NS-01…NS-08, NS-13, NS-16, 
     });
     expect(world.log).not.toContain('lockServiceAtBranch');
     expectNoWrites();
+  });
+
+  it('DVCK-09: dịch vụ khai chuyên khoa khác ⇒ DICH_VU_KHAC_CHUYEN_KHOA, chưa đọc email, không ghi gì', async () => {
+    world.serviceSpecialty = '9';
+    const error = await failureOf(SYSTEM, doctor);
+    expect((error as AppException).getStatus()).toBe(400);
+    expect((error as AppException).maLoi).toBe('DICH_VU_KHAC_CHUYEN_KHOA');
+    expect(world.log).not.toContain('findByEmail');
+    expectNoWrites();
+  });
+
+  it('DVCK-10: dịch vụ khai đúng chuyên khoa của bác sĩ ⇒ tạo được', async () => {
+    world.serviceSpecialty = '2';
+    await world.service().create(SYSTEM, ACTOR, doctor);
+    expect(world.log).toContain('insertDoctor');
   });
 
   it('NSB15-12 (NS-13) dịch vụ không có ở chi nhánh ⇒ DICH_VU_KHONG_O_CHI_NHANH, chưa đọc email, không ghi gì', async () => {

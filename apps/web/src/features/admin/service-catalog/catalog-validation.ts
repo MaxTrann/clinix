@@ -48,6 +48,8 @@ export function validateServiceInput(draft: {
   duration: string;
   priceDigits: string;
   description: string;
+  // Rỗng = mọi chuyên khoa
+  specialtyId: string;
 }): { errors: ServiceFieldErrors; value?: ServiceInput } {
   const errors: ServiceFieldErrors = {};
   if (!draft.name.trim()) errors.ten = 'Vui lòng nhập tên dịch vụ.';
@@ -72,6 +74,7 @@ export function validateServiceInput(draft: {
       thoiLuong: duration,
       giaMacDinh: draft.priceDigits,
       moTa: toDescription(draft.description),
+      chuyenKhoaId: draft.specialtyId || null,
     },
   };
 }

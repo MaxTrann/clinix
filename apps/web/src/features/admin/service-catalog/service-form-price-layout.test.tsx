@@ -9,6 +9,9 @@ describe('AF1-12/AF3-13 ô giá của form dịch vụ khám', () => {
   it('ô giá có hậu tố "đ": chừa chỗ bên phải bằng MỘT lớp padding (không chồng px và pr), hậu tố không chặn chuột', () => {
     render(
       <ServiceForm
+        specialties={[]}
+        specialtiesFailed={false}
+        onRetrySpecialties={vi.fn()}
         groups={[
           {
             nhomDichVuId: '1',

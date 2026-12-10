@@ -202,6 +202,18 @@ describe('NSF8-76 lỗi nghiệp vụ theo MÃ, chữ PLAN 5.9 (NS-07, 09, 13)',
     });
   });
 
+  it('DVCK-18 400 DICH_VU_KHAC_CHUYEN_KHOA: ở ô dịch vụ', () => {
+    expect(describeCreateFailure(api(400, 'DICH_VU_KHAC_CHUYEN_KHOA'))).toEqual(
+      {
+        kind: 'fields',
+        fields: {
+          dichVuKhamId:
+            'Dịch vụ khám chính thuộc chuyên khoa khác với chuyên khoa của bác sĩ.',
+        },
+      },
+    );
+  });
+
   it('NSF8-76 403 KHONG_DU_QUYEN (Admin Chi nhánh chọn Quản trị viên): lỗi chung của biểu mẫu', () => {
     expect(describeCreateFailure(api(403, 'KHONG_DU_QUYEN'))).toEqual({
       kind: 'message',

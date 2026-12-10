@@ -124,6 +124,8 @@ export interface FakeStaffApiOptions {
   branches?: { chiNhanhId: string; ten: string }[];
   /** Chuyên khoa đang hoạt động cho `GET /admin/options/specialties`. */
   specialties?: { chuyenKhoaId: string; ten: string }[];
+  /** Chuyên khoa mà từng dịch vụ đòi hỏi (mã dịch vụ → mã chuyên khoa); không khai là mọi chuyên khoa. */
+  serviceSpecialties?: Record<string, string>;
   /** Kết quả gửi thư của lần tạo: mặc định `DaGui`; `ThatBai` vẫn là HTTP 201 (B15, NS-19). */
   mail?: 'DaGui' | 'ThatBai';
 }
@@ -411,6 +413,18 @@ export function installFakeStaffApi(options: FakeStaffApiOptions = {}) {
         page: 1,
         pageSize: 100,
       });
+    if (method === 'GET' && path === '/admin/services') {
+      const ids = new Set(
+        Object.values(SERVICES_BY_BRANCH).flatMap((services) =>
+          services.map((service) => service.dichVuKhamId),
+        ),
+      );
+      const items = [...ids].map((dichVuKhamId) => ({
+        dichVuKhamId,
+        chuyenKhoaId: options.serviceSpecialties?.[dichVuKhamId] ?? null,
+      }));
+      return json({ items, total: items.length, page: 1, pageSize: 100 });
+    }
     if (method === 'GET' && path === '/admin/branches') {
       const items = visibleBranches();
       return json({ items, total: items.length, page: 1, pageSize: 100 });
