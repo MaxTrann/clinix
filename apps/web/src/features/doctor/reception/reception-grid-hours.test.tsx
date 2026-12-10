@@ -437,8 +437,8 @@ describe('nhãn giờ hàng của lưới Lễ tân và Admin (doctor UX9)', () 
     ];
     const onAssignCell = vi.fn();
     const { container, unmount } = renderGrid(rows, { onAssignCell });
-    // 7 ngày × 2 hàng − 2 ca = 12 ô trống; hàng Sáng lệch giờ (nhãn không giờ) vẫn có "+"
-    expect(container.querySelectorAll('td button')).toHaveLength(14);
+    // Hôm nay là T4: 5 ngày × 2 hàng = 10 ô trống từ hôm nay có "+", cộng 2 nút ca (T2, T3 đã qua nên ô trống không có "+"); hàng Sáng lệch giờ vẫn có "+"
+    expect(container.querySelectorAll('td button')).toHaveLength(12);
     const plus = screen.getByRole('button', {
       name: `Phân công ca: ${NAME_A}, Ca sáng, Thứ 4, 14/10/2026`,
     });

@@ -5,7 +5,13 @@ import {
   renderExamPage,
   useFixedClock,
 } from './testing/render-exam-page';
-import { jsonOk, listBody, visit } from './testing/fake-patient-exam-api';
+import {
+  detailBody,
+  jsonOk,
+  listBody,
+  visit,
+} from './testing/fake-patient-exam-api';
+import { noneInYear } from './patient-exam-text';
 
 // doctor-exam F5, mức TRANG (Figma `414:2`, `443:2`, `415:2`): WXH-02 (lưới 12 tháng, danh sách tháng, tab năm), WXH-03 (lọc người khám), WXH-04 (chọn ca ⇒ ngăn chi tiết), WXH-05 (nhãn và "Chưa có hồ sơ khám"), WXH-07 (liên kết), WXH-15 [đề xuất]
 // (luồng hai bước), XHS-02 phần web. `fetch` là bộ giả theo hợp đồng B4, B5; đồng hồ giả chỉ `Date` (16/11/2026, năm hiện tại theo giờ VN là 2026). Bộ dữ liệu tái hiện Figma: tháng 10 có 2 ca, tháng 6 có 5 ca (testing/render-exam-page.tsx).
@@ -466,5 +472,92 @@ describe('doctor-exam F5 — số liệu của máy chủ và nội dung lọt v
     expect(
       rowsOf(screen.getByRole('region', { name: 'Tháng 10 2026' })),
     ).toHaveLength(2);
+  });
+});
+
+// Mở từ liên kết "Xem trong sổ khám bệnh" (`?ca=`): bộ lọc phải nhảy về năm, tháng của ca, không đứng ở năm hiện tại
+describe('doctor-exam F5 — mở thẳng `?ca=` của ca ở năm, tháng khác', () => {
+  const JANUARY_2027 = '2027-01-01T03:00:00.000Z';
+  const yearTab = (year: number) =>
+    within(screen.getByRole('group', { name: 'Năm' })).getByRole('button', {
+      name: String(year),
+    });
+
+  it('WXH-04 đã sang năm 2027, mở ca 18/10/2026: chọn tab 2026, tháng 10, ngăn chi tiết hiện, URL giữ `?ca=`', async () => {
+    vi.setSystemTime(new Date(JANUARY_2027));
+    const { router } = renderExamPage({ url: `${PATH}?ca=CLX-A2` });
+
+    await monthCard('Tháng 10 2026');
+    expect(yearTab(2026)).toHaveAttribute('aria-pressed', 'true');
+    expect(monthButton('Tháng 10, 2 ca')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await waitFor(() => expect(pane()).toHaveTextContent('Tiêu hóa'));
+    expect(screen.queryByText(noneInYear(2027))).toBeNull();
+    expect(router.state.location.search).toBe('?ca=CLX-A2');
+  });
+
+  it('WXH-12 năm, tháng lấy theo giờ Việt Nam: ca 17:30Z ngày 31/12/2025 thuộc tháng 1 năm 2026', async () => {
+    vi.setSystemTime(new Date(JANUARY_2027));
+    renderExamPage({ url: `${PATH}?ca=CLX-Y0` });
+
+    await monthCard('Tháng 1 2026');
+    expect(yearTab(2026)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('WXH-04 cùng năm nhưng tháng cũ hơn tháng mới nhất: chọn đúng tháng của ca', async () => {
+    renderExamPage({ url: `${PATH}?ca=CLX-J3` });
+
+    const card = await monthCard('Tháng 6 2026');
+    expect(
+      rowsOf(card).filter((row) => row.getAttribute('aria-current') !== null),
+    ).toHaveLength(1);
+  });
+
+  it('WXH-04 chỉ đặt MỘT lần: người dùng đổi năm sau đó thì giữ lựa chọn của họ', async () => {
+    vi.setSystemTime(new Date(JANUARY_2027));
+    const { router } = renderExamPage({ url: `${PATH}?ca=CLX-A2` });
+    await monthCard('Tháng 10 2026');
+
+    fireEvent.click(yearTab(2027));
+    expect(await screen.findByText(noneInYear(2027))).toBeVisible();
+    expect(yearTab(2027)).toHaveAttribute('aria-pressed', 'true');
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('WXH-04 chi tiết của ca đang tải thì CHƯA báo "năm nay chưa có ca"; tải xong mới nhảy sang năm của ca', async () => {
+    vi.setSystemTime(new Date(JANUARY_2027));
+    const data = figmaData();
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const { api } = renderExamPage({
+      data,
+      url: `${PATH}?ca=CLX-A2`,
+      respond: (url) =>
+        url.pathname.endsWith('/patient/exam-records/CLX-A2')
+          ? gate.then(() =>
+              jsonOk(
+                detailBody(
+                  data.visits.find((row) => row.maLichHen === 'CLX-A2')!,
+                ),
+              ),
+            )
+          : undefined,
+    });
+    // Lưới năm 2027 đã về (rỗng) mà chi tiết còn treo
+    await screen.findByRole('group', { name: 'Năm' });
+    await waitFor(() => expect(api.listCalls()).toHaveLength(1));
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Tháng 1, không có ca' }),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.queryByText(noneInYear(2027))).toBeNull();
+
+    release();
+    await monthCard('Tháng 10 2026');
   });
 });

@@ -8,7 +8,7 @@ import {
   receptionAppointmentDetailPath,
 } from '../../../shared/routes/booking-paths';
 import {
-  ADMIN_WITHDRAWALS_PATH,
+  ADMIN_UNPOSTED_TOPUPS_PATH,
   PATIENT_WALLET_PATH,
 } from '../../../shared/routes/wallet-paths';
 import {
@@ -38,8 +38,9 @@ const LINKS: LinkTable = {
   },
   Vi: {
     BenhNhan: () => PATIENT_WALLET_PATH,
-    // `[đề xuất]` của PLAN 5.10: trang tài chính ví mở ở tab "Yêu cầu rút tiền"
-    QuanTriVien: () => ADMIN_WITHDRAWALS_PATH,
+    // Quản trị viên chỉ tới đây từ `NapViCanXuLy` (xử lý ở tab "Nạp ví chưa cộng"). `HoanCocCanXuLy` gắn lịch hẹn nên API trả liên kết `LichHen`, không qua đây;
+    // yêu cầu rút tiền không gửi thông báo cho Quản trị viên. Thêm loại thông báo ví mới cho Quản trị viên thì phải xem lại ô này
+    QuanTriVien: () => ADMIN_UNPOSTED_TOPUPS_PATH,
   },
   NghiPhep: {
     BacSi: () => DOCTOR_PATHS.leave,

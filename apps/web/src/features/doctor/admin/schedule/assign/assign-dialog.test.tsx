@@ -630,17 +630,23 @@ describe('hộp Phân công (F7)', () => {
   it('WA-05 bấm ô "+": hộp mở điền sẵn bác sĩ, đúng ngày, đúng thứ và ca của ô; "Xem trước" chạy; Hủy trả focus về ô', async () => {
     await renderAdmin();
     const plus = await screen.findByRole('button', {
-      name: /Phân công ca: BS\. Lê Thảo Vy, Ca chiều, Thứ 3, 13\/10\/2026/,
+      name: /Phân công ca: BS\. Lê Thảo Vy, Ca chiều, Thứ 5, 15\/10\/2026/,
     });
+    // Ngày đã qua (13/10, hôm nay 14/10) không có "+"; câu báo "ngày đã qua" kiểm ở hộp (ca WA-02 về ngày)
+    expect(
+      screen.queryByRole('button', {
+        name: /Phân công ca: BS\. Lê Thảo Vy, Ca chiều, Thứ 3, 13\/10\/2026/,
+      }),
+    ).toBeNull();
     expect(plus).toHaveTextContent('+');
     plus.focus();
     fireEvent.click(plus);
     const dialog = await screen.findByRole('dialog', {
       name: 'Phân công ca làm việc',
     });
-    expect(within(dialog).getByLabelText(/Từ ngày/)).toHaveValue('13/10/2026');
-    expect(within(dialog).getByLabelText(/Đến ngày/)).toHaveValue('13/10/2026');
-    expect(within(dialog).getByRole('button', { name: 'T3' })).toHaveAttribute(
+    expect(within(dialog).getByLabelText(/Từ ngày/)).toHaveValue('15/10/2026');
+    expect(within(dialog).getByLabelText(/Đến ngày/)).toHaveValue('15/10/2026');
+    expect(within(dialog).getByRole('button', { name: 'T5' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
@@ -654,10 +660,6 @@ describe('hộp Phân công (F7)', () => {
     expect(
       within(dialog).getByRole('checkbox', { name: 'BS. Lê Thảo Vy' }),
     ).toBeChecked();
-    // Ngày 13/10 đã qua so với hôm nay 14/10 ⇒ lỗi dưới ô, nút Phân công vô hiệu (server cũng chặn)
-    expect(
-      within(dialog).getByText('Không thể phân công vào ngày đã qua.'),
-    ).toBeVisible();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(plus).toHaveFocus();

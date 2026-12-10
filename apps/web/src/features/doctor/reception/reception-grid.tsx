@@ -18,16 +18,24 @@ import { STATUS_STYLES } from '../schedule/status-styles';
 import { sharedRowHours } from '../schedule/week-grid-display';
 import { RECEPTION_STATUS_LABELS, receptionStatusOf } from './reception-labels';
 
+// `hiddenShifts`: ca bị bộ lọc "Trạng thái ca" giấu đi. Ô của chúng để trống nhưng KHÔNG được có "+" vì thật ra đã có ca
+export type GridDoctorRow = ReceptionDoctorRow & {
+  hiddenShifts?: readonly ReceptionShift[];
+};
+
 export interface ReceptionGridProps {
   weekStart: string;
   today: string;
-  rows: readonly ReceptionDoctorRow[];
+  rows: readonly GridDoctorRow[];
+  // Hàng ca cần vẽ: đang lọc "Buổi" thì chỉ buổi đó (máy chủ không trả ca của buổi kia nên không biết ô của nó trống hay không)
+  shiftCodes?: readonly ShiftCode[];
   triggerRef: RefObject<HTMLElement | null>;
   onSelectShift: (doctor: ReceptionDoctorRow, shift: ReceptionShift) => void;
   onSelectDay: (day: string) => void;
   // Admin Toàn hệ thống: ghi chi nhánh HIỆN TẠI của bác sĩ ở bên phải tên (Figma `515:2`)
   showBranch?: boolean;
-  // Admin (doctor F7): ô trống có nút "+" mở hộp Phân công điền sẵn bác sĩ/ngày/ca (WA-05); không truyền ⇒ ô trống để trống (Lễ tân)
+  // Admin (doctor F7): ô trống có nút "+" mở hộp Phân công điền sẵn bác sĩ/ngày/ca (WA-05); không truyền ⇒ ô trống để trống (Lễ tân).
+  // Chỉ ô phân công được mới có "+": bác sĩ còn hoạt động, ngày từ hôm nay (giờ Việt Nam), đúng luật của máy chủ
   onAssignCell?: (
     cell: { bacSiId: string; ngay: string; ca: ShiftCode },
     // Ô đã bấm: hộp Phân công trả focus về đây khi đóng (jsdom/Safari không tự focus nút khi bấm nên không dựa vào activeElement)
@@ -58,6 +66,7 @@ export function ReceptionGrid({
   weekStart,
   today,
   rows,
+  shiftCodes = SHIFT_ORDER,
   triggerRef,
   onSelectShift,
   onSelectDay,
@@ -124,6 +133,9 @@ export function ReceptionGrid({
               doctor.ca.map((shift) => [`${shift.ngay}|${shift.ca}`, shift]),
             );
             const rowHours = doctorRowHours(doctor.ca);
+            const hiddenCells = new Set(
+              doctor.hiddenShifts?.map((shift) => `${shift.ngay}|${shift.ca}`),
+            );
             return (
               <Fragment key={doctor.bacSiId}>
                 <tr>
@@ -156,7 +168,7 @@ export function ReceptionGrid({
                     </span>
                   </th>
                 </tr>
-                {SHIFT_ORDER.map((ca) => (
+                {shiftCodes.map((ca) => (
                   <tr key={ca}>
                     <th
                       scope="row"
@@ -171,6 +183,10 @@ export function ReceptionGrid({
                     </th>
                     {days.map((day) => {
                       const shift = byCell.get(`${day}|${ca}`);
+                      const canAssign =
+                        !doctor.ngungHoatDong &&
+                        day >= today &&
+                        !hiddenCells.has(`${day}|${ca}`);
                       return (
                         <td
                           key={day}
@@ -187,7 +203,8 @@ export function ReceptionGrid({
                               onSelect={onSelectShift}
                             />
                           ) : (
-                            onAssignCell && (
+                            onAssignCell &&
+                            canAssign && (
                               <button
                                 type="button"
                                 aria-label={`Phân công ca: ${doctor.hoTen}, ${SHIFT_LABELS[ca]}, ${formatWeekdayDate(day)}`}

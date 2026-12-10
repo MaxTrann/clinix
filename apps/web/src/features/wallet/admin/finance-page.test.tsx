@@ -1,10 +1,13 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
+import { createMemoryRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   adminError,
@@ -19,6 +22,18 @@ import { FinancePage } from './finance-page';
 // payment F7: màn "Quản lý tài chính ví", tab Yêu cầu rút tiền, với API giả (WQL-01, WQL-02, WQL-07). Hình theo Figma `549:2`, `566:2`, `567:2`, `581:2`. Dữ liệu giả.
 // WQL-03 (Admin chi nhánh) và WQL-10 (menu) qua router thật: `router/wallet-finance-route.test.tsx`.
 afterEach(cleanUpFakeAdminWithdrawalApi);
+
+const PATH = '/admin/yeu-cau-rut-tien';
+function renderFinance(search = '') {
+  const router = createMemoryRouter(
+    [{ path: PATH, element: <FinancePage /> }],
+    { initialEntries: [`${PATH}${search}`] },
+  );
+  const view = render(<RouterProvider router={router} />);
+  return { router, ...view };
+}
+const selectedTab = () =>
+  screen.getByRole('tab', { selected: true }).textContent;
 
 const table = () =>
   screen.findByRole('table', { name: 'Danh sách yêu cầu rút tiền' });
@@ -40,9 +55,42 @@ async function openDetail(name = 'Trần Văn C') {
 }
 
 describe('màn Quản lý tài chính ví (payment F7)', () => {
+  it('WQL-01 `?tab=nap-vi-chua-cong` (liên kết từ thông báo) mở thẳng tab Nạp ví chưa cộng, không gọi API rút tiền', async () => {
+    const api = installFakeAdminWithdrawalApi();
+    renderFinance('?tab=nap-vi-chua-cong');
+    expect(selectedTab()).toBe('Nạp ví chưa cộng');
+    await waitFor(() =>
+      expect(api.gets('/admin/payment/unposted-topups')).toHaveLength(1),
+    );
+    expect(api.gets()).toHaveLength(0);
+  });
+
+  it('WQL-01 `?tab=` lạ hoặc không có thì ở tab Yêu cầu rút tiền; `?tab=hoan-tien-dac-biet` mở tab Hoàn tiền đặc biệt', () => {
+    installFakeAdminWithdrawalApi();
+    const first = renderFinance('?tab=linh-tinh');
+    expect(selectedTab()).toBe('Yêu cầu rút tiền');
+    first.unmount();
+    renderFinance('?tab=hoan-tien-dac-biet');
+    expect(selectedTab()).toBe('Hoàn tiền đặc biệt');
+  });
+
+  it('WQL-01 bấm tab ghi vào URL (replace); đang ở trang mà đường dẫn đổi `?tab=` thì tab đổi theo', async () => {
+    installFakeAdminWithdrawalApi();
+    const { router } = renderFinance();
+    fireEvent.click(screen.getByRole('tab', { name: 'Nạp ví chưa cộng' }));
+    expect(router.state.location.search).toBe('?tab=nap-vi-chua-cong');
+    expect(router.state.historyAction).toBe('REPLACE');
+    fireEvent.click(screen.getByRole('tab', { name: 'Yêu cầu rút tiền' }));
+    expect(router.state.location.search).toBe('');
+    expect(selectedTab()).toBe('Yêu cầu rút tiền');
+
+    await act(() => router.navigate(`${PATH}?tab=nap-vi-chua-cong`));
+    expect(selectedTab()).toBe('Nạp ví chưa cộng');
+  });
+
   it('WQL-01 ba tab của Figma; tab Hoàn tiền đặc biệt (F8) hiện biểu mẫu và CHƯA gọi API khi chưa tra; tab Nạp ví chưa cộng (F9) gọi API của nó; KHÔNG gọi lại API rút tiền khi đang mở tab khác', async () => {
     const api = installFakeAdminWithdrawalApi();
-    render(<FinancePage />);
+    renderFinance();
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       'Yêu cầu rút tiền',
       'Hoàn tiền đặc biệt',
@@ -78,7 +126,7 @@ describe('màn Quản lý tài chính ví (payment F7)', () => {
         }),
       ]),
     });
-    render(<FinancePage />);
+    renderFinance();
     const grid = await table();
     expect(
       within(grid)
@@ -118,7 +166,7 @@ describe('màn Quản lý tài chính ví (payment F7)', () => {
         trang: Number(query.trang),
       }),
     });
-    render(<FinancePage />);
+    renderFinance();
     await table();
     fireEvent.click(screen.getByRole('button', { name: /Trang sau|Sau/ }));
     await waitFor(() =>
@@ -128,7 +176,7 @@ describe('màn Quản lý tài chính ví (payment F7)', () => {
     cleanUpFakeAdminWithdrawalApi();
     const empty = installFakeAdminWithdrawalApi();
     empty.handlers.list = () => ({ body: listPage([]) });
-    const { unmount } = render(<FinancePage />);
+    const { unmount } = renderFinance();
     expect(
       await screen.findByText('Chưa có yêu cầu rút tiền nào.'),
     ).toBeVisible();
@@ -136,7 +184,7 @@ describe('màn Quản lý tài chính ví (payment F7)', () => {
 
     const failing = installFakeAdminWithdrawalApi();
     failing.handlers.list = () => adminError(500, 'LOI_HE_THONG');
-    const second = render(<FinancePage />);
+    const second = renderFinance();
     const retry = await screen.findByRole('button', { name: 'Thử lại' });
     failing.handlers.list = () => ({ network: true });
     fireEvent.click(retry);
@@ -149,7 +197,7 @@ describe('màn Quản lý tài chính ví (payment F7)', () => {
 
   it('WQL-02 ngăn chi tiết: thông tin yêu cầu, hai số ví của máy chủ (KHÔNG có "Khả dụng", "Sau khi duyệt"), giao dịch gần đây', async () => {
     installFakeAdminWithdrawalApi();
-    render(<FinancePage />);
+    renderFinance();
     const dialog = await openDetail();
     expect(dialog).toHaveTextContent('Mã yêu cầu 12');
     expect(dialog).toHaveTextContent('Số tiền yêu cầu100.000đ');
@@ -171,7 +219,7 @@ describe('màn Quản lý tài chính ví (payment F7)', () => {
         release = resolve;
       }),
     });
-    render(<FinancePage />);
+    renderFinance();
     const dialog = await openDetail();
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Duyệt yêu cầu' }),
@@ -217,7 +265,7 @@ describe('màn Quản lý tài chính ví (payment F7)', () => {
 
   it('WQL-02 từ chối: lý do BẮT BUỘC (trống, toàn khoảng trắng, 201 ký tự bị chặn; 200 ký tự được), gửi `ghiChu` đã cắt khoảng trắng', async () => {
     const api = installFakeAdminWithdrawalApi();
-    render(<FinancePage />);
+    renderFinance();
     const dialog = await openDetail();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Từ chối' }));
     const form = within(dialog).getByRole('form', { name: 'Xác nhận từ chối' });
@@ -261,7 +309,7 @@ describe('màn Quản lý tài chính ví (payment F7)', () => {
   it('WQL-02 ★ YEU_CAU_DA_XU_LY ⇒ báo "đã được xử lý bởi người khác" và TẢI LẠI; không gửi lại', async () => {
     const api = installFakeAdminWithdrawalApi();
     api.handlers.approve = () => adminError(409, 'YEU_CAU_DA_XU_LY');
-    render(<FinancePage />);
+    renderFinance();
     const dialog = await openDetail();
     const detailsBefore = api.gets('/admin/wallet/withdrawals/12').length;
     const listBefore = api.gets().length;
@@ -291,7 +339,7 @@ describe('màn Quản lý tài chính ví (payment F7)', () => {
   it('WQL-02 hết giờ ⇒ cảnh báo, tải lại, KHÔNG gửi lại lệnh; lỗi máy chủ khác ⇒ giữ hộp và lý do để thử lại', async () => {
     const api = installFakeAdminWithdrawalApi();
     api.handlers.reject = () => adminError(500, 'LOI_HE_THONG');
-    render(<FinancePage />);
+    renderFinance();
     const dialog = await openDetail();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Từ chối' }));
     const form = within(dialog).getByRole('form', { name: 'Xác nhận từ chối' });
@@ -331,7 +379,7 @@ describe('màn Quản lý tài chính ví (payment F7)', () => {
         loi: [{ truong: 'ghiChu', ma: 'NOI_DUNG_KHONG_HOP_LE' }],
       },
     });
-    render(<FinancePage />);
+    renderFinance();
     const dialog = await openDetail();
     const detailLoads = api.requests.filter((r) => r.method === 'GET').length;
     fireEvent.click(within(dialog).getByRole('button', { name: 'Từ chối' }));
@@ -362,7 +410,7 @@ describe('màn Quản lý tài chính ví (payment F7)', () => {
       api.handlers.detail = () => ({
         body: detail({ trangThai, thoiDiemXuLy: '2026-10-07T07:00:00.000Z' }),
       });
-      const view = render(<FinancePage />);
+      const view = renderFinance();
       const dialog = await openDetail();
       expect(dialog).toHaveTextContent('Xử lý lúc14:00 07/10/2026');
       expect(

@@ -97,6 +97,16 @@ export function formatRatingDate(iso: string): string | null {
   return `${pad(vn.getUTCDate())}/${pad(vn.getUTCMonth() + 1)}/${vn.getUTCFullYear()}`;
 }
 
+// Năm và tháng khám theo giờ Việt Nam, để đặt bộ lọc theo ca đang mở; chuỗi không phải ISO ⇒ `null`
+export function visitPeriod(
+  iso: string,
+): { year: number; month: number } | null {
+  const vn = vietnamTime(iso);
+  return vn === null
+    ? null
+    : { year: vn.getUTCFullYear(), month: vn.getUTCMonth() + 1 };
+}
+
 // Năm hiện tại THEO GIỜ VIỆT NAM (31/12 lúc 17:00Z đã là 00:00 ngày 01/01 năm sau ở Việt Nam)
 export function currentYearVN(now: Date): number {
   return new Date(now.getTime() + VN_OFFSET_MS).getUTCFullYear();

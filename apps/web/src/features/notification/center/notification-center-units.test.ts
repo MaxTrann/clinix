@@ -12,10 +12,7 @@ import {
   patientAppointmentDetailPath,
   receptionAppointmentDetailPath,
 } from '../../../shared/routes/booking-paths';
-import {
-  ADMIN_WITHDRAWALS_PATH,
-  PATIENT_WALLET_PATH,
-} from '../../../shared/routes/wallet-paths';
+import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
 import { ADMIN_APPROVALS_PATH, DOCTOR_PATHS } from '../../doctor';
 import {
   parseNotificationItem,
@@ -102,7 +99,8 @@ describe('bảng liên kết kiểu × vai trò (WTB-11)', () => {
       PATIENT_WALLET_PATH,
       null,
       null,
-      ADMIN_WITHDRAWALS_PATH,
+      // Quản trị viên chỉ nhận một loại thông báo ví đi tới trang này (`NapViCanXuLy`; hoàn cọc gắn lịch nên mở chi tiết lịch)
+      '/admin/yeu-cau-rut-tien?tab=nap-vi-chua-cong',
     ]);
     expect(table('NghiPhep')).toEqual([
       null,

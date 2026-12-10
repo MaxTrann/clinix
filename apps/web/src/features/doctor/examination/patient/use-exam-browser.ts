@@ -6,14 +6,17 @@ import type { ExamineeOption, ExamListPage } from '../api/patient-exam-types';
 import {
   currentYearVN,
   latestMonthWithCases,
+  visitPeriod,
   yearTabs,
 } from './patient-exam-format';
 import { EXAM_CASE_PARAM } from './patient-exam-paths';
+import { useExamDetail } from './use-exam-detail';
 
 // Trạng thái và việc tải của trang "Hồ sơ khám bệnh" (doctor-exam F5; PLAN 5.13; WXH-02, WXH-03, WXH-08, WXH-15). Hai bước tải, mỗi bước là một `useRemote` (huỷ yêu cầu cũ khi khoá đổi, kết quả muộn không đè kết quả mới):
 //   A "lưới"          theo (người khám, năm): `pageSize=1`, chỉ để lấy `demTheoThang` và `nguoiKham[]`; KHÔNG đổi khi chọn tháng nên lưới không nhấp nháy;
 //   B "danh sách tháng" theo (người khám, năm, tháng): `pageSize=50` (tối đa của API); chỉ chạy khi đã có tháng.
 // Tháng đang xem là tháng người dùng chọn; chưa chọn thì là tháng MỚI NHẤT có ca của năm (Figma `414:2`, `443:2`), lấy từ `demTheoThang` của bước A.
+// Ca mở bằng `?ca=` (liên kết "Xem trong sổ khám bệnh") có thể ở năm, tháng khác mặc định: chi tiết (bước C) tải xong thì đặt năm, tháng theo ngày khám, một lần cho mỗi mã.
 // Người khám, năm, tháng chỉ ở BỘ NHỚ của trang (BDK-02, không URL, không kho trình duyệt); URL chỉ có `?ca=<maLichHen>`: chọn ca dùng `replace` (chọn ca không phải điều hướng) và đổi bộ lọc xoá `ca` (ca cũ không còn trong danh sách đang xem).
 const LIST_PAGE_SIZE = 50;
 const COUNTS_PAGE_SIZE = 1;
@@ -79,6 +82,19 @@ export function useExamBrowser() {
   );
 
   const selectedCase = params.get(EXAM_CASE_PARAM) || null;
+  const detail = useExamDetail(selectedCase);
+  const visitTime =
+    detail.state.status === 'ready' ? detail.state.data?.thoiGian : undefined;
+  // Mã ca đã đặt bộ lọc: đổi bộ lọc thì `?ca=` bị xoá nên lựa chọn của người dùng không bị ghi đè
+  const [placedCase, setPlacedCase] = useState<string | null>(null);
+  if (
+    placedCase !== selectedCase &&
+    (selectedCase === null || visitTime !== undefined)
+  ) {
+    setPlacedCase(selectedCase);
+    const period = visitTime === undefined ? null : visitPeriod(visitTime);
+    if (period !== null) setFilters((current) => ({ ...current, ...period }));
+  }
 
   function clearCase() {
     if (selectedCase !== null) setParams({}, { replace: true });
@@ -99,6 +115,13 @@ export function useExamBrowser() {
     list: list.state,
     retryList: list.retry,
     selectedCase,
+    detail: detail.state,
+    retryDetail: detail.retry,
+    // Đang tải ca vừa mở: chưa biết nó thuộc năm nào nên chưa được báo "năm này chưa có ca"
+    openingCase:
+      selectedCase !== null &&
+      placedCase !== selectedCase &&
+      detail.state.status === 'loading',
     selectPerson: (value: string | null) => {
       if (value !== filters.person) {
         change({ person: value, year: filters.year, month: null });

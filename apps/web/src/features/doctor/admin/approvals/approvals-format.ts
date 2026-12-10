@@ -61,11 +61,15 @@ export function formatDeposit(amount: string): string {
   return `${new Intl.NumberFormat('vi-VN').format(value)} ₫`;
 }
 
-/** Số lịch ở cột "Lịch hẹn bị ảnh hưởng"; `null` (yêu cầu bị từ chối, không ảnh hưởng ai) thì để trống. */
+/**
+ * Số lịch ở cột "Lịch hẹn bị ảnh hưởng"; `null` thì để trống: yêu cầu bị từ chối (không ảnh hưởng ai), hoặc đã duyệt mà bằng 0.
+ * Máy chủ chỉ đếm lịch CÒN CHỜ HỦY, nên đơn đã duyệt hủy xong cũng ra 0: ghi "0 lịch" sẽ trái với thông báo "Đã hủy N lịch hẹn."
+ */
 export function formatAffectedCount(item: AdminLeaveItem): string | null {
-  return item.soLichHenBiAnhHuong === null
-    ? null
-    : `${item.soLichHenBiAnhHuong} lịch`;
+  const count = item.soLichHenBiAnhHuong;
+  if (count === null || (item.trangThai === 'DaDuyet' && count === 0))
+    return null;
+  return `${count} lịch`;
 }
 
 export type ApprovalBannerTone = 'success' | 'warning';
