@@ -276,7 +276,7 @@ describe('đăng xuất trên trang giữ chỗ', () => {
 });
 
 describe('trang công khai', () => {
-  it('AU-72 đã đăng nhập: / không chuyển hướng, có liên kết về trang của vai trò', () => {
+  it('AU-72 đã đăng nhập: / không chuyển hướng, menu tài khoản dẫn về trang của vai trò', () => {
     signedInAs('BacSi');
     const router = renderAt('/');
     expect(router.state.location.pathname).toBe('/');
@@ -285,13 +285,17 @@ describe('trang công khai', () => {
         name: 'Đặt lịch khám đúng bác sĩ, đúng giờ',
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: 'Về trang của bạn' }),
-    ).toHaveAttribute('href', '/bac-si-portal');
+    // jsdom ở dạng màn hẹp: nút tài khoản nằm trong ngăn kéo
+    fireEvent.click(screen.getByRole('button', { name: 'Mở menu' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Họ tên BacSi' }));
+    expect(screen.getByRole('link', { name: 'Trang của tôi' })).toHaveAttribute(
+      'href',
+      '/bac-si-portal',
+    );
   });
 
   it.each(['checking', 'unauthenticated', 'error'] as const)(
-    'AU-73 %s: / là trang công khai, không có liên kết về trang vai trò',
+    'AU-73 %s: / là trang công khai, không có lối vào trang vai trò',
     (status) => {
       // Khung công khai (search F1) gọi /public/clinic-info: giả API lỗi để không đi ra mạng thật
       vi.stubGlobal(
@@ -305,10 +309,12 @@ describe('trang công khai', () => {
           name: 'Đặt lịch khám đúng bác sĩ, đúng giờ',
         }),
       ).toBeInTheDocument();
-      // Đổi ở search F1: header công khai có liên kết (Đăng nhập…); điều cần giữ là không có lối vào trang vai trò
+      // Header của khách có "Đăng nhập" thay cho nút tài khoản (nơi chứa "Trang của tôi"): không có lối vào trang vai trò
+      fireEvent.click(screen.getByRole('button', { name: 'Mở menu' }));
       expect(
-        screen.queryByRole('link', { name: 'Về trang của bạn' }),
-      ).toBeNull();
+        screen.getByRole('link', { name: 'Đăng nhập' }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: 'Trang của tôi' })).toBeNull();
     },
   );
 
