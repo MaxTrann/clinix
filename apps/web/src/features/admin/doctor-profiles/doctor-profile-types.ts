@@ -75,6 +75,8 @@ export interface ServiceOption {
   ten: string;
   /** `null` khi không đọc được giá (dịch vụ ngoài 100 dòng đầu của danh mục) */
   giaMacDinh: string | null;
+  /** Chuyên khoa mà dịch vụ đòi hỏi; `null` hay không có = mọi chuyên khoa */
+  chuyenKhoaId?: string | null;
 }
 
 export interface BranchOption {

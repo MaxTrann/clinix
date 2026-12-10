@@ -320,3 +320,20 @@ export function maskAnhDaiDienNguoiDung(
     return !(sql === BO_CHECK_MUC_DICH && opensAvatar(statements[index + 1]));
   });
 }
+
+// Dịch vụ khám theo chuyên khoa: hai câu ALTER ở CUỐI file chính thức (cột `chuyen_khoa_id` và khóa ngoại của `dich_vu_kham`). Neo đúng bảng, đúng tên cột và tên khóa nên
+// `bac_si.chuyen_khoa_id` hay khóa ngoại khác của `dich_vu_kham` KHÔNG bị che.
+const DICH_VU_CHUYEN_KHOA_PATTERN =
+  /^ALTER TABLE `dich_vu_kham` ADD (?:COLUMN `chuyen_khoa_id` |CONSTRAINT `fk_dich_vu_kham_chuyen_khoa` )/;
+
+/** `true` nếu câu là một trong hai câu thêm chuyên khoa cho dịch vụ khám (nhận câu đã `trim`). */
+export function isDichVuChuyenKhoaStatement(statement: string): boolean {
+  return DICH_VU_CHUYEN_KHOA_PATTERN.test(statement);
+}
+
+/** Che phần chuyên khoa của dịch vụ khám khỏi các câu CHÍNH THỨC: migration danh mục (P1) tạo bảng trước khi cột này có. Trạng thái cuối được so bằng SHOW CREATE TABLE. */
+export function maskDichVuChuyenKhoa(statements: readonly string[]): string[] {
+  return statements.filter(
+    (statement) => !isDichVuChuyenKhoaStatement(statement.trim()),
+  );
+}

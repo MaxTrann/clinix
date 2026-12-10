@@ -9,6 +9,7 @@ import {
 } from 'typeorm';
 import type { Relation } from 'typeorm';
 import { ChiNhanhDichVuKham } from './chi-nhanh-dich-vu-kham.entity.js';
+import { ChuyenKhoa } from './chuyen-khoa.entity.js';
 import { NhomDichVu } from './nhom-dich-vu.entity.js';
 
 // Giá và tiền cọc dùng chuỗi decimal để không mất độ chính xác.
@@ -43,6 +44,14 @@ export class DichVuKham {
 
   @Column({ name: 'mo_ta', type: 'varchar', length: 255, nullable: true })
   moTa!: string | null;
+
+  // `null` = bác sĩ mọi chuyên khoa được nhận dịch vụ này
+  @Column({ name: 'chuyen_khoa_id', type: 'bigint', nullable: true })
+  chuyenKhoaId!: string | null;
+
+  @ManyToOne(() => ChuyenKhoa, { nullable: true })
+  @JoinColumn({ name: 'chuyen_khoa_id' })
+  chuyenKhoa?: Relation<ChuyenKhoa> | null;
 
   @ManyToOne(() => NhomDichVu, { nullable: false })
   @JoinColumn({ name: 'nhom_dich_vu_id' })

@@ -202,7 +202,7 @@ describe('NSF8-79 createStaff chờ lâu hơn mặc định vì gửi thư ngay 
   });
 });
 
-describe('NSF8-80 loadCreateOptions: hai lời gọi, không /admin/services (NS-13)', () => {
+describe('NSF8-80 loadCreateOptions: chuyên khoa, chi nhánh và chuyên khoa của dịch vụ (NS-13, DVCK-13)', () => {
   const branches = {
     items: [
       {
@@ -230,15 +230,27 @@ describe('NSF8-80 loadCreateOptions: hai lời gọi, không /admin/services (NS
     pageSize: 100,
   };
 
-  it('NSF8-80 đúng hai GET (chuyên khoa và chi nhánh), trang 1 cỡ 100; giữ đúng khoá cần, bỏ khoá lạ', async () => {
-    const calls = stubFetch((call) =>
-      call.path === '/admin/branches' ? json(branches) : json(specialties),
-    );
+  const services = {
+    items: [
+      { dichVuKhamId: '11', chuyenKhoaId: null, giaMacDinh: '1' },
+      { dichVuKhamId: '12', chuyenKhoaId: '1' },
+    ],
+    total: 2,
+    page: 1,
+    pageSize: 100,
+  };
+
+  it('NSF8-80 đúng ba GET (chuyên khoa, chi nhánh, dịch vụ), trang 1 cỡ 100; giữ đúng khoá cần, bỏ khoá lạ', async () => {
+    const calls = stubFetch((call) => {
+      if (call.path === '/admin/branches') return json(branches);
+      return json(call.path === '/admin/services' ? services : specialties);
+    });
     const options = await loadCreateOptions();
 
     expect(calls.map((c) => `${c.method} ${c.path}`).sort()).toEqual([
       'GET /admin/branches',
       'GET /admin/options/specialties',
+      'GET /admin/services',
     ]);
     for (const call of calls) {
       expect(call.search).toContain('page=1');
@@ -254,8 +266,8 @@ describe('NSF8-80 loadCreateOptions: hai lời gọi, không /admin/services (NS
           chiNhanhId: '5',
           ten: 'Chi nhánh Quận 1',
           dichVuKham: [
-            { dichVuKhamId: '11', ten: 'Khám tổng quát' },
-            { dichVuKhamId: '12', ten: 'Khám tim mạch' },
+            { dichVuKhamId: '11', ten: 'Khám tổng quát', chuyenKhoaId: null },
+            { dichVuKhamId: '12', ten: 'Khám tim mạch', chuyenKhoaId: '1' },
           ],
         },
         { chiNhanhId: '6', ten: 'Chi nhánh Quận 3', dichVuKham: [] },

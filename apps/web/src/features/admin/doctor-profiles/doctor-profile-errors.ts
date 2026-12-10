@@ -45,6 +45,10 @@ const BUSINESS_FIELD: Record<string, [ProfileField, string]> = {
     'dichVuKhamId',
     'Dịch vụ khám chính không được cung cấp tại chi nhánh đã chọn.',
   ],
+  DICH_VU_KHAC_CHUYEN_KHOA: [
+    'dichVuKhamId',
+    'Dịch vụ khám chính thuộc chuyên khoa khác với chuyên khoa của bác sĩ.',
+  ],
 };
 
 // Mã trường của 400 DU_LIEU_KHONG_HOP_LE (dùng chung với tạo nhân sự B15)

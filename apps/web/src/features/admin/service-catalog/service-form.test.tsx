@@ -17,6 +17,9 @@ function renderForm(props: Partial<ComponentProps<typeof ServiceForm>> = {}) {
   const onSubmit = vi.fn();
   const view = render(
     <ServiceForm
+      specialties={[]}
+      specialtiesFailed={false}
+      onRetrySpecialties={vi.fn()}
       groups={groups}
       pending={false}
       feedback={null}
@@ -160,6 +163,7 @@ describe('ServiceForm: lỗi phía form (AF3-12)', () => {
       thoiLuong: 30,
       giaMacDinh: '150000',
       moTa: null,
+      chuyenKhoaId: null,
     });
     expect(alertTexts()).toEqual([]);
   });
@@ -296,6 +300,9 @@ describe('ServiceForm: lỗi từ máy chủ chỉ hiện MỘT chỗ (AF3-12)',
 
     rerender(
       <ServiceForm
+        specialties={[]}
+        specialtiesFailed={false}
+        onRetrySpecialties={vi.fn()}
         groups={groups}
         pending={false}
         feedback={feedback}
@@ -308,6 +315,9 @@ describe('ServiceForm: lỗi từ máy chủ chỉ hiện MỘT chỗ (AF3-12)',
     durationInput().focus();
     rerender(
       <ServiceForm
+        specialties={[]}
+        specialtiesFailed={false}
+        onRetrySpecialties={vi.fn()}
         groups={groups}
         pending={false}
         feedback={feedback}
@@ -373,6 +383,8 @@ describe('ServiceForm: ô Mô tả (MOTA-16, search B2-01)', () => {
     thoiLuong: 30,
     giaMacDinh: '150000.00',
     moTa: 'Mô tả đang lưu',
+    chuyenKhoaId: null,
+    tenChuyenKhoa: null,
   };
 
   it('MOTA-16 không bắt buộc: tối đa 255 ký tự, hai dòng, gợi ý về giới hạn 2 dòng ở bước chọn dịch vụ', () => {
@@ -444,6 +456,8 @@ describe('ServiceForm: form sửa (AF3-14)', () => {
     thoiLuong: 30,
     giaMacDinh: '150000.00',
     moTa: null,
+    chuyenKhoaId: null,
+    tenChuyenKhoa: null,
   };
 
   it('AF3-14 giá chẵn "150000.00" nạp đã định dạng "150.000", không có dòng gợi ý giá lẻ', () => {
@@ -464,6 +478,7 @@ describe('ServiceForm: form sửa (AF3-14)', () => {
       thoiLuong: 30,
       giaMacDinh: '150000',
       moTa: null,
+      chuyenKhoaId: null,
     });
   });
 
@@ -491,5 +506,75 @@ describe('ServiceForm: form sửa (AF3-14)', () => {
     type(priceInput(), '400000');
 
     expect(screen.queryByText(/có phần lẻ/)).toBeNull();
+  });
+});
+
+describe('DVCK-17 ServiceForm: ô Chuyên khoa', () => {
+  const specialtySelect = () =>
+    screen.getByRole('combobox', { name: /^Chuyên khoa/ }) as HTMLSelectElement;
+  const labels = () => [...specialtySelect().options].map((o) => o.text);
+  const stored: ServiceCatalogItem = {
+    dichVuKhamId: '9',
+    nhomDichVuId: '1',
+    tenNhom: 'Khám tổng quát',
+    ten: 'Khám Mắt',
+    thoiLuong: 30,
+    giaMacDinh: '150000',
+    moTa: null,
+    chuyenKhoaId: '9',
+    tenChuyenKhoa: 'Khoa cũ',
+  };
+
+  it('mặc định "Mọi chuyên khoa"; chọn một khoa thì gửi đúng mã', () => {
+    const { onSubmit } = renderForm({
+      specialties: [{ chuyenKhoaId: '6', ten: 'Mắt' }],
+    });
+    expect(labels()).toEqual(['Mọi chuyên khoa', 'Mắt']);
+    fillValid();
+    type(specialtySelect(), '6');
+    fireEvent.click(saveButton());
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ chuyenKhoaId: '6' }),
+    );
+  });
+
+  it('sửa dịch vụ có chuyên khoa đã ngừng: vẫn hiện và giữ được khi lưu', () => {
+    const { onSubmit } = renderForm({
+      service: stored,
+      specialties: [{ chuyenKhoaId: '6', ten: 'Mắt' }],
+    });
+    expect(specialtySelect().value).toBe('9');
+    expect(labels()).toEqual([
+      'Mọi chuyên khoa',
+      'Khoa cũ (ngừng hoạt động)',
+      'Mắt',
+    ]);
+    fireEvent.click(saveButton());
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ chuyenKhoaId: '9' }),
+    );
+  });
+
+  it('không tải được danh sách: ô khóa, giữ giá trị đang có, có nút tải lại', () => {
+    const retry = vi.fn();
+    const { onSubmit } = renderForm({
+      service: stored,
+      specialties: null,
+      specialtiesFailed: true,
+      onRetrySpecialties: retry,
+    });
+    expect(specialtySelect()).toBeDisabled();
+    expect(labels()).toEqual(['Mọi chuyên khoa', 'Khoa cũ']);
+    expect(
+      screen.getByText('Không tải được danh sách chuyên khoa.'),
+    ).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Tải lại chuyên khoa' }),
+    );
+    expect(retry).toHaveBeenCalledTimes(1);
+    fireEvent.click(saveButton());
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ chuyenKhoaId: '9' }),
+    );
   });
 });

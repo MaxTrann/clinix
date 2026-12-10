@@ -83,10 +83,11 @@ describe('MOTA-04: repository nhóm dịch vụ và dịch vụ khám ghi mô t�
     );
 
     expect(calls[0]).toEqual({
-      sql: 'INSERT INTO dich_vu_kham (nhom_dich_vu_id,ten,thoi_luong,gia_mac_dinh,mo_ta) VALUES (?,?,?,?,?)',
-      parameters: ['1', 'Mẫu', 30, '100000', stored],
+      sql: 'INSERT INTO dich_vu_kham (nhom_dich_vu_id,ten,thoi_luong,gia_mac_dinh,mo_ta,chuyen_khoa_id) VALUES (?,?,?,?,?,?)',
+      parameters: ['1', 'Mẫu', 30, '100000', stored, null],
     });
-    expect(calls[2]!.sql).toContain('s.mo_ta AS moTa FROM dich_vu_kham s');
+    expect(calls[2]!.sql).toContain('s.mo_ta AS moTa,');
+    expect(calls[2]!.sql).toContain('FROM dich_vu_kham s');
   });
 
   it.each(['Mô tả mới', null])(

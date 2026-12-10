@@ -20,11 +20,13 @@ import {
   initialValues,
   servicesOf,
   specialtyChoices,
+  withSpecialty,
   validate,
   withBranch,
   withTitle,
   type ProfileFormValues,
 } from './doctor-profile-form-model';
+import { serviceFitsSpecialty } from '../service-catalog/service-specialty';
 import { loadEditOptions, updateDoctor } from './doctor-profile-service';
 import {
   DOCTOR_DEGREES,
@@ -169,7 +171,13 @@ function FormBody({
         },
         ...options.branches,
       ];
-  const services = servicesOf(values.chiNhanhId, branches);
+  const branchServices = servicesOf(values.chiNhanhId, branches);
+  // Chỉ dịch vụ hợp chuyên khoa đang chọn; dịch vụ đang gắn luôn hiện để ô không bị trống
+  const services = branchServices.filter(
+    (s) =>
+      s.dichVuKhamId === values.dichVuKhamId ||
+      serviceFitsSpecialty(s, values.chuyenKhoaId),
+  );
 
   function update(next: ProfileFormValues) {
     setValues(next);
@@ -282,7 +290,7 @@ function FormBody({
             aria-describedby={describedBy}
             aria-invalid={fieldErrors.chuyenKhoaId !== undefined}
             onChange={(e) =>
-              update({ ...values, chuyenKhoaId: e.target.value })
+              update(withSpecialty(values, e.target.value, branchServices))
             }
           >
             {specialties.map((s) => (

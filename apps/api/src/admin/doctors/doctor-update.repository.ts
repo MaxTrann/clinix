@@ -97,6 +97,18 @@ export class DoctorUpdateRepository {
     return rows.length > 0;
   }
 
+  /** Chuyên khoa mà dịch vụ đòi hỏi (`null` = mọi chuyên khoa), đọc `FOR SHARE` để không ai đổi nó trước khi giao dịch này commit. */
+  async lockServiceSpecialty(
+    manager: EntityManager,
+    serviceId: string,
+  ): Promise<string | null> {
+    const rows: { chuyenKhoaId: string | null }[] = await manager.query(
+      'SELECT CAST(chuyen_khoa_id AS CHAR) AS chuyenKhoaId FROM dich_vu_kham WHERE dich_vu_kham_id = ? FOR SHARE',
+      [serviceId],
+    );
+    return rows[0]?.chuyenKhoaId ?? null;
+  }
+
   /** Bước khoá 3: dịch vụ có được cung cấp ở chi nhánh không (dịch vụ không tồn tại thì cũng không có liên kết). */
   async lockServiceAtBranch(
     manager: EntityManager,

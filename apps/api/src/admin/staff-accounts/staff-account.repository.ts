@@ -97,6 +97,18 @@ export class StaffAccountRepository {
     return rows.length === 1;
   }
 
+  /** Chuyên khoa mà dịch vụ đòi hỏi (`null` = mọi chuyên khoa), đọc `FOR SHARE` để không ai đổi nó trước khi giao dịch này commit. */
+  async lockServiceSpecialty(
+    em: EntityManager,
+    serviceId: string,
+  ): Promise<string | null> {
+    const rows: { chuyenKhoaId: string | null }[] = await em.query(
+      'SELECT CAST(chuyen_khoa_id AS CHAR) AS chuyenKhoaId FROM dich_vu_kham WHERE dich_vu_kham_id = ? FOR SHARE',
+      [serviceId],
+    );
+    return rows[0]?.chuyenKhoaId ?? null;
+  }
+
   /**
    * Chèn tài khoản nhân sự: `ChoKichHoat`, KHÔNG mật khẩu (`mat_khau_bam` NULL, CHECK `chk_tai_khoan_mat_khau`), email CHƯA xác minh (đặt true khi kích hoạt, Q24).
    * Trùng email thì MySQL ném 1062 (NS-22): người gọi đổi thành EMAIL_DA_DUNG. Trả mã tài khoản.

@@ -29,11 +29,13 @@ import {
   roleOptions,
   servicesOf,
   withBranch,
+  withSpecialty,
   withRole,
   withScope,
   withTitle,
   type CreateOptions,
 } from './staff-create-model';
+import { serviceFitsSpecialty } from '../service-catalog/service-specialty';
 import { StaffCreateResult } from './staff-create-result';
 import { loadCreateOptions } from './staff-create-service';
 import { StaffNoticeBox } from './staff-notice-box';
@@ -321,7 +323,7 @@ export function StaffCreateDialog({
                     }))}
                     error={errors.chuyenKhoaId}
                     onChange={(value) =>
-                      form.update({ ...values, chuyenKhoaId: value })
+                      form.update(withSpecialty(values, value, branches))
                     }
                   />
                   <SelectField
@@ -329,12 +331,14 @@ export function StaffCreateDialog({
                     label="Dịch vụ khám chính"
                     placeholder="Chọn dịch vụ khám chính"
                     value={values.dichVuKhamId}
-                    options={servicesOf(values.chiNhanhId, branches).map(
-                      (s) => ({
+                    options={servicesOf(values.chiNhanhId, branches)
+                      .filter((s) =>
+                        serviceFitsSpecialty(s, values.chuyenKhoaId),
+                      )
+                      .map((s) => ({
                         value: s.dichVuKhamId,
                         label: s.ten,
-                      }),
-                    )}
+                      }))}
                     disabled={values.chiNhanhId === ''}
                     hint={
                       values.chiNhanhId === ''

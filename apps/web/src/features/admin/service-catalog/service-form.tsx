@@ -19,6 +19,10 @@ import type {
 interface ServiceFormProps {
   service?: ServiceCatalogItem;
   groups: ServiceGroup[];
+  // Chuyên khoa đang hoạt động; `null` = chưa tải được (ô chọn khóa, giá trị đang có giữ nguyên)
+  specialties: readonly { chuyenKhoaId: string; ten: string }[] | null;
+  specialtiesFailed: boolean;
+  onRetrySpecialties: () => void;
   pending: boolean;
   feedback: FormFeedback | null;
   onCancel: () => void;
@@ -39,6 +43,9 @@ const HINT_CLASS = 'mt-1 block text-[11.25px] font-normal text-text-muted';
 export function ServiceForm({
   service,
   groups,
+  specialties,
+  specialtiesFailed,
+  onRetrySpecialties,
   pending,
   feedback,
   onCancel,
@@ -55,6 +62,7 @@ export function ServiceForm({
   const [name, setName] = useState(service?.ten ?? '');
   const [description, setDescription] = useState(service?.moTa ?? '');
   const [groupId, setGroupId] = useState(service?.nhomDichVuId ?? '');
+  const [specialtyId, setSpecialtyId] = useState(service?.chuyenKhoaId ?? '');
   const [duration, setDuration] = useState(
     service ? String(service.thoiLuong) : '',
   );
@@ -72,6 +80,16 @@ export function ServiceForm({
   const priceError = errors.giaMacDinh ?? feedback?.fields.giaMacDinh;
   // Mô tả không bắt buộc nên chỉ có lỗi từ máy chủ
   const descriptionError = feedback?.fields.moTa;
+  const specialtyError = feedback?.fields.chuyenKhoaId;
+  // Chuyên khoa đang gắn mà không còn trong danh sách (đã ngừng, hay danh sách chưa tải): vẫn giữ một lựa chọn để ô không tự đổi
+  const keptSpecialty =
+    service?.chuyenKhoaId &&
+    !specialties?.some((s) => s.chuyenKhoaId === service.chuyenKhoaId)
+      ? {
+          chuyenKhoaId: service.chuyenKhoaId,
+          ten: `${service.tenChuyenKhoa ?? ''}${specialties ? ' (ngừng hoạt động)' : ''}`,
+        }
+      : null;
   const legacyHint =
     legacyPrice?.hasFraction && price === legacyPrice.digits
       ? `Giá cũ ${formatThousands(legacyPrice.digits)},${legacyPrice.fraction}đ có phần lẻ; lưu sẽ lưu thành ${formatThousands(legacyPrice.digits)}đ.`
@@ -100,6 +118,7 @@ export function ServiceForm({
       duration,
       priceDigits: price,
       description,
+      specialtyId,
     });
     setErrors(result.errors);
     if (!result.value) {
@@ -238,6 +257,63 @@ export function ServiceForm({
             </span>
           )}
         </label>
+        <div>
+          <label
+            className="block text-[11.25px] font-medium text-[#364153]"
+            htmlFor={`${id}-specialty`}
+          >
+            Chuyên khoa
+            <select
+              id={`${id}-specialty`}
+              className={FIELD_CLASS}
+              value={specialtyId}
+              onChange={(event) => setSpecialtyId(event.currentTarget.value)}
+              disabled={specialties === null || pending}
+              aria-invalid={Boolean(specialtyError)}
+              aria-describedby={
+                specialtyError
+                  ? `${id}-specialty-error`
+                  : `${id}-specialty-help`
+              }
+            >
+              <option value="">Mọi chuyên khoa</option>
+              {keptSpecialty && (
+                <option value={keptSpecialty.chuyenKhoaId}>
+                  {keptSpecialty.ten}
+                </option>
+              )}
+              {specialties?.map((s) => (
+                <option key={s.chuyenKhoaId} value={s.chuyenKhoaId}>
+                  {s.ten}
+                </option>
+              ))}
+            </select>
+            {specialtyError ? (
+              <span
+                id={`${id}-specialty-error`}
+                role="alert"
+                className={ERROR_CLASS}
+              >
+                {specialtyError}
+              </span>
+            ) : (
+              <span id={`${id}-specialty-help`} className={HINT_CLASS}>
+                {specialtiesFailed
+                  ? 'Không tải được danh sách chuyên khoa.'
+                  : 'Chọn một chuyên khoa thì chỉ bác sĩ khoa đó được nhận dịch vụ này.'}
+              </span>
+            )}
+          </label>
+          {specialtiesFailed && (
+            <button
+              type="button"
+              className="mt-1 text-[11.25px] font-medium text-brand underline"
+              onClick={onRetrySpecialties}
+            >
+              Tải lại chuyên khoa
+            </button>
+          )}
+        </div>
         <label
           className="text-[11.25px] font-medium text-[#364153]"
           htmlFor={`${id}-duration`}

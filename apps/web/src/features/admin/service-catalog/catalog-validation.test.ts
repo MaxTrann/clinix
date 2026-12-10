@@ -60,6 +60,7 @@ const valid = {
   duration: '30',
   priceDigits: '150000',
   description: '',
+  specialtyId: '',
 };
 
 describe('validateServiceInput (AF3-12)', () => {
@@ -72,7 +73,15 @@ describe('validateServiceInput (AF3-12)', () => {
       thoiLuong: 30,
       giaMacDinh: '150000',
       moTa: null,
+      chuyenKhoaId: null,
     });
+  });
+
+  it('DVCK-12 chọn chuyên khoa thì gửi đúng mã; để "Mọi chuyên khoa" thì gửi null', () => {
+    expect(
+      validateServiceInput({ ...valid, specialtyId: '6' }).value?.chuyenKhoaId,
+    ).toBe('6');
+    expect(validateServiceInput(valid).value?.chuyenKhoaId).toBeNull();
   });
 
   it.each([
@@ -143,6 +152,7 @@ describe('validateServiceInput (AF3-12)', () => {
       duration: '0',
       priceDigits: '',
       description: '',
+      specialtyId: '',
     });
     expect(Object.keys(result.errors)).toEqual([
       'ten',

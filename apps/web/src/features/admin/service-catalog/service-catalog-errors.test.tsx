@@ -47,6 +47,8 @@ const service: ServiceCatalogItem = {
   thoiLuong: 30,
   giaMacDinh: '300000.00',
   moTa: null,
+  chuyenKhoaId: null,
+  tenChuyenKhoa: null,
 };
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -68,6 +70,15 @@ function route(handler: Handler) {
       return Promise.resolve(
         response({ items: [service], total: 1, page: 1, pageSize: 20 }),
       );
+    if (url.includes('/admin/options/specialties'))
+      return Promise.resolve(
+        response({
+          items: [{ chuyenKhoaId: '6', ten: 'Mắt' }],
+          total: 1,
+          page: 1,
+          pageSize: 100,
+        }),
+      );
     return Promise.reject(new Error(`Không có route cho ${method} ${url}`));
   });
 }
@@ -84,6 +95,8 @@ function renderPage() {
   );
 }
 
+const callsTo = (path: string) =>
+  fetchMock.mock.calls.filter(([input]) => String(input).includes(path)).length;
 const alertTexts = () =>
   screen.queryAllByRole('alert').map((element) => element.textContent);
 const callsWith = (method: string) =>
@@ -181,6 +194,38 @@ describe('Dịch vụ khám: lỗi một chỗ, giá nguyên đồng (AF3-04, AF
     await screen.findByText('Khám nội tổng quát');
   }
 
+  it.each([
+    [
+      409,
+      'CHUYEN_KHOA_DICH_VU_DANG_DUNG',
+      'Dịch vụ đang có bác sĩ thuộc chuyên khoa khác. Hãy chuyển các bác sĩ đó sang dịch vụ khác trước.',
+    ],
+    [
+      400,
+      'CHUYEN_KHOA_KHONG_HOP_LE',
+      'Chuyên khoa không còn hoạt động. Hãy chọn chuyên khoa khác.',
+    ],
+  ])(
+    'DVCK-18 lưu dịch vụ bị %i %s: câu lỗi nằm một chỗ, dưới ô chuyên khoa',
+    async (status, maLoi, message) => {
+      route((_url, method) =>
+        method === 'PATCH' ? error(status, maLoi) : undefined,
+      );
+      await openServicesTab();
+      expect(callsTo('/admin/options/specialties')).toBe(0);
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Sửa Khám nội tổng quát' }),
+      );
+      const select = screen.getByRole('combobox', { name: /^Chuyên khoa/ });
+      await waitFor(() => expect(select).toBeEnabled());
+      expect(callsTo('/admin/options/specialties')).toBe(1);
+      fireEvent.change(select, { target: { value: '6' } });
+      fireEvent.click(screen.getByRole('button', { name: /Lưu dịch vụ/ }));
+      await waitFor(() => expect(alertTexts()).toEqual([message]));
+      expect(select).toHaveAccessibleDescription(message);
+    },
+  );
+
   it('AF3-04 thêm dịch vụ: giá gõ "150.000" gửi lên API là chuỗi chữ số "150000"', async () => {
     route((_url, method) =>
       method === 'POST'
@@ -212,6 +257,7 @@ describe('Dịch vụ khám: lỗi một chỗ, giá nguyên đồng (AF3-04, AF
       thoiLuong: 20,
       giaMacDinh: '150000',
       moTa: null,
+      chuyenKhoaId: null,
     });
     // Chờ form đóng và danh sách tải lại xong, để yêu cầu tải lại không rơi vào sau afterEach (fetch thật ⇒ ECONNREFUSED)
     await waitFor(() =>

@@ -27,6 +27,7 @@ import {
   invalidSpecialty,
   notAllowed,
   serviceNotAtBranch,
+  serviceSpecialtyMismatch,
   titleDegreeMismatch,
 } from './staff-account.errors.js';
 import { StaffAccountRepository } from './staff-account.repository.js';
@@ -180,6 +181,13 @@ export class StaffAccountService {
       ))
     ) {
       throw serviceNotAtBranch();
+    }
+    const required = await this.repo.lockServiceSpecialty(
+      em,
+      input.dichVuKhamId,
+    );
+    if (required !== null && required !== input.chuyenKhoaId) {
+      throw serviceSpecialtyMismatch();
     }
   }
 

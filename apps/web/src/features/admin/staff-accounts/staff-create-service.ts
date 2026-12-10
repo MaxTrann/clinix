@@ -49,17 +49,43 @@ export async function createStaff(body: CreateBody): Promise<CreateOutcome> {
   return { kind: 'unknown' };
 }
 
-function readServices(value: unknown): ServiceChoice[] {
+// Mã dịch vụ → chuyên khoa đòi hỏi, đọc từ danh mục `/admin/services` (danh sách chi nhánh không mang trường này)
+function readServiceSpecialties(value: unknown): Map<string, string> {
+  const items =
+    isRecord(value) && Array.isArray(value.items) ? value.items : [];
+  const specialties = new Map<string, string>();
+  for (const item of items) {
+    if (
+      isRecord(item) &&
+      isText(item.dichVuKhamId) &&
+      isText(item.chuyenKhoaId)
+    )
+      specialties.set(item.dichVuKhamId, item.chuyenKhoaId);
+  }
+  return specialties;
+}
+
+function readServices(
+  value: unknown,
+  specialties: ReadonlyMap<string, string>,
+): ServiceChoice[] {
   if (!Array.isArray(value)) return [];
   const services: ServiceChoice[] = [];
   for (const item of value) {
     if (isRecord(item) && isText(item.dichVuKhamId) && isText(item.ten))
-      services.push({ dichVuKhamId: item.dichVuKhamId, ten: item.ten });
+      services.push({
+        dichVuKhamId: item.dichVuKhamId,
+        ten: item.ten,
+        chuyenKhoaId: specialties.get(item.dichVuKhamId) ?? null,
+      });
   }
   return services;
 }
 
-function readBranches(value: unknown): BranchChoice[] {
+function readBranches(
+  value: unknown,
+  specialties: ReadonlyMap<string, string>,
+): BranchChoice[] {
   const items =
     isRecord(value) && Array.isArray(value.items) ? value.items : [];
   const branches: BranchChoice[] = [];
@@ -68,25 +94,32 @@ function readBranches(value: unknown): BranchChoice[] {
       branches.push({
         chiNhanhId: item.chiNhanhId,
         ten: item.ten,
-        dichVuKham: readServices(item.dichVuKham),
+        dichVuKham: readServices(item.dichVuKham, specialties),
       });
   }
   return branches;
 }
 
 /**
- * Chuyên khoa và chi nhánh (kèm dịch vụ khám) cho biểu mẫu: hai lời gọi song song, một trong hai lỗi thì cả lần nạp lỗi.
- * Không gọi `/admin/services` như panel Chỉnh sửa của F7 vì biểu mẫu này không hiện giá. Admin Chi nhánh chỉ nhận chi nhánh của mình (B8).
+ * Chuyên khoa, chi nhánh (kèm dịch vụ khám) và chuyên khoa của từng dịch vụ: ba lời gọi song song, một lời lỗi thì cả lần nạp lỗi.
+ * Danh mục dịch vụ lấy tối đa 100 dòng; dịch vụ ngoài số đó hiện như mọi chuyên khoa và API vẫn kiểm. Admin Chi nhánh chỉ nhận chi nhánh của mình (B8).
  */
 export async function loadCreateOptions(
   signal?: AbortSignal,
 ): Promise<CreateOptions> {
-  const [specialties, branches] = await Promise.all([
+  const [specialties, branches, services] = await Promise.all([
     listSpecialtyOptions(signal),
     request<unknown>('/admin/branches', {
       query: { page: 1, pageSize: OPTIONS_LIMIT },
       signal,
     }),
+    request<unknown>('/admin/services', {
+      query: { page: 1, pageSize: OPTIONS_LIMIT },
+      signal,
+    }),
   ]);
-  return { specialties, branches: readBranches(branches) };
+  return {
+    specialties,
+    branches: readBranches(branches, readServiceSpecialties(services)),
+  };
 }

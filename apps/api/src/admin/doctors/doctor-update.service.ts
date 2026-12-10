@@ -12,6 +12,7 @@ import {
   invalidBranch,
   invalidSpecialty,
   serviceNotAtBranch,
+  serviceSpecialtyMismatch,
   titleDegreeMismatch,
 } from '../staff-accounts/staff-account.errors.js';
 import type { UpdateDoctorProfileDto } from './doctor.dto.js';
@@ -87,6 +88,8 @@ export class DoctorUpdateService {
         await this.assertReferences(manager, next, {
           specialtyChanged: changed.includes('chuyenKhoaId'),
           needServiceCheck: branchChanged || serviceChanged,
+          needSpecialtyMatch:
+            serviceChanged || changed.includes('chuyenKhoaId'),
         });
         if (branchChanged || serviceChanged)
           await this.assertNotBlocked(manager, current, branchChanged);
@@ -136,7 +139,11 @@ export class DoctorUpdateService {
   private async assertReferences(
     manager: EntityManager,
     next: DoctorProfileValues,
-    opts: { specialtyChanged: boolean; needServiceCheck: boolean },
+    opts: {
+      specialtyChanged: boolean;
+      needServiceCheck: boolean;
+      needSpecialtyMatch: boolean;
+    },
   ): Promise<void> {
     if (!(await this.writer.lockBranchShared(manager, next.chiNhanhId)))
       throw invalidBranch();
@@ -156,6 +163,13 @@ export class DoctorUpdateService {
       ))
     )
       throw serviceNotAtBranch();
+    if (!opts.needSpecialtyMatch) return;
+    const required = await this.writer.lockServiceSpecialty(
+      manager,
+      next.dichVuKhamId,
+    );
+    if (required !== null && required !== next.chuyenKhoaId)
+      throw serviceSpecialtyMismatch();
   }
 
   /** BS A2, Q17, Q18: danh sách ở chi nhánh HIỆN TẠI, cắt 50 dòng kèm tổng; cả hai loại cùng có trong phản hồi (BS-30). */

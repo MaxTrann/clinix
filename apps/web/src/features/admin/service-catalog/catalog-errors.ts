@@ -19,6 +19,7 @@ const FIELD_MESSAGES: Record<string, string> = {
   // Mô tả của nhóm dịch vụ và dịch vụ khám (search B1-01, B2-01)
   MO_TA_KHONG_HOP_LE: 'Mô tả không hợp lệ.',
   MO_TA_QUA_DAI: 'Mô tả tối đa 255 ký tự.',
+  CHUYEN_KHOA_ID_KHONG_HOP_LE: 'Chuyên khoa không hợp lệ.',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -28,6 +29,7 @@ const FIELD_LABELS: Record<string, string> = {
   thoiLuong: 'thoiLuong',
   giaMacDinh: 'giaMacDinh',
   moTa: 'moTa',
+  chuyenKhoaId: 'chuyenKhoaId',
 };
 
 export function feedbackFor(error: unknown): FormFeedback {
@@ -66,6 +68,14 @@ export function feedbackFor(error: unknown): FormFeedback {
     case 'THOI_LUONG_DANG_DUNG':
       fields.thoiLuong =
         'Không thể đổi thời lượng vì dịch vụ đang được lịch hẹn hoặc khung giờ sử dụng.';
+      return { message: '', fields };
+    case 'CHUYEN_KHOA_KHONG_HOP_LE':
+      fields.chuyenKhoaId =
+        'Chuyên khoa không còn hoạt động. Hãy chọn chuyên khoa khác.';
+      return { message: '', fields };
+    case 'CHUYEN_KHOA_DICH_VU_DANG_DUNG':
+      fields.chuyenKhoaId =
+        'Dịch vụ đang có bác sĩ thuộc chuyên khoa khác. Hãy chuyển các bác sĩ đó sang dịch vụ khác trước.';
       return { message: '', fields };
     case 'DU_LIEU_KHONG_HOP_LE':
       // Có ô nhận ra được thì chỉ báo dưới ô; không ô nào thì banner chung là chỗ duy nhất còn lại để báo

@@ -18,6 +18,7 @@ import {
   specialtyChoices,
   validate,
   withBranch,
+  withSpecialty,
   withTitle,
 } from './doctor-profile-form-model';
 import type { BranchOption, DoctorDetail } from './doctor-profile-types';
@@ -258,5 +259,31 @@ describe('HSF-01 lỗi khi lưu', () => {
     ).toBe(true);
     for (const error of [new NetworkError(), new TimeoutError()])
       expect(describeSaveFailure(error).unknownResult).toBe(true);
+  });
+});
+
+describe('DVCK-16 đổi chuyên khoa ở hồ sơ bác sĩ', () => {
+  const services = [
+    { dichVuKhamId: '11', ten: 'Tim', giaMacDinh: null, chuyenKhoaId: '1' },
+  ];
+
+  it('dịch vụ đang chọn thuộc khoa khác thì bỏ chọn; cùng khoa hay không thấy dịch vụ thì giữ', () => {
+    const start = initialValues(doctor);
+    expect(withSpecialty(start, '2', services)).toMatchObject({
+      chuyenKhoaId: '2',
+      dichVuKhamId: '',
+    });
+    expect(withSpecialty(start, '1', services).dichVuKhamId).toBe('11');
+    expect(withSpecialty(start, '2', []).dichVuKhamId).toBe('11');
+  });
+
+  it('DVCK-18 400 DICH_VU_KHAC_CHUYEN_KHOA gắn vào ô dịch vụ', () => {
+    const failure = describeSaveFailure(
+      new ApiError(400, { maLoi: 'DICH_VU_KHAC_CHUYEN_KHOA', thongBao: 'x' }),
+    );
+    expect(failure.fields).toEqual({
+      dichVuKhamId:
+        'Dịch vụ khám chính thuộc chuyên khoa khác với chuyên khoa của bác sĩ.',
+    });
   });
 });

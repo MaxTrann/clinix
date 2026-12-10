@@ -80,6 +80,7 @@ interface BranchListItem {
 interface ServiceListItem {
   dichVuKhamId: string;
   giaMacDinh: string;
+  chuyenKhoaId: string | null;
 }
 
 /** Chi nhánh (kèm dịch vụ và giá mặc định) và chuyên khoa cho panel Chỉnh sửa: ba lời gọi song song. */
@@ -97,15 +98,16 @@ export async function loadEditOptions(
       signal,
     }),
   ]);
-  const prices = new Map(
-    services.items.map((service) => [service.dichVuKhamId, service.giaMacDinh]),
+  const catalog = new Map(
+    services.items.map((service) => [service.dichVuKhamId, service]),
   );
   const branchOptions: BranchOption[] = branches.items.map((branch) => ({
     chiNhanhId: branch.chiNhanhId,
     ten: branch.ten,
     dichVuKham: branch.dichVuKham.map((service) => ({
       ...service,
-      giaMacDinh: prices.get(service.dichVuKhamId) ?? null,
+      giaMacDinh: catalog.get(service.dichVuKhamId)?.giaMacDinh ?? null,
+      chuyenKhoaId: catalog.get(service.dichVuKhamId)?.chuyenKhoaId ?? null,
     })),
   }));
   return { specialties, branches: branchOptions };
