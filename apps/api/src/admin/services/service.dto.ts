@@ -130,6 +130,17 @@ export class ServiceListDto extends PageQueryDto {
   @IsString({ message: 'TU_KHOA_KHONG_HOP_LE' })
   @MaxLength(200, { message: 'TU_KHOA_QUA_DAI' })
   q?: string;
+
+  // Lọc theo nhóm phải làm ở máy chủ để `total` khớp số dòng của đúng nhóm đó
+  @ValidateIf((_object, value: unknown) => value !== undefined)
+  @ValidateBy({
+    name: 'isServiceGroupId',
+    validator: {
+      validate: isPositiveBigint,
+      defaultMessage: () => 'NHOM_DICH_VU_ID_KHONG_HOP_LE',
+    },
+  })
+  nhomDichVuId?: string;
 }
 
 export class ServiceIdDto {

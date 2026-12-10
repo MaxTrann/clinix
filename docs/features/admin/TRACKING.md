@@ -6420,3 +6420,12 @@ Thêm "Khám Thần kinh"; đặt chuyên khoa cho dịch vụ đang có bác s�
 - Hộp tạo tài khoản và form hồ sơ đọc chuyên khoa của dịch vụ từ `GET /admin/services` (tối đa 100 dòng); vượt số đó thì API vẫn chặn.
 - Dữ liệu staging (tách dịch vụ theo khoa, chuyển bác sĩ) chưa làm.
 - Class Diagram (`ChuyenKhoa` 0..1 — 0..* `DichVuKham`) và đặc tả 2.4 ở repo tài liệu chưa đồng bộ.
+
+## 13. Lọc dịch vụ theo nhóm ở máy chủ (10/12/2026)
+
+Lỗi: trang "Dịch vụ khám" lọc nhóm ngay trên trang đang xem, còn chân bảng đếm cả danh mục ("1 – 11 trên 11" khi chỉ có 9 dòng); quá 20 dịch vụ thì dịch vụ ở trang sau không hiện khi lọc.
+
+- `GET /admin/services` nhận thêm `nhomDichVuId` (tuỳ chọn); `total` và phân trang tính trong nhóm; giá trị sai dạng trả 400 `NHOM_DICH_VU_ID_KHONG_HOP_LE`.
+- Web gửi nhóm đã chọn, quay về trang 1, bỏ dòng chú thích cũ. Không migration, không đổi dữ liệu.
+- Kiểm: web `service-catalog` 177/177, lint, `tsc`; API `admin/services` unit 76/76, tích hợp 19/19, e2e `admin-services` 9/9, lint, build. Test mới: DVLN-01…DVLN-03.
+- Dữ liệu staging ở mục 12.7 đã tách theo khoa và nhập phụ phí ngày 10/12.

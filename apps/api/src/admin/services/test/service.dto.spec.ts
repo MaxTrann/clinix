@@ -99,8 +99,14 @@ describe('B3 DTO — DV-07…11, DV-18', () => {
       { q: 'a'.repeat(201) },
       { q: null },
       { chiNhanhId: '1' },
+      { nhomDichVuId: '' },
+      { nhomDichVuId: '0' },
+      { nhomDichVuId: 'abc' },
     ])
       await expect(parse(ServiceListDto, query)).rejects.toThrow();
+    await expect(
+      parse(ServiceListDto, { nhomDichVuId: '7' }),
+    ).resolves.toMatchObject({ nhomDichVuId: '7' });
     for (const id of ['1', '9007199254740993', '9223372036854775807'])
       await expect(parse(ServiceIdDto, { id })).resolves.toMatchObject({ id });
     for (const id of ['0', '-1', '01', '9223372036854775808', 1])
