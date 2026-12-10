@@ -6,6 +6,7 @@ import {
   type ShiftCode,
 } from '../../../shared/schedule/shift-labels';
 import type { ReceptionDoctor } from '../api/reception-api';
+import { DoctorCombobox } from './doctor-combobox';
 import {
   RECEPTION_STATUS_LABELS,
   RECEPTION_STATUS_ORDER,
@@ -41,7 +42,8 @@ const SELECT =
 const NAV_BUTTON =
   'inline-flex size-9 items-center justify-center rounded-lg border border-gray-200 text-gray-600 transition-colors hover:bg-gray-100';
 
-// Bộ lọc của lưới Lễ tân (Figma `486:2`): chuyên khoa, bác sĩ, ca, trạng thái + chuyển tuần + "Hôm nay". Chuyên khoa và bác sĩ lấy từ danh sách bác sĩ
+// Bộ lọc của lưới Lễ tân (Figma `486:2`): bác sĩ, chi nhánh, chuyên khoa, ca, trạng thái + chuyển tuần + "Hôm nay". Ô bác sĩ gõ tên để tìm và đứng đầu
+// (khác thứ tự Figma). Chuyên khoa và bác sĩ lấy từ danh sách bác sĩ
 // trong phạm vi chi nhánh của Lễ tân (server quyết phạm vi); chọn chuyên khoa thì danh sách bác sĩ chỉ còn bác sĩ của chuyên khoa đó.
 // Mục đầu của ô ca và ô trạng thái nói rõ ô lọc theo gì: "Buổi: Tất cả", "Trạng thái ca: Tất cả" (doctor UX3, G10); `aria-label` giữ nguyên.
 export function ReceptionToolbar({
@@ -63,30 +65,39 @@ export function ReceptionToolbar({
     ],
     ([, name]) => name,
   );
-  const visibleDoctors = sortByLabel(
+  // Bác sĩ khớp chi nhánh + chuyên khoa
+  const inScope = (chiNhanhId: string, chuyenKhoaId: string) =>
     doctors.filter(
       (d) =>
-        (filters.chuyenKhoaId === ALL ||
-          d.chuyenKhoa.chuyenKhoaId === filters.chuyenKhoaId) &&
-        (filters.chiNhanhId === ALL ||
-          d.chiNhanh.chiNhanhId === filters.chiNhanhId),
-    ),
+        (chuyenKhoaId === ALL || d.chuyenKhoa.chuyenKhoaId === chuyenKhoaId) &&
+        (chiNhanhId === ALL || d.chiNhanh.chiNhanhId === chiNhanhId),
+    );
+  const visibleDoctors = sortByLabel(
+    inScope(filters.chiNhanhId, filters.chuyenKhoaId),
     (d) => d.hoTen,
   );
+  // Đổi chi nhánh hoặc chuyên khoa: giữ bác sĩ đang chọn nếu còn khớp, không khớp mới về "Tất cả"
+  const changeScope = (next: ReceptionFilters) => {
+    const stillFits = inScope(next.chiNhanhId, next.chuyenKhoaId).some(
+      (d) => d.bacSiId === next.bacSiId,
+    );
+    onChange(stillFits ? next : { ...next, bacSiId: ALL });
+  };
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-gray-200 bg-white p-3">
+      <DoctorCombobox
+        doctors={visibleDoctors}
+        value={filters.bacSiId}
+        allValue={ALL}
+        onChange={(bacSiId) => onChange({ ...filters, bacSiId })}
+      />
       {branches && branches.length > 0 && (
         <select
           aria-label="Lọc theo chi nhánh"
           className={SELECT}
           value={filters.chiNhanhId}
           onChange={(event) =>
-            // Đổi chi nhánh thì bác sĩ đang chọn (có thể thuộc chi nhánh khác) về "Tất cả"
-            onChange({
-              ...filters,
-              chiNhanhId: event.target.value,
-              bacSiId: ALL,
-            })
+            changeScope({ ...filters, chiNhanhId: event.target.value })
           }
         >
           <option value={ALL}>Tất cả chi nhánh</option>
@@ -102,12 +113,7 @@ export function ReceptionToolbar({
         className={SELECT}
         value={filters.chuyenKhoaId}
         onChange={(event) =>
-          // Đổi chuyên khoa thì bác sĩ đang chọn (có thể thuộc chuyên khoa khác) về "Tất cả"
-          onChange({
-            ...filters,
-            chuyenKhoaId: event.target.value,
-            bacSiId: ALL,
-          })
+          changeScope({ ...filters, chuyenKhoaId: event.target.value })
         }
       >
         <option value={ALL}>Tất cả chuyên khoa</option>
@@ -116,26 +122,6 @@ export function ReceptionToolbar({
             {name}
           </option>
         ))}
-      </select>
-      <select
-        aria-label="Lọc theo bác sĩ"
-        className={`${SELECT} max-w-56`}
-        value={filters.bacSiId}
-        onChange={(event) =>
-          onChange({ ...filters, bacSiId: event.target.value })
-        }
-      >
-        <option value={ALL}>Tất cả bác sĩ</option>
-        {visibleDoctors.map((doctor) => (
-          <option key={doctor.bacSiId} value={doctor.bacSiId}>
-            {doctor.hoTen}
-          </option>
-        ))}
-        {/* Id từ URL không có trong danh sách (sửa URL): vẫn hiện để lưới gọi API và nhận 403 đúng như A2 */}
-        {filters.bacSiId !== ALL &&
-          !doctors.some((d) => d.bacSiId === filters.bacSiId) && (
-            <option value={filters.bacSiId}>Bác sĩ #{filters.bacSiId}</option>
-          )}
       </select>
       <select
         aria-label="Lọc theo ca"

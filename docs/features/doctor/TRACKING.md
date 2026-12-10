@@ -226,3 +226,15 @@ Việc chưa làm; cập nhật cột "Trạng thái" khi hai bên đã thống 
 
 - Ngăn "Chi tiết ca" và "Chi tiết ngày" dùng chung: liên kết chỉ dựng cho Lễ tân (`withAppointments`); trước đây Admin thấy một nút vô hiệu.
 - Bản đầy đủ (quyết định, kiểm, đột biến, đo Chromium): TRACKING `search` mục 15.
+
+## 10. Ô lọc bác sĩ gõ tên để tìm ở "Lịch làm việc bác sĩ" (10/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review; nhánh `feat/doctor-tim-bac-si-lich-lam-viec` trên `origin/main` `2fa31e1`; chỉ web)
+
+Đại thấy trang chỉ có năm ô chọn, muốn tìm được bác sĩ như trang "Lịch hẹn"; duyệt sau khi xem bản xem trước chạy bằng dữ liệu giả.
+
+- Ô bác sĩ gõ tên để tìm (không cần dấu), đứng đầu hàng lọc; mỗi dòng kèm chuyên khoa và chi nhánh. Trang Admin và Lễ tân dùng chung nên đổi cả hai. Lọc trên danh sách đã tải, không thêm API.
+- Đổi chi nhánh hoặc chuyên khoa: **giữ** bác sĩ đang chọn nếu còn khớp (trước đây luôn về "Tất cả"), vì nay ô bác sĩ đứng trước và thường được chọn trước.
+- Khác Figma (`486:2`, `515:2`): thứ tự ô lọc và kiểu ô bác sĩ. Figma chưa sửa theo.
+- Giới hạn có sẵn từ trước: danh sách chọn tải tối đa 100 bác sĩ (`DOCTOR_OPTIONS_PAGE_SIZE`), nên chỉ tìm được trong số đó.
+- Hàm bỏ dấu chuyển thành `shared/format/fold-text.ts`, hộp "Phân công ca" dùng chung.
+- Test TBS-01…TBS-12 `[đề xuất]` (`doctor-combobox.test.tsx`); sửa 8 test cũ vốn tìm ô `<select>` (UX1-65/66/69, DUX3-42, WL-08, WL-09, WA-01), UX1-69 nay kiểm id lạ hiện ở ô thay vì cuối danh sách.
+- Kiểm: `lint`, `build` đạt; `npm test` web 10888/10888, sau khi siết khẳng định chạy lại thư mục `doctor` 1527/1527; đột biến 8/8 bị bắt. Chromium (dữ liệu giả): bấm chuột, phím mũi tên/Enter/Esc, nút "×", cuộn bằng phím, con lăn và thanh cuộn, bấm ra ngoài đều đúng; ở bề ngang 1366 px hàng lọc vẫn một dòng.

@@ -12,6 +12,7 @@ import type {
   ReceptionDoctorRow,
   ReceptionShift,
 } from '../api/reception-api';
+import { chooseDoctor, doctorNames } from '../../../test/doctor-combobox';
 import { jsonResponse } from '../testing/fetch-routing';
 import {
   FORBIDDEN_MESSAGE,
@@ -232,17 +233,7 @@ describe('lưới Lễ tân (F5)', () => {
     await waitFor(() =>
       expect(gridCalls().at(-1)!.searchParams.get('chuyenKhoaId')).toBe('6'),
     );
-    const doctorSelect = screen.getByLabelText('Lọc theo bác sĩ');
-    expect(
-      within(doctorSelect).queryByRole('option', {
-        name: 'ThS.BS. Nguyễn Minh Anh',
-      }),
-    ).toBeNull();
-    expect(
-      within(doctorSelect).getByRole('option', {
-        name: 'BS.CKII Trần Quốc Huy',
-      }),
-    ).toBeInTheDocument();
+    expect(doctorNames()).toEqual(['Tất cả bác sĩ', 'BS.CKII Trần Quốc Huy']);
   });
 
   it('WL-08 lọc ca gọi lại với ca; lọc trạng thái làm ở giao diện, KHÔNG gọi lại', async () => {
@@ -270,17 +261,13 @@ describe('lưới Lễ tân (F5)', () => {
   it('WL-08 chọn bác sĩ: id nằm ở URL (?bacSiId=) và lưới gọi lại với bacSiId; "Tất cả bác sĩ" xoá khỏi URL', async () => {
     const router = renderPage();
     await cell(/Thứ 2, 12\/10\/2026, Làm việc/);
-    fireEvent.change(screen.getByLabelText('Lọc theo bác sĩ'), {
-      target: { value: '12' },
-    });
+    chooseDoctor('BS.CKII Trần Quốc Huy');
     await waitFor(() =>
       expect(gridCalls().at(-1)!.searchParams.get('bacSiId')).toBe('12'),
     );
     expect(router.state.location.search).toBe('?bacSiId=12');
 
-    fireEvent.change(screen.getByLabelText('Lọc theo bác sĩ'), {
-      target: { value: 'all' },
-    });
+    chooseDoctor('Tất cả bác sĩ');
     await waitFor(() => expect(router.state.location.search).toBe(''));
     expect(gridCalls().at(-1)!.searchParams.has('bacSiId')).toBe(false);
   });
@@ -332,9 +319,7 @@ describe('lỗi và quyền (F5)', () => {
     expect(gridCalls()[0].searchParams.get('bacSiId')).toBe('999');
     // Bộ lọc vẫn dùng được để thoát khỏi lỗi
     gridResponse = () => grid();
-    fireEvent.change(screen.getByLabelText('Lọc theo bác sĩ'), {
-      target: { value: 'all' },
-    });
+    chooseDoctor('Tất cả bác sĩ');
     expect(await cell(/Thứ 2, 12\/10\/2026, Làm việc/)).toBeVisible();
     expect(screen.queryByRole('alert')).toBeNull();
   });
