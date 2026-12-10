@@ -51,3 +51,7 @@ export interface CatalogListQuery {
   pageSize: number;
   q?: string;
 }
+
+export interface ServiceListQuery extends CatalogListQuery {
+  nhomDichVuId?: string;
+}

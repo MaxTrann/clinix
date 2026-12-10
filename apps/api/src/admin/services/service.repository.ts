@@ -44,8 +44,17 @@ export class ServiceRepository {
   }
 
   list(input: ServiceListDto): Promise<Paged<ServiceItem>> {
-    const where = input.q ? " WHERE s.ten LIKE ? ESCAPE '!'" : '';
-    const parameters = input.q ? [`%${escapeLikePattern(input.q)}%`] : [];
+    const conditions: string[] = [];
+    const parameters: string[] = [];
+    if (input.q) {
+      conditions.push("s.ten LIKE ? ESCAPE '!'");
+      parameters.push(`%${escapeLikePattern(input.q)}%`);
+    }
+    if (input.nhomDichVuId) {
+      conditions.push('s.nhom_dich_vu_id=?');
+      parameters.push(input.nhomDichVuId);
+    }
+    const where = conditions.length ? ` WHERE ${conditions.join(' AND ')}` : '';
     return this.db.transaction('REPEATABLE READ', async (manager) => {
       const items: ServiceItem[] = await manager.query(
         `${SELECT_SERVICE}${where} ORDER BY g.thu_tu_hien_thi ASC,s.ten ASC,s.dich_vu_kham_id ASC LIMIT ? OFFSET ?`,

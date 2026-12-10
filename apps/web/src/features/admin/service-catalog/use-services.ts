@@ -7,9 +7,10 @@ import type { CatalogListState } from './use-service-groups';
 export function useServices(
   page: number,
   query: string,
+  groupId: string,
 ): { state: CatalogListState<ServiceCatalogItem>; retry: () => void } {
   const [attempt, setAttempt] = useState(0);
-  const requestKey = `${page}|${query}|${attempt}`;
+  const requestKey = `${page}|${query}|${groupId}|${attempt}`;
   const [result, setResult] = useState<{
     key: string;
     state: CatalogListState<ServiceCatalogItem>;
@@ -21,7 +22,12 @@ export function useServices(
   useEffect(() => {
     const controller = new AbortController();
     void listServices(
-      { page, pageSize: 20, q: query || undefined },
+      {
+        page,
+        pageSize: 20,
+        q: query || undefined,
+        nhomDichVuId: groupId || undefined,
+      },
       controller.signal,
     ).then(
       (data) => {
@@ -35,7 +41,7 @@ export function useServices(
       },
     );
     return () => controller.abort();
-  }, [attempt, page, query, requestKey]);
+  }, [attempt, groupId, page, query, requestKey]);
 
   const retry = useCallback(() => setAttempt((value) => value + 1), []);
   return {

@@ -8,6 +8,7 @@ import type {
   ServiceGroupInput,
   ServiceGroupListItem,
   ServiceInput,
+  ServiceListQuery,
 } from './service-catalog-types';
 
 // Đọc bằng bộ đọc chặt: phản hồi sai hình dạng ném UnexpectedResponseError (hộp lỗi), không vẽ dữ liệu dở
@@ -46,11 +47,16 @@ export function deleteServiceGroup(id: string): Promise<void> {
 }
 
 export function listServices(
-  query: CatalogListQuery,
+  query: ServiceListQuery,
   signal?: AbortSignal,
 ): Promise<PagedResult<ServiceCatalogItem>> {
   return request('/admin/services', {
-    query: { page: query.page, pageSize: query.pageSize, q: query.q },
+    query: {
+      page: query.page,
+      pageSize: query.pageSize,
+      q: query.q,
+      nhomDichVuId: query.nhomDichVuId,
+    },
     signal,
   });
 }
