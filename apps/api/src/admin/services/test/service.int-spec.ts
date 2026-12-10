@@ -117,6 +117,35 @@ describe('B3 DV — MySQL thật', () => {
     });
   });
 
+  it('DVLN-01: lọc theo nhóm ở máy chủ: total và phân trang tính riêng trong nhóm, kết hợp được với q', async () => {
+    const otherId = (await fixtures.catalog()).group.nhomDichVuId;
+    await create('Loc A');
+    await create('Loc B');
+    await create('Loc C', otherId);
+    const first = await service.list(
+      system,
+      query({ nhomDichVuId: groupId, pageSize: 2 }),
+    );
+    const rest = await service.list(
+      system,
+      query({ nhomDichVuId: groupId, pageSize: 2, page: 2 }),
+    );
+    expect([first.total, rest.total]).toEqual([3, 3]);
+    expect([first.items.length, rest.items.length]).toEqual([2, 1]);
+    expect(
+      [...first.items, ...rest.items].map((row) => row.nhomDichVuId),
+    ).toEqual([groupId, groupId, groupId]);
+    expect(
+      await service.list(system, query({ nhomDichVuId: otherId })),
+    ).toMatchObject({ total: 2 });
+    expect(
+      await service.list(system, query({ nhomDichVuId: groupId, q: 'Loc' })),
+    ).toMatchObject({ total: 2 });
+    expect(
+      await service.list(system, query({ nhomDichVuId: '999999' })),
+    ).toMatchObject({ total: 0, items: [] });
+  });
+
   it('DV-07/12/13/16: GET detail/list, paging, group sort, escaped search, scope chung', async () => {
     const second = await fixtures.catalog();
     await db.query(

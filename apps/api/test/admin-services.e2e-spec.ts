@@ -441,5 +441,16 @@ describe('B3 DV — HTTP AppModule/auth/C1/MySQL thật', () => {
       total: 1,
       items: [{ ten: 'C 50%_!' }],
     });
+    // DVLN-02: lọc nhóm qua HTTP; mã nhóm sai dạng là 400
+    const filtered = (await get().query({ nhomDichVuId: groupId }).expect(200))
+      .body as { total: number; items: { nhomDichVuId: string }[] };
+    expect(filtered.total).toBe(filtered.items.length);
+    expect(new Set(filtered.items.map((item) => item.nhomDichVuId))).toEqual(
+      new Set([groupId]),
+    );
+    expect(
+      (await get().query({ nhomDichVuId: '999999' }).expect(200)).body,
+    ).toMatchObject({ total: 0, items: [] });
+    await get().query({ nhomDichVuId: 'abc' }).expect(400);
   });
 });

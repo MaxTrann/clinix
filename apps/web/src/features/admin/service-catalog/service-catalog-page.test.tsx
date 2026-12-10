@@ -247,6 +247,65 @@ describe('ServiceCatalogPage (F3)', () => {
   });
 });
 
+describe('ServiceCatalogPage lọc theo nhóm (DVLN)', () => {
+  const row = (id: string, nhomDichVuId: string) => ({
+    dichVuKhamId: id,
+    nhomDichVuId,
+    tenNhom: 'Khám tổng quát',
+    ten: `Dịch vụ ${id}`,
+    thoiLuong: 30,
+    giaMacDinh: '100000.00',
+  });
+
+  it('DVLN-03 chọn nhóm: gửi nhomDichVuId lên máy chủ từ trang 1, số đếm theo kết quả đã lọc', async () => {
+    fetchMock.mockImplementation((input) => {
+      const url = new URL(String(input), 'http://localhost');
+      if (url.pathname.endsWith('/admin/service-groups'))
+        return Promise.resolve(response(page(groups)));
+      const group = url.searchParams.get('nhomDichVuId');
+      const current = Number(url.searchParams.get('page'));
+      const body =
+        group === '2'
+          ? { items: [], total: 0 }
+          : group === '1'
+            ? { items: [row('9', '1')], total: 1 }
+            : { items: [row(String(current), '1')], total: 21 };
+      return Promise.resolve(
+        response({ ...body, page: current, pageSize: 20 }),
+      );
+    });
+    const lastServiceQuery = () =>
+      new URL(String(fetchMock.mock.calls.at(-1)?.[0]), 'http://localhost')
+        .searchParams;
+    renderPage();
+    fireEvent.click(screen.getByRole('tab', { name: /Dịch vụ khám/ }));
+    expect(await screen.findByText('Dịch vụ 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+    expect(await screen.findByText('Dịch vụ 2')).toBeInTheDocument();
+    await screen.findByRole('option', { name: 'Xét nghiệm' });
+    const select = screen.getByLabelText('Lọc theo nhóm dịch vụ');
+
+    fireEvent.change(select, { target: { value: '1' } });
+    expect(
+      await screen.findByText('Hiển thị 1 – 1 trên 1'),
+    ).toBeInTheDocument();
+    expect(lastServiceQuery().get('nhomDichVuId')).toBe('1');
+    expect(lastServiceQuery().get('page')).toBe('1');
+    expect(screen.queryByRole('note')).toBeNull();
+
+    fireEvent.change(select, { target: { value: '2' } });
+    expect(
+      await screen.findByText('Chưa có dịch vụ nào trong nhóm này.'),
+    ).toBeInTheDocument();
+
+    fireEvent.change(select, { target: { value: '' } });
+    expect(
+      await screen.findByText('Hiển thị 1 – 20 trên 21'),
+    ).toBeInTheDocument();
+    expect(lastServiceQuery().has('nhomDichVuId')).toBe(false);
+  });
+});
+
 describe('ServiceCatalogPage cột Thao tác dùng icon (AF3-09)', () => {
   const service = {
     dichVuKhamId: '9',

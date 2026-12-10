@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { Pencil, Plus, Search } from 'lucide-react';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { ErrorState } from '../../../shared/ui/error-state';
@@ -21,7 +21,7 @@ export function ServicesTab({ canEdit }: { canEdit: boolean }) {
   const [editing, setEditing] = useState<ServiceCatalogItem | null>(null);
   const [formPending, setFormPending] = useState(false);
   const [formFeedback, setFormFeedback] = useState<FormFeedback | null>(null);
-  const { state, retry } = useServices(page, query);
+  const { state, retry } = useServices(page, query, selectedGroupId);
   const { state: groupsState, retry: retryGroups } = useServiceGroups(
     1,
     100,
@@ -48,14 +48,7 @@ export function ServicesTab({ canEdit }: { canEdit: boolean }) {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
-  const visibleServices = useMemo(() => {
-    if (state.status !== 'success') return [];
-    return selectedGroupId
-      ? state.data.items.filter(
-          (service) => service.nhomDichVuId === selectedGroupId,
-        )
-      : state.data.items;
-  }, [selectedGroupId, state]);
+  const services = state.status === 'success' ? state.data.items : [];
 
   function openCreate() {
     setEditing(null);
@@ -149,9 +142,10 @@ export function ServicesTab({ canEdit }: { canEdit: boolean }) {
               <select
                 className={inputClass}
                 value={selectedGroupId}
-                onChange={(event) =>
-                  setSelectedGroupId(event.currentTarget.value)
-                }
+                onChange={(event) => {
+                  setSelectedGroupId(event.currentTarget.value);
+                  setPage(1);
+                }}
                 aria-label="Lọc theo nhóm dịch vụ"
                 disabled={groupsState.status !== 'success'}
               >
@@ -178,12 +172,6 @@ export function ServicesTab({ canEdit }: { canEdit: boolean }) {
         </div>
       )}
 
-      {selectedGroupId && (
-        <p className="text-xs text-text-muted" role="note">
-          Bộ lọc nhóm áp dụng trên dữ liệu trang hiện tại; API B3 chưa hỗ trợ
-          lọc nhóm toàn bộ danh sách.
-        </p>
-      )}
       {groupsState.status === 'error' && !createOpen && (
         <ErrorState error={groupsState.error} onRetry={retryGroups} />
       )}
@@ -226,21 +214,21 @@ export function ServicesTab({ canEdit }: { canEdit: boolean }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#f9fafb] text-text-primary">
-                {visibleServices.length === 0 ? (
+                {services.length === 0 ? (
                   <tr>
                     <td
                       className="px-5 py-12 text-center text-text-muted"
                       colSpan={canEdit ? 4 : 3}
                     >
-                      {state.data.total === 0 && !query
-                        ? 'Chưa có dịch vụ khám nào.'
+                      {query
+                        ? 'Không tìm thấy dịch vụ khám phù hợp.'
                         : selectedGroupId
-                          ? 'Không có dịch vụ thuộc nhóm này trên trang hiện tại.'
-                          : 'Không tìm thấy dịch vụ khám phù hợp.'}
+                          ? 'Chưa có dịch vụ nào trong nhóm này.'
+                          : 'Chưa có dịch vụ khám nào.'}
                     </td>
                   </tr>
                 ) : (
-                  visibleServices.map((service) => (
+                  services.map((service) => (
                     <Fragment key={service.dichVuKhamId}>
                       <tr className="hover:bg-page/70">
                         <td className="px-[15px] py-[11.25px] text-[13.125px]">
