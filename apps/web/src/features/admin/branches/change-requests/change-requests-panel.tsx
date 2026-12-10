@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useClampPage } from '../../../../shared/hooks/use-clamp-page';
 import { ErrorState } from '../../../../shared/ui/error-state';
 import { LoadingState } from '../../../../shared/ui/loading-state';
 import { CHANGE_REQUEST_PAGE_SIZE } from './change-request-service';
@@ -187,6 +188,18 @@ export function ChangeRequestsPanel({
     setLocalKey((value) => value + 1);
     onChanged();
   }
+
+  useClampPage(
+    page,
+    list.state.status === 'success'
+      ? {
+          rowCount: list.state.data.items.length,
+          total: list.state.data.total,
+          pageSize: CHANGE_REQUEST_PAGE_SIZE,
+        }
+      : null,
+    setPage,
+  );
 
   const pageCount =
     list.state.status === 'success'

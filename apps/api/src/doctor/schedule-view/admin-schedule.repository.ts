@@ -86,18 +86,23 @@ export class AdminScheduleRepository {
     }
     const where = conditions.join(' AND ');
 
-    const rows: DoctorRow[] = await em.query(
-      `SELECT CAST(b.tai_khoan_id AS CHAR) AS bacSiId, t.ho_ten AS hoTen, t.trang_thai AS trangThai,
-              CAST(b.chi_nhanh_id AS CHAR) AS chiNhanhId, cn.ten AS chiNhanhTen,
-              CAST(b.chuyen_khoa_id AS CHAR) AS chuyenKhoaId, ck.ten AS chuyenKhoaTen
-         ${FROM} WHERE ${where}
-        ORDER BY t.ho_ten ASC, b.tai_khoan_id ASC LIMIT ? OFFSET ?`,
-      [...parameters, paging.pageSize, paging.offset],
-    );
     const counts: { total: string | number }[] = await em.query(
       `SELECT COUNT(*) AS total ${FROM} WHERE ${where}`,
       parameters,
     );
+    const total = Number(counts[0]?.total ?? 0);
+    // Trang vượt cuối không đọc gì: `page` rất lớn làm OFFSET vượt số MySQL nhận được (lỗi 500)
+    const rows: DoctorRow[] =
+      paging.offset < total
+        ? await em.query(
+            `SELECT CAST(b.tai_khoan_id AS CHAR) AS bacSiId, t.ho_ten AS hoTen, t.trang_thai AS trangThai,
+                    CAST(b.chi_nhanh_id AS CHAR) AS chiNhanhId, cn.ten AS chiNhanhTen,
+                    CAST(b.chuyen_khoa_id AS CHAR) AS chuyenKhoaId, ck.ten AS chuyenKhoaTen
+               ${FROM} WHERE ${where}
+              ORDER BY t.ho_ten ASC, b.tai_khoan_id ASC LIMIT ? OFFSET ?`,
+            [...parameters, paging.pageSize, paging.offset],
+          )
+        : [];
     return {
       items: rows.map((row) => ({
         bacSiId: row.bacSiId,
@@ -106,7 +111,7 @@ export class AdminScheduleRepository {
         chiNhanh: { chiNhanhId: row.chiNhanhId, ten: row.chiNhanhTen },
         chuyenKhoa: { chuyenKhoaId: row.chuyenKhoaId, ten: row.chuyenKhoaTen },
       })),
-      total: Number(counts[0]?.total ?? 0),
+      total,
       page: paging.page,
       pageSize: paging.pageSize,
     };

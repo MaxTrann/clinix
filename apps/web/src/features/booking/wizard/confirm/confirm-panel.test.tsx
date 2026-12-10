@@ -255,7 +255,7 @@ describe('booking F5 — cọc 0đ và cọc > 0 (XNS-04)', () => {
     ).toBeInTheDocument();
   });
 
-  it('XNS-04 cọc > 0: nút "Xác nhận và thanh toán cọc"; có câu giữ chỗ KHÔNG nêu số phút và câu chính sách cọc của Figma', async () => {
+  it('XNS-04 cọc > 0: nút "Xác nhận và thanh toán cọc"; có câu giữ chỗ KHÔNG nêu số phút, không còn chú thích "mô phỏng" của Figma', async () => {
     await ready();
     expect(confirmButton()).toHaveTextContent('Xác nhận và thanh toán cọc');
     const cost = costRegion();
@@ -264,9 +264,7 @@ describe('booking F5 — cọc 0đ và cọc > 0 (XNS-04)', () => {
     );
     // Số phút là cấu hình của máy chủ mà `checks` không trả: không có con số cứng ở client
     expect(cost).not.toHaveTextContent('15 phút');
-    expect(cost).toHaveTextContent(
-      'Chính sách cọc là giá trị đề xuất mô phỏng, chưa phải quy định chính thức của CLINIX.',
-    );
+    expect(cost).not.toHaveTextContent('Chính sách cọc là giá trị đề xuất');
   });
 
   it('XNS-04 cọc > 0 mà chưa có mốc hoàn (`[]`) ⇒ "Không hoàn cọc khi hủy lịch."', async () => {

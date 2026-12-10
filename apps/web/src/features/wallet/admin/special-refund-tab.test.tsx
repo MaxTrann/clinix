@@ -99,7 +99,7 @@ describe('tab Hoàn tiền đặc biệt (payment F8)', () => {
     ).not.toBeChecked();
   });
 
-  it('WQL-04 kiểm ở web trước khi mở xác nhận: thiếu mã lịch, chưa chọn khoản, số tiền sai (0, âm, số lẻ, chữ, dấu chấm nghìn), lý do ngắn hơn 10 hay dài hơn 255 ⇒ báo dưới ô, KHÔNG gửi', async () => {
+  it('WQL-04 kiểm ở web trước khi mở xác nhận: thiếu mã lịch, chưa chọn khoản, số tiền không dùng được (0, chữ, để trống), lý do ngắn hơn 10 hay dài hơn 255 ⇒ báo dưới ô, KHÔNG gửi', async () => {
     const api = installFakeSpecialRefundApi();
     render(<SpecialRefundTab />);
 
@@ -122,11 +122,23 @@ describe('tab Hoàn tiền đặc biệt (payment F8)', () => {
     ).toBeVisible();
 
     await choosePayment();
-    for (const bad of ['0', '-1000', '1000.5', 'abc', '100.000', '012']) {
-      fillForm(bad);
+    // Ô tự định dạng nên chữ không vào được; còn lại 0 và để trống
+    for (const [typed, shown] of [
+      ['0', '0'],
+      ['000', '0'],
+      ['abc', ''],
+      ['', ''],
+    ] as const) {
+      fillForm('100000', REASON);
+      fillForm(typed);
       fireEvent.click(reviewButton());
-      expect(amountInput()).toHaveAttribute('aria-invalid', 'true');
+      expect(amountInput(), typed).toHaveAttribute('aria-invalid', 'true');
+      expect(amountInput()).toHaveValue(shown);
     }
+    // Quá 10 chữ số: ô bỏ lần nhập đó, giữ số cũ
+    fillForm('100000', REASON);
+    fillForm('10000000000');
+    expect(amountInput()).toHaveValue('100.000');
     // Biên: 9 ký tự sau trim ⇒ chặn; 256 ⇒ chặn
     fillForm('100000', '  123456789  ');
     fireEvent.click(reviewButton());
@@ -149,6 +161,32 @@ describe('tab Hoàn tiền đặc biệt (payment F8)', () => {
     expect(await openConfirm()).toBeVisible();
     expect(api.posts()).toHaveLength(0);
   });
+
+  it.each([
+    ['50000', '50.000', '50000'],
+    ['100.000', '100.000', '100000'],
+    ['  1.250.000  ', '1.250.000', '1250000'],
+    // Dấu trừ và dấu chấm gõ tay bị bỏ: người hoàn thấy ngay số thật ở ô và ở màn xác nhận
+    ['-1000', '1.000', '1000'],
+    ['1000.5', '10.005', '10005'],
+  ])(
+    'WQL-04 ô số tiền tự ngăn nghìn: nhập %j hiện %s, gửi chuỗi chữ số %s',
+    async (typed, shown, soTien) => {
+      const api = installFakeSpecialRefundApi();
+      render(<SpecialRefundTab />);
+      await searchCode();
+      await choosePayment();
+      fillForm(typed);
+      expect(amountInput()).toHaveValue(shown);
+      const dialog = await openConfirm();
+      expect(within(dialog).getByText(`${shown}đ`)).toBeVisible();
+      fireEvent.click(
+        within(dialog).getByRole('button', { name: 'Xác nhận hoàn tiền' }),
+      );
+      await waitFor(() => expect(api.posts()).toHaveLength(1));
+      expect(api.posts()[0]!.body).toMatchObject({ soTien });
+    },
+  );
 
   it('WQL-04 ★ bấm đúp "Xác nhận hoàn tiền" chỉ MỘT lời gọi; nút vô hiệu khi đang gửi', async () => {
     const api = installFakeSpecialRefundApi();
@@ -233,7 +271,7 @@ describe('tab Hoàn tiền đặc biệt (payment F8)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Số tiền hoàn vượt quá số còn hoàn được (150.000đ). Danh sách đã được tải lại.',
     );
-    expect(amountInput()).toHaveValue('200000');
+    expect(amountInput()).toHaveValue('200.000');
     expect(reasonInput()).toHaveValue(REASON);
     await waitFor(() => expect(api.lists()).toHaveLength(2));
 

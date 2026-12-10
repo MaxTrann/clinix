@@ -8,6 +8,7 @@ import type { AdminScope } from '../../rbac/admin-scope.js';
 import { BranchAccessPolicy } from '../../rbac/branch-access.policy.js';
 import {
   formatCalendarDate,
+  LAST_DAY,
   parseCalendarDate,
 } from '../../scheduling/calendar-date.js';
 import { AFFECTED_PREVIEW_LIMIT } from './admin-leave.constants.js';
@@ -130,8 +131,9 @@ export class AdminLeaveService {
           ? `${query.tuNgayGui} 00:00:00`
           : undefined,
       // Khoảng nửa mở: hết ngày `denNgayGui` = 00:00 của ngày kế (gồm cả ngày cuối, không bọc DATE()).
+      // `LAST_DAY` không có ngày kế và cũng không còn gì sau nó, nên bỏ cận trên.
       to:
-        query.denNgayGui !== undefined
+        query.denNgayGui !== undefined && query.denNgayGui !== LAST_DAY
           ? `${nextDay(query.denNgayGui)} 00:00:00`
           : undefined,
     };

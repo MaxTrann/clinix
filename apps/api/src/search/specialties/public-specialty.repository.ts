@@ -67,11 +67,6 @@ export class PublicSpecialtyRepository {
     const inner = innerSelect(keyword, branchId !== null);
     const outerWhere = branchId ? 'WHERE s.soBacSi >= 1' : '';
     return runReadOnly(this.db, async (manager) => {
-      const rows = await manager.query<SpecialtyRow[]>(
-        `SELECT s.* FROM (${inner}) s ${outerWhere}
-         ORDER BY s.ten ASC, s.chuyenKhoaId ASC LIMIT ? OFFSET ?`,
-        [...params, limit, offset],
-      );
       const counted = await manager.query<
         { total: string; soCoBacSi: string | null }[]
       >(
@@ -79,9 +74,19 @@ export class PublicSpecialtyRepository {
          FROM (${inner}) s ${outerWhere}`,
         params,
       );
+      const total = Number(counted[0]?.total ?? 0);
+      // Trang vượt cuối không đọc gì: `page` rất lớn làm OFFSET vượt số MySQL nhận được (lỗi 500)
+      const rows =
+        offset < total
+          ? await manager.query<SpecialtyRow[]>(
+              `SELECT s.* FROM (${inner}) s ${outerWhere}
+               ORDER BY s.ten ASC, s.chuyenKhoaId ASC LIMIT ? OFFSET ?`,
+              [...params, limit, offset],
+            )
+          : [];
       return {
         items: rows.map(toItem),
-        total: Number(counted[0]?.total ?? 0),
+        total,
         soCoBacSi: Number(counted[0]?.soCoBacSi ?? 0),
       };
     });

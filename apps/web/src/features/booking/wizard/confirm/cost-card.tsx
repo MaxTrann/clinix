@@ -73,20 +73,14 @@ export function CostCard({ data }: { data: BookingConfirmation }) {
         <ShortfallNotice shortfall={data.soTienThieu} />
       )}
       {hasDeposit && (
-        <>
-          <p className="mt-3 flex gap-2 text-sm text-gray-700">
-            <Info
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-gray-600"
-            />
-            Khi bấm xác nhận, khung giờ được giữ chỗ trong thời gian có hạn để
-            bạn hoàn tất cọc.
-          </p>
-          <p className={NOTE_CLASS}>
-            Chính sách cọc là giá trị đề xuất mô phỏng, chưa phải quy định chính
-            thức của CLINIX.
-          </p>
-        </>
+        <p className="mt-3 flex gap-2 text-sm text-gray-700">
+          <Info
+            aria-hidden="true"
+            className="mt-0.5 size-4 shrink-0 text-gray-600"
+          />
+          Khi bấm xác nhận, khung giờ được giữ chỗ trong thời gian có hạn để bạn
+          hoàn tất cọc.
+        </p>
       )}
     </section>
   );

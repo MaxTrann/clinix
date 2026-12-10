@@ -9,6 +9,7 @@ import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { createAppRoutes } from '../../../router/routes';
 import { resetSelectedBranchForTest } from '../../../shared/branch-selection';
+import { setSelectedBranch } from '../../../shared/branch-selection/selected-branch-store';
 import {
   createFakeAuthApi,
   createFakeLocks,
@@ -67,6 +68,8 @@ const DOCTOR: DoctorItem = {
 
 let api: ReturnType<typeof createFakeAuthApi>;
 let doctors: DoctorItem[];
+let doctorTotal: number | null;
+let serviceList: { dichVuKhamId: string; ten: string }[] | null;
 let doctorCalls: URL[];
 let specialtiesFail: boolean;
 
@@ -86,6 +89,8 @@ beforeEach(() => {
   );
   api = createFakeAuthApi();
   doctors = [DOCTOR];
+  doctorTotal = null;
+  serviceList = [{ dichVuKhamId: '20', ten: 'Khám tim mạch' }];
   doctorCalls = [];
   specialtiesFail = false;
   vi.stubGlobal(
@@ -126,10 +131,15 @@ beforeEach(() => {
         doctorCalls.push(url);
         return jsonResponse(200, {
           items: doctors,
-          total: doctors.length,
-          page: 1,
+          total: doctorTotal ?? doctors.length,
+          page: Number(url.searchParams.get('page') ?? '1'),
           pageSize: 20,
         });
+      }
+      if (path.endsWith('/public/services')) {
+        return serviceList === null
+          ? jsonResponse(500, { maLoi: 'LOI_HE_THONG', thongBao: 'x' })
+          : jsonResponse(200, { items: serviceList });
       }
       if (path.endsWith('/public/specialties')) {
         if (specialtiesFail) {
@@ -286,6 +296,80 @@ describe('Trang Đội ngũ bác sĩ', () => {
     expect(
       screen.getByRole('option', { name: 'Tất cả chuyên khoa' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('Đội ngũ bác sĩ: lọc theo dịch vụ từ trang chủ (rà soát mục 6)', () => {
+  const lastCall = () => doctorCalls[doctorCalls.length - 1].searchParams;
+  const dropButton = () =>
+    screen.queryByRole('button', { name: 'Bỏ lọc dịch vụ' });
+
+  it('TCH-05 ghi tên dịch vụ đang lọc; "Bỏ lọc dịch vụ" gọi lại không còn `dichVuKhamId` và giữ bộ lọc khác', async () => {
+    const router = renderAt('/bac-si?dichVuKhamId=20');
+    expect(
+      await screen.findByText('Dịch vụ: Khám tim mạch'),
+    ).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Giá từ (đ)'), {
+      target: { value: '500000' },
+    });
+    await waitFor(() => expect(lastCall().get('giaTu')).toBe('500000'));
+    fireEvent.click(dropButton()!);
+    await waitFor(() => expect(lastCall().has('dichVuKhamId')).toBe(false));
+    expect(lastCall().get('giaTu')).toBe('500000');
+    expect(screen.getByLabelText('Giá từ (đ)')).toHaveValue('500.000');
+    expect(screen.queryByText(/Dịch vụ:/)).toBeNull();
+    expect(dropButton()).toBeNull();
+    expect(router.state.location.search).toBe('');
+  });
+
+  it.each([
+    ['không có tên dịch vụ trong danh sách', [] as typeof serviceList],
+    ['tải danh sách dịch vụ lỗi', null],
+  ])('TCH-05 %s: nhãn chung vẫn hiện kèm nút bỏ lọc', async (_name, list) => {
+    serviceList = list;
+    renderAt('/bac-si?dichVuKhamId=20');
+    expect(
+      await screen.findByText('Đang lọc theo dịch vụ đã chọn'),
+    ).toBeInTheDocument();
+    expect(dropButton()).toBeInTheDocument();
+  });
+
+  it('TBS-21 rỗng khi đang lọc dịch vụ: "Xoá bộ lọc" bỏ luôn dịch vụ, chi nhánh về "Tất cả chi nhánh"', async () => {
+    doctors = [];
+    renderAt('/bac-si?dichVuKhamId=20');
+    await screen.findByText(DOCTOR_EMPTY_MESSAGE);
+    fireEvent.click(screen.getByRole('button', { name: 'Xoá bộ lọc' }));
+    await waitFor(() => {
+      expect(lastCall().has('dichVuKhamId')).toBe(false);
+      expect(lastCall().has('chiNhanhId')).toBe(false);
+    });
+    expect(dropButton()).toBeNull();
+    expect(screen.getByLabelText('Chi nhánh')).toHaveValue('');
+  });
+
+  it('TCH-05 không lọc dịch vụ thì không có nhãn lọc', async () => {
+    renderAt('/bac-si');
+    await screen.findByText(/Nguyễn Minh Anh/);
+    expect(dropButton()).toBeNull();
+    expect(screen.queryByText(/Đang lọc theo dịch vụ/)).toBeNull();
+  });
+
+  it('TBS-17 đổi chi nhánh ở đầu trang khi đang ở trang 2 ⇒ về trang 1, không gọi chi nhánh mới với trang 2 (rà soát mục 9)', async () => {
+    doctorTotal = 25;
+    renderAt('/bac-si');
+    fireEvent.click(await screen.findByRole('button', { name: 'Trang sau' }));
+    await waitFor(() => expect(lastCall().get('page')).toBe('2'));
+    act(() => setSelectedBranch({ chiNhanhId: '2', nguon: 'NguoiDung' }));
+    await waitFor(() => expect(lastCall().get('chiNhanhId')).toBe('2'));
+    expect(lastCall().get('page')).toBe('1');
+    expect(
+      doctorCalls.filter(
+        (url) =>
+          url.searchParams.get('chiNhanhId') === '2' &&
+          url.searchParams.get('page') !== '1',
+      ),
+    ).toHaveLength(0);
+    expect(await screen.findByText('Trang 1/2')).toBeInTheDocument();
   });
 });
 

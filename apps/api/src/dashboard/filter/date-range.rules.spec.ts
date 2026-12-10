@@ -91,3 +91,14 @@ describe('dashboard B1 — bộ lọc thời gian (hàm thuần)', () => {
     ).toThrow('Ngày không hợp lệ');
   });
 });
+
+describe('rà soát mục 16: ngày cuối cùng của lịch', () => {
+  it('DHN-02 (phần U): 9999-12-31 không có ngày kế ⇒ mốc cuối là mốc lớn nhất MySQL nhận trong chính ngày đó, không phải năm 10000', () => {
+    expect(
+      toDateTimeBounds({ tuNgay: '9999-12-31', denNgay: '9999-12-31' }),
+    ).toStrictEqual({
+      tu: '9999-12-31 00:00:00',
+      denKe: '9999-12-31 23:59:59.499999',
+    });
+  });
+});

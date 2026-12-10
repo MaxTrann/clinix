@@ -52,16 +52,20 @@ export class NotificationCenterService {
   ): Promise<NotificationListResponse> {
     const em = this.dataSource.manager;
     const filter = FILTER_OF[query.trangThaiDoc];
-    const [rows, total, soChuaDoc] = await Promise.all([
-      this.repository.list(em, {
-        taiKhoanId,
-        filter,
-        limit: query.pageSize,
-        offset: query.offset,
-      }),
+    const [total, soChuaDoc] = await Promise.all([
       this.repository.count(em, taiKhoanId, filter),
       this.repository.unreadCount(em, taiKhoanId),
     ]);
+    // Trang vượt cuối không đọc gì: `page` rất lớn làm OFFSET vượt số MySQL nhận được (lỗi 500)
+    const rows =
+      query.offset < total
+        ? await this.repository.list(em, {
+            taiKhoanId,
+            filter,
+            limit: query.pageSize,
+            offset: query.offset,
+          })
+        : [];
     return {
       items: rows.map(toNotificationItem),
       total,

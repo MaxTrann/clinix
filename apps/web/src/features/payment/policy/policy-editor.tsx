@@ -2,6 +2,7 @@ import { AlertTriangle, Plus, Save, Trash2, X } from 'lucide-react';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../../../shared/api/errors';
 import { useRemote } from '../../../shared/hooks/use-remote';
+import { PriceInput } from '../../../shared/masked-input/price-input';
 import { formatVnd } from '../../../shared/money/format-vnd';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
@@ -180,15 +181,15 @@ function PolicyForm({
           {POLICY_TEXT.depositLabel}
         </label>
         <div className="relative pt-1">
-          <input
+          <PriceInput
             id={`${baseId}-deposit`}
-            inputMode="numeric"
-            autoComplete="off"
-            value={draft.deposit}
-            onChange={(event) =>
-              edit({ ...draft, deposit: event.target.value })
-            }
-            {...invalidProps('deposit')}
+            digits={draft.deposit}
+            onDigitsChange={(deposit) => edit({ ...draft, deposit })}
+            className={invalidProps('deposit').className}
+            invalid={errors.deposit !== undefined}
+            describedBy={invalidProps('deposit')['aria-describedby']}
+            showSuffix={false}
+            placeholder=""
           />
           <span className={SUFFIX} aria-hidden="true">
             đ

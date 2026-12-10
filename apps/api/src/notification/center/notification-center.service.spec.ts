@@ -107,6 +107,8 @@ describe('NotificationCenterService', () => {
 
   it('TTB-02 (đơn vị): bộ lọc đi vào list và count, còn soChuaDoc luôn là unreadCount (không theo bộ lọc)', async () => {
     const { service, repository } = build();
+    // Tổng 17 để trang 2 còn dòng; trang vượt cuối là ca ngay dưới
+    repository.count.mockResolvedValueOnce(17);
     const query = Object.assign(new NotificationListQueryDto(), {
       trangThaiDoc: 'da-doc',
       page: 2,
@@ -114,7 +116,7 @@ describe('NotificationCenterService', () => {
     });
     await expect(service.list('5', query)).resolves.toEqual({
       items: [],
-      total: 7,
+      total: 17,
       page: 2,
       pageSize: 10,
       soChuaDoc: 3,
@@ -127,5 +129,19 @@ describe('NotificationCenterService', () => {
     });
     expect(repository.count).toHaveBeenCalledWith(manager, '5', 1);
     expect(repository.unreadCount).toHaveBeenCalledWith(manager, '5');
+  });
+
+  it('TTB-03 (đơn vị): trang vượt cuối không đọc danh sách (rà soát mục 15), total và soChuaDoc vẫn đúng', async () => {
+    const { service, repository } = build();
+    const query = Object.assign(new NotificationListQueryDto(), {
+      page: 2,
+      pageSize: 10,
+    });
+    await expect(service.list('5', query)).resolves.toMatchObject({
+      items: [],
+      total: 7,
+      soChuaDoc: 3,
+    });
+    expect(repository.list).not.toHaveBeenCalled();
   });
 });

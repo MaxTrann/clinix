@@ -1084,3 +1084,19 @@ describe('dashboard B4 — tiền khám đã thu, dịch vụ dùng nhiều, khu
     });
   });
 });
+
+describe('dashboard — khoảng ngày kết thúc ở 9999-12-31 (rà soát mục 16)', () => {
+  it('DHN-02: MySQL nhận mốc cuối, không lỗi, và lịch trong chính ngày đó vẫn được đếm', async () => {
+    const w = await dfx.d0();
+    await addAppointments(w, {
+      doctor: 'd1',
+      ngay: '9999-12-31',
+      items: [['08:00', 'HoanThanh']],
+    });
+    const result = await service.overview(ALL, {
+      tuNgay: '9999-12-31',
+      denNgay: '9999-12-31',
+    });
+    expect(result.trongKhoang).toEqual({ lichKham: 1, hoanThanh: 1 });
+  });
+});

@@ -44,15 +44,20 @@ export class AdminWithdrawalRepository {
   ): Promise<{ rows: RequestRow[]; total: number }> {
     const where = input.trangThai === undefined ? '' : 'WHERE y.trang_thai = ?';
     const filter = input.trangThai === undefined ? [] : [input.trangThai];
-    const rows: RequestRow[] = await em.query(
-      `${SELECT_REQUEST} ${where} ORDER BY y.thoi_diem_yeu_cau DESC, y.yeu_cau_rut_tien_id DESC LIMIT ? OFFSET ?`,
-      [...filter, input.limit, input.offset],
-    );
     const counted: { n: string }[] = await em.query(
       `SELECT COUNT(*) AS n FROM yeu_cau_rut_tien y ${where}`,
       filter,
     );
-    return { rows, total: Number(counted[0]?.n ?? 0) };
+    const total = Number(counted[0]?.n ?? 0);
+    // Trang vượt cuối không đọc gì: `page` rất lớn làm OFFSET vượt số MySQL nhận được (lỗi 500)
+    const rows: RequestRow[] =
+      input.offset < total
+        ? await em.query(
+            `${SELECT_REQUEST} ${where} ORDER BY y.thoi_diem_yeu_cau DESC, y.yeu_cau_rut_tien_id DESC LIMIT ? OFFSET ?`,
+            [...filter, input.limit, input.offset],
+          )
+        : [];
+    return { rows, total };
   }
 
   /** Số yêu cầu theo từng trạng thái (cho các tab của màn hình). */

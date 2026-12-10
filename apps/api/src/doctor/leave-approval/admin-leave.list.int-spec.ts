@@ -247,3 +247,16 @@ describe('doctor UX2 — danh sách yêu cầu nghỉ trả lý do (MySQL thật
     expect(listAffected).not.toHaveBeenCalled();
   });
 });
+
+describe('doctor — lọc ngày gửi đến 9999-12-31 (rà soát mục 16)', () => {
+  it('PD-01: ngày cuối cùng không có ngày kế ⇒ vẫn lọc được và thấy yêu cầu', async () => {
+    const w = await setup();
+    const id = await fx.leaveRequest({ bacSiId: w.doctorAId });
+    const { service } = createService();
+    const page = await service.list(
+      SYSTEM,
+      query({ denNgayGui: '9999-12-31' }),
+    );
+    expect(page.items.map((item) => item.yeuCauNghiPhepId)).toEqual([id]);
+  });
+});

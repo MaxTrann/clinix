@@ -1,10 +1,13 @@
 import { formatRange } from '../../../shared/format/range';
+import { useClampPage } from '../../../shared/hooks/use-clamp-page';
 import styles from './admin-components.module.css';
 
 interface AdminPaginationProps {
   page: number;
   pageSize: number;
   total: number;
+  /** Số dòng của trang đang hiện; có truyền thì trang rỗng vượt cuối tự lùi về trang cuối. */
+  rowCount?: number;
   onPageChange: (page: number) => void;
 }
 
@@ -14,8 +17,15 @@ export function AdminPagination({
   page,
   pageSize,
   total,
+  rowCount,
   onPageChange,
 }: AdminPaginationProps) {
+  useClampPage(
+    page,
+    rowCount === undefined ? null : { rowCount, total, pageSize },
+    onPageChange,
+  );
+
   const safeTotal = Math.max(0, total);
   const safePageSize = Math.max(1, pageSize);
   const pageCount = Math.max(1, Math.ceil(safeTotal / safePageSize));

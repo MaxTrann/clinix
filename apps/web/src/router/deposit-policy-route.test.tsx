@@ -60,7 +60,7 @@ describe('màn Đặt cọc & Hoàn tiền (payment F5)', () => {
 
     fireEvent.click(bones);
     expect(bones).toHaveAttribute('aria-pressed', 'true');
-    expect(await depositInput()).toHaveValue('100000');
+    expect(await depositInput()).toHaveValue('100.000');
     expect(hoursInput(0)).toHaveValue('24');
     expect(rateInput(0)).toHaveValue('100');
     expect(hoursInput(1)).toHaveValue('2');
@@ -141,7 +141,7 @@ describe('màn Đặt cọc & Hoàn tiền (payment F5)', () => {
     type(await depositInput(), '1');
     fireEvent.click(screen.getByRole('button', { name: 'Xoá mốc 1' }));
     fireEvent.click(screen.getByRole('button', { name: 'Hủy' }));
-    expect(await depositInput()).toHaveValue('100000');
+    expect(await depositInput()).toHaveValue('100.000');
     expect(hoursInput(0)).toHaveValue('24');
     expect(hoursInput(1)).toHaveValue('2');
   });

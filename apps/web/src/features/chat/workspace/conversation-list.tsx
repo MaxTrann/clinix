@@ -185,6 +185,7 @@ export function ConversationList({
         <ListBody
           state={state}
           keyword={keyword}
+          filter={filter}
           selectedId={selectedId}
           returnFocusId={returnFocusId}
           returnFocusRef={returnFocusRef}
@@ -213,9 +214,19 @@ export function ConversationList({
   );
 }
 
+// Câu khi danh sách rỗng: theo tab đang lọc, để tab "Chưa đọc" rỗng không bị hiểu là chưa từng nhắn tin
+function emptyText(keyword: string, filter: ConversationFilter): string {
+  if (keyword) return 'Không có hội thoại nào khớp từ khoá.';
+  if (filter === 'tat-ca') return 'Chưa có hội thoại nào.';
+  return filter === 'chua-doc'
+    ? 'Không có hội thoại chưa đọc.'
+    : 'Không có hội thoại nào trong mục này.';
+}
+
 function ListBody({
   state,
   keyword,
+  filter,
   selectedId,
   returnFocusId,
   returnFocusRef,
@@ -225,6 +236,7 @@ function ListBody({
   ConversationListProps,
   | 'state'
   | 'keyword'
+  | 'filter'
   | 'selectedId'
   | 'returnFocusId'
   | 'returnFocusRef'
@@ -265,9 +277,7 @@ function ListBody({
     return (
       // Chữ giữa cột, không viền (khung viền của `EmptyState` lạc giữa danh sách; cùng góp ý "khung quanh trạng thái rỗng" ở trang Thông báo)
       <p className="px-[15px] py-8 text-center text-[13.125px] leading-[18.75px] text-gray-500">
-        {keyword
-          ? 'Không có hội thoại nào khớp từ khoá.'
-          : 'Chưa có hội thoại nào.'}
+        {emptyText(keyword, filter)}
       </p>
     );
   return (

@@ -81,3 +81,50 @@ describe('AdminPagination (AF1-11)', () => {
     );
   });
 });
+
+describe('AdminPagination: trang vượt cuối sau khi xử lý mục cuối (rà soát mục 10)', () => {
+  const view = (
+    page: number,
+    total: number,
+    rowCount: number,
+    onPageChange: (page: number) => void,
+  ) => (
+    <AdminPagination
+      page={page}
+      pageSize={10}
+      total={total}
+      rowCount={rowCount}
+      onPageChange={onPageChange}
+    />
+  );
+
+  it('trang 2 rỗng mà còn 10 dòng ⇒ gọi MỘT lần về trang 1, vẽ lại không gọi thêm', () => {
+    const onPageChange = vi.fn();
+    const { rerender } = render(view(2, 10, 0, onPageChange));
+    rerender(view(2, 10, 0, (page) => onPageChange(page)));
+    expect(onPageChange).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
+  it('trang 5 rỗng mà còn 25 dòng ⇒ về trang cuối (3)', () => {
+    const onPageChange = vi.fn();
+    render(view(5, 25, 0, onPageChange));
+    expect(onPageChange).toHaveBeenCalledExactlyOnceWith(3);
+  });
+
+  it('không còn dòng nào ⇒ về trang 1', () => {
+    const onPageChange = vi.fn();
+    render(view(3, 0, 0, onPageChange));
+    expect(onPageChange).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
+  it.each([
+    ['đang ở trang 1 rỗng', 1, 0, 0],
+    ['trang còn dòng', 2, 11, 1],
+    ['trang rỗng nhưng chưa vượt cuối', 2, 25, 0],
+    ['dữ liệu cũ còn dòng trong lúc số tổng đã nhỏ đi', 3, 5, 10],
+  ])('%s ⇒ không tự đổi trang', (_name, page, total, rowCount) => {
+    const onPageChange = vi.fn();
+    render(view(page, total, rowCount, onPageChange));
+    expect(onPageChange).not.toHaveBeenCalled();
+  });
+});

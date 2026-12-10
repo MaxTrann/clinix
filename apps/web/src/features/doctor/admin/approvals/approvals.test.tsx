@@ -409,6 +409,65 @@ describe('trang Duyệt yêu cầu - nghỉ phép (F8)', () => {
     );
   });
 
+  it.each([
+    ['còn 10 yêu cầu', 10],
+    ['không còn yêu cầu nào', 0],
+  ])(
+    'WA-07 rà soát mục 10: từ chối yêu cầu cuối của trang 2, %s ⇒ tự về trang 1',
+    async (_name, left) => {
+      let rejected = false;
+      rejectResponse = () => {
+        rejected = true;
+        return jsonResponse({ yeuCauNghiPhepId: '1', trangThai: 'TuChoi' });
+      };
+      listResponse = () => {
+        const current = callsTo('/admin/leave-requests')
+          .at(-1)!
+          .searchParams.get('page');
+        const total = rejected ? left : 11;
+        const items =
+          current === '2'
+            ? rejected
+              ? []
+              : [ITEMS[0]]
+            : total === 0
+              ? []
+              : ITEMS;
+        return jsonResponse({
+          items,
+          total,
+          page: Number(current),
+          pageSize: 10,
+          thongKe: STATS,
+        });
+      };
+      await renderPage();
+      await screen.findByRole('table');
+      fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+      await screen.findByText('Trang 2 / 2');
+      fireEvent.click(
+        screen.getByRole('button', {
+          name: /Từ chối yêu cầu của ThS.BS. Nguyễn Minh Anh/,
+        }),
+      );
+      const dialog = await screen.findByRole('dialog', {
+        name: 'Từ chối yêu cầu nghỉ phép',
+      });
+      fireEvent.change(within(dialog).getByLabelText(/Lý do từ chối/), {
+        target: { value: 'Thiếu bác sĩ trực' },
+      });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Từ chối' }));
+      await waitFor(() =>
+        expect(
+          callsTo('/admin/leave-requests').at(-1)!.searchParams.get('page'),
+        ).toBe('1'),
+      );
+      if (left === 0)
+        expect(await screen.findByText('Không có yêu cầu nào')).toBeVisible();
+      else expect(await screen.findByText('Trang 1 / 1')).toBeVisible();
+    },
+  );
+
   it('WA-07 rỗng: "Không có yêu cầu nào" (Figma 517:2), thẻ vẫn hiện và bằng 0', async () => {
     listResponse = () =>
       page([], { choDuyet: 0, daDuyet: 0, tuChoi: 0, tong: 0 });
