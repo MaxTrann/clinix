@@ -1405,3 +1405,9 @@ Vite `127.0.0.1:5304`, proxy trỏ cổng chết, `/api` giả bằng `page.rout
 - Sửa `router/public-nav.ts` và các ca TTI-04, KC-01, ABG-01.
 - Đại duyệt thêm: menu dồn về phía bộ chọn chi nhánh (`ml-auto`), chữ mục 13,125 → 14 px (15 px làm tên chi nhánh và họ tên bị cắt khi đã đăng nhập), trần bộ chọn chi nhánh 150 → 180 px. Đã đăng nhập thì bỏ khe giữa các mục. Ngăn kéo màn hẹp dùng chung cỡ chữ 14 px. Lệch số đo Figma `257:6` có chủ ý (ca UIS-02).
 - Đo Chromium trên mã đã sửa (dữ liệu staging, tên giả lập "Nguyễn Thị Minh Anh") ở 1440 và 1280 px, chi nhánh Quận 7 và Thủ Đức, khách và đã đăng nhập: không tràn ngang, không cắt tên.
+
+## 16. Bỏ liên kết "Về trang của bạn" ở Trang chủ (11/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review; nhánh `fix/bo-lien-ket-ve-trang-cua-ban` trên `origin/main` `9dff0fc`; chỉ web)
+
+- Đại quyết bỏ, **đảo câu 6.6 (d)** (chốt Giữ ở đợt F14) và H11: menu tài khoản đã có "Trang của tôi" cùng đích, kể cả trong ngăn kéo màn hẹp; Figma cũng không có liên kết này.
+- Sửa `search/home/home-page.tsx`. Ca của auth đổi theo: AU-72 kiểm "Trang của tôi" trỏ về trang vai trò, AU-73 kiểm khách chỉ thấy "Đăng nhập"; BRT-08, LP-78, LP-108 nhận trang chủ đã đăng nhập bằng tiêu đề và nút tài khoản.
+- Kiểm ở máy: 124/124 ca của 5 tệp liên quan đạt, `tsc -b`, `eslint` sạch.

@@ -88,7 +88,7 @@ function isPatientChatPath(path: string): boolean {
 }
 
 // Bệnh nhân đăng nhập xong (không có `from` hợp lệ) về TRANG CHỦ công khai, không vào cổng `/benh-nhan` (Trung yêu cầu 30/11/2026, thay F1-D cho riêng Bệnh nhân).
-// Các vai khác vẫn về trang của vai. Gõ thẳng `/benh-nhan` hay liên kết "Về trang của bạn" vẫn vào cổng như cũ (`homePathFor` không đổi).
+// Các vai khác vẫn về trang của vai. Gõ thẳng `/benh-nhan` hay mục "Trang của tôi" ở menu tài khoản vẫn vào cổng như cũ (`homePathFor` không đổi).
 export const PATIENT_AFTER_LOGIN_PATH = '/';
 
 // Cổng của nhân sự: Bệnh nhân không bao giờ được đưa vào đó, kể cả khi `from` mang dấu mở bong bóng

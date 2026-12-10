@@ -79,10 +79,15 @@ async function findRoleHome(vaiTro: VaiTro) {
   return home;
 }
 
-// Đích sau đăng nhập: Bệnh nhân về trang chủ công khai `/` (có liên kết "Về trang của bạn", Trung yêu cầu 30/11/2026); vai khác về cổng của vai
+// Đích sau đăng nhập: Bệnh nhân về trang chủ công khai `/` (tiêu đề trang chủ và nút tài khoản, Trung yêu cầu 30/11/2026); vai khác về cổng của vai
 async function findLanding(vaiTro: VaiTro) {
   if (vaiTro === 'BenhNhan') {
-    await screen.findByRole('link', { name: 'Về trang của bạn' });
+    await screen.findByRole('heading', {
+      name: 'Đặt lịch khám đúng bác sĩ, đúng giờ',
+    });
+    // jsdom ở dạng màn hẹp: nút tài khoản (mang tên người dùng) nằm trong ngăn kéo
+    fireEvent.click(screen.getByRole('button', { name: 'Mở menu' }));
+    await screen.findByRole('button', { name: 'Người mẫu' });
     return;
   }
   await findRoleHome(vaiTro);

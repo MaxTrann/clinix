@@ -67,9 +67,14 @@ async function findRoleHome(vaiTro: 'BenhNhan' | 'LeTan') {
   }
 }
 
-// Trang chủ công khai `/` của người đã đăng nhập: có liên kết "Về trang của bạn" (đích của Bệnh nhân sau đăng nhập từ 30/11/2026)
+// Trang chủ công khai `/` của người đã đăng nhập: tiêu đề trang chủ và nút tài khoản mang tên (đích của Bệnh nhân sau đăng nhập từ 30/11/2026)
 async function findPublicHome() {
-  await screen.findByRole('link', { name: 'Về trang của bạn' });
+  await screen.findByRole('heading', {
+    name: 'Đặt lịch khám đúng bác sĩ, đúng giờ',
+  });
+  // jsdom ở dạng màn hẹp: nút tài khoản (mang tên người dùng) nằm trong ngăn kéo
+  fireEvent.click(screen.getByRole('button', { name: 'Mở menu' }));
+  await screen.findByRole('button', { name: 'Người mẫu' });
 }
 
 async function logIn(email = 'a@b.vn') {
