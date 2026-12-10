@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { doctorBox, doctorNames } from '../../../test/doctor-combobox';
 import type { ReceptionDoctor } from '../api/reception-api';
 import {
   ALL,
@@ -86,7 +87,8 @@ describe('DUX3-40 đến DUX3-43 nhãn ô lọc của Lễ tân (G10)', () => {
 
     expect(optionsOf('Lọc theo chi nhánh')[0]).toBe('Tất cả chi nhánh');
     expect(optionsOf('Lọc theo chuyên khoa')[0]).toBe('Tất cả chuyên khoa');
-    expect(optionsOf('Lọc theo bác sĩ')[0]).toBe('Tất cả bác sĩ');
+    expect(doctorBox()).toHaveAttribute('placeholder', 'Tất cả bác sĩ');
+    expect(doctorNames()[0]).toBe('Tất cả bác sĩ');
   });
 
   it('DUX3-43 WL-08 mục đầu vẫn mang giá trị `all` ("Tất cả" không gửi bộ lọc): chọn lại nó trả đúng `all` cho trạng thái và ca', () => {

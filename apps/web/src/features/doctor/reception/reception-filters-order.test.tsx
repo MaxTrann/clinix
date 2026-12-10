@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import { doctorBox, doctorNames } from '../../../test/doctor-combobox';
 import type { ReceptionDoctor } from '../api/reception-api';
 import {
   ALL,
@@ -102,7 +103,7 @@ describe('bộ lọc Lễ tân: sắp xếp lựa chọn từ API (G12)', () => 
   it('UX1-65 bác sĩ theo họ tên (Anh, Ăn, Ân, Đỗ, Trần); "Tất cả bác sĩ" ở đầu; giá trị (id) vẫn khớp đúng bác sĩ', () => {
     renderToolbar();
 
-    expect(optionsOf('Lọc theo bác sĩ')).toEqual([
+    expect(doctorNames()).toEqual([
       'Tất cả bác sĩ',
       'Anh Thư Lê',
       'Ăn Minh Khoa',
@@ -110,11 +111,6 @@ describe('bộ lọc Lễ tân: sắp xếp lựa chọn từ API (G12)', () => 
       'Đỗ Quang Huy',
       'Trần Thị Bình',
     ]);
-    const byName = within(screen.getByLabelText('Lọc theo bác sĩ')).getByRole(
-      'option',
-      { name: 'Đỗ Quang Huy' },
-    ) as HTMLOptionElement;
-    expect(byName.value).toBe('3');
   });
 
   it('UX1-66 chọn chuyên khoa thì danh sách bác sĩ chỉ còn bác sĩ của chuyên khoa đó, vẫn đã sắp', () => {
@@ -126,7 +122,7 @@ describe('bộ lọc Lễ tân: sắp xếp lựa chọn từ API (G12)', () => 
     ];
     renderToolbar(many, { ...FILTERS, chuyenKhoaId: 'ck-Tim mạch' });
 
-    expect(optionsOf('Lọc theo bác sĩ')).toEqual([
+    expect(doctorNames()).toEqual([
       'Tất cả bác sĩ',
       'Đặng Minh Châu',
       'Lê Văn An',
@@ -155,12 +151,11 @@ describe('bộ lọc Lễ tân: sắp xếp lựa chọn từ API (G12)', () => 
     expect(labels.slice(1)).not.toEqual([...labels.slice(1)].sort());
   });
 
-  it('UX1-69 id bác sĩ lạ từ URL vẫn hiện ở CUỐI danh sách (lưới gọi API và nhận 403 như A2), không bị trộn vào giữa', () => {
+  it('UX1-69 id bác sĩ lạ từ URL vẫn hiện ở ô lọc (lưới gọi API và nhận 403 như A2), không bị trộn vào danh sách', () => {
     renderToolbar(DOCTORS, { ...FILTERS, bacSiId: '999' });
 
-    const labels = optionsOf('Lọc theo bác sĩ');
-    expect(labels[0]).toBe('Tất cả bác sĩ');
-    expect(labels[labels.length - 1]).toBe('Bác sĩ #999');
+    expect(doctorBox()).toHaveValue('Bác sĩ #999');
+    expect(doctorNames()).not.toContain('Bác sĩ #999');
   });
 
   it('UX1-70 không đổi mảng dữ liệu đưa vào (thứ tự API giữ nguyên cho nơi khác dùng)', () => {

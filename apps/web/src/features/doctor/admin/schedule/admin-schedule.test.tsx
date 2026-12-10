@@ -10,6 +10,7 @@ import { RouterProvider } from 'react-router/dom';
 import { resetAuthForTest, restoreSession } from '../../../auth/auth-session';
 import { setAuthState } from '../../../auth/auth-store';
 import type { AdminMe } from '../../../admin';
+import { doctorNames } from '../../../../test/doctor-combobox';
 import { createAppRoutes } from '../../../../router/routes';
 import { createFakeAuthApi } from '../../../../test/fake-auth-api';
 import type {
@@ -221,15 +222,9 @@ describe('lưới Admin Toàn hệ thống (F6)', () => {
         callsTo('/admin/doctor-shifts').at(-1)!.searchParams.get('chiNhanhId'),
       ).toBe('2'),
     );
-    const doctorSelect = screen.getByLabelText('Lọc theo bác sĩ');
-    expect(
-      within(doctorSelect).queryByRole('option', {
-        name: 'ThS.BS. Nguyễn Minh Anh',
-      }),
-    ).toBeNull();
-    expect(
-      within(doctorSelect).getByRole('option', { name: 'BS. Lê Thảo Vy' }),
-    ).toBeInTheDocument();
+    const names = doctorNames();
+    expect(names).not.toContain('ThS.BS. Nguyễn Minh Anh');
+    expect(names).toContain('BS. Lê Thảo Vy');
     fireEvent.change(select, { target: { value: 'all' } });
     await waitFor(() =>
       expect(

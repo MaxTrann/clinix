@@ -1,4 +1,5 @@
 import { Plus, Search, Users, X } from 'lucide-react';
+import { foldText } from '../../../../../shared/format/fold-text';
 import type { ReceptionDoctor } from '../../../api/reception-api';
 
 export interface DoctorPickerProps {
@@ -14,15 +15,6 @@ export interface DoctorPickerProps {
   disabled?: boolean;
 }
 
-// Bỏ dấu + chữ thường để "nguyen" tìm được "Nguyễn" (Q38 chuẩn hoá NFC ở phía server cho `q`; ở đây lọc ngay trong danh sách đã tải)
-const fold = (text: string) =>
-  text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-    .toLowerCase();
-
 // Hai cột chọn bác sĩ của hộp Phân công (Figma `516:2`): trái = tìm + danh sách theo chuyên khoa có ô chọn; phải = "Bác sĩ được phân công — N bác sĩ".
 export function DoctorPicker({
   doctors,
@@ -33,9 +25,9 @@ export function DoctorPicker({
   full,
   disabled = false,
 }: DoctorPickerProps) {
-  const needle = fold(query.trim());
+  const needle = foldText(query.trim());
   const visible = doctors.filter(
-    (doctor) => needle === '' || fold(doctor.hoTen).includes(needle),
+    (doctor) => needle === '' || foldText(doctor.hoTen).includes(needle),
   );
   // Nhóm theo chuyên khoa (tên chuyên khoa theo thứ tự tiếng Việt); không dùng Map.groupBy vì lib TS của dự án chưa có
   const grouped = new Map<string, ReceptionDoctor[]>();
