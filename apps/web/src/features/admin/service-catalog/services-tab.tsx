@@ -295,6 +295,7 @@ export function ServicesTab({ canEdit }: { canEdit: boolean }) {
               page={state.data.page}
               pageSize={state.data.pageSize}
               total={state.data.total}
+              rowCount={state.data.items.length}
               onPageChange={changePage}
             />
           </div>

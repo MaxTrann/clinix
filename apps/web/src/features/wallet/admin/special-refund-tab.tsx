@@ -1,6 +1,7 @@
 import { Info } from 'lucide-react';
 import { useId, useState, type FormEvent } from 'react';
 import { useRemote } from '../../../shared/hooks/use-remote';
+import { PriceInput } from '../../../shared/masked-input/price-input';
 import { formatVnd } from '../../../shared/money/format-vnd';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
@@ -114,7 +115,8 @@ export function SpecialRefundTab() {
 
   const review = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const soTien = amount.trim();
+    // `amount` là chuỗi chữ số: ô `PriceInput` tự bỏ dấu chấm ngăn nghìn
+    const soTien = amount;
     const lyDo = reason.trim();
     const next: FieldErrors = {};
     if (selected === null) next.payment = SPECIAL_REFUND_TEXT.paymentRequired;
@@ -311,23 +313,21 @@ export function SpecialRefundTab() {
               {SPECIAL_REFUND_TEXT.amountLabel}
               <RequiredMark />
             </label>
-            <input
+            <PriceInput
               id={ids.amount}
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              value={amount}
-              placeholder={SPECIAL_REFUND_TEXT.amountPlaceholder}
-              onChange={(event) => {
-                setAmount(event.target.value);
+              digits={amount}
+              onDigitsChange={(digits) => {
+                setAmount(digits);
                 clearError('soTien');
               }}
-              aria-invalid={errors.soTien !== undefined}
-              aria-describedby={describedBy(
+              placeholder={SPECIAL_REFUND_TEXT.amountPlaceholder}
+              invalid={errors.soTien !== undefined}
+              describedBy={describedBy(
                 'soTien',
                 selected !== null ? ids.amountHint : undefined,
               )}
               className={`${INPUT_CLASS} mt-[8px] h-[38px]`}
+              showSuffix={false}
             />
             {selected !== null && (
               <p

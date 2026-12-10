@@ -1,5 +1,6 @@
 import {
   formatCalendarDate,
+  LAST_DAY,
   parseCalendarDate,
 } from '../../scheduling/calendar-date.js';
 import {
@@ -51,11 +52,18 @@ export function defaultRange(today: string): DateRange {
   };
 }
 
-/** Khoảng ngày ⇒ mốc nửa mở `[tuNgay 00:00:00, ngày kế của denNgay 00:00:00)` (PLAN 5.5): 23:59:59 của `denNgay` vào, 00:00:00 ngày kế không vào. */
+/**
+ * Khoảng ngày ⇒ mốc nửa mở `[tuNgay 00:00:00, ngày kế của denNgay 00:00:00)` (PLAN 5.5): 23:59:59 của `denNgay` vào, 00:00:00 ngày kế
+ * không vào. `denNgay` = `LAST_DAY` không có ngày kế (năm 10000 MySQL báo lỗi): lấy mốc lớn nhất MySQL nhận trong chính ngày đó, cột giờ
+ * không có phần lẻ nên vẫn đủ tới 23:59:59.
+ */
 export function toDateTimeBounds(range: DateRange): DateTimeBounds {
   return {
     tu: `${range.tuNgay} 00:00:00`,
-    denKe: `${formatCalendarDate(epochDay(range.denNgay) + 1)} 00:00:00`,
+    denKe:
+      range.denNgay === LAST_DAY
+        ? `${LAST_DAY} 23:59:59.499999`
+        : `${formatCalendarDate(epochDay(range.denNgay) + 1)} 00:00:00`,
   };
 }
 

@@ -38,16 +38,21 @@ export class DoctorLeaveHistoryService {
   ): Promise<Paged<LeaveRequestView>> {
     const status = query.trangThai ?? null;
     // Một ảnh chụp cho cả hai câu để `total` khớp `items`.
-    const { rows, total } = await runReadOnly(this.db, async (em) => ({
-      rows: await this.repository.findPage(
-        em,
-        bacSiId,
-        status,
-        query.pageSize,
-        query.offset,
-      ),
-      total: await this.repository.count(em, bacSiId, status),
-    }));
+    const { rows, total } = await runReadOnly(this.db, async (em) => {
+      const total = await this.repository.count(em, bacSiId, status);
+      // Trang vượt cuối không đọc gì: `page` rất lớn làm OFFSET vượt số MySQL nhận được (lỗi 500)
+      const rows =
+        query.offset < total
+          ? await this.repository.findPage(
+              em,
+              bacSiId,
+              status,
+              query.pageSize,
+              query.offset,
+            )
+          : [];
+      return { rows, total };
+    });
     return {
       items: rows.map(toView),
       total,

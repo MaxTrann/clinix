@@ -5,6 +5,7 @@ import {
   PUBLIC_DOCTOR_FROM,
 } from '../common/public-doctor.sql.js';
 import { runReadOnly } from '../../common/transaction/read-only-tx.js';
+import { publicServiceCondition } from '../common/public-service.sql.js';
 import type { ScheduleRow } from '../common/weekly-schedule.view.js';
 import type {
   PublicBranchItem,
@@ -38,16 +39,21 @@ export class PublicBranchRepository {
       : '';
     const params = likePattern ? [likePattern, likePattern] : [];
     return runReadOnly(this.db, async (manager) => {
-      const items = await manager.query<PublicBranchItem[]>(
-        `SELECT ${BRANCH_COLUMNS} FROM chi_nhanh cn ${where}
-         ORDER BY cn.ten ASC, cn.chi_nhanh_id ASC LIMIT ? OFFSET ?`,
-        [...params, limit, offset],
-      );
       const counted = await manager.query<{ total: string }[]>(
         `SELECT COUNT(*) AS total FROM chi_nhanh cn ${where}`,
         params,
       );
-      return { items, total: Number(counted[0]?.total ?? 0) };
+      const total = Number(counted[0]?.total ?? 0);
+      // Trang vượt cuối không đọc gì: `page` rất lớn làm OFFSET vượt số MySQL nhận được (lỗi 500)
+      const items =
+        offset < total
+          ? await manager.query<PublicBranchItem[]>(
+              `SELECT ${BRANCH_COLUMNS} FROM chi_nhanh cn ${where}
+               ORDER BY cn.ten ASC, cn.chi_nhanh_id ASC LIMIT ? OFFSET ?`,
+              [...params, limit, offset],
+            )
+          : [];
+      return { items, total };
     });
   }
 
@@ -70,10 +76,11 @@ export class PublicBranchRepository {
         [id],
       );
       const services = await manager.query<PublicBranchService[]>(
-        `SELECT dv.dich_vu_kham_id AS dichVuKhamId, dv.ten AS ten
+        `SELECT d.dich_vu_kham_id AS dichVuKhamId, d.ten AS ten
          FROM chi_nhanh_dich_vu_kham cndv
-         JOIN dich_vu_kham dv ON dv.dich_vu_kham_id = cndv.dich_vu_kham_id
-         WHERE cndv.chi_nhanh_id = ? ORDER BY dv.ten ASC, dv.dich_vu_kham_id ASC`,
+         JOIN dich_vu_kham d ON d.dich_vu_kham_id = cndv.dich_vu_kham_id
+         WHERE cndv.chi_nhanh_id = ? AND ${publicServiceCondition(false)}
+         ORDER BY d.ten ASC, d.dich_vu_kham_id ASC`,
         [id],
       );
       const counted = await manager.query<{ total: string }[]>(

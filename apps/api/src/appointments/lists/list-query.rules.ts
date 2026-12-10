@@ -1,5 +1,6 @@
 import {
   formatCalendarDate,
+  LAST_DAY,
   parseCalendarDate,
 } from '../../scheduling/calendar-date.js';
 
@@ -42,8 +43,7 @@ export function toStringArray(value: unknown): unknown {
   return [...new Set(parts.flatMap((part) => part.split(',')))];
 }
 
-/** Ngày cuối cùng mà cột `datetime` của MySQL biểu diễn được: ngày kế tiếp của nó tràn sang năm 10000. */
-export const LAST_DAY = '9999-12-31';
+export { LAST_DAY };
 
 /** Cận của khoảng ngày trên `thoi_gian` (cột `datetime` giờ VN), viết bằng CHUỖI `YYYY-MM-DD HH:mm:ss`; `null` = không chặn phía đó. */
 export interface DayBounds {

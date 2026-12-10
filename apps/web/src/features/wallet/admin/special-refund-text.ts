@@ -26,7 +26,7 @@ export const SPECIAL_REFUND_TEXT = {
 
   // Figma `550:2`
   amountLabel: 'Số tiền hoàn (VNĐ)',
-  amountPlaceholder: 'Ví dụ: 100000',
+  amountPlaceholder: 'Ví dụ: 100.000',
   // [đề xuất] Số trần lấy nguyên từ máy chủ (WQL-05)
   amountHint: (cap: string) =>
     `Tối đa ${cap} (số còn hoàn được của khoản đã chọn).`,

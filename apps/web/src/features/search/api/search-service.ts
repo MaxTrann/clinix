@@ -128,15 +128,18 @@ export function getServiceGroups(
   });
 }
 
-// TCBS b2: dịch vụ đang cung cấp của một nhóm (ở chi nhánh đó nếu có chọn).
+// TCBS b2: dịch vụ đang cung cấp của một nhóm (ở chi nhánh đó nếu có chọn); `nhomDichVuId` null = mọi nhóm.
 export function getServices(
-  nhomDichVuId: string,
+  nhomDichVuId: string | null,
   chiNhanhId: string | null,
   signal?: AbortSignal,
 ): Promise<Items<ServiceItem>> {
   return request<Items<ServiceItem>>('public/services', {
     ...PUBLIC_OPTIONS,
-    query: { nhomDichVuId, chiNhanhId: chiNhanhId ?? undefined },
+    query: {
+      nhomDichVuId: nhomDichVuId ?? undefined,
+      chiNhanhId: chiNhanhId ?? undefined,
+    },
     signal,
   });
 }

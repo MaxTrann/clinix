@@ -291,7 +291,8 @@ export function LeaveApprovalPage() {
         <ErrorState error={list.state.error} onRetry={list.retry} />
       )}
       {list.state.status === 'success' &&
-        (list.state.data.total === 0 ? (
+        // Ở trang sau mà hết dòng thì vẫn vẽ bảng để phân trang lùi về trang 1
+        (list.state.data.total === 0 && page === 1 ? (
           <EmptyApprovals />
         ) : (
           <AdminTable

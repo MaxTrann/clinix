@@ -59,6 +59,15 @@ export function useDoctorSearch(base: DoctorSearchBase) {
     return () => clearTimeout(timer);
   }, [signature, valid]);
 
+  // Chi nhánh đang chọn ở đầu trang đổi (hay bỏ lọc dịch vụ) thì về trang 1: giữ trang 2 sẽ ra "không tìm thấy". Đặt lúc vẽ theo giá trị
+  // ĐÃ ÁP, nên chỉ có một lời gọi, không có lời gọi "bộ lọc mới + trang cũ"
+  const pageScope = `${applied.chiNhanhId}|${base.dichVuKhamId ?? ''}`;
+  const [seenScope, setSeenScope] = useState(pageScope);
+  if (seenScope !== pageScope) {
+    setSeenScope(pageScope);
+    setPage(1);
+  }
+
   const doctors = useRemote(
     (signal) =>
       getDoctors(

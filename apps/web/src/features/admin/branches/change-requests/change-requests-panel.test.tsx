@@ -161,6 +161,66 @@ const card = () =>
 const calls = (method: string) =>
   fetchMock.mock.calls.filter(([, init]) => (init?.method ?? 'GET') === method);
 
+describe('khối yêu cầu thay đổi: trang vượt cuối (rà soát mục 10)', () => {
+  it.each([
+    ['còn 20 yêu cầu', 20],
+    ['không còn yêu cầu nào', 0],
+  ])(
+    'AF6B-11 từ chối yêu cầu cuối của trang 2, %s ⇒ tự về trang 1',
+    async (_name, left) => {
+      let rejected = false;
+      const pages: string[] = [];
+      actionResponse = () => {
+        rejected = true;
+        return response(detail({ trangThai: 'TuChoi' }));
+      };
+      const base = fetchMock.getMockImplementation()!;
+      fetchMock.mockImplementation((input, init) => {
+        const url = new URL(String(input), 'http://localhost');
+        if (
+          init?.method === 'POST' ||
+          url.pathname !== '/api/admin/branch-change-requests' ||
+          url.searchParams.get('trangThai') !== 'ChoDuyet' ||
+          url.searchParams.get('pageSize') !== '20'
+        )
+          return base(input, init);
+        const current = url.searchParams.get('page')!;
+        pages.push(current);
+        const total = rejected ? left : 21;
+        const items =
+          total === 0 || (rejected && current === '2') ? [] : [listItem()];
+        return Promise.resolve(
+          response({ items, total, page: Number(current), pageSize: 20 }),
+        );
+      });
+      renderPanel();
+      await card();
+      fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+      await screen.findByText('Trang 2 / 2');
+      fireEvent.click(
+        within(await card()).getByRole('button', { name: 'Từ chối' }),
+      );
+      const dialog = screen.getByRole('dialog', {
+        name: 'Từ chối yêu cầu thay đổi',
+      });
+      fireEvent.change(within(dialog).getByLabelText(/Lý do từ chối/), {
+        target: { value: 'Không phù hợp' },
+      });
+      const before = pages.length;
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Từ chối' }));
+      // Đếm số theo tab đi cùng đường dẫn và luôn `page=1`: sau thao tác phải có HAI lời gọi trang 1 (đếm tab + danh sách đã lùi trang)
+      await vi.waitFor(() =>
+        expect(pages.slice(before).filter((p) => p === '1')).toHaveLength(2),
+      );
+      if (left === 0)
+        expect(
+          await screen.findByText('Không có yêu cầu nào.'),
+        ).toBeInTheDocument();
+      else expect(await card()).toBeInTheDocument();
+    },
+  );
+});
+
 describe('CN-89 khối yêu cầu thay đổi — Admin Toàn hệ thống', () => {
   it('AF6B-10 ba tab kèm số đếm, nhãn "1 chờ", thẻ có người gửi, ngày gửi, nút Chi tiết, Duyệt, Từ chối', async () => {
     lists = {

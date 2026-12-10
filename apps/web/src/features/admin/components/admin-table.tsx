@@ -73,6 +73,7 @@ export function AdminTable<Row>({
         page={page}
         pageSize={pageSize}
         total={total}
+        rowCount={rows.length}
         onPageChange={onPageChange}
       />
     </section>

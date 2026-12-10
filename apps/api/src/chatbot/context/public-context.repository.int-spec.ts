@@ -319,6 +319,36 @@ describe('PublicContextRepository.readEntities (MySQL thật)', () => {
     expect(got.clinic).toEqual({ ten: null, hotline: null, email: null });
   });
 
+  it('NGC-01 (rà soát mục 11): dịch vụ gắn chuyên khoa đã ngừng vắng ở cả phần nền lẫn lần đọc lại; chuyên khoa chạy lại thì hiện lại', async () => {
+    const admin = world.fixtures.admin;
+    const branch = await seedBranch(world);
+    const { specialty, service } = await admin.catalog();
+    await world.db.getRepository(ChiNhanhDichVuKham).insert({
+      chiNhanhId: branch.chiNhanhId,
+      dichVuKhamId: service.dichVuKhamId,
+    });
+    await world.db.query(
+      'UPDATE dich_vu_kham SET chuyen_khoa_id = ? WHERE dich_vu_kham_id = ?',
+      [specialty.chuyenKhoaId, service.dichVuKhamId],
+    );
+    const needs: EntityNeeds = {
+      ...NO_NEEDS,
+      serviceIds: [service.dichVuKhamId],
+    };
+    const specialties = world.db.getRepository(ChuyenKhoa);
+    await specialties.update(specialty.chuyenKhoaId, {
+      trangThaiHoatDong: 'NgungHoatDong',
+    });
+    expect((await world.repository.loadBase()).services).toEqual([]);
+    expect((await world.repository.readEntities(needs)).services.size).toBe(0);
+
+    await specialties.update(specialty.chuyenKhoaId, {
+      trangThaiHoatDong: 'DangHoatDong',
+    });
+    expect((await world.repository.loadBase()).services).toHaveLength(1);
+    expect((await world.repository.readEntities(needs)).services.size).toBe(1);
+  });
+
   it('B2-75: không cần gì thì kết quả rỗng; clinic không đòi thì là null', async () => {
     const got = await world.repository.readEntities(NO_NEEDS);
     expect(got.specialties.size + got.branches.size + got.services.size).toBe(

@@ -5925,3 +5925,7 @@ Từ 10/11/2026 (P2) cả tám cổng có bản `Noop` mặc định (`appointme
 - Hàng lọc phụ còn năm ô (`lg:grid-cols-5`); bỏ hai khoá chữ không còn dùng. Cột "Thanh toán" của bảng giữ nguyên (nợ `TECH_DEBT` 146).
 - Cùng PR: menu "Danh sách chờ" bỏ khỏi khung Bệnh nhân và Lễ tân.
 - Bản đầy đủ (quyết định, kiểm, đột biến, đo Chromium): TRACKING `search` mục 15.
+
+## 9. Bỏ chú thích "mô phỏng" ở Bước 5 đặt lịch (10/12/2026; Đại chốt, Claude Code (Claude Sonnet 5.5) sửa; chỉ web)
+
+- Bỏ câu "Chính sách cọc là giá trị đề xuất mô phỏng, chưa phải quy định chính thức của CLINIX." (chép từ Figma) khỏi `wizard/confirm/cost-card.tsx`; XNS-04 đổi sang khẳng định câu không còn.

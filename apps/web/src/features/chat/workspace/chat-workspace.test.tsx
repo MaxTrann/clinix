@@ -198,6 +198,30 @@ describe('chat F3 — danh sách hội thoại (WCH-07)', () => {
       'aria-pressed',
       'true',
     );
+    expect(
+      screen.getByText('Không có hội thoại chưa đọc.'),
+    ).toBeInTheDocument();
+  });
+
+  it('WCH-07 CWS-02 câu rỗng theo tab: "Chưa đọc", "Bác sĩ", "Lễ tân" không ghi "Chưa có hội thoại nào."; "Tất cả" thì có', async () => {
+    await renderChat();
+    const emptyOf = async (tab: string) => {
+      fireEvent.click(screen.getByRole('button', { name: tab }));
+      await flush();
+    };
+    expect(screen.getByText('Chưa có hội thoại nào.')).toBeInTheDocument();
+    await emptyOf('Chưa đọc');
+    expect(
+      screen.getByText('Không có hội thoại chưa đọc.'),
+    ).toBeInTheDocument();
+    for (const tab of ['Bác sĩ', 'Lễ tân']) {
+      await emptyOf(tab);
+      expect(
+        screen.getByText('Không có hội thoại nào trong mục này.'),
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Chưa có hội thoại nào.')).toBeNull();
+    }
+    await emptyOf('Tất cả');
     expect(screen.getByText('Chưa có hội thoại nào.')).toBeInTheDocument();
   });
 

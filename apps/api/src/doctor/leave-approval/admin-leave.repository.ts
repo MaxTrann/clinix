@@ -110,16 +110,21 @@ export class AdminLeaveRepository {
       conditions.push('y.trang_thai = ?');
       parameters.push(trangThai);
     }
-    const rows: AdminLeaveRow[] = await em.query(
-      `SELECT ${COLUMNS} ${FROM} ${where(conditions)}
-        ORDER BY y.thoi_diem_tao DESC, y.yeu_cau_nghi_phep_id DESC LIMIT ? OFFSET ?`,
-      [...parameters, paging.pageSize, paging.offset],
-    );
     const counts: { so: string | number }[] = await em.query(
       `SELECT COUNT(*) AS so ${FROM} ${where(conditions)}`,
       parameters,
     );
-    return { rows, total: Number(counts[0]?.so ?? 0) };
+    const total = Number(counts[0]?.so ?? 0);
+    // Trang vượt cuối không đọc gì: `page` rất lớn làm OFFSET vượt số MySQL nhận được (lỗi 500)
+    const rows: AdminLeaveRow[] =
+      paging.offset < total
+        ? await em.query(
+            `SELECT ${COLUMNS} ${FROM} ${where(conditions)}
+              ORDER BY y.thoi_diem_tao DESC, y.yeu_cau_nghi_phep_id DESC LIMIT ? OFFSET ?`,
+            [...parameters, paging.pageSize, paging.offset],
+          )
+        : [];
+    return { rows, total };
   }
 
   /** Số yêu cầu theo trạng thái với cùng bộ lọc, KHÔNG lọc trạng thái (PD-21). Trạng thái không có dòng nào vắng khỏi kết quả. */
