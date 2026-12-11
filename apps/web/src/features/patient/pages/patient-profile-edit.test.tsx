@@ -143,13 +143,17 @@ describe('vào form sửa (HS-18)', () => {
       phoneInput(),
       genderSelect(),
       birthInput(),
+      // Nút lịch của ô Ngày sinh (ô ngày gốc ẩn có tabindex=-1 nên không nằm trong thứ tự Tab)
+      within(form()).getByRole('button', { name: 'Chọn ngày' }),
       addressInput(),
       cancelButton(),
       saveButton(),
     ];
     // Mọi phần tử focus được của form, theo thứ tự DOM (= thứ tự Tab); email là khối chữ nên không có mặt
     const inDom = Array.from(
-      form().querySelectorAll('input, select, textarea, button, a[href]'),
+      form().querySelectorAll(
+        'input:not([tabindex="-1"]), select, textarea, button, a[href]',
+      ),
     );
     expect(inDom).toEqual(order);
   });
@@ -263,7 +267,7 @@ describe('kiểm phía web trước khi gửi (HS-18)', () => {
     await openEditForm();
     typeInto(nameInput(), '');
     typeInto(phoneInput(), '1');
-    typeInto(birthInput(), 'x');
+    typeInto(birthInput(), '1');
     typeInto(addressInput(), 'a'.repeat(256));
 
     fireEvent.click(saveButton());

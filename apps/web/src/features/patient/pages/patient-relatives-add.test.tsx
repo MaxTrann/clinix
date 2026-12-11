@@ -126,14 +126,20 @@ describe('mở form thêm (NT-21; frame 433:2)', () => {
       form.querySelector('label[for="' + fields.phone.id + '"]')?.textContent,
     ).toBe('Số điện thoại (Tùy chọn)');
     expect(
-      Array.from(form.querySelectorAll('input, select, button')).map((el) =>
-        el.id === '' ? el.textContent : el.id,
+      Array.from(
+        form.querySelectorAll('input:not([tabindex="-1"]), select, button'),
+      ).map((el) =>
+        el.id === ''
+          ? (el.getAttribute('aria-label') ?? el.textContent)
+          : el.id,
       ),
     ).toEqual([
       fields.name.id,
       fields.relationship.id,
       fields.gender.id,
       fields.birth.id,
+      // Nút lịch của ô Ngày sinh
+      'Chọn ngày',
       fields.phone.id,
       'Hủy',
       'Thêm hồ sơ',
@@ -185,8 +191,9 @@ describe('kiểm phía web trước khi gửi (NT-21; A1/4a)', () => {
       FIELD_MESSAGES.NGAY_SINH_KHONG_HOP_LE,
     ],
     [
-      'sai dạng ngày',
-      { birth: '1992-04-12' },
+      // Ô có mặt nạ dd/mm/yyyy nên không gõ được dạng khác; sai dạng còn lại là ngày gõ dở
+      'ngày gõ dở',
+      { birth: '12/04' },
       'birth',
       FIELD_MESSAGES.NGAY_SINH_KHONG_HOP_LE,
     ],
@@ -219,20 +226,24 @@ describe('kiểm phía web trước khi gửi (NT-21; A1/4a)', () => {
       expect(fields[key]).toHaveFocus();
       expect(posts(profile)).toHaveLength(0);
       expect(fields.name).toHaveValue(patch.name ?? VALID_INPUT.name);
-      expect(fields.birth).toHaveValue(patch.birth ?? VALID_INPUT.birth);
+      // Ô ngày có mặt nạ tự thêm `/` sau đủ hai chữ số (12/04 ⇒ 12/04/); ngày đủ 10 ký tự giữ nguyên
+      expect(fields.birth).toHaveValue(
+        patch.birth === '12/04' ? '12/04/' : (patch.birth ?? VALID_INPUT.birth),
+      );
       expect(within(addForm()).queryByRole('alert')).toBeNull();
     },
   );
 
   it('RW-72 NT-21 cả năm ô sai ⇒ năm câu, focus ô Họ và tên (đầu theo form), dữ liệu đã gõ giữ; gõ lại thì lỗi biến mất', async () => {
     const { profile } = await renderList();
-    const fields = openAddForm({ name: '', birth: 'x', phone: '1' });
+    const fields = openAddForm({ name: '', birth: '12', phone: '1' });
     fireEvent.click(fields.submit);
 
     const form = addForm();
     expect(form.querySelectorAll('[aria-invalid="true"]')).toHaveLength(5);
     expect(fields.name).toHaveFocus();
-    expect(fields.birth).toHaveValue('x');
+    // Mặt nạ tự thêm `/` sau ngày đủ hai chữ số
+    expect(fields.birth).toHaveValue('12/');
     expect(fields.phone).toHaveValue('1');
     expect(posts(profile)).toHaveLength(0);
 

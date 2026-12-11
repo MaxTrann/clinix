@@ -63,7 +63,7 @@ export function firstInvalidField(
 }
 
 // Q7: ngày sinh không trước ngày này (so chuỗi YYYY-MM-DD cùng độ dài)
-const BIRTH_DATE_MIN = '1900-01-01';
+export const BIRTH_DATE_MIN = '1900-01-01';
 const ADDRESS_MAX_LENGTH = 255;
 // Cùng tập ký tự cấm với họ tên và địa chỉ của API (apps/api/src/patient/validation/address-policy.ts; TECH_DEBT dòng 66)
 const FORBIDDEN_IN_ADDRESS = /[\p{Cc}\p{Cf}\p{Cs}\p{Co}\p{Zl}\p{Zp}]/u;
