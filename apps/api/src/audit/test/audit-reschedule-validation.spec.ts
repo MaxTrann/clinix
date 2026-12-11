@@ -616,8 +616,8 @@ describe('NDL-16 — hành động gần giống bị từ chối rõ; hai hành
 });
 
 describe('NDL-08 — mọi giá trị ENUM hành động đều có luật, trừ danh sách tường minh', () => {
-  // Ba hành động có trong ENUM nhưng CHƯA có luật (TD-06; không thuộc reschedule P2). Hành động nào sau này có luật thì phải rút khỏi danh sách này.
-  const WITHOUT_RULE = ['DoiQuyen', 'ChinhNoShow', 'BacSiHuyDotXuat'];
+  // Hai hành động có trong ENUM nhưng CHƯA có luật (TD-06; không thuộc reschedule P2). Hành động nào sau này có luật thì phải rút khỏi danh sách này.
+  const WITHOUT_RULE = ['ChinhNoShow', 'BacSiHuyDotXuat'];
 
   // Thăm dò bằng entry rỗng: có luật thì ném mã khác (INVALID), chưa có luật thì ném UNSUPPORTED.
   function hasRule(action: string): boolean {
@@ -639,7 +639,7 @@ describe('NDL-08 — mọi giá trị ENUM hành động đều có luật, tr�
     }
   }
 
-  it('giá trị ENUM thiếu luật = đúng ba giá trị trong danh sách (thêm giá trị ENUM mà quên luật, hoặc có luật mà quên rút khỏi danh sách, đều đỏ)', () => {
+  it('giá trị ENUM thiếu luật = đúng hai giá trị trong danh sách (thêm giá trị ENUM mà quên luật, hoặc có luật mà quên rút khỏi danh sách, đều đỏ)', () => {
     const missing = HANH_DONG_NHAY_CAM.filter((action) => !hasRule(action));
     expect([...missing].sort()).toEqual([...WITHOUT_RULE].sort());
   });
@@ -648,7 +648,7 @@ describe('NDL-08 — mọi giá trị ENUM hành động đều có luật, tr�
     expect(hasRule('DoiLichHo')).toBe(true);
     expect(hasRule('XuLyDoiLichNgoaiChinhSach')).toBe(true);
     expect(hasRule('OverrideLichHen')).toBe(true);
-    expect(hasRule('DoiQuyen')).toBe(false);
+    expect(hasRule('ChinhNoShow')).toBe(false);
     expect(hasRule('KhongCoHanhDongNay')).toBe(false);
   });
 

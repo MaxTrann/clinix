@@ -16,6 +16,7 @@ import { StaffAccountModule } from './admin/staff-accounts/staff-account.module.
 import { ServiceModule } from './admin/services/service.module.js';
 import { AccountModule } from './admin/accounts/account.module.js';
 import { ClinicInfoModule } from './admin/clinic-info/clinic-info.module.js';
+import { AccountBranchModule } from './admin/account-branch/account-branch.module.js';
 import { AccountLockModule } from './admin/account-lock/account-lock.module.js';
 import { BranchModule } from './admin/branches/branch.module.js';
 import { StaffActivationPublicModule } from './admin/staff-activation/staff-activation-public.module.js';
@@ -50,6 +51,7 @@ import { DashboardModule } from './dashboard/dashboard.module.js';
     ServiceModule,
     AccountModule,
     ClinicInfoModule,
+    AccountBranchModule,
     AccountLockModule,
     BranchModule,
     DoctorProfileModule,

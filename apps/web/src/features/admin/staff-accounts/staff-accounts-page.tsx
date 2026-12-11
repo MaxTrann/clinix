@@ -12,6 +12,7 @@ import { AdminTable, type AdminTableColumn } from '../components/admin-table';
 import { useAdminScope } from '../use-admin-scope';
 import { useDebouncedValue } from '../patient-accounts/use-patient-accounts';
 import { StaffCreateDialog } from './staff-create-dialog';
+import { StaffBranchDialog } from './staff-branch-dialog';
 import { StaffDetailBody } from './staff-detail-panel';
 import { describeResendFailure, describeResendOutcome } from './staff-errors';
 import { StaffFiltersBar, type StaffStatusFilter } from './staff-filters';
@@ -22,7 +23,12 @@ import {
   formatRole,
   type RoleFilter,
 } from './staff-rules';
-import { lockStaff, resendActivation, unlockStaff } from './staff-service';
+import {
+  changeStaffBranch,
+  lockStaff,
+  resendActivation,
+  unlockStaff,
+} from './staff-service';
 import { StaffStatusBadge } from './staff-status-badge';
 import type { DoctorDependents, StaffAccount } from './staff-types';
 import { useStaffAccounts } from './use-staff-accounts';
@@ -68,6 +74,7 @@ export function StaffAccountsPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
   const [confirmLock, setConfirmLock] = useState(false);
+  const [changingBranch, setChangingBranch] = useState(false);
   const [dependents, setDependents] = useState<DoctorDependents | null>(null);
   const detail = useRemote<StaffAccount | null>(
     (signal) =>
@@ -83,6 +90,7 @@ export function StaffAccountsPage() {
     onSettled: useCallback(
       ({ notFound }: { notFound: boolean }) => {
         setConfirmLock(false);
+        setChangingBranch(false);
         // 404: tài khoản không còn (hoặc ra khỏi phạm vi): đóng chi tiết, chỉ tải lại danh sách. Còn lại: tải lại CẢ HAI từ API.
         if (notFound) setSelectedId(null);
         else reloadDetail();
@@ -104,6 +112,7 @@ export function StaffAccountsPage() {
       id === null ||
       selectedId !== null ||
       confirmLock ||
+      changingBranch ||
       listStatus !== 'ready'
     )
       return;
@@ -114,7 +123,7 @@ export function StaffAccountsPage() {
       document.querySelectorAll<HTMLElement>('[data-account-id]'),
     ).find((element) => element.dataset.accountId === id);
     (row ?? searchInputRef.current)?.focus();
-  }, [selectedId, confirmLock, listStatus]);
+  }, [selectedId, confirmLock, changingBranch, listStatus]);
 
   function openDetail(id: string) {
     clearNotice();
@@ -149,6 +158,14 @@ export function StaffAccountsPage() {
       setDependents(null);
       await unlockStaff(target.taiKhoanId);
       return { kind: 'success', text: 'Đã mở khoá tài khoản.' };
+    }, describeActionFailure);
+  }
+
+  function changeBranch(target: StaffAccount, branchId: string) {
+    void run(async () => {
+      setDependents(null);
+      await changeStaffBranch(target.taiKhoanId, branchId);
+      return { kind: 'success', text: 'Đã đổi chi nhánh.' };
     }, describeActionFailure);
   }
 
@@ -315,7 +332,7 @@ export function StaffAccountsPage() {
       )}
 
       <AdminDetailPanel
-        open={selectedId !== null && !confirmLock}
+        open={selectedId !== null && !confirmLock && !changingBranch}
         title={account?.hoTen ?? 'Chi tiết nhân sự'}
         onClose={closeDetail}
       >
@@ -329,6 +346,7 @@ export function StaffAccountsPage() {
           onLock={() => setConfirmLock(true)}
           onUnlock={() => account !== null && unlock(account)}
           onResend={() => account !== null && resend(account)}
+          onChangeBranch={() => setChangingBranch(true)}
         />
       </AdminDetailPanel>
 
@@ -340,6 +358,17 @@ export function StaffAccountsPage() {
           onViewDetail={(id) => {
             setCreating(false);
             openDetail(id);
+          }}
+        />
+      )}
+
+      {account !== null && changingBranch && (
+        <StaffBranchDialog
+          account={account}
+          pending={pending}
+          onConfirm={(branchId) => changeBranch(account, branchId)}
+          onCancel={() => {
+            if (!pending) setChangingBranch(false);
           }}
         />
       )}
