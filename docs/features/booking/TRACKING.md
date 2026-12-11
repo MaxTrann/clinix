@@ -6012,3 +6012,25 @@ Sau PR #871, Đại thấy ô lọc bị kéo rộng hơn nội dung (ô ngày c
 
 - Cửa sổ tới 480 px: chữ mờ ô tìm của Quản trị viên vẫn bị cắt (có từ trước; của Lễ tân nay vừa). Trang còn cuộn ngang do bảng kết quả (ẩn bảng thì hết), PR này không đổi bảng.
 - Tên dịch vụ dài (dữ liệu mẫu) bị cắt trong ô chọn, đúng quy tắc "cắt trong ô".
+
+## 12. Thu gọn ô lọc của "Lịch hẹn của tôi" (Bệnh nhân) (chưa có issue; Đại duyệt hình `MINH_HOA_LOC_LICH_HEN\ra_soat\sau_fix_1.png` 11/12/2026; Claude Code (Claude Sonnet 5.5) viết; nhánh `fix/web-thu-gon-o-loc` trên `origin/main` `26e23ff`; chỉ web; chờ Đại commit và mở PR, Trung review)
+
+Cùng quy tắc với ba trang lịch hẹn (booking TRACKING mục 11): mỗi ô rộng vừa nội dung, chỉ ô tìm co giãn, chấp nhận chỗ trống ở cuối hàng; không đổi API. Đây là PR chung cho năm màn; bốn màn kia ghi ở TRACKING của reschedule, payment, article, doctor-exam.
+
+- Từ 1024 px: một hàng gồm ô tìm (thêm nhãn "Tìm kiếm", 296 đến 480 px), Người khám, Bác sĩ, Chuyên khoa (tối đa 190 px, co tới 140 px), Từ ngày, Đến ngày (150 px).
+- Dưới 1024 px giữ cách cũ: ô tìm cạnh nút "Bộ lọc", năm ô ẩn sau nút; mở ra thì xếp theo bề rộng nội dung thẻ (điện thoại mỗi ô một dòng). Khối năm ô chỉ đổi lớp (`contents` từ 1024 px) nên đổi bề rộng cửa sổ không dựng lại ô.
+- `common/filter-layout.tsx`: ô tìm co giãn tách thành `FilterSearchCell` (dùng ở trang này, yêu cầu đổi lịch và ba trang lịch hẹn), xuất thêm `ResetCell`.
+
+**Số đo** (cửa sổ, có thanh bên và thanh cuộn)
+
+| Cửa sổ | Số hàng | Ô tìm | Ô chọn | Ô ngày |
+|---|---|---|---|---|
+| 1536 | 1 | 333 px | 177 px | 150 px |
+| 1745, 1920 | 1 | 480 px | 190 px | 150 px |
+| 1024, 1280, 1366 | 2 | 332, 359, 445 px | 176 đến 190 px | 150 px |
+
+**Chưa đạt "một hàng" ở 1024 đến 1366 px:** thẻ không đủ chỗ (ở 1280 px cần khoảng 1.070 px, kể cả khi co ô chọn tới 140 px, thẻ chỉ có khoảng 960 px) nên cụm ngày xuống hàng hai.
+
+**Còn lại:** chữ mờ ô tìm bị cắt ở 390 px (ô đứng cạnh nút "Bộ lọc"; có từ trước).
+
+**Kiểm** (11/12/2026): `tsc`, eslint, prettier (file đã sửa, giữ CRLF), build sạch. Cả bộ web chạy hai lượt, mỗi lượt 650 file, 10988/10989 đạt; ca đỏ khác nhau giữa hai lượt và đều ở file không đụng (AP-67 vì một cảnh báo `act(...)` của `MyAvatarProvider`; WPF6-40 quá giờ 5 giây), chạy riêng đều đạt. 5/5 đột biến web bị bắt, file đã khôi phục. App thật trên MySQL 8.4 tạm với dữ liệu seed mẫu, Chrome chạy ẩn giữ thanh cuộn, đo 390, 640, 1024, 1280, 1366, 1536, 1745, 1920 px: không trang nào cuộn ngang. Mã ca mới [đề xuất]: UIF-22, UIDS-13. Ảnh: `ra_soat\that_1.png` (repo tài liệu).

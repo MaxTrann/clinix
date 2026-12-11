@@ -125,7 +125,7 @@ describe('doctor-exam F7 — thẻ lọc (WKD-19)', () => {
   const branches = [{ chiNhanhId: '1', ten: 'CLINIX Chi nhánh Quận 3' }];
   const doctors = [{ bacSiId: '11', hoTen: 'Nguyễn Minh Anh' }];
 
-  it('WKD-19 thẻ lọc: lưới bốn cột ở màn rộng, ô cao 38 px bo 9,375 px, nhãn chữ hoa 10 px; KHÔNG lớp focus riêng ở ô nhập', () => {
+  it('WKD-19 thẻ lọc: một hàng, ô rộng vừa nội dung, ô cao 38 px bo 9,375 px, nhãn chữ hoa 10 px; KHÔNG lớp focus riêng ở ô nhập', () => {
     const { container } = render(
       <ReviewsFilters
         filters={EMPTY_FILTERS}
@@ -135,9 +135,30 @@ describe('doctor-exam F7 — thẻ lọc (WKD-19)', () => {
         doctorsFailed={false}
       />,
     );
-    const grid = container.querySelector('.grid')!;
-    expect(grid).toHaveClass('lg:grid-cols-4');
-    expect(grid).toHaveClass('grid-cols-1');
+    // Đại duyệt hình 11/12/2026: ô tìm co giãn tối đa 360 px, Chi nhánh và Bác sĩ 190 px, Số sao 130 px, Trạng thái 150 px; điện thoại mỗi ô một dòng
+    const searchCell = screen.getByLabelText('Tìm kiếm').closest('label')!;
+    expect(searchCell).toHaveClass(
+      'w-full',
+      'sm:w-auto',
+      'sm:max-w-[360px]',
+      'sm:flex-[1_1_220px]',
+    );
+    const widthOf = (name: string) =>
+      screen.getByLabelText(name).closest('label')!;
+    for (const [name, width] of [
+      ['Chi nhánh', 'sm:w-[190px]'],
+      ['Bác sĩ', 'sm:w-[190px]'],
+      ['Số sao', 'sm:w-[130px]'],
+      ['Trạng thái', 'sm:w-[150px]'],
+    ] as const) {
+      expect(widthOf(name)).toHaveClass('w-full', width);
+      expect(widthOf(name).parentElement).toBe(searchCell.parentElement);
+    }
+    expect(searchCell.parentElement).toHaveClass(
+      'flex',
+      'flex-wrap',
+      'items-start',
+    );
     for (const select of screen.getAllByRole('combobox')) {
       expect(select).toHaveClass('h-[38px]');
       expect(select).toHaveClass('rounded-[9.375px]');

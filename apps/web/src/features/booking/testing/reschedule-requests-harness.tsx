@@ -96,10 +96,9 @@ export const searchBox = () =>
   });
 export const typeCode = (value: string) =>
   fireEvent.change(searchBox(), { target: { value } });
+// Không có nút tìm: tra mã bằng Enter trong ô (Đại duyệt hình 11/12/2026)
 export const submitSearch = () =>
-  fireEvent.click(
-    screen.getByRole('button', { name: REQUEST_TEXT.searchButton }),
-  );
+  fireEvent.keyDown(searchBox(), { key: 'Enter' });
 
 export const tabButton = (name: string) => screen.getByRole('button', { name });
 export const doctorSelect = () =>

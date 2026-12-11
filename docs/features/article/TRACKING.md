@@ -819,3 +819,12 @@ Ngoài số đo: ABD-04 (collation của `hashtag.ten`) và ABN-04 (giới hạn
 
 - Khi đang thu gọn, bỏ lọc một thẻ không thuộc 6 thẻ đầu (thẻ trong 20 thẻ phổ biến, hay thẻ ngoài danh sách) thì chip đó biến mất và tiêu điểm rơi về `body`. Ca thẻ ngoài danh sách đã có từ trước; chưa sửa ở PR này.
 - Khi cả ba hashtag của một bài đều dài thì mỗi thẻ chỉ còn đọc được vài ký tự (ở cửa sổ 1024 mỗi chip 58,5 px, còn "#chă…"): hệ quả của quy tắc một dòng và tối đa 3 thẻ, giữ nguyên.
+
+## 9. Thu gọn hàng ô lọc trang Bài viết của Quản trị (chưa có issue; Đại duyệt hình `MINH_HOA_LOC_LICH_HEN\ra_soat\sau_fix_4.png` 11/12/2026; Claude Code (Claude Sonnet 5.5) viết; nhánh `fix/web-thu-gon-o-loc` trên `origin/main` `26e23ff`; chỉ web; chờ Đại commit và mở PR, Trung review)
+
+Cùng quy tắc với ba trang lịch hẹn (booking TRACKING mục 11): mỗi ô rộng vừa nội dung, chỉ ô tìm co giãn, chấp nhận chỗ trống ở cuối hàng; không đổi API.
+
+- Ô tiêu đề co giãn tối đa 480 px, ô thẻ 260 px, cùng một hàng từ 640 px; điện thoại mỗi ô một dòng.
+- Số đo: 480 và 260 px từ 1280 px; 468 và 260 px ở 1024 px; 254 và 260 px ở 640 px.
+
+**Kiểm** (11/12/2026): `tsc`, eslint, prettier (file đã sửa, giữ CRLF), build sạch. Cả bộ web chạy hai lượt, mỗi lượt 650 file, 10988/10989 đạt; ca đỏ khác nhau giữa hai lượt và đều ở file không đụng (AP-67 vì một cảnh báo `act(...)` của `MyAvatarProvider`; WPF6-40 quá giờ 5 giây), chạy riêng đều đạt. 5/5 đột biến web bị bắt, file đã khôi phục. App thật trên MySQL 8.4 tạm với dữ liệu seed mẫu, Chrome chạy ẩn giữ thanh cuộn, đo 390, 640, 1024, 1280, 1366, 1536, 1745, 1920 px: không trang nào cuộn ngang. Mã ca mới [đề xuất]: ABW-13. Ảnh: `ra_soat\that_4.png` (repo tài liệu).

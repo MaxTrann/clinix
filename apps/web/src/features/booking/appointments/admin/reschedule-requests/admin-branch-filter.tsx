@@ -65,7 +65,8 @@ export function AdminBranchFilter() {
     );
   }
   return (
-    <div className="mt-4 max-w-xs">
+    // Giữ vị trí trên cùng; từ 640 px rộng vừa nội dung (190 px) như ô bác sĩ ở thẻ lọc bên dưới, điện thoại giữ rộng tới 300 px
+    <div className="mt-4 max-w-xs sm:w-[190px]">
       <BranchSelect />
     </div>
   );
