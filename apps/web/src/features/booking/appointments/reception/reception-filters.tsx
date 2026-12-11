@@ -15,6 +15,7 @@ import {
 import {
   FilterCard,
   FilterMainRow,
+  FilterSelectCell,
   FilterSelectRow,
 } from '../common/filter-layout';
 import { ResetFiltersButton } from '../common/reset-filters-button';
@@ -31,7 +32,7 @@ export interface ReceptionFiltersProps {
 }
 
 // Thẻ lọc của "Quản lý lịch hẹn" (Đại duyệt hình 11/12/2026, thay hình học Figma `479:2`, `494:2`; lệch có chủ ý, TRACKING booking). Hàng chính: ô tìm, bốn chip `Thời gian khám`, `Từ ngày`,
-// `Đến ngày` (LUÔN hiện, cho thấy khoảng đang áp dụng; sửa một ô thì về `Khoảng ngày`), `Ca khám`, `Đặt lại bộ lọc`. Hàng ô chọn: ba ô bằng nhau có nhãn nhìn thấy. Không có ô dịch vụ (Figma không có).
+// `Đến ngày` (LUÔN hiện, cho thấy khoảng đang áp dụng; sửa một ô thì về `Khoảng ngày`), `Ca khám`. Hàng ô chọn: ba ô có nhãn nhìn thấy, rồi `Đặt lại bộ lọc` ngay sau ô cuối. Không có ô dịch vụ (Figma không có).
 export function ReceptionFilters({ list, options }: ReceptionFiltersProps) {
   const specialtyId = useId();
   const doctorId = useId();
@@ -71,6 +72,9 @@ export function ReceptionFilters({ list, options }: ReceptionFiltersProps) {
           />
         }
         shift={<ShiftControl value={list.shift} onChange={list.setShift} />}
+      />
+
+      <FilterSelectRow
         reset={
           <ResetFiltersButton
             count={list.activeCount}
@@ -78,73 +82,77 @@ export function ReceptionFilters({ list, options }: ReceptionFiltersProps) {
             onClick={list.clearFilters}
           />
         }
-      />
-
-      <FilterSelectRow>
-        <SelectField
-          id={specialtyId}
-          height={FIELD_HEIGHT.filter}
-          label={LIST_TEXT.specialtyLabel}
-          what="chuyên khoa"
-          value={list.specialty}
-          onChange={list.setSpecialty}
-          failed={specialties.status === 'error'}
-          truncated={
-            specialties.status === 'ready' && specialties.data.truncated
-          }
-          retry={options.specialties.retry}
-        >
-          {specialties.status === 'ready' &&
-            specialties.data.options.map((specialty) => (
-              <option
-                key={specialty.chuyenKhoaId}
-                value={specialty.chuyenKhoaId}
-              >
-                {specialty.ten}
-              </option>
-            ))}
-        </SelectField>
-
-        <SelectField
-          id={doctorId}
-          height={FIELD_HEIGHT.filter}
-          label={LIST_TEXT.doctorLabel}
-          what="bác sĩ"
-          value={list.doctor}
-          onChange={list.setDoctor}
-          failed={doctors.status === 'error'}
-          truncated={doctors.status === 'ready' && doctors.data.truncated}
-          retry={options.doctors.retry}
-        >
-          {doctors.status === 'ready' &&
-            doctors.data.options.map((doctor) => (
-              <option key={doctor.bacSiId} value={doctor.bacSiId}>
-                {doctor.hoTen}
-              </option>
-            ))}
-        </SelectField>
-
-        <Field label={LIST_TEXT.statusLabel} htmlFor={statusId}>
-          <SelectBox
-            id={statusId}
-            className={fieldControl(FIELD_HEIGHT.filter)}
-            value={list.status ?? ''}
-            onChange={(event) =>
-              list.setStatus(
-                isAppointmentState(event.target.value)
-                  ? event.target.value
-                  : null,
-              )
+      >
+        <FilterSelectCell>
+          <SelectField
+            id={specialtyId}
+            height={FIELD_HEIGHT.filter}
+            label={LIST_TEXT.specialtyLabel}
+            what="chuyên khoa"
+            value={list.specialty}
+            onChange={list.setSpecialty}
+            failed={specialties.status === 'error'}
+            truncated={
+              specialties.status === 'ready' && specialties.data.truncated
             }
+            retry={options.specialties.retry}
           >
-            <option value="">{LIST_TEXT.allOption}</option>
-            {APPOINTMENT_STATES.map((state) => (
-              <option key={state} value={state}>
-                {APPOINTMENT_STATE_LABELS[state]}
-              </option>
-            ))}
-          </SelectBox>
-        </Field>
+            {specialties.status === 'ready' &&
+              specialties.data.options.map((specialty) => (
+                <option
+                  key={specialty.chuyenKhoaId}
+                  value={specialty.chuyenKhoaId}
+                >
+                  {specialty.ten}
+                </option>
+              ))}
+          </SelectField>
+        </FilterSelectCell>
+
+        <FilterSelectCell>
+          <SelectField
+            id={doctorId}
+            height={FIELD_HEIGHT.filter}
+            label={LIST_TEXT.doctorLabel}
+            what="bác sĩ"
+            value={list.doctor}
+            onChange={list.setDoctor}
+            failed={doctors.status === 'error'}
+            truncated={doctors.status === 'ready' && doctors.data.truncated}
+            retry={options.doctors.retry}
+          >
+            {doctors.status === 'ready' &&
+              doctors.data.options.map((doctor) => (
+                <option key={doctor.bacSiId} value={doctor.bacSiId}>
+                  {doctor.hoTen}
+                </option>
+              ))}
+          </SelectField>
+        </FilterSelectCell>
+
+        <FilterSelectCell short>
+          <Field label={LIST_TEXT.statusLabel} htmlFor={statusId}>
+            <SelectBox
+              id={statusId}
+              className={fieldControl(FIELD_HEIGHT.filter)}
+              value={list.status ?? ''}
+              onChange={(event) =>
+                list.setStatus(
+                  isAppointmentState(event.target.value)
+                    ? event.target.value
+                    : null,
+                )
+              }
+            >
+              <option value="">{LIST_TEXT.allOption}</option>
+              {APPOINTMENT_STATES.map((state) => (
+                <option key={state} value={state}>
+                  {APPOINTMENT_STATE_LABELS[state]}
+                </option>
+              ))}
+            </SelectBox>
+          </Field>
+        </FilterSelectCell>
       </FilterSelectRow>
     </FilterCard>
   );

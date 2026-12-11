@@ -236,8 +236,12 @@ describe('ô tìm: luật từ khoá (đồng hồ giả cho hẹn giờ)', () =
 
   it('LTL-05 một ký tự (hay rỗng, hay khoảng trắng) ⇒ KHÔNG gọi API dù đợi lâu, một ký tự thì hiện gợi ý; chữ mờ đúng Figma', async () => {
     const { api } = await mount();
+    // UIF-21 [đề xuất]: chữ mờ rút ngắn để vừa ô (Đại duyệt hình 11/12/2026); tên truy cập giữ chữ đầy đủ
     expect(searchBox()).toHaveAttribute(
       'placeholder',
+      'Mã lịch, tên bệnh nhân, SĐT, bác sĩ...',
+    );
+    expect(searchBox()).toHaveAccessibleName(
       'Tìm theo mã lịch, tên bệnh nhân, số điện thoại, bác sĩ...',
     );
 

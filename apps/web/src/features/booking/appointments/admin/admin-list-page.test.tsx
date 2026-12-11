@@ -149,7 +149,7 @@ const follows = (before: HTMLElement, after: HTMLElement) =>
   );
 
 describe('bộ lọc theo Figma 511:2 và cột Thanh toán (F12)', () => {
-  it('UIF-08 hàng chính = tìm, thời gian khám, `Từ ngày`, `Đến ngày`, ca khám, đặt lại; hàng ô chọn = năm ô đúng thứ tự Figma, chia đều không để cột trống (DMT-04: ô `Thanh toán` đã bỏ); ô tìm bo vừa; mỗi ô chọn có mũi tên tự vẽ', async () => {
+  it('UIF-08 hàng chính = tìm, thời gian khám, `Từ ngày`, `Đến ngày`, ca khám; hàng ô chọn = năm ô đúng thứ tự Figma rồi nút đặt lại (DMT-04: ô `Thanh toán` đã bỏ); ô tìm bo vừa; mỗi ô chọn có mũi tên tự vẽ', async () => {
     renderAdminAppointments(LIST_URL);
     await listLoaded();
     const row2 = [
@@ -173,17 +173,18 @@ describe('bộ lọc theo Figma 511:2 và cột Thanh toán (F12)', () => {
       field('Từ ngày'),
       field('Đến ngày'),
       screen.getByRole('group', { name: 'Ca khám' }),
-      screen.getByRole('button', { name: 'Đặt lại bộ lọc' }),
     ];
     for (let i = 1; i < row1.length; i += 1) {
       expect(follows(row1[i - 1], row1[i]), `ô thứ ${i + 1}`).toBe(true);
     }
     expect(follows(row1[row1.length - 1], row2[0])).toBe(true);
-    // Năm ô chọn nằm chung MỘT hàng chia đều (`flex-1`): thiếu chỗ thì xuống dòng và ô còn lại giãn kín, không có cột trống
+    // Năm ô chọn và nút đặt lại nằm chung MỘT hàng, nút đứng sau ô cuối (bề rộng từng ô: UIF-18 ở `ui-sizes.test.tsx`)
+    const reset = screen.getByRole('button', { name: 'Đặt lại bộ lọc' });
     const selectRow = row2[0].closest('.flex-wrap');
     expect(selectRow).toBe(row2[4].closest('.flex-wrap'));
-    expect(selectRow?.children).toHaveLength(row2.length);
-    expect(selectRow).toHaveClass('*:flex-1');
+    expect(selectRow).toBe(reset.closest('.flex-wrap'));
+    expect(selectRow?.children).toHaveLength(row2.length + 1);
+    expect(follows(row2[4], reset)).toBe(true);
     // Nhãn nhìn thấy "Tìm kiếm" đứng trên ô tìm
     expect(screen.getByText('Tìm kiếm', { selector: 'p' })).toBeVisible();
     // Ô tìm của Quản trị viên bo vừa, không phải hình viên thuốc của Bệnh nhân

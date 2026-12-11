@@ -6,10 +6,9 @@ export const LIST_TEXT = {
   ...COMMON_LIST_TEXT,
   title: 'Quản lý lịch hẹn',
   subtitle: 'Tra cứu, theo dõi và xử lý lịch hẹn của bệnh nhân',
-  // Figma `479:2`: chữ mờ trong ô; tên truy cập của ô cùng nội dung
+  // Tên truy cập của ô là chữ của Figma `479:2`; chữ mờ rút ngắn để không bị cắt trong ô hẹp (Đại duyệt hình 11/12/2026, lệch có chủ ý)
   searchLabel: 'Tìm theo mã lịch, tên bệnh nhân, số điện thoại, bác sĩ...',
-  searchPlaceholder:
-    'Tìm theo mã lịch, tên bệnh nhân, số điện thoại, bác sĩ...',
+  searchPlaceholder: 'Mã lịch, tên bệnh nhân, SĐT, bác sĩ...',
   // Nhãn nhìn thấy của ba ô chọn (Đại duyệt hình 11/12/2026; Figma để chữ trong ô); mục đầu mỗi ô là `Tất cả`
   specialtyLabel: 'Chuyên khoa',
   doctorLabel: 'Bác sĩ',
