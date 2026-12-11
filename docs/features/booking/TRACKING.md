@@ -5973,3 +5973,42 @@ Từ 10/11/2026 (P2) cả tám cổng có bản `Noop` mặc định (`appointme
 - Trên điện thoại (480 px trở xuống) chữ gợi ý của ô tìm bị cắt ở trang Lễ tân và Quản trị viên, nhóm "Thời gian khám" xuống hai dòng (vẫn kín dòng).
 - Khung hẹp còn cuộn ngang do bảng kết quả, ví dụ Quản trị viên ở 1024 px lệch 21 px; PR này không đổi mã bảng.
 - Đồng bộ Figma và đặc tả 2.4 do Đại làm.
+
+## 11. Thu gọn thẻ lọc ba trang lịch hẹn theo bề rộng nội dung (chưa có issue; Đại duyệt hình `gon_truoc_sau.png` 11/12/2026; Claude Code (Claude Sonnet 5.5) viết; nhánh `fix/booking-thu-gon-the-loc` trên `origin/main` `dc8e489`; chỉ web; chờ Đại commit và mở PR, Trung review)
+
+Sau PR #871, Đại thấy ô lọc bị kéo rộng hơn nội dung (ô ngày chứa `11/12/2026` mà dài gần bốn lần), rối và mất cân đối.
+
+**Quy tắc mới, thay quy tắc "không dòng nào để trống một khoảng" của mục 10**
+
+- Mỗi ô rộng vừa nội dung. Chỉ ô tìm co giãn (296 đến 480 px). "Đặt lại bộ lọc" đứng ngay sau ô cuối. Chấp nhận chỗ trống ở cuối hàng.
+- Hai ô ngày 140 px mỗi ô; ô chọn tối đa 190 px ("Trạng thái lịch" 180 px), "Sắp xếp" 180 px; nhóm nút ôm chữ, đệm ngang 13 px. Tên dài bị cắt trong ô; ghi chú lỗi, rút gọn, sai ngày xuống dòng trong ô, không làm cột rộng ra.
+- Quản trị viên, Lễ tân: hàng chính là ô tìm, Thời gian khám, cụm (Từ ngày, Đến ngày, Ca khám); hàng dưới là các ô chọn rồi nút đặt lại. Bác sĩ: ô tìm, sáu mốc, cụm (Từ, Đến), cụm (Ca khám, Sắp xếp, Đặt lại); thiếu chỗ thì cả cụm xuống dòng.
+- Thẻ hẹp hơn 430 px nội dung (cửa sổ tới 480 px): giữ cách xếp cũ, ô rộng hết dòng hoặc đi đôi. Các ngưỡng 920, 960, 1600, 1790 px của mục 10 không còn.
+- Lễ tân: chữ mờ ô tìm rút còn `Mã lịch, tên bệnh nhân, SĐT, bác sĩ...` (tên truy cập của ô giữ nguyên).
+
+**Số lệch với phiếu giao việc** (chọn theo số đo; [đề xuất], chờ Đại xem)
+
+- Ô ngày 140 px (phiếu "khoảng 150"): bề rộng nhỏ nhất không cắt chữ và nút lịch là 129 px (chữ mờ `dd/mm/yyyy`). Con số 177 px ở chú thích cũ không đúng với ô hiện tại.
+- Đệm nút 13 px (phiếu "khoảng 14"): với 14 px, Lễ tân ở cửa sổ 1536 px không giữ được hai hàng.
+- Ô tìm tối thiểu 296 px: chữ mờ của Quản trị viên cần 294 px.
+- Ô chọn được co xuống 140 px khi hàng chật: Quản trị viên ở 1280 px còn 149 px mỗi ô để đủ ba hàng.
+
+**Số hàng đo được** (cửa sổ, có thanh bên và thanh cuộn)
+
+| Cửa sổ | Quản trị viên | Lễ tân | Bác sĩ |
+|---|---|---|---|
+| 1280, 1366 | 3 | 3 | 2 |
+| 1536, 1745, 1920 | 2 | 2 | 2 |
+| 2340 | 2 | 2 | 1 |
+
+**Kiểm** (11/12/2026)
+
+- Chrome chạy ẩn, GIỮ thanh cuộn dọc, MySQL 8.4 tạm với dữ liệu seed mẫu; quét 360 đến 2560 px (bước 10, thêm 1366, 1536, 1745) cho Quản trị viên toàn hệ thống, Quản trị viên chi nhánh, Lễ tân, Bác sĩ: thẻ lọc không cuộn ngang, không ô nào ra ngoài thẻ, không chữ bị cắt (trừ mục "Còn lại"). Ghi chú lỗi, rút gọn, sai ngày, từ khoá ngắn được giả ở trang Lễ tân: bề rộng các cột không đổi.
+- Ảnh: `MINH_HOA_LOC_LICH_HEN\gon_that_{admin,le_tan,bac_si}_{1280,1745}.png` (repo tài liệu).
+- Web: cả bộ 650 file, 10983 ca đạt; kiểm kiểu, eslint, prettier (file đã sửa), build sạch; 4 đột biến (nút đặt lại đứng trước ô chọn, bỏ giới hạn 190 px, nút trong nhóm giãn đều, Ca khám tách khỏi cụm ngày) đều làm test đỏ. API không đổi nên không chạy lại; jscpd để CI đo.
+- Mã ca mới [đề xuất]: UIF-18, UIF-19, UIF-20 (bề rộng, vị trí nút đặt lại, nhóm nút), UIF-21 (chữ mờ của Lễ tân). Ca sửa: UIF-08, LTL-05.
+
+**Còn lại**
+
+- Cửa sổ tới 480 px: chữ mờ ô tìm của Quản trị viên vẫn bị cắt (có từ trước; của Lễ tân nay vừa). Trang còn cuộn ngang do bảng kết quả (ẩn bảng thì hết), PR này không đổi bảng.
+- Tên dịch vụ dài (dữ liệu mẫu) bị cắt trong ô chọn, đúng quy tắc "cắt trong ô".

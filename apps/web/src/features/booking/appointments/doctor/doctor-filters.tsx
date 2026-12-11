@@ -58,33 +58,35 @@ export function DoctorFilters({ list }: { list: DoctorListController }) {
         shift={
           <ShiftControl value={list.filters.shift} onChange={list.setShift} />
         }
-        sort={
-          <Field label={LIST_TEXT.sortLabel} htmlFor={sortId}>
-            <SelectBox
-              id={sortId}
-              className={fieldControl(FIELD_HEIGHT.filter)}
-              value={list.filters.sort}
-              onChange={(event) =>
-                list.setSort(
-                  event.target.value === 'CuNhat' ? 'CuNhat' : 'MoiNhat',
-                )
-              }
-            >
-              {SORT_ORDERS.map((order) => (
-                <option key={order} value={order}>
-                  {sortLabel(order)}
-                </option>
-              ))}
-            </SelectBox>
-          </Field>
-        }
-        reset={
-          <ResetFiltersButton
-            count={list.activeCount}
-            disabled={!list.canReset}
-            onClick={list.clearFilters}
-          />
-        }
+        tail={{
+          sort: (
+            <Field label={LIST_TEXT.sortLabel} htmlFor={sortId}>
+              <SelectBox
+                id={sortId}
+                className={fieldControl(FIELD_HEIGHT.filter)}
+                value={list.filters.sort}
+                onChange={(event) =>
+                  list.setSort(
+                    event.target.value === 'CuNhat' ? 'CuNhat' : 'MoiNhat',
+                  )
+                }
+              >
+                {SORT_ORDERS.map((order) => (
+                  <option key={order} value={order}>
+                    {sortLabel(order)}
+                  </option>
+                ))}
+              </SelectBox>
+            </Field>
+          ),
+          reset: (
+            <ResetFiltersButton
+              count={list.activeCount}
+              disabled={!list.canReset}
+              onClick={list.clearFilters}
+            />
+          ),
+        }}
       />
     </FilterCard>
   );
