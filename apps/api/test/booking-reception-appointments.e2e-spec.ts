@@ -10,6 +10,7 @@ import {
 } from './../src/appointments/testing/appointment-list-fixtures.js';
 import { BookingFixtures } from './../src/appointments/testing/booking-fixtures.js';
 import {
+  AFTERNOON_CODES,
   CODES,
   OperationsListFixtures,
   PATIENT_ONE,
@@ -245,6 +246,36 @@ describe('GET /reception/appointments — phạm vi và hình dạng', () => {
       codesOf(await get(`?q=${PATIENT_TWO.soDienThoai}`, w.tokenA)),
     ).toStrictEqual([CODES.a3, CODES.a4, CODES.a6]);
     expect(codesOf(await get('?q=%25%25', w.tokenA))).toStrictEqual([]);
+  });
+});
+
+describe('GET /reception/appointments — lọc theo ca (DSV-17)', () => {
+  it('DSV-17 `ca` lọc đúng qua HTTP; Lễ tân không thấy chi nhánh khác khi kèm `ca` (kể cả gửi `chiNhanhId` của chi nhánh đó)', async () => {
+    const w = await world();
+    await ofx.addAfternoonBookings(w);
+    const morning = await get('?ca=CaSang', w.tokenA);
+    expect(codesOf(morning)).toStrictEqual(DEFAULT_A);
+    expect(pageOf(morning).total).toBe(6);
+    const afternoon = await get('?ca=CaChieu', w.tokenA);
+    expect(codesOf(afternoon)).toStrictEqual([AFTERNOON_CODES.a]);
+    expect(pageOf(afternoon).total).toBe(1);
+    expect(
+      codesOf(
+        await get(`?ca=CaChieu&chiNhanhId=${w.branchB.chiNhanhId}`, w.tokenA),
+      ),
+    ).toStrictEqual([AFTERNOON_CODES.a]);
+    expect(codesOf(await get('?ca=CaChieu', w.tokenB))).toStrictEqual([
+      AFTERNOON_CODES.b,
+    ]);
+  });
+
+  it('DSV-17 ca âm: `ca` lạ, rỗng, hai giá trị ⇒ 400 DU_LIEU_KHONG_HOP_LE kèm IS_IN', async () => {
+    const w = await world();
+    for (const query of ['?ca=CaDem', '?ca=', '?ca=CaSang&ca=CaChieu']) {
+      const res = await get(query, w.tokenA);
+      expectErrorResponse(res, 400, INVALID_DATA);
+      expect(JSON.stringify(res.body), query).toContain('IS_IN');
+    }
   });
 });
 

@@ -14,6 +14,7 @@ import {
 } from './../src/appointments/testing/appointment-list-fixtures.js';
 import { BookingFixtures } from './../src/appointments/testing/booking-fixtures.js';
 import {
+  AFTERNOON_CODES,
   CODES,
   OperationsListFixtures,
   PATIENT_ONE,
@@ -55,6 +56,7 @@ const NOT_FOUND_TEXT =
 let h: RefreshHarness;
 let fx: BookingFixtures;
 let afx: AdminListFixtures;
+let ofx: OperationsListFixtures;
 
 beforeAll(async () => {
   h = await openRefreshHarness();
@@ -66,11 +68,8 @@ beforeEach(async () => {
   h.mail.reset();
   // Bộ nhớ khung giờ đã dùng của fixture phải làm lại sau mỗi lần xoá bảng
   const lf = new AppointmentListFixtures(fx, h.db);
-  afx = new AdminListFixtures(
-    fx,
-    new OperationsListFixtures(fx, lf, h.db),
-    h.db,
-  );
+  ofx = new OperationsListFixtures(fx, lf, h.db);
+  afx = new AdminListFixtures(fx, ofx, h.db);
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(T0);
 });
@@ -217,6 +216,39 @@ describe('GET /admin/appointments — phạm vi, thứ tự, hình dạng', () =
     const huge = await get('?page=9007199254740991&pageSize=100', w.toan);
     expect(huge.status).toBe(200);
     expect(pageOf(huge)).toMatchObject({ items: [], total: 7 });
+  });
+});
+
+describe('GET /admin/appointments — lọc theo ca (DSV-17)', () => {
+  it('DSV-17 Toàn hệ thống lọc `ca` trên mọi chi nhánh hoặc một chi nhánh; Chi nhánh kèm `ca` không thấy chi nhánh khác', async () => {
+    const w = await world();
+    await ofx.addAfternoonBookings(w);
+    const all = await get('?ca=CaChieu', w.toan);
+    expect(codesOf(all)).toStrictEqual([AFTERNOON_CODES.b, AFTERNOON_CODES.a]);
+    expect(pageOf(all).total).toBe(2);
+    expect(codesOf(await get('?ca=CaSang', w.toan))).toStrictEqual(DESC_ALL);
+    expect(
+      codesOf(
+        await get(`?ca=CaChieu&chiNhanhId=${w.branchB.chiNhanhId}`, w.toan),
+      ),
+    ).toStrictEqual([AFTERNOON_CODES.b]);
+    for (const query of [
+      '?ca=CaChieu',
+      `?ca=CaChieu&chiNhanhId=${w.branchB.chiNhanhId}`,
+    ])
+      expect(codesOf(await get(query, w.a)), query).toStrictEqual([
+        AFTERNOON_CODES.a,
+      ]);
+    expect(codesOf(await get('?ca=CaSang', w.a))).toStrictEqual(DESC_A);
+  });
+
+  it('DSV-17 ca âm: `ca` lạ ⇒ 400 DU_LIEU_KHONG_HOP_LE kèm IS_IN, ở cả hai phạm vi', async () => {
+    const w = await world();
+    for (const token of [w.toan, w.a]) {
+      const res = await get('?ca=CaDem', token);
+      expectErrorResponse(res, 400, INVALID_DATA);
+      expect(JSON.stringify(res.body)).toContain('IS_IN');
+    }
   });
 });
 

@@ -21,6 +21,7 @@ const filter: OperationsAppointmentFilter = {
   bacSiId: null,
   chuyenKhoaId: null,
   dichVuKhamId: null,
+  ca: null,
   from: null,
   to: null,
   keyword: null,
@@ -122,6 +123,36 @@ describe('bộ lọc, ô tìm, danh sách trắng (DSV-04, DSV-07, DSV-08, DSV-1
       '2026-11-01 00:00:00',
       '2026-12-01 00:00:00',
     ]);
+  });
+
+  it('DSV-17 lọc theo `ca`: câu đếm và câu trang cùng nối `khung_gio`, `lich_lam_viec` và cùng điều kiện `llv.ca = ?`; chi nhánh vẫn đứng đầu', async () => {
+    const counted = setup([{ total: 0 }]);
+    await counted.repo.count(counted.em, { ...filter, ca: 'CaChieu' });
+    const paged = setup();
+    await paged.repo.findPage(
+      paged.em,
+      { ...filter, ca: 'CaChieu' },
+      'ASC',
+      20,
+      0,
+    );
+    for (const { sql, params } of [counted.call(), paged.call()]) {
+      expect(sql).toContain(
+        'INNER JOIN khung_gio kg ON kg.khung_gio_id = lh.khung_gio_id\nINNER JOIN lich_lam_viec llv ON llv.lich_lam_viec_id = kg.lich_lam_viec_id\nWHERE lh.chi_nhanh_id = ?',
+      );
+      expect(sql).toContain('\n  AND llv.ca = ?');
+      expect(sql).not.toContain('CaChieu');
+      expect(params.slice(0, 8)).toStrictEqual(['12', ...SIX, 'CaChieu']);
+    }
+  });
+
+  it('DSV-17 không lọc `ca` ⇒ KHÔNG nối `khung_gio`, `lich_lam_viec` (câu SQL như trước)', async () => {
+    const counted = setup([{ total: 0 }]);
+    await counted.repo.count(counted.em, filter);
+    const paged = setup();
+    await paged.repo.findPage(paged.em, filter, 'ASC', 20, 0);
+    for (const { sql } of [counted.call(), paged.call()])
+      expect(sql).not.toMatch(/khung_gio|lich_lam_viec|llv\./);
   });
 
   it('DSV-07 `q`: mã lịch, tên bác sĩ, tên người khám, tên người đặt và SĐT người đặt; giá trị người dùng chỉ ở tham số, không ở câu SQL', async () => {

@@ -16,10 +16,12 @@ import {
 import {
   addCommonFilters,
   addKeywordFilter,
+  addShiftFilter,
   addStateFilter,
   fromWhere,
   ORDER_BY,
   queryStatusCounts,
+  SHIFT_JOINS,
   type KeywordTargets,
   type ListOrder,
   type SqlClauses,
@@ -85,10 +87,6 @@ export interface DoctorAppointmentDetailRow
   capNhatLanCuoi: Date | null;
 }
 
-// `ca` KHÔNG nằm ở `lich_hen`: nó là `lich_lam_viec.ca`, ghép qua `khung_gio` (cả hai khoá ngoại NOT NULL, khoá chính ở phía kia nên không đổi số hàng). Không suy `ca` từ giờ.
-const CA_JOINS = `INNER JOIN khung_gio kg ON kg.khung_gio_id = lh.khung_gio_id
-INNER JOIN lich_lam_viec llv ON llv.lich_lam_viec_id = kg.lich_lam_viec_id`;
-
 // Hồ sơ khám (doctor-exam B3; Q24, Q16): MỘT `LEFT JOIN` ở MỘT chỗ, chỉ cho câu TRANG và câu CHI TIẾT (câu đếm và câu nhóm theo trạng thái không cần). `ho_so_kham.lich_hen_id` là UNIQUE nên JOIN KHÔNG nhân dòng
 // và truy cập `eq_ref`. Điều kiện trạng thái nằm TRONG `ON` (không ở `WHERE`): lịch ngoài `DaTiepDon`/`HoanThanh` vẫn hiện trong danh sách nhưng mọi cột `hk.*` là NULL, nên nội dung hồ sơ KHÔNG rời DB ở các trạng thái đó.
 // Tập trạng thái là hằng (`RECORD_VISIBLE_STATES`), không từ đầu vào, nên viết thẳng vào câu SQL và không đổi thứ tự tham số của các câu.
@@ -97,7 +95,7 @@ const RECORD_STATES = RECORD_VISIBLE_STATES.map((state) => `'${state}'`).join(
 );
 const RECORD_JOIN = `LEFT JOIN ho_so_kham hk ON hk.lich_hen_id = lh.lich_hen_id
   AND lh.trang_thai IN (${RECORD_STATES})`;
-const JOINS_WITH_RECORD = `${CA_JOINS}\n${RECORD_JOIN}`;
+const JOINS_WITH_RECORD = `${SHIFT_JOINS}\n${RECORD_JOIN}`;
 
 // Người khám: khám cho chính mình (không có hồ sơ người thân) thì lấy ở TÀI KHOẢN của người đặt (`tbn`; `benh_nhan` không có ngày sinh, giới tính), khám cho người thân thì ở HỒ SƠ (`hs`).
 // SĐT cũng vậy: người thân không có SĐT ⇒ NULL, KHÔNG thay bằng SĐT người đặt.
@@ -135,24 +133,21 @@ const DETAIL_COLUMNS = `${CORE_COLUMNS},
 
 /**
  * Điều kiện dùng CHUNG cho các câu của danh sách (đếm, theo trạng thái, trang): dựng một lần nên số đếm luôn đúng tập mà trang cắt ra. `joins` là các JOIN giữa FROM và WHERE: câu đếm và câu nhóm dùng mặc định
- * (chỉ `CA_JOINS`), câu trang thêm `LEFT JOIN ho_so_kham` (không đổi số hàng vì `UNIQUE (lich_hen_id)`). `lh.bac_si_id = ?` (từ access token) là điều kiện ĐẦU TIÊN
+ * (chỉ `SHIFT_JOINS`), câu trang thêm `LEFT JOIN ho_so_kham` (không đổi số hàng vì `UNIQUE (lich_hen_id)`). `lh.bac_si_id = ?` (từ access token) là điều kiện ĐẦU TIÊN
  * và luôn có, nằm TRONG SQL (H10): lịch của bác sĩ khác không bao giờ được đọc dù biết mã. `bacSiId` bắt buộc là chuỗi: thiếu giá trị thì `= NULL` không khớp hàng nào (đóng cửa khi lỗi).
  * Thứ tự: bác sĩ, trạng thái, `ca`, khoảng ngày, ô tìm.
  */
 function filterOf(
   bacSiId: string,
   filter: DoctorAppointmentFilter,
-  joins: string = CA_JOINS,
+  joins: string = SHIFT_JOINS,
 ): { sql: string; params: unknown[] } {
   const clauses: SqlClauses = {
     where: ['lh.bac_si_id = ?'],
     params: [bacSiId],
   };
   addStateFilter(clauses, filter.states);
-  if (filter.ca !== null) {
-    clauses.where.push('llv.ca = ?');
-    clauses.params.push(filter.ca);
-  }
+  addShiftFilter(clauses, filter.ca);
   // `bacSiId` và `chuyenKhoaId` của bộ lọc chung để `null`: phạm vi ở trên, bộ lọc chuyên khoa không có ở Bác sĩ
   addCommonFilters(clauses, {
     bacSiId: null,

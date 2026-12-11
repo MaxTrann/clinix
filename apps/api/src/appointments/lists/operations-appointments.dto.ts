@@ -1,6 +1,13 @@
-import { TRANG_THAI_LICH_HEN } from '../../admin/entities/enums.js';
+import { IsIn, IsOptional } from 'class-validator';
+import {
+  CA_LAM_VIEC,
+  TRANG_THAI_LICH_HEN,
+} from '../../admin/entities/enums.js';
 import type { StatusMilestones } from './status-milestones.mapper.js';
-import type { TrangThaiLichHen } from '../../admin/entities/enums.js';
+import type {
+  CaLamViec,
+  TrangThaiLichHen,
+} from '../../admin/entities/enums.js';
 import { PageQueryDto } from '../../common/paging/page-query.dto.js';
 import type { Paged } from '../../common/paging/paged.js';
 import type { ItemCore } from './list-item.mapper.js';
@@ -42,6 +49,11 @@ export class OperationsAppointmentsQueryDto extends PageQueryDto {
   @IdFilterParam()
   dichVuKhamId?: string;
 
+  /** Ca làm việc của khung giờ, MỘT giá trị (mảng bị `IsIn` từ chối), cùng cách kiểm với query của Bác sĩ */
+  @IsOptional()
+  @IsIn(CA_LAM_VIEC)
+  ca?: CaLamViec;
+
   @CalendarDayParam()
   tuNgay?: string;
 
@@ -60,6 +72,7 @@ export interface OperationsAppointmentsQuery {
   chuyenKhoaId?: string;
   bacSiId?: string;
   dichVuKhamId?: string;
+  ca?: CaLamViec;
   tuNgay?: string;
   denNgay?: string;
   q?: string;
