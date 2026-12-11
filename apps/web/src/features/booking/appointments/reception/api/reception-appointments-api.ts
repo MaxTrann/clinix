@@ -25,6 +25,7 @@ export function buildReceptionListQuery(
     trangThai: query.trangThai,
     chuyenKhoaId: query.chuyenKhoaId,
     bacSiId: query.bacSiId,
+    ca: query.ca,
     tuNgay: query.tuNgay,
     denNgay: query.denNgay,
     q: query.q,

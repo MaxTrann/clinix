@@ -155,6 +155,7 @@ describe('tập trạng thái và bộ lọc (DSV-04, DSV-12, DSV-15)', () => {
       bacSiId: null,
       chuyenKhoaId: null,
       dichVuKhamId: null,
+      ca: null,
       from: null,
       to: null,
       keyword: null,
@@ -167,6 +168,7 @@ describe('tập trạng thái và bộ lọc (DSV-04, DSV-12, DSV-15)', () => {
         bacSiId: '1',
         chuyenKhoaId: '2',
         dichVuKhamId: '3',
+        ca: 'CaSang',
         q: 'dang',
       },
       'ASC',
@@ -175,6 +177,7 @@ describe('tập trạng thái và bộ lọc (DSV-04, DSV-12, DSV-15)', () => {
       bacSiId: '1',
       chuyenKhoaId: '2',
       dichVuKhamId: '3',
+      ca: 'CaSang',
       keyword: 'dang',
     });
   });

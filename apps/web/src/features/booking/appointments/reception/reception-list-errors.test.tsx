@@ -16,6 +16,7 @@ import {
   listQueries,
   loaded,
   renderReceptionPage,
+  searchBox,
   rowCodes,
   select,
   typeSearch,
@@ -174,7 +175,7 @@ describe('dữ liệu cá nhân', () => {
     await screen.findByRole('option', { name: 'Nguyễn Minh Anh' });
 
     typeSearch('0901234567');
-    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+    fireEvent.keyDown(searchBox(), { key: 'Enter' });
     await waitFor(() =>
       expect(listQueries(api).at(-1)).toMatchObject({ q: '0901234567' }),
     );

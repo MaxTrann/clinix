@@ -4,7 +4,7 @@ import { ReceptionResults } from './reception-results';
 import { useFilterOptions } from './use-filter-options';
 import { useReceptionList } from './use-reception-list';
 
-// Trang "Quản lý lịch hẹn" của Lễ tân (booking F8; Figma `479:2`, `494:2`): tiêu đề và dòng đếm `{total} lịch hẹn`, ô tìm, chip ngày và ba ô chọn, bảng, chuyển trang; `Chi tiết` là
+// Trang "Quản lý lịch hẹn" của Lễ tân (booking F8; Figma `479:2`, `494:2`): tiêu đề và dòng đếm `{total} lịch hẹn`, thẻ lọc, bảng, chuyển trang; `Chi tiết` là
 // LIÊN KẾT tới TRANG chi tiết (F12b: trước là ngăn kéo; `detail/reception-detail-page.tsx`, Figma `488:2` lệch có chủ ý). h1 luôn hiện, kể cả khi đang tải hay lỗi. Chỉ ĐỌC dữ liệu (GET).
 // Bộ lọc KHÔNG cá nhân (chip ngày, trạng thái, bác sĩ, chuyên khoa, khoảng ngày, trang) nằm trên URL để quay lại từ trang chi tiết không mất (F12b); ô tìm `q` và mã lịch chỉ ở bộ nhớ của
 // trang, không ở URL hay kho trình duyệt (SĐT và tên bệnh nhân là dữ liệu cá nhân).

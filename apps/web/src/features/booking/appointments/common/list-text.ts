@@ -17,7 +17,18 @@ export const COMMON_LIST_TEXT = {
   next: 'Sau',
   sessionExpired: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   forbidden: 'Bạn không có quyền xem danh sách này.',
+  // Thẻ lọc của ba trang Quản trị viên, Lễ tân, Bác sĩ (Đại duyệt hình 11/12/2026). Bệnh nhân có chữ `clearFilters` riêng, đè lên giá trị này.
+  searchCaption: 'Tìm kiếm',
+  dateGroup: 'Thời gian khám',
+  shiftGroup: 'Ca khám',
+  allDay: 'Cả ngày',
+  morning: 'Sáng',
+  afternoon: 'Chiều',
+  clearFilters: 'Đặt lại bộ lọc',
 } as const;
+
+// Câu cho trình đọc màn hình ở nút `Đặt lại bộ lọc`
+export const activeFiltersLabel = (count: number) => `${count} bộ lọc đang bật`;
 
 export const pageLabel = (page: number, pageCount: number) =>
   `Trang ${page} / ${pageCount}`;

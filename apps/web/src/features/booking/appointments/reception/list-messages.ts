@@ -1,6 +1,6 @@
 import { COMMON_LIST_TEXT } from '../common/list-text';
 
-// Chữ của trang "Quản lý lịch hẹn" của Lễ tân (booking F8). Chữ của Figma `479:2`, `494:2` khi có (tiêu đề, phụ đề, chữ mờ của ô tìm, chip, ba ô chọn, `Xóa lọc`, tiêu đề
+// Chữ của trang "Quản lý lịch hẹn" của Lễ tân (booking F8). Chữ của Figma `479:2`, `494:2` khi có (tiêu đề, phụ đề, chữ mờ của ô tìm, chip, tiêu đề
 // cột); còn lại là [đề xuất], chờ nhóm duyệt (Figma chưa có frame cho rỗng, lỗi, đang tải, phân trang: PLAN 4.5). Chữ dùng chung với "Lịch hẹn của tôi" ở `common/list-text.ts`.
 export const LIST_TEXT = {
   ...COMMON_LIST_TEXT,
@@ -10,15 +10,10 @@ export const LIST_TEXT = {
   searchLabel: 'Tìm theo mã lịch, tên bệnh nhân, số điện thoại, bác sĩ...',
   searchPlaceholder:
     'Tìm theo mã lịch, tên bệnh nhân, số điện thoại, bác sĩ...',
-  dateGroup: 'Lọc theo ngày',
-  // Figma: chữ nằm TRONG ô chọn (không có nhãn nhìn thấy); tên truy cập là nhãn ngắn
-  allSpecialties: 'Tất cả chuyên khoa',
-  allDoctors: 'Tất cả bác sĩ',
-  allStatuses: 'Tất cả trạng thái',
+  // Nhãn nhìn thấy của ba ô chọn (Đại duyệt hình 11/12/2026; Figma để chữ trong ô); mục đầu mỗi ô là `Tất cả`
   specialtyLabel: 'Chuyên khoa',
   doctorLabel: 'Bác sĩ',
-  statusLabel: 'Trạng thái',
-  clearFilters: 'Xóa lọc',
+  statusLabel: 'Trạng thái lịch',
   loading: 'Đang tải lịch hẹn...',
   noInRange: 'Không có lịch hẹn nào trong khoảng ngày đã chọn.',
   noMatch: 'Không có lịch hẹn nào khớp bộ lọc.',

@@ -28,7 +28,7 @@ import { LIST_TEXT as DOCTOR_TEXT } from './doctor/list-messages';
 import { LIST_TEXT as PATIENT_TEXT } from './patient/list-messages';
 
 // booking F12b, UIF-10 (UI-10; mã UIF là [đề xuất], PLAN booking mục 7.48): kích thước các trang danh sách theo Figma TỪNG màn (Đại chọn "theo Figma từng màn", TRACKING 3.44 câu (b)). Mức W (`css: false`): chỉ khoá LỚP CSS
-// (cấu trúc), không đo bố cục; số đo thật (getBoundingClientRect) là việc của giai đoạn trình duyệt. Gốc `html` là 15 px nên `text-2xl` = 22,5 px, `h-11` = 41,25 px, `h-9.5` = 35,6 px, `h-9` = 33,75 px, `size-7` = 26,25 px.
+// (cấu trúc), không đo bố cục; số đo thật (getBoundingClientRect) là việc của giai đoạn trình duyệt. Gốc `html` là 15 px nên `text-2xl` = 22,5 px, `h-11` = 41,25 px, `h-10` = 37,5 px, `size-7` = 26,25 px. Thẻ lọc của Quản trị viên, Lễ tân, Bác sĩ dùng MỘT chiều cao `h-10` (Đại duyệt 11/12/2026, thay số theo từng frame).
 // Lỗi cũ F8 đến F11: số `rem` tuỳ ý tính theo gốc 16 (h1 20 px, ô 39 px, chấm 24,4 px): mọi ca dưới đây cũng khẳng định KHÔNG còn số `rem` tuỳ ý ở phần tử đang xét. Ô của Lễ tân ở `reception-list-page.test.tsx`, hộp thao tác ở
 // `reception/detail/action-dialogs-a11y.test.tsx`.
 afterEach(() => {
@@ -68,7 +68,7 @@ describe('kích thước danh sách theo Figma từng màn (UIF-10)', () => {
     }
   });
 
-  it('UIF-10 Admin (Figma 511:2): h1 `text-2xl`; ô tìm và hai ô ngày cao 35,6 px (`h-9.5`; Figma 35,4 px), năm ô chọn cao 33,75 px (`h-9`; Figma 34,2 px)', async () => {
+  it('UIF-10 Admin: h1 `text-2xl`; ô tìm, hai ô ngày, năm ô chọn và nút đặt lại cùng cao 37,5 px (`h-10`)', async () => {
     renderAdminAppointments('/admin/lich-hen');
     await adminLoaded();
     const h1 = screen.getByRole('heading', {
@@ -82,20 +82,21 @@ describe('kích thước danh sách theo Figma từng màn (UIF-10)', () => {
       adminSearchBox(),
       adminField('Từ ngày'),
       adminField('Đến ngày'),
+      screen.getByRole('button', { name: ADMIN_TEXT.clearFilters }),
     ]) {
-      expect(control).toHaveClass('h-9.5');
+      expect(control).toHaveClass('h-10');
       noArbitraryRem(control);
     }
     const selects = screen.getAllByRole('combobox');
     // DMT-04 (07/12/2026): bỏ ô lọc `Thanh toán` chưa dùng được
     expect(selects).toHaveLength(5);
     for (const box of selects) {
-      expect(box).toHaveClass('h-9', 'appearance-none');
+      expect(box).toHaveClass('h-10', 'appearance-none');
       noArbitraryRem(box);
     }
   });
 
-  it('UIF-10 Bác sĩ (Figma 457:2): h1 `text-2xl`, phụ đề `text-sm`; ô tìm, ô chọn, ô ngày cao 41,25 px (`h-11`); chip cao 30 px (`min-h-8`; Figma 30 px)', async () => {
+  it('UIF-10 Bác sĩ: h1 `text-2xl`, phụ đề `text-sm`; ô tìm, ô chọn, ô ngày cao 37,5 px (`h-10`); nút trong nhóm cao 30 px (`min-h-8`)', async () => {
     renderDoctorAppointments(DOCTOR_APPOINTMENTS_PATH);
     await doctorLoaded();
     const h1 = screen.getByRole('heading', {
@@ -114,7 +115,7 @@ describe('kích thước danh sách theo Figma từng màn (UIF-10)', () => {
       dateInput('Từ ngày'),
       dateInput('Đến ngày'),
     ]) {
-      expect(control).toHaveClass('h-11');
+      expect(control).toHaveClass('h-10');
       noArbitraryRem(control);
     }
     const chips = within(
