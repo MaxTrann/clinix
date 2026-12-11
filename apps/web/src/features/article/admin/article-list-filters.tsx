@@ -40,7 +40,7 @@ function TagFilter({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-[260px]">
       <label htmlFor={id} className={LABEL_CLASS}>
         {LIST_TEXT.tagFilterLabel}
       </label>
@@ -151,8 +151,9 @@ export function ArticleFilterBar({
           </button>
         ))}
       </div>
-      <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-1.5">
+      {/* Mỗi ô rộng vừa nội dung, chỉ ô tiêu đề co giãn (tối đa 480 px); điện thoại mỗi ô một dòng (Đại duyệt hình 11/12/2026) */}
+      <div className="flex min-w-0 flex-wrap items-start gap-3">
+        <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto sm:max-w-[480px] sm:flex-[1_1_240px]">
           <label htmlFor={searchId} className={LABEL_CLASS}>
             {LIST_TEXT.searchLabel}
           </label>

@@ -12,20 +12,31 @@ const FIELD_BASE =
 const SELECT = `${FIELD_BASE} px-[15px]`;
 const LABEL =
   'flex flex-col gap-[3.75px] text-[10px] leading-[15px] font-semibold tracking-[1px] text-gray-500 uppercase';
+// Mỗi ô rộng vừa nội dung, chỉ ô tìm co giãn (tối đa 360 px); điện thoại mỗi ô một dòng (Đại duyệt hình 11/12/2026, thay lưới bốn cột)
+const SEARCH_CELL =
+  'w-full min-w-0 sm:w-auto sm:max-w-[360px] sm:flex-[1_1_220px]';
+const CELL_WIDTH = {
+  // Chi nhánh, Bác sĩ
+  wide: 'w-full sm:w-[190px]',
+  stars: 'w-full sm:w-[130px]',
+  status: 'w-full sm:w-[150px]',
+} as const;
 
 function SelectField({
   label,
+  width,
   value,
   onChange,
   children,
 }: {
   label: string;
+  width: keyof typeof CELL_WIDTH;
   value: string;
   onChange: (value: string) => void;
   children: ReactNode;
 }) {
   return (
-    <label className={LABEL}>
+    <label className={`${LABEL} ${CELL_WIDTH[width]}`}>
       {label}
       <select
         className={SELECT}
@@ -46,7 +57,7 @@ function SearchField({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className={LABEL}>
+    <label className={`${LABEL} ${SEARCH_CELL}`}>
       {REVIEWS_TEXT.searchLabel}
       <span className="relative block">
         <Search
@@ -90,11 +101,12 @@ export function ReviewsFilters({
 }: FiltersProps) {
   return (
     <div className="flex flex-col gap-2 rounded-[13.375px] border border-gray-100 bg-white px-[18.75px] py-[15px] shadow-sm">
-      <div className="grid grid-cols-1 gap-[11.25px] sm:grid-cols-2 lg:grid-cols-4">
+      <div className="flex flex-wrap items-start gap-[11.25px]">
         <SearchField value={filters.q} onChange={(q) => onChange({ q })} />
         {branches !== undefined && (
           <SelectField
             label={REVIEWS_TEXT.branchLabel}
+            width="wide"
             value={filters.chiNhanhId}
             onChange={(chiNhanhId) => onChange({ chiNhanhId })}
           >
@@ -108,6 +120,7 @@ export function ReviewsFilters({
         )}
         <SelectField
           label={REVIEWS_TEXT.doctorLabel}
+          width="wide"
           value={filters.bacSiId}
           onChange={(bacSiId) => onChange({ bacSiId })}
         >
@@ -120,6 +133,7 @@ export function ReviewsFilters({
         </SelectField>
         <SelectField
           label={REVIEWS_TEXT.starsLabel}
+          width="stars"
           value={filters.soSao}
           onChange={(soSao) => onChange({ soSao })}
         >
@@ -132,6 +146,7 @@ export function ReviewsFilters({
         </SelectField>
         <SelectField
           label={REVIEWS_TEXT.statusLabel}
+          width="status"
           value={filters.trangThai}
           onChange={(trangThai) =>
             onChange({ trangThai: trangThai as ReviewFilters['trangThai'] })

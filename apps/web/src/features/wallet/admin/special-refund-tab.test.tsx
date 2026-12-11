@@ -99,6 +99,25 @@ describe('tab Hoàn tiền đặc biệt (payment F8)', () => {
     ).not.toBeChecked();
   });
 
+  it('WQL-11 khung ghi chú và biểu mẫu rộng tối đa 640 px (lệch trái), ô số tiền tối đa 280 px; nút "Tìm" ở ô mã lịch giữ nguyên', () => {
+    installFakeSpecialRefundApi();
+    render(<SpecialRefundTab />);
+    // `span` chữ < `p` khung ghi chú < khung bao ngoài của cả tab
+    const wrapper = screen.getByText(/Mỗi lịch hẹn chỉ được hoàn đặc biệt/)
+      .parentElement!.parentElement!;
+    expect(wrapper).toHaveClass('max-w-[640px]');
+    expect(wrapper).not.toHaveClass('mx-auto');
+    // Khung ghi chú và thẻ biểu mẫu cùng nằm trong khung bị chặn bề rộng
+    expect(wrapper).toContainElement(
+      screen.getByRole('heading', { name: 'Nhập thông tin hoàn tiền' }),
+    );
+    expect(amountInput()).toHaveClass('max-w-[280px]', 'w-full');
+    expect(screen.getByRole('button', { name: 'Tìm' })).toHaveAttribute(
+      'type',
+      'submit',
+    );
+  });
+
   it('WQL-04 kiểm ở web trước khi mở xác nhận: thiếu mã lịch, chưa chọn khoản, số tiền không dùng được (0, chữ, để trống), lý do ngắn hơn 10 hay dài hơn 255 ⇒ báo dưới ô, KHÔNG gửi', async () => {
     const api = installFakeSpecialRefundApi();
     render(<SpecialRefundTab />);

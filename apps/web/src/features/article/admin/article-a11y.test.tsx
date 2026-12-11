@@ -144,6 +144,28 @@ describe('375 px: lớp và cấu trúc, vùng bấm 44 px (ABW-11)', () => {
     );
   });
 
+  it('ABW-13 hàng ô lọc: ô tiêu đề co giãn tối đa 480 px, ô thẻ 260 px; điện thoại (dưới sm) mỗi ô một dòng', async () => {
+    await openList();
+
+    const titleCell = screen.getByRole('searchbox', {
+      name: 'Tìm theo tiêu đề',
+    }).parentElement!;
+    const tagCell = screen.getByLabelText('Lọc theo thẻ').parentElement!;
+    expect(titleCell).toHaveClass(
+      'w-full',
+      'sm:w-auto',
+      'sm:max-w-[480px]',
+      'sm:flex-[1_1_240px]',
+    );
+    expect(tagCell).toHaveClass('w-full', 'sm:w-[260px]');
+    expect(titleCell.parentElement).toBe(tagCell.parentElement);
+    expect(titleCell.parentElement).toHaveClass(
+      'flex',
+      'flex-wrap',
+      'items-start',
+    );
+  });
+
   it('ABW-11 biểu mẫu: mọi ô rộng hết khung (w-full, min-w-0); thanh Lưu xếp dọc dưới sm; nút Lưu và Xem trước cao tối thiểu 44 px', async () => {
     renderArticlePages({
       api: createFakeArticleApi(),

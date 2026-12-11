@@ -3950,3 +3950,17 @@ Nội dung đúng như hai file đó, không chép lại. Bốn dòng nợ của
 | Đo thật | X1: M1 đến M8 ở mục 6 (M3 không đạt, M7b chưa chạy); X2: 38 ca, 1.900 vòng đua, 503 = 0 và 1205 = 0 |
 | Giờ | PLAN ước 103 giờ `[đề xuất]` (không tính D2). Giờ làm thật của người `[cần điền]`; một số task chỉ có mốc đồng hồ máy ở 1.x (không cộng được) |
 | Còn lại | D2 (sửa 2.4 và file Word); `waitlist` còn `Noop` (scope #11); nợ kỹ thuật mở của scope ở `docs/TECH_DEBT.md` (X3 thêm 329 đến 331) |
+
+## 9. Thu gọn hàng lọc "Yêu cầu đổi lịch" và bỏ nút "Tìm" (chưa có issue; Đại duyệt hình `MINH_HOA_LOC_LICH_HEN\ra_soat\sau_fix_2_nut_tim.png` 11/12/2026; Claude Code (Claude Sonnet 5.5) viết; nhánh `fix/web-thu-gon-o-loc` trên `origin/main` `26e23ff`; chỉ web; chờ Đại commit và mở PR, Trung review, cách C)
+
+Cùng quy tắc với ba trang lịch hẹn (booking TRACKING mục 11): mỗi ô rộng vừa nội dung, chỉ ô tìm co giãn, chấp nhận chỗ trống ở cuối hàng; không đổi API. Áp dụng cho cả Lễ tân và Quản trị viên.
+
+- Bỏ nút "Tìm": tra mã khi nhấn Enter (ô rỗng thì bỏ lọc mã, sai dạng thì báo lỗi dưới ô như trước). Chữ gợi ý đổi thành `Nhập mã lịch hẹn rồi nhấn Enter`, thêm `enterKeyHint="search"` cho bàn phím điện thoại. Thay phần "áp dụng khi bấm Tìm" ghi ở thiết kế F4 phía trên.
+- Một hàng: ô tìm có nhãn "Tìm kiếm" (296 đến 480 px), Bác sĩ 190 px, "Xóa lọc" (chỉ khi đang lọc) cao bằng các ô. Câu lỗi dưới ô tìm không làm lệch ô bên cạnh.
+- Ô Chi nhánh của Quản trị viên giữ vị trí, từ 640 px rộng 190 px.
+
+**Số đo:** từ 1024 px một hàng, ô tìm 480 px, Bác sĩ 190 px, ba thứ cùng cao 41,25 px và cùng toạ độ y, kể cả khi đang báo lỗi. Điện thoại mỗi ô một dòng.
+
+**Còn lại:** ở 390 px, riêng Quản trị viên (thanh bên thu gọn chiếm chỗ, ô còn 243 px) chữ gợi ý mới thiếu khoảng 9 px nên mất chữ "r" cuối; Lễ tân đủ chỗ. Figma và đặc tả 2.4, nếu có vẽ hay nhắc nút "Tìm", do Đại đồng bộ.
+
+**Kiểm** (11/12/2026): `tsc`, eslint, prettier (file đã sửa, giữ CRLF), build sạch. Cả bộ web chạy hai lượt, mỗi lượt 650 file, 10988/10989 đạt; ca đỏ khác nhau giữa hai lượt và đều ở file không đụng (AP-67 vì một cảnh báo `act(...)` của `MyAvatarProvider`; WPF6-40 quá giờ 5 giây), chạy riêng đều đạt. 5/5 đột biến web bị bắt, file đã khôi phục. App thật trên MySQL 8.4 tạm với dữ liệu seed mẫu, Chrome chạy ẩn giữ thanh cuộn, đo 390, 640, 1024, 1280, 1366, 1536, 1745, 1920 px: không trang nào cuộn ngang. Mã ca mới [đề xuất]: WXD-139, WXD-140; harness `submitSearch` nay là phím Enter (đổi tên ca WXD-59, WXD-65). Ảnh: `ra_soat\that_2.png`, `that_2_le_tan.png` (repo tài liệu).

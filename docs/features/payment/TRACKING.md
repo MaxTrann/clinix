@@ -231,3 +231,10 @@ Việc chưa làm; cập nhật cột "Trạng thái" khi hai bên đã thống 
 - Tab Rút tiền: bỏ câu "Thông tin tài khoản nhận tiền sẽ thu thập ở bước sau" (không có bước nào, không có trường dữ liệu), thay bằng "Việc chuyển tiền được thực hiện ngoài hệ thống".
 - `[ĐỒNG BỘ TL]` đặc tả 2.4.46 đã ghi quy tắc bảng mặc định.
 - Kiểm: integration `appointments`, `chatbot`, `payment`, `wallet` 130 file 1.789 ca, chỉ CSD-13 đỏ vì kỳ vọng cũ, đã sửa và chạy lại đạt; e2e đặt, hủy, đổi lịch, thanh toán, ví, chatbot, lễ tân 35 file 624/624; web 22 file 210/210; unit `payment` 84/84; `tsc` web đạt. Cả bộ để CI chạy.
+
+## 10. Thu gọn biểu mẫu "Hoàn tiền đặc biệt" (chưa có issue; Đại duyệt hình `MINH_HOA_LOC_LICH_HEN\ra_soat\sau_fix_3.png` 11/12/2026; Claude Code (Claude Sonnet 5.5) viết; nhánh `fix/web-thu-gon-o-loc` trên `origin/main` `26e23ff`; chỉ web; chờ Đại commit và mở PR, Trung review)
+
+- Khung ghi chú và thẻ biểu mẫu rộng tối đa 640 px, lệch trái; ô số tiền (`PriceInput`) tối đa 280 px. Nút "Tìm" ở ô mã lịch giữ nguyên. Điện thoại không đổi. Không đổi API.
+- Số đo: từ 1024 px thẻ rộng 640 px (ô lý do 594 px, ô mã 528 px cạnh nút "Tìm", ô số tiền 280 px).
+
+**Kiểm** (11/12/2026): `tsc`, eslint, prettier (file đã sửa, giữ CRLF), build sạch. Cả bộ web chạy hai lượt, mỗi lượt 650 file, 10988/10989 đạt; ca đỏ khác nhau giữa hai lượt và đều ở file không đụng (AP-67 vì một cảnh báo `act(...)` của `MyAvatarProvider`; WPF6-40 quá giờ 5 giây), chạy riêng đều đạt. 5/5 đột biến web bị bắt, file đã khôi phục. App thật trên MySQL 8.4 tạm với dữ liệu seed mẫu, Chrome chạy ẩn giữ thanh cuộn, đo 390, 640, 1024, 1280, 1366, 1536, 1745, 1920 px: không trang nào cuộn ngang. Mã ca mới [đề xuất]: WQL-11. Ảnh: `ra_soat\that_3.png` (repo tài liệu).

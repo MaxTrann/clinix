@@ -254,3 +254,34 @@ describe('thẻ lọc: bề rộng theo nội dung (UIF-18 đến UIF-20)', () =
     expect(tail).not.toContainElement(from);
   });
 });
+
+describe('thẻ lọc của Bệnh nhân: một hàng, bề rộng theo nội dung (UIF-22)', () => {
+  it('UIF-22 từ 1024 px: ô tìm co giãn có nhãn "Tìm kiếm", ba ô chọn không quá 190 px, hai ô ngày 150 px, tất cả cùng một hàng', async () => {
+    renderListPage();
+    await patientLoaded();
+    const search = patientSearchBox();
+    const selects = screen.getAllByRole('combobox');
+    expect(selects).toHaveLength(3);
+    expectSearchOnlyStretches(search);
+    expect(within(searchCell(search)).getByText('Tìm kiếm')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    for (const select of selects) {
+      const cell = selectCell(select);
+      expect(cell).toHaveClass(wide('max-w-[190px]'));
+      expect(cell).toHaveClass(wide('flex-[1_1_140px]'));
+      expect(cell).toHaveClass(wide('min-w-0'));
+    }
+    const dates = patientField('Từ ngày').closest('.grid')!;
+    expect(dates).toHaveClass(wide('grid-cols-[150px_150px]'));
+    expect(dates).toContainElement(patientField('Đến ngày'));
+
+    // Khối bộ lọc là `contents` nên ô chọn và cụm ngày là phần tử của cùng hàng với ô tìm
+    const panel = selectCell(selects[0]).parentElement!;
+    expect(panel).toHaveClass('contents');
+    expect(panel.parentElement).toBe(searchCell(search).parentElement);
+    expect(panel.parentElement).toHaveClass('flex', 'flex-wrap', 'items-start');
+    expect([...panel.children]).toEqual([...selects.map(selectCell), dates]);
+  });
+});

@@ -14,11 +14,33 @@ export function FilterCard(props: { children: ReactNode }) {
 }
 
 // Ô nút đặt lại. Chỗ trống cao bằng một dòng nhãn để nút thẳng hàng với các ô bên cạnh; ở thẻ hẹp nút chiếm riêng một dòng nên không cần.
-function ResetCell(props: { children: ReactNode }) {
+export function ResetCell(props: { children: ReactNode }) {
   return (
     <div className="w-full @min-[430px]:w-auto">
       <p aria-hidden="true" className="mb-1 hidden text-xs @min-[430px]:block">
         &nbsp;
+      </p>
+      {props.children}
+    </div>
+  );
+}
+
+// Ô tìm có nhãn "Tìm kiếm": ô DUY NHẤT co giãn. Tối thiểu 296 px: chữ gợi ý dài nhất (Quản trị viên) cần 294 px. Dòng báo lỗi dưới ô tự xuống dòng trong bề rộng này.
+// `besideButton` (Bệnh nhân dưới 1024 px): ô đứng cùng dòng với nút "Bộ lọc" kể cả trên điện thoại, nên không chiếm hết dòng.
+export function FilterSearchCell(props: {
+  children: ReactNode;
+  besideButton?: boolean;
+}) {
+  return (
+    <div
+      className={
+        props.besideButton
+          ? 'min-w-0 max-w-[480px] flex-1'
+          : 'w-full @min-[430px]:w-auto @min-[430px]:max-w-[480px] @min-[430px]:min-w-0 @min-[430px]:flex-[1_1_296px]'
+      }
+    >
+      <p aria-hidden="true" className="mb-1 text-xs font-medium text-gray-700">
+        {COMMON_LIST_TEXT.searchCaption}
       </p>
       {props.children}
     </div>
@@ -45,16 +67,7 @@ export function FilterMainRow(props: {
   );
   return (
     <div className="flex flex-wrap items-start gap-3">
-      {/* Ô DUY NHẤT co giãn. Tối thiểu 296 px: chữ gợi ý dài nhất (Quản trị viên) cần 294 px. Dòng báo lỗi dưới ô tự xuống dòng trong bề rộng này */}
-      <div className="w-full @min-[430px]:w-auto @min-[430px]:max-w-[480px] @min-[430px]:min-w-0 @min-[430px]:flex-[1_1_296px]">
-        <p
-          aria-hidden="true"
-          className="mb-1 text-xs font-medium text-gray-700"
-        >
-          {COMMON_LIST_TEXT.searchCaption}
-        </p>
-        {props.search}
-      </div>
+      <FilterSearchCell>{props.search}</FilterSearchCell>
       <div className="w-full @min-[430px]:w-auto">{props.period}</div>
       {props.tail === undefined ? (
         <div className="flex w-full flex-col gap-3 @min-[430px]:w-auto @min-[430px]:flex-row @min-[430px]:flex-wrap @min-[430px]:items-start">
