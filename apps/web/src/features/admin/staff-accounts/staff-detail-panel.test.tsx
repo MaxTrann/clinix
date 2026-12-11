@@ -139,13 +139,13 @@ describe('NSF8-33 nút theo phạm vi × vai trò × trạng thái (TK-12, 14, 2
         'Toàn hệ thống × Lễ tân ngừng',
         'ToanHeThong',
         makeStaff(1, { loaiTaiKhoan: 'LeTan', trangThai: 'NgungHoatDong' }),
-        ['Mở khoá tài khoản'],
+        ['Đổi chi nhánh', 'Mở khoá tài khoản'],
       ],
       [
         'Toàn hệ thống × Quản trị viên đang hoạt động',
         'ToanHeThong',
         makeAdmin(1, 'ChiNhanh'),
-        ['Khoá tài khoản'],
+        ['Đổi chi nhánh', 'Khoá tài khoản'],
       ],
       [
         'Toàn hệ thống × Quản trị viên chờ kích hoạt',

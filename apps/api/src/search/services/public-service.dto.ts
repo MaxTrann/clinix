@@ -42,6 +42,8 @@ export interface PublicServiceItem {
   soBacSi: number;
   /** Mô tả riêng của dịch vụ (search B2-01), không lấy từ chuyên khoa (Q10); `null` thì giao diện không hiện. */
   moTa: string | null;
+  /** Ảnh của chuyên khoa mà dịch vụ thuộc về, để thẻ ở bước 2 có hình; `null` khi không thuộc chuyên khoa hay chưa có ảnh. */
+  anhChuyenKhoa: string | null;
 }
 
 export interface PublicItems<T> {

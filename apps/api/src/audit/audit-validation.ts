@@ -324,7 +324,8 @@ function validateChanges(entry: Record<string, unknown>): void {
       count(changes.so_lan_no_show);
       break;
     }
-    case 'DoiChiNhanhBacSi': {
+    case 'DoiChiNhanhBacSi':
+    case 'DoiQuyen': {
       requireValid(entry.targetType === 'tai_khoan');
       id(branch);
       fields(changes, ['truoc', 'sau']);

@@ -208,6 +208,7 @@ describe('B3 — PublicServiceRepository.findServices', () => {
       mucDatCoc: '50000.00',
       soBacSi: 0,
       moTa: null,
+      anhChuyenKhoa: null,
     });
 
     // Không truyền nhóm ⇒ mọi dịch vụ đang cung cấp

@@ -255,6 +255,27 @@ export function installFakeStaffApi(options: FakeStaffApiOptions = {}) {
     });
   }
 
+  // "Đổi chi nhánh": chỉ Toàn hệ thống; chỉ Lễ tân và Quản trị viên Chi nhánh; chi nhánh phải có và khác chi nhánh hiện tại
+  function changeBranch(id: string, body: unknown): Response {
+    const account = find(id);
+    if (scope.phamVi !== 'ToanHeThong') return apiError(403, 'KHONG_DU_QUYEN');
+    if (account === undefined) return apiError(404, 'KHONG_TIM_THAY');
+    const wanted = (body as { chiNhanhId?: unknown } | null)?.chiNhanhId;
+    const branch = branches.find((b) => b.chiNhanhId === wanted);
+    if (branch === undefined)
+      return apiError(400, 'DU_LIEU_KHONG_HOP_LE', [
+        { truong: 'chiNhanhId', ma: 'CHI_NHANH_KHONG_HOP_LE' },
+      ]);
+    if (account.chiNhanh?.chiNhanhId === branch.chiNhanhId)
+      return apiError(409, 'CHI_NHANH_KHONG_DOI');
+    account.chiNhanh = branch;
+    return json({
+      taiKhoanId: id,
+      loaiTaiKhoan: account.loaiTaiKhoan,
+      chiNhanhId: branch.chiNhanhId,
+    });
+  }
+
   function resend(id: string): Response {
     const account = find(id);
     if (account === undefined || !visible(account))
@@ -436,6 +457,9 @@ export function installFakeStaffApi(options: FakeStaffApiOptions = {}) {
         ? apiError(404, 'KHONG_TIM_THAY')
         : json(detailView(account));
     }
+    const move = /^\/admin\/accounts\/([^/]+)\/branch$/.exec(path);
+    if (method === 'PATCH' && move !== null)
+      return changeBranch(decodeURIComponent(move[1]), request.body);
     const action =
       /^\/admin\/accounts\/([^/]+)\/(lock|unlock|resend-activation)$/.exec(
         path,

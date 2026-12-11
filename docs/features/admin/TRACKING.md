@@ -6430,3 +6430,14 @@ Lỗi: trang "Dịch vụ khám" lọc nhóm ngay trên trang đang xem, còn ch
 - Web gửi nhóm đã chọn, quay về trang 1, bỏ dòng chú thích cũ. Không migration, không đổi dữ liệu.
 - Kiểm: web `service-catalog` 177/177, lint, `tsc`; API `admin/services` unit 76/76, tích hợp 19/19, e2e `admin-services` 9/9, lint, build. Test mới: DVLN-01…DVLN-03.
 - Dữ liệu staging ở mục 12.7 đã tách theo khoa và nhập phụ phí ngày 10/12.
+
+## 14. Đổi chi nhánh Lễ tân và Quản trị viên Chi nhánh (11/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review)
+
+Thiếu của UC 2.4.38: tạo tài khoản xong thì không đổi được chi nhánh của Lễ tân hay của Quản trị viên Chi nhánh.
+
+- API `PATCH /admin/accounts/:id/branch` (`{ chiNhanhId }`), chỉ Quản trị viên Toàn hệ thống; mô-đun riêng `admin/account-branch`.
+- Chỉ nhận Lễ tân và Quản trị viên Chi nhánh (409 `LOAI_TAI_KHOAN_KHONG_DOI_CHI_NHANH`); trùng chi nhánh 409 `CHI_NHANH_KHONG_DOI`; chi nhánh không có 400 `CHI_NHANH_KHONG_HOP_LE`.
+- Nhật ký dùng hành động `DoiQuyen` đã có trong ENUM (trước đó chưa có luật), nên không migration. Chi nhánh đọc từ CSDL ở mỗi yêu cầu nên có hiệu lực ngay, không thu hồi phiên.
+- Web: nút "Đổi chi nhánh" ở chi tiết Nhân sự và hộp chọn chi nhánh mới.
+- Không làm: đổi phạm vi Chi nhánh ↔ Toàn hệ thống. Bác sĩ vẫn đổi ở hồ sơ bác sĩ.
+- Kiểm: DCN-01…DCN-09 (mã [đề xuất]) đạt; thử bỏ luật "chỉ Toàn hệ thống" thì DCN-03 đỏ, đã trả lại.

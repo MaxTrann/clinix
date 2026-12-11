@@ -83,6 +83,17 @@ export async function unlockStaff(id: string): Promise<void> {
   await request(actionPath(id, 'unlock'), { method: 'POST' });
 }
 
+/** Đổi chi nhánh của Lễ tân hoặc Quản trị viên Chi nhánh; phản hồi không được đọc (nơi gọi luôn tải lại). */
+export async function changeStaffBranch(
+  id: string,
+  chiNhanhId: string,
+): Promise<void> {
+  await request(actionPath(id, 'branch'), {
+    method: 'PATCH',
+    json: { chiNhanhId },
+  });
+}
+
 /**
  * Gửi lại email kích hoạt. Gửi thư lỗi vẫn là HTTP 200 (`guiEmail.ketQua = 'ThatBai'`): chỉ `DaGui` mới là đã gửi, mọi dạng không nhận ra là `unknown`.
  */

@@ -10,6 +10,7 @@ import { formatMoney, isNoDeposit } from '../format/money';
 import { BOOKING_PATH, doctorListPath } from '../search-paths';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { PUBLIC_STEP_CONTAINER } from '../layout';
+import { SpecialtyImage } from '../specialties/specialty-image';
 import { chosenServiceIn } from './chosen-service';
 
 export const SERVICE_EMPTY_MESSAGE = 'Chưa có dịch vụ trong nhóm này.';
@@ -39,6 +40,12 @@ function ServiceCard({
         to={doctorListPath(groupId, item.dichVuKhamId)}
         className={`flex h-full flex-col rounded-[15px] border p-5 ${chosen ? CARD_CHOSEN : CARD_IDLE}`}
       >
+        {/* `name=""`: ảnh trang trí, tên dịch vụ ngay dưới đã nói đủ (trình đọc màn hình không đọc lặp) */}
+        <SpecialtyImage
+          src={item.anhChuyenKhoa}
+          name=""
+          className="mb-3.5 h-30 w-full border-b border-gray-100 object-contain"
+        />
         <div className="flex items-start justify-between gap-2">
           <h2
             className={`min-w-0 text-lg leading-snug font-semibold break-words text-gray-900 ${item.moTa ? '' : 'mb-4'}`}

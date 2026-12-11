@@ -65,6 +65,8 @@ interface ChangeMap {
     so_lan_no_show: number;
   };
   DoiChiNhanhBacSi: { truoc: BranchState; sau: BranchState };
+  // Đổi phạm vi dữ liệu: chi nhánh của Lễ tân hoặc của Quản trị viên Chi nhánh. `branchId` là chi nhánh MỚI.
+  DoiQuyen: { truoc: BranchState; sau: BranchState };
   DuyetThayDoiChiNhanh: {
     hieu_luc_tu: string;
     so_ngay_bao_truoc: number;
@@ -162,6 +164,7 @@ interface TargetMap {
   MoKhoaTaiKhoan: 'tai_khoan';
   MoKhoaNoShow: 'benh_nhan';
   DoiChiNhanhBacSi: 'tai_khoan';
+  DoiQuyen: 'tai_khoan';
   DuyetThayDoiChiNhanh: 'yeu_cau_thay_doi_chi_nhanh';
   TuChoiThayDoiChiNhanh: 'yeu_cau_thay_doi_chi_nhanh';
   RutThayDoiChiNhanh: 'yeu_cau_thay_doi_chi_nhanh';
