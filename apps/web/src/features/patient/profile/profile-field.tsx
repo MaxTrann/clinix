@@ -1,7 +1,14 @@
 import { ChevronDown, CircleAlert, Lock } from 'lucide-react';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import type { InputHTMLAttributes, ReactNode, Ref, RefObject } from 'react';
-import { GENDER_OPTIONS, type GenderOption } from './profile-format';
+import { DateField } from '../../../shared/masked-input/date-field';
+import { parseDisplayDate } from '../../../shared/masked-input/date-format';
+import { BIRTH_DATE_MIN } from './profile-errors';
+import {
+  GENDER_OPTIONS,
+  todayInVietnam,
+  type GenderOption,
+} from './profile-format';
 
 // Ô của form hồ sơ (patient F3; frame `432:2`): nhãn trên ô, dấu `*` cho ô bắt buộc, câu lỗi dưới ô.
 // Auth không xuất ô nhập của nó qua index.ts và bố cục này khác (không biểu tượng bên trái), nên module có ô riêng (TRACKING F3-B).
@@ -188,7 +195,9 @@ export interface BirthDateFieldProps {
   inputRef?: Ref<HTMLInputElement>;
 }
 
-// Ô Ngày sinh: ô văn bản dd/mm/yyyy (Q7), nhãn phụ "(dd/mm/yyyy)" luôn hiện (TRACKING F3-E), không `type=date`
+// Ô Ngày sinh: dd/mm/yyyy (Q7), nhãn phụ "(dd/mm/yyyy)" luôn hiện (TRACKING F3-E). Dùng ô ngày chung `DateField` (gõ có mặt nạ, nút lịch
+// mở bộ chọn của trình duyệt; luật UX1-61). State của form vẫn là CHỮ dd/mm/yyyy (qua `onTextChange`) để luật kiểm của form giữ nguyên:
+// chữ dở dang vẫn báo "Ngày sinh không hợp lệ." thay vì bị coi là ô trống. Bộ chọn giới hạn 01/01/1900 đến hôm nay (giờ Việt Nam).
 export function BirthDateField({
   value,
   onChange,
@@ -196,18 +205,35 @@ export function BirthDateField({
   error,
   inputRef,
 }: BirthDateFieldProps) {
+  const id = useId();
+  const errorId = `${id}-error`;
+  // Đọc đồng hồ một lần lúc tạo ô (không đọc trong lúc vẽ)
+  const [today] = useState(todayInVietnam);
   return (
-    <TextField
-      label="Ngày sinh"
-      labelHint="(dd/mm/yyyy)"
-      required={required}
-      maxLength={10}
-      autoComplete="off"
-      value={value}
-      error={error}
-      inputRef={inputRef}
-      onChange={(event) => onChange(event.target.value)}
-    />
+    <div>
+      <FieldLabel
+        id={id}
+        label="Ngày sinh"
+        labelHint="(dd/mm/yyyy)"
+        required={required}
+      />
+      <DateField
+        id={id}
+        value={parseDisplayDate(value) ?? ''}
+        // Chữ đi qua `onTextChange`; ISO chỉ là hệ quả của chữ nên bỏ qua để không gọi `onChange` hai lần
+        onChange={() => undefined}
+        onTextChange={onChange}
+        showInvalidMessage={false}
+        min={BIRTH_DATE_MIN}
+        max={today}
+        required={required}
+        inputRef={inputRef}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        className={`${CONTROL} ${error ? 'border-danger' : ''}`}
+      />
+      {error && <FieldError id={errorId}>{error}</FieldError>}
+    </div>
   );
 }
 

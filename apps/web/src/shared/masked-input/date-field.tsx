@@ -22,6 +22,12 @@ export interface DateFieldProps {
   // `YYYY-MM-DD` hoặc '' (giống `input type="date"` mà ô này thay thế): state và API của nơi gọi KHÔNG đổi
   value: string;
   onChange: (iso: string) => void;
+  // Tuỳ chọn: nhận chuỗi dd/mm/yyyy đang hiện sau mỗi lần sửa (kể cả dở dang hay ngày không tồn tại). Cho nơi giữ state dạng chữ
+  // (form hồ sơ bệnh nhân tự kiểm "Ngày sinh không hợp lệ" trên chữ đã gõ), để ô dở dang không bị coi như ô trống
+  onTextChange?: (text: string) => void;
+  // Mặc định ô tự báo "Ngày không tồn tại." ngay khi gõ đủ một ngày không có thật. Đặt `false` khi form tự kiểm và tự báo câu riêng
+  // dưới ô (form hồ sơ bệnh nhân), để không hiện hai câu lỗi cho cùng một ô
+  showInvalidMessage?: boolean;
   // Chỉ giới hạn bộ chọn gốc (như ô gốc); ngày gõ tay ngoài khoảng vẫn đi ra để form tự báo như trước (ví dụ "ngày đã qua")
   min?: string;
   max?: string;
@@ -47,6 +53,8 @@ export function DateField({
   id,
   value,
   onChange,
+  onTextChange,
+  showInvalidMessage = true,
   min,
   max,
   required,
@@ -68,13 +76,14 @@ export function DateField({
 
   const toIso = (shown: string) => parseDisplayDate(shown) ?? '';
   const shown = toIso(text) === value ? text : isoToDisplay(value);
-  const invalidDate = isCompleteInvalidDate(shown);
+  const invalidDate = showInvalidMessage && isCompleteInvalidDate(shown);
 
   // Đặt chuỗi và con trỏ ngay trong sự kiện: lúc React vẽ lại, node.value đã khớp nên React không đặt lại và con trỏ ở yên
   function commit(input: HTMLInputElement, next: string, caret: number) {
     input.value = next;
     input.setSelectionRange(caret, caret);
     setText(next);
+    onTextChange?.(next);
     const iso = toIso(next);
     if (iso !== value) onChange(iso);
   }

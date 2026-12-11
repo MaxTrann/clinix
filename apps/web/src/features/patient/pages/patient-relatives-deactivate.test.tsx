@@ -154,8 +154,8 @@ describe('nút "Ngừng sử dụng" (NT-23; Q10)', () => {
     expect(
       within(add)
         .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual(['Hủy', 'Thêm hồ sơ']);
+        .map((b) => b.getAttribute('aria-label') ?? b.textContent),
+    ).toEqual(['Chọn ngày', 'Hủy', 'Thêm hồ sơ']);
 
     // Nhiều form mở cùng lúc: mỗi form một nút, tên truy cập có họ tên của chính nó
     openEdit(TUAN);
@@ -172,9 +172,15 @@ describe('nút "Ngừng sử dụng" (NT-23; Q10)', () => {
 
     expect(
       buttons.map((b) => b.getAttribute('aria-label') ?? b.textContent),
-    ).toEqual([`Ngừng sử dụng hồ sơ ${BICH}`, 'Hủy', 'Lưu thay đổi']);
-    expect(buttons[0]).toHaveAttribute('type', 'button');
-    expect(buttons[0]).toHaveTextContent('Ngừng sử dụng');
+    ).toEqual([
+      // Nút lịch của ô Ngày sinh nằm trên, trong lưới ô nhập
+      'Chọn ngày',
+      `Ngừng sử dụng hồ sơ ${BICH}`,
+      'Hủy',
+      'Lưu thay đổi',
+    ]);
+    expect(buttons[1]).toHaveAttribute('type', 'button');
+    expect(buttons[1]).toHaveTextContent('Ngừng sử dụng');
     expect(fields.submit).toHaveAttribute('type', 'submit');
     // Gửi form (Enter ở một ô nhập) là LƯU, không mở hộp thoại
     fireEvent.submit(editFormOf(BICH));

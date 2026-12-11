@@ -67,8 +67,10 @@ describe('RelativeForm có leadingAction (NT-23)', () => {
     expect(
       within(form)
         .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Nút phụ', 'Hủy', 'Lưu thay đổi']);
+        .map(
+          (button) => button.getAttribute('aria-label') ?? button.textContent,
+        ),
+    ).toEqual(['Chọn ngày', 'Nút phụ', 'Hủy', 'Lưu thay đổi']);
 
     fireEvent.click(extra);
     await sleep();
@@ -87,8 +89,10 @@ describe('RelativeForm có leadingAction (NT-23)', () => {
     expect(
       within(form)
         .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Hủy', 'Thêm hồ sơ']);
+        .map(
+          (button) => button.getAttribute('aria-label') ?? button.textContent,
+        ),
+    ).toEqual(['Chọn ngày', 'Hủy', 'Thêm hồ sơ']);
   });
 });
 

@@ -133,13 +133,17 @@ describe('vào form sửa (HS-18, HS-21)', () => {
       if (index > 0) expect(follows(inOrder[index - 1], element)).toBe(true);
     });
     const tabbable = Array.from(
-      form().querySelectorAll('input, select, textarea, button, a[href]'),
+      form().querySelectorAll(
+        'input:not([tabindex="-1"]), select, textarea, button, a[href]',
+      ),
     );
     expect(tabbable).toEqual([
       nameInput(),
       phoneInput(),
       genderSelect(),
       birthInput(),
+      // Nút lịch của ô Ngày sinh (ô ngày gốc ẩn có tabindex=-1 nên không nằm trong thứ tự Tab)
+      within(form()).getByRole('button', { name: 'Chọn ngày' }),
       addressInput(),
       cancelButton(),
       saveButton(),
