@@ -31,6 +31,7 @@ const service = (overrides: Partial<ServiceItem>): ServiceItem => ({
   mucDatCoc: '100000.00',
   soBacSi: 2,
   moTa: null,
+  anhChuyenKhoa: null,
   ...overrides,
 });
 
@@ -216,5 +217,39 @@ describe('Bước 2: nhóm không có dịch vụ (THE-05, B2-03)', () => {
     expect(screen.queryByText(/Tiền cọc được trừ/)).toBeNull();
     // Chỉ còn danh sách `ol` của thanh bước
     expect(screen.getByRole('main').querySelector('ul')).toBeNull();
+  });
+});
+
+describe('Bước 2: ảnh chuyên khoa trên thẻ dịch vụ', () => {
+  const open = async (anhChuyenKhoa: string | null) => {
+    vi.mocked(api.getServiceGroups).mockResolvedValue({ items: [group({})] });
+    vi.mocked(api.getServices).mockResolvedValue({
+      items: [service({ anhChuyenKhoa })],
+    });
+    openAt('/dat-lich/nhom/1');
+    return cardOf('Tim mạch');
+  };
+
+  it('ANH-01 có ảnh: ảnh nằm trên tên, trang trí (alt rỗng), không làm đổi tên liên kết', async () => {
+    const card = await open('https://anh.example.invalid/tim-mach.png');
+
+    const image = card.querySelector('img') as HTMLImageElement;
+    expect(image).toHaveAttribute(
+      'src',
+      'https://anh.example.invalid/tim-mach.png',
+    );
+    expect(image).toHaveAttribute('alt', '');
+    expect(
+      image.compareDocumentPosition(
+        within(card).getByRole('heading', { level: 2 }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('ANH-02 không có ảnh: khung biểu tượng thay thế, không có thẻ img', async () => {
+    const card = await open(null);
+
+    expect(card.querySelector('img')).toBeNull();
+    expect(card.querySelector('svg')).not.toBeNull();
   });
 });

@@ -39,6 +39,7 @@ const service = (dichVuKhamId: string, ten: string): ServiceItem => ({
   mucDatCoc: '0.00',
   soBacSi: 1,
   moTa: null,
+  anhChuyenKhoa: null,
 });
 const CARDIO = service('10', 'Tim mạch');
 const INTERNAL = service('11', 'Nội tổng quát');

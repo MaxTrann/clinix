@@ -113,7 +113,7 @@ describe('B3 — GET /public/service-groups, /public/services (HTTP, AppModule, 
     ]);
   });
 
-  it('TBS-02: dịch vụ của nhóm ⇒ 200 đúng tám trường, soBacSi đếm bác sĩ công khai', async () => {
+  it('TBS-02: dịch vụ của nhóm ⇒ 200 đúng chín trường, soBacSi đếm bác sĩ công khai', async () => {
     const { body } = await get(
       `/public/services?nhomDichVuId=${groupId}&chiNhanhId=${branchId}`,
     ).expect(200);
@@ -127,6 +127,7 @@ describe('B3 — GET /public/service-groups, /public/services (HTTP, AppModule, 
         mucDatCoc: '50000.00',
         soBacSi: 1,
         moTa: null,
+        anhChuyenKhoa: null,
       },
     ]);
   });

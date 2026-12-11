@@ -1411,3 +1411,9 @@ Vite `127.0.0.1:5304`, proxy trỏ cổng chết, `/api` giả bằng `page.rout
 - Đại quyết bỏ, **đảo câu 6.6 (d)** (chốt Giữ ở đợt F14) và H11: menu tài khoản đã có "Trang của tôi" cùng đích, kể cả trong ngăn kéo màn hẹp; Figma cũng không có liên kết này.
 - Sửa `search/home/home-page.tsx`. Ca của auth đổi theo: AU-72 kiểm "Trang của tôi" trỏ về trang vai trò, AU-73 kiểm khách chỉ thấy "Đăng nhập"; BRT-08, LP-78, LP-108 nhận trang chủ đã đăng nhập bằng tiêu đề và nút tài khoản.
 - Kiểm ở máy: 124/124 ca của 5 tệp liên quan đạt, `tsc -b`, `eslint` sạch.
+
+## 17. Ảnh chuyên khoa trên thẻ dịch vụ ở bước 2 đặt lịch (11/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết, Trung review)
+
+- Đại chọn kiểu ảnh phía trên (giống thẻ chuyên khoa ở Trang chủ) sau khi xem hai bản minh họa.
+- `GET /public/services` thêm `anhChuyenKhoa` (ảnh của chuyên khoa mà dịch vụ thuộc về, `null` nếu không có); web dùng lại `SpecialtyImage`, không có ảnh thì hiện biểu tượng. Không migration.
+- Kiểm: ANH-01, ANH-02 (mã [đề xuất]); API unit 10746/10746, web 10963/10963, build; tích hợp và e2e của dịch vụ công khai đạt.
