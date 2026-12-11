@@ -1,13 +1,21 @@
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useRemote } from '../../../../shared/hooks/use-remote';
+import { todayVn } from '../../../../shared/schedule/week';
 import { useAdminScope } from '../../../admin';
 import type { AppointmentState } from '../common/appointment-status';
 import { isDateRangeValid, type DateRange } from '../common/date-range';
+import type { ShiftFilter } from '../common/shift-filter';
 import { useKeywordBox } from '../common/use-keyword-box';
 import { useListView } from '../common/use-list-view';
 import { getAdminAppointments } from './api/admin-appointments-api';
 import {
+  adminPeriodOf,
+  adminPeriodRange,
+  type AdminPeriod,
+} from './admin-periods';
+import {
+  countActiveFilters,
   hasActiveFilters,
   hasNonDateFilters,
   readFilters,
@@ -63,6 +71,7 @@ export function useAdminList() {
           chuyenKhoaId: filters.specialty,
           bacSiId: filters.doctor,
           dichVuKhamId: filters.service,
+          ca: filters.shift ?? undefined,
           tuNgay: filters.from,
           denNgay: filters.to,
           q,
@@ -76,6 +85,7 @@ export function useAdminList() {
       filters.specialty,
       filters.doctor,
       filters.service,
+      filters.shift ?? '',
       filters.from,
       filters.to,
       q,
@@ -121,6 +131,8 @@ export function useAdminList() {
   };
 
   const search = params.toString();
+  const activeCount = countActiveFilters(filters, q);
+  const dateOrderInvalid = !isDateRangeValid(dateInput);
   return {
     view,
     retry,
@@ -130,7 +142,12 @@ export function useAdminList() {
     page: filters.page,
     fromDate: dateInput.from,
     toDate: dateInput.to,
-    dateOrderInvalid: !isDateRangeValid(dateInput),
+    dateOrderInvalid,
+    // Nút mốc thời gian đang sáng, suy từ khoảng ngày ĐÃ ÁP DỤNG (không có khoá riêng trên URL)
+    period: adminPeriodOf(filters, todayVn()),
+    activeCount,
+    // Bật nút đặt lại cả khi chỉ có chữ CHƯA áp dụng (từ khoá một ký tự, khoảng ngày sai thứ tự)
+    canReset: activeCount > 0 || keyword.input !== '' || dateOrderInvalid,
     filtersActive: hasActiveFilters(filters, q),
     nonDateFilters: hasNonDateFilters(filters, q),
     // Chuỗi `search` hiện tại của danh sách (không có `q`): trang chi tiết dùng để khôi phục bộ lọc khi `Quay lại danh sách`
@@ -141,6 +158,12 @@ export function useAdminList() {
     setSpecialty: (value: string) => update({ specialty: value }),
     setDoctor: (value: string) => update({ doctor: value }),
     setService: (value: string) => update({ service: value }),
+    setShift: (value: ShiftFilter | null) => update({ shift: value }),
+    // Bấm một mốc thì bỏ chữ đang gõ dở ở hai ô ngày, kể cả khi khoảng đã áp dụng không đổi
+    setPeriod: (value: AdminPeriod) => {
+      setDraft(null);
+      update(adminPeriodRange(value, todayVn()));
+    },
     setFromDate: (value: string) => setDate('from', value),
     setToDate: (value: string) => setDate('to', value),
     setPage,

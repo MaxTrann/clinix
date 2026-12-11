@@ -28,6 +28,16 @@ afterEach(() => {
   cleanUpAdminAppointments();
 });
 
+const resetButtons = () =>
+  screen.getAllByRole('button', { name: LIST_TEXT.clearFilters });
+const pressed = (group: string) =>
+  within(screen.getByRole('group', { name: group }))
+    .getAllByRole('button')
+    .filter((button) => button.getAttribute('aria-pressed') === 'true')
+    .map((button) => button.textContent);
+const press = (name: string) =>
+  fireEvent.click(screen.getByRole('button', { name }));
+
 const optionsOf = (select: HTMLElement) =>
   within(select)
     .getAllByRole('option')
@@ -139,7 +149,7 @@ const follows = (before: HTMLElement, after: HTMLElement) =>
   );
 
 describe('bộ lọc theo Figma 511:2 và cột Thanh toán (F12)', () => {
-  it('UIF-08 hàng 1 = ô tìm + `Từ ngày` + `Đến ngày`, hàng 2 = năm ô chọn đúng thứ tự Figma (DMT-04: ô `Thanh toán` chưa dùng được đã bỏ); ô tìm bo vừa (không hình viên thuốc); mỗi ô chọn có mũi tên tự vẽ', async () => {
+  it('UIF-08 hàng chính = tìm, thời gian khám, `Từ ngày`, `Đến ngày`, ca khám, đặt lại; hàng ô chọn = năm ô đúng thứ tự Figma, chia đều không để cột trống (DMT-04: ô `Thanh toán` đã bỏ); ô tìm bo vừa; mỗi ô chọn có mũi tên tự vẽ', async () => {
     renderAdminAppointments(LIST_URL);
     await listLoaded();
     const row2 = [
@@ -156,18 +166,24 @@ describe('bộ lọc theo Figma 511:2 và cột Thanh toán (F12)', () => {
     for (let i = 1; i < row2.length; i += 1) {
       expect(follows(row2[i - 1], row2[i])).toBe(true);
     }
-    // Hàng 1 đứng TRƯỚC mọi ô của hàng 2
-    const row1 = [searchBox(), field('Từ ngày'), field('Đến ngày')];
-    expect(follows(row1[0], row1[1])).toBe(true);
-    expect(follows(row1[1], row1[2])).toBe(true);
-    expect(follows(row1[2], row2[0])).toBe(true);
-    // Ô tìm và hai ô ngày chung MỘT hàng lưới; năm ô chọn chung một hàng lưới khác
-    expect(row1[0].closest('.grid')).toBe(row1[1].closest('.grid'));
-    expect(row1[1].closest('.grid')).toBe(row1[2].closest('.grid'));
-    expect(row2[0].closest('.grid')).toBe(row2[4].closest('.grid'));
-    // Lưới chia đúng bằng số ô, không để cột trống ở cuối hàng
-    expect(row2[0].closest('.grid')).toHaveClass('lg:grid-cols-5');
-    expect(row1[0].closest('.grid')).not.toBe(row2[0].closest('.grid'));
+    // Hàng chính đứng TRƯỚC mọi ô chọn, đúng thứ tự Đại duyệt 11/12/2026
+    const row1 = [
+      searchBox(),
+      screen.getByRole('group', { name: 'Thời gian khám' }),
+      field('Từ ngày'),
+      field('Đến ngày'),
+      screen.getByRole('group', { name: 'Ca khám' }),
+      screen.getByRole('button', { name: 'Đặt lại bộ lọc' }),
+    ];
+    for (let i = 1; i < row1.length; i += 1) {
+      expect(follows(row1[i - 1], row1[i]), `ô thứ ${i + 1}`).toBe(true);
+    }
+    expect(follows(row1[row1.length - 1], row2[0])).toBe(true);
+    // Năm ô chọn nằm chung MỘT hàng chia đều (`flex-1`): thiếu chỗ thì xuống dòng và ô còn lại giãn kín, không có cột trống
+    const selectRow = row2[0].closest('.flex-wrap');
+    expect(selectRow).toBe(row2[4].closest('.flex-wrap'));
+    expect(selectRow?.children).toHaveLength(row2.length);
+    expect(selectRow).toHaveClass('*:flex-1');
     // Nhãn nhìn thấy "Tìm kiếm" đứng trên ô tìm
     expect(screen.getByText('Tìm kiếm', { selector: 'p' })).toBeVisible();
     // Ô tìm của Quản trị viên bo vừa, không phải hình viên thuốc của Bệnh nhân
@@ -505,7 +521,7 @@ describe('trang, giữ bảng cũ, rỗng, lỗi', () => {
     ).toBeInTheDocument();
   });
 
-  it('AQL-09 rỗng ba câu: không lọc ⇒ "Chưa có lịch hẹn nào."; chỉ khoảng ngày ⇒ "trong khoảng ngày đã chọn"; có bộ lọc khác ⇒ "khớp bộ lọc" kèm `Xóa lọc` đưa về mặc định', async () => {
+  it('AQL-09 rỗng ba câu: không lọc ⇒ "Chưa có lịch hẹn nào."; chỉ khoảng ngày ⇒ "trong khoảng ngày đã chọn"; có bộ lọc khác ⇒ "khớp bộ lọc" kèm `Đặt lại bộ lọc` đưa về mặc định', async () => {
     const { api } = renderAdminAppointments(LIST_URL, {
       before: (fake) => {
         fake.appointments = [];
@@ -514,7 +530,9 @@ describe('trang, giữ bảng cũ, rỗng, lỗi', () => {
     expect(
       await screen.findByText('Chưa có lịch hẹn nào.'),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Xóa lọc' })).toBeNull();
+    // Không lọc gì: chỉ có nút của thẻ lọc, đang mờ
+    expect(resetButtons()).toHaveLength(1);
+    expect(resetButtons()[0]).toBeDisabled();
 
     fireEvent.change(field('Từ ngày'), { target: { value: '2026-10-20' } });
     expect(
@@ -527,7 +545,8 @@ describe('trang, giữ bảng cũ, rỗng, lỗi', () => {
     expect(
       await screen.findByText('Không có lịch hẹn nào khớp bộ lọc.'),
     ).toBeInTheDocument();
-    const clears = screen.getAllByRole('button', { name: 'Xóa lọc' });
+    const clears = resetButtons();
+    expect(clears).toHaveLength(2);
     fireEvent.click(clears[clears.length - 1]);
     await waitFor(() => expect(lastAdminListQuery(api)).toEqual({ page: '1' }));
     expect(field('Từ ngày')).toHaveValue('');
@@ -631,7 +650,7 @@ describe('nguồn ô chọn, kho trình duyệt, URL', () => {
     expect(window.location.href).not.toContain('0901234567');
   });
 
-  it('AQL-17 bộ lọc KHÔNG cá nhân được ghi lên URL, `q` KHÔNG; `Xóa lọc` làm sạch URL', async () => {
+  it('AQL-17 bộ lọc KHÔNG cá nhân được ghi lên URL, `q` KHÔNG; `Đặt lại bộ lọc` làm sạch URL', async () => {
     const { api, router } = renderAdminAppointments(LIST_URL);
     await listLoaded();
     fireEvent.change(field('Trạng thái lịch'), { target: { value: 'DaHuy' } });
@@ -644,8 +663,8 @@ describe('nguồn ô chọn, kho trình duyệt, URL', () => {
     fireEvent.change(searchBox(), { target: { value: 'Nguyễn' } });
     await waitFor(() => expect(lastAdminListQuery(api)?.q).toBe('Nguyễn'));
     expect(router.state.location.search).not.toContain('Nguy');
-    // Bảng rỗng (lịch mẫu là `Đã xác nhận`, đang lọc `Đã hủy`): có hai nút `Xóa lọc` (khung lọc và câu rỗng), bấm nút đầu
-    fireEvent.click(screen.getAllByRole('button', { name: 'Xóa lọc' })[0]);
+    // Bảng rỗng (lịch mẫu là `Đã xác nhận`, đang lọc `Đã hủy`): có hai nút đặt lại (thẻ lọc và câu rỗng), bấm nút đầu
+    fireEvent.click(resetButtons()[0]);
     await waitFor(() => expect(router.state.location.search).toBe(''));
   });
 
@@ -672,5 +691,126 @@ describe('nguồn ô chọn, kho trình duyệt, URL', () => {
     );
     await listLoaded();
     expect(adminListQueries(garbage.api)).toEqual([{ page: '1' }]);
+  });
+});
+
+// Bộ lọc làm lại theo hình Đại duyệt 11/12/2026. 10:00 ngày 18/10/2026 (Chủ nhật) giờ Việt Nam: tuần này là 12/10 đến 18/10, tháng này là 01/10 đến 31/10
+const setSunday = () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-10-18T03:00:00.000Z'));
+};
+
+describe('thời gian khám, ca khám, đặt lại bộ lọc', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('AQL-18 mốc `Thời gian khám` đặt `Từ ngày`, `Đến ngày`; `Tất cả` xoá hai ô; nút sáng suy từ khoảng đang áp dụng; URL không có khoá riêng cho mốc', async () => {
+    setSunday();
+    const { api, router } = renderAdminAppointments(LIST_URL);
+    await listLoaded();
+    expect(pressed('Thời gian khám')).toEqual(['Tất cả']);
+
+    for (const [name, tuNgay, denNgay] of [
+      ['Hôm nay', '2026-10-18', '2026-10-18'],
+      ['Tuần này', '2026-10-12', '2026-10-18'],
+      ['Tháng này', '2026-10-01', '2026-10-31'],
+    ]) {
+      press(name);
+      await waitFor(() =>
+        expect(lastAdminListQuery(api)).toEqual({
+          page: '1',
+          tuNgay,
+          denNgay,
+        }),
+      );
+      expect(router.state.location.search).toBe(
+        `?tuNgay=${tuNgay}&denNgay=${denNgay}`,
+      );
+      expect(pressed('Thời gian khám')).toEqual([name]);
+    }
+    expect(field('Từ ngày')).toHaveValue('01/10/2026');
+    expect(field('Đến ngày')).toHaveValue('31/10/2026');
+
+    // Tự gõ một khoảng không trùng mốc nào: không nút nào sáng
+    fireEvent.change(field('Đến ngày'), { target: { value: '2026-10-20' } });
+    await waitFor(() =>
+      expect(lastAdminListQuery(api)?.denNgay).toBe('2026-10-20'),
+    );
+    expect(pressed('Thời gian khám')).toEqual([]);
+
+    press('Tất cả');
+    await waitFor(() => expect(lastAdminListQuery(api)).toEqual({ page: '1' }));
+    expect(router.state.location.search).toBe('');
+    expect(field('Từ ngày')).toHaveValue('');
+    expect(pressed('Thời gian khám')).toEqual(['Tất cả']);
+  });
+
+  it('AQL-18 bấm một mốc bỏ khoảng ngày đang gõ dở (sai thứ tự), kể cả mốc đang sáng', async () => {
+    setSunday();
+    const { api } = renderAdminAppointments(LIST_URL);
+    await listLoaded();
+    press('Hôm nay');
+    await waitFor(() =>
+      expect(lastAdminListQuery(api)?.tuNgay).toBe('2026-10-18'),
+    );
+    fireEvent.change(field('Đến ngày'), { target: { value: '2026-10-01' } });
+    expect(
+      await screen.findByText('Đến ngày phải sau hoặc bằng Từ ngày.'),
+    ).toBeInTheDocument();
+    press('Hôm nay');
+    expect(
+      screen.queryByText('Đến ngày phải sau hoặc bằng Từ ngày.'),
+    ).toBeNull();
+    expect(field('Đến ngày')).toHaveValue('18/10/2026');
+  });
+
+  it('AQL-19 `Ca khám` gửi `ca`, ghi URL, `Cả ngày` bỏ `ca`; không có `Tối`; URL `ca=CaToi` bị bỏ; Quản trị viên Chi nhánh cũng lọc được', async () => {
+    const { api, router } = renderAdminAppointments(`${LIST_URL}?ca=CaToi`, {
+      scope: BRANCH_SCOPE,
+    });
+    await listLoaded();
+    expect(lastAdminListQuery(api)).toEqual({ page: '1' });
+    expect(pressed('Ca khám')).toEqual(['Cả ngày']);
+    expect(screen.queryByRole('button', { name: /Tối/ })).toBeNull();
+
+    press('Chiều');
+    await waitFor(() =>
+      expect(lastAdminListQuery(api)).toEqual({ page: '1', ca: 'CaChieu' }),
+    );
+    expect(router.state.location.search).toBe('?ca=CaChieu');
+    expect(pressed('Ca khám')).toEqual(['Chiều']);
+    press('Sáng');
+    await waitFor(() => expect(lastAdminListQuery(api)?.ca).toBe('CaSang'));
+    press('Cả ngày');
+    await waitFor(() => expect(lastAdminListQuery(api)).toEqual({ page: '1' }));
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('AQL-20 `Đặt lại bộ lọc` đếm từng bộ lọc (hai ô ngày là một), đưa mọi ô và URL về mặc định', async () => {
+    const { api, router } = renderAdminAppointments(LIST_URL);
+    await listLoaded();
+    expect(resetButtons()[0]).toBeDisabled();
+
+    fireEvent.change(field('Từ ngày'), { target: { value: '2026-10-01' } });
+    fireEvent.change(field('Đến ngày'), { target: { value: '2026-10-31' } });
+    await waitFor(() =>
+      expect(resetButtons()[0]).toHaveAccessibleDescription(
+        '1 bộ lọc đang bật',
+      ),
+    );
+    press('Sáng');
+    fireEvent.change(searchBox(), { target: { value: 'Nguyễn' } });
+    await waitFor(() =>
+      expect(resetButtons()[0]).toHaveAccessibleDescription(
+        '3 bộ lọc đang bật',
+      ),
+    );
+
+    fireEvent.click(resetButtons()[0]);
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    await waitFor(() => expect(lastAdminListQuery(api)).toEqual({ page: '1' }));
+    expect(searchBox()).toHaveValue('');
+    expect(field('Từ ngày')).toHaveValue('');
+    expect(pressed('Ca khám')).toEqual(['Cả ngày']);
+    expect(resetButtons()[0]).toBeDisabled();
   });
 });

@@ -5929,3 +5929,47 @@ Từ 10/11/2026 (P2) cả tám cổng có bản `Noop` mặc định (`appointme
 ## 9. Bỏ chú thích "mô phỏng" ở Bước 5 đặt lịch (10/12/2026; Đại chốt, Claude Code (Claude Sonnet 5.5) sửa; chỉ web)
 
 - Bỏ câu "Chính sách cọc là giá trị đề xuất mô phỏng, chưa phải quy định chính thức của CLINIX." (chép từ Figma) khỏi `wizard/confirm/cost-card.tsx`; XNS-04 đổi sang khẳng định câu không còn.
+
+## 10. Làm lại thẻ lọc ba trang lịch hẹn: Quản trị viên, Lễ tân, Bác sĩ (chưa có issue; Đại duyệt hình 11/12/2026; Claude Code (Claude Sonnet 5.5) viết; nhánh `feat/booking-loc-lich-hen` trên `origin/main` `b1056b6`; API và web; chờ Đại commit và mở PR, Trung review)
+
+**Đã làm**
+
+- **API** (`appointments/lists`): danh sách của Quản trị viên và Lễ tân nhận thêm `ca` tuỳ chọn, kiểm theo `CA_LAM_VIEC` như trang Bác sĩ (giá trị lạ trả 400). Chỉ nối `khung_gio` → `lich_lam_viec` khi có `ca`; câu đếm và câu lấy trang dùng chung điều kiện; phạm vi chi nhánh vẫn nằm trong SQL. Phần nối và điều kiện chuyển sang `list-query.sql.ts` để trang Bác sĩ dùng lại. Không đổi DB.
+- **Web, phần chung** (`appointments/common`): `FilterCard` chia dòng theo bề rộng của thẻ (container query); `SegmentedControl` cho "Thời gian khám" và "Ca khám" (`role="group"`, `aria-pressed`); nút "Đặt lại bộ lọc" luôn hiện, khoá khi không có gì để đặt lại, kèm số bộ lọc đang bật; mọi ô cao `h-10`. Xoá hai file `date-chips.tsx`.
+- **Quản trị viên:** hàng 1 Tìm kiếm, Thời gian khám (Tất cả, Hôm nay, Tuần này, Tháng này), Từ ngày, Đến ngày, Ca khám, Đặt lại; hàng 2 năm ô chọn bằng nhau. Nút sáng suy từ Từ/Đến đang áp dụng, không thêm tham số URL; `ca` lên URL.
+- **Lễ tân:** thêm Ca khám; Từ/Đến luôn hiện khoảng đang áp dụng, sửa một ô thì về "Khoảng ngày"; ba ô Chuyên khoa, Bác sĩ, Trạng thái lịch có nhãn.
+- **Bác sĩ** (chỉ web): "Ca khám" thành nhóm nút, không còn "Ca tối" trong bộ lọc. URL cũ mang `ca=CaToi` được bỏ qua (hiện "Cả ngày", không gửi API). API vẫn nhận `CaToi`; nhãn ca ở bảng giữ nguyên.
+
+**Quyết định**
+
+- Lễ tân bấm "Khoảng ngày" thì GIỮ khoảng đang hiện (giống trang Bác sĩ), muốn mọi ngày thì xoá hai ô: Đại chọn 11/12/2026 (phiên theo dõi chuyển lời). Ca LTL-04 đổi theo.
+- Các điểm sau là đề xuất của Claude, phiên theo dõi duyệt cùng kế hoạch: số trên nút tính Từ và Đến là một, gồm cả tab trạng thái và "Sắp xếp" của Bác sĩ; nút "Xóa lọc" trong khung rỗng đổi thành "Đặt lại bộ lọc"; một chiều cao `h-10` cho mọi ô lọc.
+
+**Lệch Figma có chủ ý** (theo hình Đại duyệt, thư mục `MINH_HOA_LOC_LICH_HEN` ở repo tài liệu)
+
+1. Bố cục thẻ lọc của cả ba trang làm mới, không theo frame cũ.
+2. Mốc thời gian và "Ca khám" là nhóm nút liền khối (màu theo ADR 0004), thay chip rời và ô chọn.
+3. Bộ lọc không có "Ca tối".
+4. Một chiều cao ô `h-10`, bỏ số đo theo từng frame của F12b.
+5. "Đặt lại bộ lọc" luôn hiện, thay "Xóa lọc" chỉ hiện khi đang lọc.
+6. Quản trị viên có thêm mốc thời gian và Ca khám; Lễ tân có thêm Ca khám, nhãn ô chọn và hai ô ngày luôn hiện.
+
+**Ngưỡng chia dòng** (bề rộng nội dung thẻ; trong ngoặc là bề rộng cửa sổ xấp xỉ, có thanh bên)
+
+- Quản trị viên, Lễ tân: một dòng từ 1600 px (khoảng 1910); hai dòng từ 920 px (khoảng 1230). Ô tìm tối thiểu 455 px để chữ gợi ý của Lễ tân không bị cắt.
+- Bác sĩ: một dòng từ 1790 px (khoảng 2100); hai dòng từ 960 px (khoảng 1270). Ở 1920 px trang Bác sĩ là hai dòng kín vì không đủ chỗ cho bảy ô.
+- Dưới 370 px, Từ ngày và Đến ngày xếp dọc.
+
+**Kiểm** (11/12/2026, MySQL 8.4 tạm)
+
+- API: unit danh sách 25 file, 494 ca; tích hợp danh sách 8 file, 136 ca; e2e ba trang 3 file, 74 ca; oxlint và build sạch; 6 đột biến đều làm test đỏ.
+- Web: cả bộ 650 file, 10980 ca đạt (trước khi chỉnh ngưỡng chia dòng); sau khi chỉnh chạy lại nhóm lịch hẹn 126 file, 2365 ca đạt; kiểm kiểu, eslint, prettier, build sạch; 14 đột biến đều làm test đỏ.
+- jscpd: 2,31 % dòng trùng (bản `HEAD` 2,28 %, ngưỡng 3 %).
+- Đo ở Chrome chạy ẩn với dữ liệu seed mẫu: ở 1280, 1366, 1440, 1920, 2340 px cả ba trang không cuộn ngang, không chữ bị cắt, không dòng nào để trống. Ngưỡng chia dòng chỉ kiểm bằng trình duyệt (happy-dom không dựng bố cục).
+- Mã ca mới [đề xuất]: DSV-17, LTL-18, LTL-19, AQL-18, AQL-19, AQL-20, DAF-15, DAF-16. Ca sửa theo nhãn, bố cục mới: LTL-04, LTL-06, LTL-09, LTL-12, LTL-13, LTL-16, AQL-09, AQL-17, DAF-07, DAF-10 đến DAF-14, DAL-11, UIF-08, UIF-10, UIF-16.
+
+**Còn lại, không sửa trong PR này**
+
+- Trên điện thoại (480 px trở xuống) chữ gợi ý của ô tìm bị cắt ở trang Lễ tân và Quản trị viên, nhóm "Thời gian khám" xuống hai dòng (vẫn kín dòng).
+- Khung hẹp còn cuộn ngang do bảng kết quả, ví dụ Quản trị viên ở 1024 px lệch 21 px; PR này không đổi mã bảng.
+- Đồng bộ Figma và đặc tả 2.4 do Đại làm.

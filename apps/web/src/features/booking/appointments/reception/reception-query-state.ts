@@ -8,11 +8,12 @@ import {
   type DatePreset,
 } from '../common/date-presets';
 import { isCalendarDate, isDateRangeValid } from '../common/date-range';
+import { readShiftFilter, type ShiftFilter } from '../common/shift-filter';
 import { DATE_PRESETS } from './date-presets';
 
 // Bộ lọc KHÔNG cá nhân của "Quản lý lịch hẹn" của Lễ tân (booking F12b; F8 để ở bộ nhớ trang, F12b đưa lên URL như `admin-query-state.ts` của F10 và `doctor-query-state.ts` của F11:
 // trang chi tiết Lễ tân giờ là TRANG riêng nên quay lại danh sách không được mất bộ lọc; Đại duyệt 14/11/2026, TRACKING 3.42 câu (h)). Hàm thuần: đọc từ và ghi vào `URLSearchParams`.
-// CHỈ chip ngày (hay khoảng ngày), trạng thái, chuyên khoa, bác sĩ và trang nằm trên URL (mã trạng thái, id số, ngày: không phải dữ liệu cá nhân); từ khoá `q` (tên, SĐT bệnh nhân) KHÔNG
+// CHỈ chip ngày (hay khoảng ngày), ca khám, trạng thái, chuyên khoa, bác sĩ và trang nằm trên URL (mã ca, mã trạng thái, id số, ngày: không phải dữ liệu cá nhân); từ khoá `q` (tên, SĐT bệnh nhân) KHÔNG
 // BAO GIỜ lên URL hay kho trình duyệt (nếp F1, F8) nên ở bộ nhớ của trang và mất khi quay lại từ chi tiết. Tên khoá URL trùng tên tham số API (riêng `khoang` là chip ngày, như Bác sĩ).
 // URL là dữ liệu NGƯỜI DÙNG SỬA ĐƯỢC: mọi giá trị đọc ra đều được kiểm lại, sai dạng thì bỏ như không có.
 export interface ReceptionFilters {
@@ -21,9 +22,11 @@ export interface ReceptionFilters {
   // Khoảng ngày của `range` ĐÃ ÁP DỤNG lên truy vấn (luôn hợp lệ: đầu trống thì không ràng buộc đầu đó); vô nghĩa với chip khác
   from: string;
   to: string;
-  // null = `Tất cả trạng thái`
+  // null = `Cả ngày` ở ô `Ca khám`
+  shift: ShiftFilter | null;
+  // null = `Tất cả` ở ô `Trạng thái lịch`
   status: AppointmentState | null;
-  // '' = `Tất cả bác sĩ`, `Tất cả chuyên khoa`
+  // '' = `Tất cả` ở ô `Bác sĩ`, `Chuyên khoa`
   doctor: string;
   specialty: string;
   page: number;
@@ -33,6 +36,7 @@ export const EMPTY_FILTERS: ReceptionFilters = {
   preset: 'today',
   from: '',
   to: '',
+  shift: null,
   status: null,
   doctor: '',
   specialty: '',
@@ -88,6 +92,7 @@ export function readFilters(params: URLSearchParams): ReceptionFilters {
     preset,
     from,
     to,
+    shift: readShiftFilter(params.get('ca')),
     status: isAppointmentState(status) ? status : null,
     doctor: id('bacSiId'),
     specialty: id('chuyenKhoaId'),
@@ -103,6 +108,7 @@ export function writeFilters(filters: ReceptionFilters): URLSearchParams {
     ['khoang', presetSlug(filters.preset)],
     ['tuNgay', isRange ? filters.from : ''],
     ['denNgay', isRange ? filters.to : ''],
+    ['ca', filters.shift ?? ''],
     ['trangThai', filters.status ?? ''],
     ['chuyenKhoaId', filters.specialty],
     ['bacSiId', filters.doctor],
@@ -120,6 +126,7 @@ export function hasNonDateFilters(
   q: string,
 ): boolean {
   return (
+    filters.shift !== null ||
     filters.status !== null ||
     filters.doctor !== '' ||
     filters.specialty !== '' ||
@@ -127,7 +134,7 @@ export function hasNonDateFilters(
   );
 }
 
-// Có gì khác mặc định không (không tính trang): hiện nút `Xóa lọc` (Figma `494:2`; `479:2` ở mặc định không có nút này). Chip khác `Hôm nay` cũng là "đang lọc".
+// Có gì khác mặc định không (không tính trang): nút `Đặt lại bộ lọc` bật. Chip khác `Hôm nay` cũng là "đang lọc".
 export function hasActiveFilters(
   filters: ReceptionFilters,
   q: string,
@@ -135,4 +142,19 @@ export function hasActiveFilters(
   return (
     filters.preset !== EMPTY_FILTERS.preset || hasNonDateFilters(filters, q)
   );
+}
+
+// Số trên nút `Đặt lại bộ lọc`: mỗi bộ lọc khác mặc định tính 1; mốc thời gian cùng `Từ ngày`, `Đến ngày` là MỘT bộ lọc
+export function countActiveFilters(
+  filters: ReceptionFilters,
+  q: string,
+): number {
+  return [
+    filters.preset !== EMPTY_FILTERS.preset,
+    filters.shift !== null,
+    q !== '',
+    filters.specialty !== '',
+    filters.doctor !== '',
+    filters.status !== null,
+  ].filter(Boolean).length;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  countActiveFilters,
   EMPTY_FILTERS,
   hasActiveFilters,
   hasNonDateFilters,
@@ -84,7 +85,7 @@ describe('booking F11 — bộ lọc của Bác sĩ trên URL', () => {
       ...EMPTY_FILTERS,
       from: '2026-10-12',
       to: '2026-10-18',
-      shift: 'CaToi',
+      shift: 'CaChieu',
     };
     expect(read(writeFilters(range).toString())).toEqual(range);
     // Một đầu vẫn hợp lệ
@@ -104,6 +105,8 @@ describe('booking F11 — bộ lọc của Bác sĩ trên URL', () => {
     ['trangThai=daxacnhan', { status: null }],
     ['trangThai=', { status: null }],
     ['ca=Sang', { shift: null }],
+    // API còn nhận `CaToi` nhưng giao diện chỉ có Sáng, Chiều: URL cũ đọc như không lọc ca
+    ['ca=CaToi', { shift: null }],
     ['ca=constructor', { shift: null }],
     ['sapXep=CuNhat', { sort: 'CuNhat' }],
     ['sapXep=cunhat', { sort: 'MoiNhat' }],
@@ -155,11 +158,11 @@ describe('booking F11 — bộ lọc của Bác sĩ trên URL', () => {
     expect(hasNonDateFilters({ ...EMPTY_FILTERS, status: 'DaHuy' }, '')).toBe(
       true,
     );
-    expect(hasNonDateFilters({ ...EMPTY_FILTERS, shift: 'CaToi' }, '')).toBe(
+    expect(hasNonDateFilters({ ...EMPTY_FILTERS, shift: 'CaChieu' }, '')).toBe(
       true,
     );
     expect(hasNonDateFilters(EMPTY_FILTERS, 'Lan')).toBe(true);
-    // Thứ tự, chip ngày và khoảng ngày không lọc bớt "loại" dòng nhưng đã khác mặc định (hiện `Xóa lọc`)
+    // Thứ tự, chip ngày và khoảng ngày không lọc bớt "loại" dòng nhưng đã khác mặc định (nút đặt lại bật)
     for (const patch of [
       { sort: 'CuNhat' },
       { preset: 'today' },
@@ -172,5 +175,33 @@ describe('booking F11 — bộ lọc của Bác sĩ trên URL', () => {
     }
     // Trang khác 1 không phải bộ lọc
     expect(hasActiveFilters({ ...EMPTY_FILTERS, page: 4 }, '')).toBe(false);
+  });
+});
+
+describe('số bộ lọc đang bật', () => {
+  it('DAF-15 mặc định 0; mốc cùng hai ô ngày tính MỘT; trạng thái, ca, sắp xếp, từ khoá mỗi thứ thêm một', () => {
+    expect(countActiveFilters(EMPTY_FILTERS, '')).toBe(0);
+    expect(countActiveFilters({ ...EMPTY_FILTERS, page: 7 }, '')).toBe(0);
+    expect(countActiveFilters({ ...EMPTY_FILTERS, preset: 'today' }, '')).toBe(
+      1,
+    );
+    expect(
+      countActiveFilters(
+        { ...EMPTY_FILTERS, from: '2026-10-01', to: '2026-10-31' },
+        '',
+      ),
+    ).toBe(1);
+    expect(
+      countActiveFilters(
+        {
+          ...EMPTY_FILTERS,
+          preset: 'week',
+          status: 'DaHuy',
+          shift: 'CaSang',
+          sort: 'CuNhat',
+        },
+        'Lan',
+      ),
+    ).toBe(5);
   });
 });

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   advanceClock,
@@ -7,6 +7,7 @@ import {
 import {
   chip,
   cleanUpReceptionPage,
+  currentUrl,
   lastListQuery,
   listQueries,
   loaded,
@@ -19,7 +20,7 @@ import { apiErrorResponse } from '../../testing/fake-appointment-list-api';
 import { makeReceptionAppointments } from '../../testing/fake-reception-api';
 import { LIST_TEXT } from './list-messages';
 
-// booking F8: chip ngày (LTL-01…LTL-04), ô tìm (LTL-05) và các ô chọn (LTL-13). Mã LTL là [đề xuất] (PLAN booking mục 7.34). API giả CHỈ lọc `q` và `trangThai`: các ca bộ lọc
+// booking F8: chip ngày (LTL-01…LTL-04), ô tìm (LTL-05), các ô chọn (LTL-13), ca khám (LTL-18) và nút đặt lại (LTL-19). Mã LTL là [đề xuất] (PLAN booking mục 7.34). API giả CHỈ lọc `q` và `trangThai`: các ca bộ lọc
 // khẳng định truy vấn đã GỬI, không khẳng định kết quả lọc.
 afterEach(cleanUpReceptionPage);
 
@@ -115,18 +116,32 @@ describe('chip ngày theo giờ Việt Nam', () => {
     expect(listQueries(api)).toHaveLength(calls);
   });
 
-  it('LTL-04 Khoảng ngày: hai ô Từ ngày, Đến ngày chỉ hiện khi chọn chip này; chưa nhập thì KHÔNG gửi tuNgay, denNgay; chip được tô', async () => {
+  it('LTL-04 hai ô Từ ngày, Đến ngày LUÔN hiện khoảng đang áp dụng; `Khoảng ngày` GIỮ khoảng đó (không gọi lại API); xoá hai ô là mọi ngày', async () => {
     setNow(SUNDAY);
     const { api } = renderReceptionPage();
     await loaded();
-    expect(screen.queryByLabelText('Từ ngày')).toBeNull();
-    expect(screen.queryByLabelText('Đến ngày')).toBeNull();
+    expect(screen.getByLabelText('Từ ngày')).toHaveValue('18/10/2026');
+    expect(screen.getByLabelText('Đến ngày')).toHaveValue('18/10/2026');
 
+    const calls = listQueries(api).length;
     fireEvent.click(chip('Khoảng ngày'));
+    await waitFor(() =>
+      expect(chip('Khoảng ngày')).toHaveAttribute('aria-pressed', 'true'),
+    );
+    expect(screen.getByLabelText('Từ ngày')).toHaveValue('18/10/2026');
+    expect(screen.getByLabelText('Đến ngày')).toHaveValue('18/10/2026');
+    expect(listQueries(api)).toHaveLength(calls);
+
+    fireEvent.change(screen.getByLabelText('Từ ngày'), {
+      target: { value: '' },
+    });
+    await waitFor(() =>
+      expect(lastListQuery(api)).toEqual({ page: '1', denNgay: '2026-10-18' }),
+    );
+    fireEvent.change(screen.getByLabelText('Đến ngày'), {
+      target: { value: '' },
+    });
     await waitFor(() => expect(lastListQuery(api)).toEqual({ page: '1' }));
-    expect(chip('Khoảng ngày')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByLabelText('Từ ngày')).toBeInTheDocument();
-    expect(screen.getByLabelText('Đến ngày')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Từ ngày'), {
       target: { value: '2026-10-01' },
@@ -146,11 +161,33 @@ describe('chip ngày theo giờ Việt Nam', () => {
     );
   });
 
+  it('LTL-04 sửa một ô ngày khi đang ở `Hôm nay` thì về `Khoảng ngày`, đầu kia giữ ngày đang hiện', async () => {
+    setNow(SUNDAY);
+    const { api } = renderReceptionPage();
+    await loaded();
+    fireEvent.change(screen.getByLabelText('Đến ngày'), {
+      target: { value: '2026-10-25' },
+    });
+    await waitFor(() =>
+      expect(lastListQuery(api)).toEqual({
+        page: '1',
+        tuNgay: '2026-10-18',
+        denNgay: '2026-10-25',
+      }),
+    );
+    expect(chip('Khoảng ngày')).toHaveAttribute('aria-pressed', 'true');
+    expect(chip('Hôm nay')).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('LTL-04 Đến ngày trước Từ ngày ⇒ không gọi API, báo lỗi dưới ô; sửa lại thì gọi', async () => {
     setNow(SUNDAY);
     const { api } = renderReceptionPage();
     await loaded();
-    fireEvent.click(chip('Khoảng ngày'));
+    // Hôm nay là 18/10: đặt `Đến ngày` trước để `Từ ngày` 20/10 là khoảng hợp lệ
+    fireEvent.change(screen.getByLabelText('Đến ngày'), {
+      target: { value: '2026-10-25' },
+    });
+    await waitFor(() => expect(lastListQuery(api)?.denNgay).toBe('2026-10-25'));
     fireEvent.change(screen.getByLabelText('Từ ngày'), {
       target: { value: '2026-10-20' },
     });
@@ -296,7 +333,9 @@ describe('ô chọn chuyên khoa, bác sĩ, trạng thái', () => {
     );
     fireEvent.change(select('Chuyên khoa'), { target: { value: '2' } });
     await waitFor(() => expect(lastListQuery(api)?.chuyenKhoaId).toBe('2'));
-    fireEvent.change(select('Trạng thái'), { target: { value: 'DaXacNhan' } });
+    fireEvent.change(select('Trạng thái lịch'), {
+      target: { value: 'DaXacNhan' },
+    });
     await waitFor(() =>
       expect(lastListQuery(api)?.trangThai).toBe('DaXacNhan'),
     );
@@ -316,7 +355,7 @@ describe('ô chọn chuyên khoa, bác sĩ, trạng thái', () => {
     }
   });
 
-  it('LTL-13 chữ trong ô đúng Figma (`Tất cả …` là mục đầu); ô trạng thái có đủ sáu trạng thái, KHÔNG có "Đã đổi lịch"', async () => {
+  it('LTL-13 ba ô chọn có nhãn nhìn thấy, mục đầu là `Tất cả`; ô trạng thái có đủ sáu trạng thái, KHÔNG có "Đã đổi lịch"', async () => {
     renderReceptionPage({
       before: (fake) => {
         fake.doctors = DOCTORS;
@@ -325,19 +364,16 @@ describe('ô chọn chuyên khoa, bác sĩ, trạng thái', () => {
     });
     await loaded();
     await screen.findByRole('option', { name: 'Tim mạch' });
-    expect(select('Chuyên khoa').options[0]).toHaveTextContent(
-      'Tất cả chuyên khoa',
-    );
-    expect(select('Bác sĩ').options[0]).toHaveTextContent('Tất cả bác sĩ');
-    expect(select('Trạng thái').options[0]).toHaveTextContent(
-      'Tất cả trạng thái',
-    );
+    for (const label of ['Chuyên khoa', 'Bác sĩ', 'Trạng thái lịch']) {
+      expect(screen.getByText(label, { selector: 'label' })).toBeVisible();
+      expect(select(label).options[0].textContent).toBe('Tất cả');
+    }
     expect(
-      Array.from(select('Trạng thái').options).map(
+      Array.from(select('Trạng thái lịch').options).map(
         (option) => option.textContent,
       ),
     ).toEqual([
-      'Tất cả trạng thái',
+      'Tất cả',
       'Chờ thanh toán',
       'Đã xác nhận',
       'Đã tiếp đón',
@@ -403,5 +439,117 @@ describe('ô chọn chuyên khoa, bác sĩ, trạng thái', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(api.callsTo('/public/specialties')).toHaveLength(2);
+  });
+});
+
+const resetButton = () =>
+  screen.getByRole('button', { name: LIST_TEXT.clearFilters });
+
+describe('ca khám', () => {
+  it('LTL-18 `Ca khám` gửi `ca` đúng một giá trị, về trang 1, ghi lên URL; `Cả ngày` bỏ `ca`; không có nút `Tối`', async () => {
+    setNow(SUNDAY);
+    const { api } = renderReceptionPage({
+      before: (fake) => {
+        fake.appointments = makeReceptionAppointments(5);
+        fake.pageSize = 2;
+      },
+    });
+    await loaded();
+    expect(chip('Cả ngày')).toHaveAttribute('aria-pressed', 'true');
+    expect(lastListQuery(api)).not.toHaveProperty('ca');
+    expect(screen.queryByRole('button', { name: /Tối/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: /Trang sau|Sau/ }));
+    await waitFor(() => expect(lastListQuery(api)?.page).toBe('2'));
+
+    fireEvent.click(chip('Chiều'));
+    await waitFor(() =>
+      expect(lastListQuery(api)).toMatchObject({ ca: 'CaChieu', page: '1' }),
+    );
+    expect(currentUrl()).toBe('/le-tan/quan-ly-lich-hen?ca=CaChieu');
+    expect(chip('Chiều')).toHaveAttribute('aria-pressed', 'true');
+    expect(chip('Cả ngày')).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(chip('Sáng'));
+    await waitFor(() => expect(lastListQuery(api)?.ca).toBe('CaSang'));
+
+    fireEvent.click(chip('Cả ngày'));
+    await waitFor(() => expect(lastListQuery(api)).not.toHaveProperty('ca'));
+    expect(currentUrl()).toBe('/le-tan/quan-ly-lich-hen');
+  });
+});
+
+describe('nút Đặt lại bộ lọc', () => {
+  it('LTL-19 luôn hiện; mờ khi mặc định; số trên nút đếm từng bộ lọc (mốc và hai ô ngày là một)', async () => {
+    setNow(SUNDAY);
+    renderReceptionPage({
+      before: (fake) => {
+        fake.appointments = makeReceptionAppointments(3);
+      },
+    });
+    await loaded();
+    expect(resetButton()).toBeDisabled();
+    expect(resetButton()).not.toHaveAccessibleDescription();
+
+    fireEvent.change(screen.getByLabelText('Đến ngày'), {
+      target: { value: '2026-10-25' },
+    });
+    await waitFor(() =>
+      expect(resetButton()).toHaveAccessibleDescription('1 bộ lọc đang bật'),
+    );
+    expect(resetButton()).toBeEnabled();
+
+    fireEvent.click(chip('Sáng'));
+    await waitFor(() =>
+      expect(resetButton()).toHaveAccessibleDescription('2 bộ lọc đang bật'),
+    );
+    fireEvent.change(select('Trạng thái lịch'), {
+      target: { value: 'DaXacNhan' },
+    });
+    await waitFor(() =>
+      expect(resetButton()).toHaveAccessibleDescription('3 bộ lọc đang bật'),
+    );
+    // Số nhìn thấy trên nút khớp câu đọc
+    expect(within(resetButton()).getByText('3')).toBeInTheDocument();
+  });
+
+  it('LTL-19 chỉ có chữ CHƯA áp dụng (một ký tự, khoảng ngày sai thứ tự) thì nút vẫn bấm được và dọn được', async () => {
+    setNow(SUNDAY);
+    const { api } = renderReceptionPage();
+    await loaded();
+
+    typeSearch('a');
+    expect(resetButton()).toBeEnabled();
+    expect(resetButton()).not.toHaveAccessibleDescription();
+    fireEvent.click(resetButton());
+    expect(searchBox().value).toBe('');
+    expect(resetButton()).toBeDisabled();
+
+    const calls = listQueries(api).length;
+    fireEvent.change(screen.getByLabelText('Đến ngày'), {
+      target: { value: '2026-10-01' },
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      LIST_TEXT.dateOrder,
+    );
+    expect(resetButton()).toBeEnabled();
+    fireEvent.click(resetButton());
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByLabelText('Đến ngày')).toHaveValue('18/10/2026');
+    expect(resetButton()).toBeDisabled();
+    expect(listQueries(api)).toHaveLength(calls);
+  });
+
+  it('LTL-04 bấm một chip bỏ chữ đang gõ dở ở ô ngày, kể cả chip đang chọn', async () => {
+    setNow(SUNDAY);
+    renderReceptionPage();
+    await loaded();
+    fireEvent.change(screen.getByLabelText('Đến ngày'), {
+      target: { value: '2026-10-01' },
+    });
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    fireEvent.click(chip('Hôm nay'));
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByLabelText('Đến ngày')).toHaveValue('18/10/2026');
   });
 });

@@ -5,11 +5,13 @@ import { todayVn } from '../../../../shared/schedule/week';
 import type { AppointmentState } from '../common/appointment-status';
 import { presetRange, type DatePreset } from '../common/date-presets';
 import { isDateRangeValid, type DateRange } from '../common/date-range';
+import type { ShiftFilter } from '../common/shift-filter';
 import { useKeywordBox } from '../common/use-keyword-box';
 import { useListView } from '../common/use-list-view';
 import { getDoctorAppointments } from './api/doctor-appointments-api';
-import type { ShiftCode, SortOrder } from './api/doctor-appointment-types';
+import type { SortOrder } from './api/doctor-appointment-types';
 import {
+  countActiveFilters,
   hasActiveFilters,
   hasNonDateFilters,
   readFilters,
@@ -134,6 +136,8 @@ export function useDoctorList() {
   };
 
   const search = params.toString();
+  const activeCount = countActiveFilters(filters, q);
+  const dateOrderInvalid = !isDateRangeValid(dateInput);
   return {
     view,
     retry,
@@ -142,7 +146,10 @@ export function useDoctorList() {
     preset: filters.preset,
     fromDate: dateInput.from,
     toDate: dateInput.to,
-    dateOrderInvalid: !isDateRangeValid(dateInput),
+    dateOrderInvalid,
+    activeCount,
+    // Bật nút đặt lại cả khi chỉ có chữ CHƯA áp dụng (từ khoá một ký tự, khoảng ngày sai thứ tự)
+    canReset: activeCount > 0 || keyword.input !== '' || dateOrderInvalid,
     filtersActive: hasActiveFilters(filters, q),
     nonDateFilters: hasNonDateFilters(filters, q),
     // Chip ngày hay khoảng ngày đang áp dụng (khác mặc định `Tùy chọn` trống): chọn câu "rỗng" đúng, thứ tự sắp xếp không phải bộ lọc ngày
@@ -152,7 +159,7 @@ export function useDoctorList() {
     listSearch: search === '' ? '' : `?${search}`,
     keyword,
     setStatus: (value: AppointmentState | null) => update({ status: value }),
-    setShift: (value: ShiftCode | null) => update({ shift: value }),
+    setShift: (value: ShiftFilter | null) => update({ shift: value }),
     setSort: (value: SortOrder) => update({ sort: value }),
     setPreset,
     setFromDate: (value: string) => setDate('from', value),
