@@ -98,6 +98,8 @@ export interface ServiceItem {
   soBacSi: number;
   /** Mô tả riêng của dịch vụ; `null` thì thẻ không hiện (search B2-01). */
   moTa: string | null;
+  /** Ảnh chuyên khoa của dịch vụ; `null` thì thẻ hiện khung biểu tượng. */
+  anhChuyenKhoa: string | null;
 }
 
 export interface Items<T> {

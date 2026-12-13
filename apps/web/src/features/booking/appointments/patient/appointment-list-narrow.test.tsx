@@ -274,6 +274,31 @@ describe('HD-02 nút "Bộ lọc" ở màn dưới 1024 px', () => {
   });
 });
 
+describe('bố cục ô lọc ở màn hẹp (UIDS-13)', () => {
+  it('UIDS-13 390 px: ô tìm đứng cùng hàng với nút "Bộ lọc" (không chiếm hết dòng); khối năm ô là một hàng riêng bên dưới; từ 1024 khối thành `contents`', async () => {
+    const { media } = renderAt(390);
+    await loaded();
+    const searchCell = searchBox().closest('[role="search"]')!.parentElement!;
+    const row = searchCell.parentElement!;
+    const panel = document.getElementById(
+      filterToggle().getAttribute('aria-controls') ?? '',
+    )!;
+    expect(searchCell).toHaveClass('min-w-0', 'flex-1', 'max-w-[480px]');
+    expect(searchCell).not.toHaveClass('w-full');
+    // Chỗ trống trên nút cao bằng dòng nhãn "Tìm kiếm" để nút thẳng hàng với ô tìm
+    const toggleCell = filterToggle().parentElement!;
+    expect(toggleCell.parentElement).toBe(row);
+    expect(toggleCell.firstElementChild).toHaveAttribute('aria-hidden', 'true');
+    expect(panel.parentElement).toBe(row);
+    expect(panel).toHaveClass('w-full', 'flex-wrap');
+    expect(panel).not.toHaveClass('contents');
+
+    act(() => media.resize(1024));
+    expect(panel).toHaveClass('contents');
+    expect(searchCell).not.toHaveClass('flex-1');
+  });
+});
+
 describe('HD-03 liên kết "Xóa bộ lọc" cạnh dòng đếm', () => {
   it('UIDS-07 không bộ lọc hoặc chỉ chọn thẻ trạng thái: không có; có ô lọc và còn kết quả: có; bấm một lần bỏ hết, kể cả thẻ và ô tìm', async () => {
     const { api } = renderAt(1024);

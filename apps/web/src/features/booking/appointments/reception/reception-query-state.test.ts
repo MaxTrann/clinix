@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  countActiveFilters,
   EMPTY_FILTERS,
   hasActiveFilters,
   hasNonDateFilters,
@@ -20,6 +21,7 @@ describe('booking F12b — bộ lọc của Lễ tân trên URL', () => {
       preset: 'today',
       from: '',
       to: '',
+      shift: null,
       status: null,
       doctor: '',
       specialty: '',
@@ -42,13 +44,14 @@ describe('booking F12b — bộ lọc của Lễ tân trên URL', () => {
         preset: 'range',
         from: '2026-10-01',
         to: '2026-10-31',
+        shift: 'CaChieu',
         status: 'DaXacNhan',
         specialty: '3',
         doctor: '12',
         page: 4,
       }),
     ).toBe(
-      'khoang=khoang-ngay&tuNgay=2026-10-01&denNgay=2026-10-31&trangThai=DaXacNhan&chuyenKhoaId=3&bacSiId=12&page=4',
+      'khoang=khoang-ngay&tuNgay=2026-10-01&denNgay=2026-10-31&ca=CaChieu&trangThai=DaXacNhan&chuyenKhoaId=3&bacSiId=12&page=4',
     );
     // Ngày của chip KHÁC `range` không được ghi dù trong bộ lọc còn giá trị cũ
     expect(
@@ -76,6 +79,7 @@ describe('booking F12b — bộ lọc của Lễ tân trên URL', () => {
         preset: 'range',
         from: '2026-10-01',
         to: '2026-10-31',
+        shift: 'CaSang',
         status: 'HoanThanh',
         specialty: '9',
         doctor: '101',
@@ -109,6 +113,9 @@ describe('booking F12b — bộ lọc của Lễ tân trên URL', () => {
     ['trang quá 5 chữ số', 'page=100000', { page: 1 }],
     ['trang cực lớn', 'page=99999999999', { page: 1 }],
     ['chip lạ', 'khoang=hom-qua', { preset: 'today' }],
+    // Giao diện chỉ có ca Sáng, Chiều: `CaToi` (API còn nhận) và mã lạ đều đọc như không lọc ca
+    ['ca tối', 'ca=CaToi', { shift: null }],
+    ['ca lạ', 'ca=CaDem', { shift: null }],
     // Slug của chip dành cho Bác sĩ (`tuan-sau`, `thang-nay`) không phải chip của Lễ tân: bỏ như slug lạ
     ['chip của Bác sĩ: tuần sau', 'khoang=tuan-sau', { preset: 'today' }],
     ['chip của Bác sĩ: tháng này', 'khoang=thang-nay', { preset: 'today' }],
@@ -154,9 +161,9 @@ describe('booking F12b — bộ lọc của Lễ tân trên URL', () => {
     expect(read('tuNgay=2026-10-01&denNgay=2026-10-31')).toEqual(EMPTY_FILTERS);
   });
 
-  it('UIF-16 khoá không thuộc bộ lọc (q, lyDoKham, soDienThoai, chiNhanhId, dichVuKhamId, ca, sapXep, pageSize) trên URL KHÔNG đi vào bộ lọc và không được ghi lại', () => {
+  it('UIF-16 khoá không thuộc bộ lọc (q, lyDoKham, soDienThoai, chiNhanhId, dichVuKhamId, sapXep, pageSize) trên URL KHÔNG đi vào bộ lọc và không được ghi lại', () => {
     const search =
-      'q=0901234567&lyDoKham=dau&soDienThoai=0901234567&chiNhanhId=2&dichVuKhamId=5&ca=CaSang&sapXep=CuNhat&pageSize=500&trangThai=DaXacNhan';
+      'q=0901234567&lyDoKham=dau&soDienThoai=0901234567&chiNhanhId=2&dichVuKhamId=5&sapXep=CuNhat&pageSize=500&trangThai=DaXacNhan';
     const filters = read(search);
     expect(filters).toEqual({ ...EMPTY_FILTERS, status: 'DaXacNhan' });
     expect(write(filters)).toBe('trangThai=DaXacNhan');
@@ -177,6 +184,7 @@ describe('booking F12b — bộ lọc của Lễ tân trên URL', () => {
       { status: 'DaHuy' as const },
       { doctor: '1' },
       { specialty: '1' },
+      { shift: 'CaSang' as const },
     ]) {
       const filters = { ...EMPTY_FILTERS, ...patch };
       expect(hasNonDateFilters(filters, '')).toBe(true);
@@ -193,5 +201,38 @@ describe('booking F12b — bộ lọc của Lễ tân trên URL', () => {
     }
     // Trang không tính là bộ lọc
     expect(hasActiveFilters({ ...EMPTY_FILTERS, page: 5 }, '')).toBe(false);
+  });
+});
+
+describe('số bộ lọc đang bật (nút Đặt lại bộ lọc)', () => {
+  it('LTL-19 mặc định là 0; mốc cùng hai ô ngày tính MỘT; mỗi bộ lọc khác tính thêm một; trang không tính', () => {
+    expect(countActiveFilters(EMPTY_FILTERS, '')).toBe(0);
+    expect(countActiveFilters({ ...EMPTY_FILTERS, page: 3 }, '')).toBe(0);
+    expect(
+      countActiveFilters(
+        {
+          ...EMPTY_FILTERS,
+          preset: 'range',
+          from: '2026-10-01',
+          to: '2026-10-31',
+        },
+        '',
+      ),
+    ).toBe(1);
+    expect(
+      countActiveFilters(
+        {
+          preset: 'week',
+          from: '',
+          to: '',
+          shift: 'CaSang',
+          status: 'DaHuy',
+          specialty: '1',
+          doctor: '2',
+          page: 1,
+        },
+        'ab',
+      ),
+    ).toBe(6);
   });
 });

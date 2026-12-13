@@ -15,8 +15,7 @@ export const REQUEST_TEXT = {
     string
   >,
   searchLabel: 'Tìm theo mã lịch hẹn',
-  searchPlaceholder: 'Nhập mã lịch hẹn, ví dụ CLX-20261120-7K3M9',
-  searchButton: 'Tìm',
+  searchPlaceholder: 'Nhập mã lịch hẹn rồi nhấn Enter',
   codeInvalid: 'Mã lịch hẹn không hợp lệ. Mã có dạng CLX-20261120-7K3M9.',
   doctorLabel: 'Bác sĩ',
   doctorsWhat: 'bác sĩ',

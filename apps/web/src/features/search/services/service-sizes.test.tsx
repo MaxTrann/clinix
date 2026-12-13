@@ -50,6 +50,7 @@ const SERVICES: ServiceItem[] = [
     mucDatCoc: '100000.00',
     soBacSi: 2,
     moTa: null,
+    anhChuyenKhoa: null,
   },
   {
     dichVuKhamId: '11',
@@ -60,6 +61,7 @@ const SERVICES: ServiceItem[] = [
     mucDatCoc: '0.00',
     soBacSi: 1,
     moTa: null,
+    anhChuyenKhoa: null,
   },
 ];
 

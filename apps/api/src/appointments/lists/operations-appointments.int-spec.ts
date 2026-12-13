@@ -6,6 +6,8 @@ import { BranchAccessPolicy } from '../../rbac/branch-access.policy.js';
 import { AppointmentListFixtures } from '../testing/appointment-list-fixtures.js';
 import { BookingFixtures } from '../testing/booking-fixtures.js';
 import {
+  AFTERNOON_CODES,
+  AFTERNOON_DAY,
   CODES,
   INACTIVE_RELATIVE_NAME,
   OperationsListFixtures,
@@ -191,6 +193,79 @@ describe('DSV-04, DSV-11, DSV-15 bộ lọc', () => {
     expect(
       (await list(w.branchA, { dichVuKhamId: w.doctorB.profile.dichVuKhamId }))
         .items,
+    ).toStrictEqual([]);
+  });
+});
+
+describe('DSV-17 lọc theo ca làm việc', () => {
+  async function worldWithAfternoon() {
+    const w = await ofx.world();
+    const afternoon = await ofx.addAfternoonBookings(w);
+    return { ...w, afternoon };
+  }
+
+  it('DSV-17 `ca` lọc đúng cả `items` lẫn `total`; CaToi hợp lệ nhưng rỗng; vắng `ca` thấy cả hai ca', async () => {
+    const w = await worldWithAfternoon();
+    const all = await list(w.branchA);
+    expect(codesOf(all)).toStrictEqual([...DEFAULT_A, AFTERNOON_CODES.a]);
+    expect(all.total).toBe(7);
+
+    const morning = await list(w.branchA, { ca: 'CaSang' });
+    expect(codesOf(morning)).toStrictEqual(DEFAULT_A);
+    expect(morning.total).toBe(6);
+
+    const afternoon = await list(w.branchA, { ca: 'CaChieu' });
+    expect(codesOf(afternoon)).toStrictEqual([AFTERNOON_CODES.a]);
+    expect(afternoon.total).toBe(1);
+
+    expect(await list(w.branchA, { ca: 'CaToi' })).toMatchObject({
+      items: [],
+      total: 0,
+    });
+    // `total` khớp tập mà trang cắt ra khi phân trang
+    const paged = await list(w.branchA, { ca: 'CaSang', pageSize: 4, page: 2 });
+    expect(codesOf(paged)).toStrictEqual(DEFAULT_A.slice(4));
+    expect(paged.total).toBe(6);
+  });
+
+  it('DSV-17 phạm vi chi nhánh vẫn nằm trong SQL khi lọc theo `ca`: A không thấy lịch ca chiều của B, kể cả khi gửi `chiNhanhId` của B', async () => {
+    const w = await worldWithAfternoon();
+    expect(
+      codesOf(
+        await list(w.branchA, {
+          ca: 'CaChieu',
+          chiNhanhId: w.branchB.chiNhanhId,
+        }),
+      ),
+    ).toStrictEqual([AFTERNOON_CODES.a]);
+    expect(codesOf(await list(w.branchB, { ca: 'CaChieu' }))).toStrictEqual([
+      AFTERNOON_CODES.b,
+    ]);
+  });
+
+  it('DSV-17 `ca` là CA của khung giờ, không suy từ giờ; kết hợp (AND) với bác sĩ, trạng thái, ngày', async () => {
+    const w = await worldWithAfternoon();
+    await lf.setTime(w.afternoon.a.lichHenId, `${AFTERNOON_DAY} 07:00:00`);
+    expect(codesOf(await list(w.branchA, { ca: 'CaChieu' }))).toStrictEqual([
+      AFTERNOON_CODES.a,
+    ]);
+    expect(
+      codesOf(
+        await list(w.branchA, {
+          ca: 'CaSang',
+          bacSiId: w.doctorA1.account.taiKhoanId,
+          trangThai: ['DaXacNhan', 'VangMat'],
+          tuNgay: '2026-11-11',
+        }),
+      ),
+    ).toStrictEqual([CODES.a6]);
+    expect(
+      codesOf(
+        await list(w.branchA, {
+          ca: 'CaChieu',
+          bacSiId: w.doctorA2.account.taiKhoanId,
+        }),
+      ),
     ).toStrictEqual([]);
   });
 });

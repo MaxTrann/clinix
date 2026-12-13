@@ -6,6 +6,7 @@ import { AccountLoadError } from '../account-common/account-load-error';
 import type { AdminScopeKind } from '../account-common/account-types';
 import { StaffNoticeBox } from './staff-notice-box';
 import {
+  canChangeBranch,
   describeActivationLink,
   formatAppointmentStatus,
   formatShift,
@@ -37,6 +38,7 @@ interface StaffDetailBodyProps {
   onLock: () => void;
   onUnlock: () => void;
   onResend: () => void;
+  onChangeBranch: () => void;
 }
 
 const BUTTON =
@@ -52,6 +54,7 @@ export function StaffDetailBody({
   onLock,
   onUnlock,
   onResend,
+  onChangeBranch,
 }: StaffDetailBodyProps) {
   return (
     <div className="flex flex-col gap-4 text-sm text-gray-700">
@@ -71,6 +74,7 @@ export function StaffDetailBody({
           onLock={onLock}
           onUnlock={onUnlock}
           onResend={onResend}
+          onChangeBranch={onChangeBranch}
         />
       )}
     </div>
@@ -85,6 +89,7 @@ function StaffDetailFields({
   onLock,
   onUnlock,
   onResend,
+  onChangeBranch,
 }: {
   scope: AdminScopeKind;
   account: StaffAccount;
@@ -93,8 +98,10 @@ function StaffDetailFields({
   onLock: () => void;
   onUnlock: () => void;
   onResend: () => void;
+  onChangeBranch: () => void;
 }) {
   const actions = staffActions(scope, account);
+  const movable = canChangeBranch(scope, account);
   const awaiting = account.trangThai === 'ChoKichHoat';
   const link = describeActivationLink(account.lienKetKichHoat);
   return (
@@ -125,8 +132,18 @@ function StaffDetailFields({
           )}
         </section>
       )}
-      {(actions.canLock || actions.canUnlock) && (
+      {(actions.canLock || actions.canUnlock || movable) && (
         <div className="flex flex-wrap gap-2 border-t border-gray-100 pt-4">
+          {movable && (
+            <button
+              type="button"
+              className={`${BUTTON} border-gray-300 text-gray-700`}
+              disabled={pending}
+              onClick={onChangeBranch}
+            >
+              Đổi chi nhánh
+            </button>
+          )}
           {actions.canLock && (
             <button
               type="button"

@@ -5,6 +5,7 @@ import type {
   OperationsAppointmentPage,
 } from '../../common/operations-appointment';
 import type { RefundAmount } from '../../common/refund-types';
+import type { ShiftFilter } from '../../common/shift-filter';
 
 // Kiểu dữ liệu của "Quản lý lịch hẹn" của Lễ tân (booking F8; hợp đồng đọc từ mã backend B3: TRACKING 3.17.1 và 3.28 F8-D).
 
@@ -34,6 +35,7 @@ export interface ReceptionListQuery {
   trangThai?: AppointmentState;
   chuyenKhoaId?: string;
   bacSiId?: string;
+  ca?: ShiftFilter;
   tuNgay?: string;
   denNgay?: string;
   q?: string;

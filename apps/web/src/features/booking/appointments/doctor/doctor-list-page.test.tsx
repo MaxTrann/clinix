@@ -322,7 +322,7 @@ describe('booking F11 — danh sách của Bác sĩ: chip trạng thái có số
 });
 
 describe('booking F11 — danh sách của Bác sĩ: rỗng, lỗi, tải lại, chuyển trang', () => {
-  it('DAL-11 rỗng ba câu: chưa có lịch nào (không `Xóa lọc`); chỉ khoảng ngày; có bộ lọc khác; chip trạng thái vẫn còn và bấm `Tất cả` thoát được', async () => {
+  it('DAL-11 rỗng ba câu: chưa có lịch nào (nút đặt lại của thẻ lọc mờ); chỉ khoảng ngày; có bộ lọc khác; chip trạng thái vẫn còn và bấm `Tất cả` thoát được', async () => {
     renderDoctorAppointments(DOCTOR_APPOINTMENTS_PATH, {
       before: (api) => {
         api.appointments = [];
@@ -330,15 +330,15 @@ describe('booking F11 — danh sách của Bác sĩ: rỗng, lỗi, tải lại,
     });
     expect(await screen.findByText(LIST_TEXT.noneYet)).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: LIST_TEXT.clearFilters }),
-    ).toBeNull();
+      screen.getByRole('button', { name: LIST_TEXT.clearFilters }),
+    ).toBeDisabled();
     // Chip và dòng "Hiển thị" vẫn có khi 0 dòng
     expect(tabLabels()?.[0]).toBe('Tất cả 0');
     expect(screen.getByText('Hiển thị 0 / 0 lịch hẹn')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Hôm nay' }));
     expect(await screen.findByText(LIST_TEXT.noInRange)).toBeInTheDocument();
-    // Hai nút `Xóa lọc`: một ở thẻ bộ lọc, một ở khung rỗng
+    // Hai nút `Đặt lại bộ lọc`: một ở thẻ bộ lọc, một ở khung rỗng
     expect(
       screen.getAllByRole('button', { name: LIST_TEXT.clearFilters }),
     ).toHaveLength(2);

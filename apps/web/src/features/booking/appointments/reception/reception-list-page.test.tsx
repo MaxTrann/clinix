@@ -31,6 +31,9 @@ function setNow(iso: string) {
   vi.setSystemTime(new Date(iso));
 }
 
+const resetButtons = () =>
+  screen.getAllByRole('button', { name: LIST_TEXT.clearFilters });
+
 const headerNames = () =>
   within(screen.getByRole('region', { name: LIST_TEXT.resultsRegion }))
     .getAllByRole('columnheader')
@@ -325,11 +328,13 @@ describe('danh sách: chuyển trang, giữ dữ liệu cũ, rỗng', () => {
     await waitFor(() => expect(lastListQuery(api)?.page).toBe('1'));
 
     await toSecondPage();
-    fireEvent.change(select('Trạng thái'), { target: { value: 'DaXacNhan' } });
+    fireEvent.change(select('Trạng thái lịch'), {
+      target: { value: 'DaXacNhan' },
+    });
     await waitFor(() => expect(lastListQuery(api)?.page).toBe('1'));
     expect(lastListQuery(api)?.trangThai).toBe('DaXacNhan');
 
-    fireEvent.change(select('Trạng thái'), { target: { value: '' } });
+    fireEvent.change(select('Trạng thái lịch'), { target: { value: '' } });
     // Kết quả lọc một trạng thái chỉ có một dòng (không có trang 2): đợi danh sách đầy đủ về rồi mới sang trang 2
     await waitFor(() => expect(rowCodes()).toHaveLength(2));
     await toSecondPage();
@@ -338,7 +343,7 @@ describe('danh sách: chuyển trang, giữ dữ liệu cũ, rỗng', () => {
     expect(lastListQuery(api)?.bacSiId).toBe('5');
   });
 
-  it('LTL-09 rỗng có hai câu khác nhau: chỉ chip ngày ⇒ "không có lịch trong khoảng ngày"; có bộ lọc khác ⇒ "không khớp bộ lọc" kèm `Xóa lọc`', async () => {
+  it('LTL-09 rỗng có hai câu khác nhau: chỉ chip ngày ⇒ "không có lịch trong khoảng ngày"; có bộ lọc khác ⇒ "không khớp bộ lọc" kèm `Đặt lại bộ lọc`', async () => {
     renderReceptionPage({
       before: (fake) => {
         fake.appointments = [];
@@ -346,46 +351,51 @@ describe('danh sách: chuyển trang, giữ dữ liệu cũ, rỗng', () => {
     });
     expect(await screen.findByText(LIST_TEXT.noInRange)).toBeInTheDocument();
     expect(screen.getByText('0 lịch hẹn')).toBeInTheDocument();
-    // Chỉ có chip mặc định: không có nút `Xóa lọc`
-    expect(screen.queryByRole('button', { name: 'Xóa lọc' })).toBeNull();
+    // Chỉ có chip mặc định: chỉ còn nút của thẻ lọc, đang mờ
+    expect(resetButtons()).toHaveLength(1);
+    expect(resetButtons()[0]).toBeDisabled();
 
-    fireEvent.change(select('Trạng thái'), { target: { value: 'VangMat' } });
+    fireEvent.change(select('Trạng thái lịch'), {
+      target: { value: 'VangMat' },
+    });
     expect(await screen.findByText(LIST_TEXT.noMatch)).toBeInTheDocument();
     expect(screen.queryByText(LIST_TEXT.noInRange)).toBeNull();
-    expect(screen.getAllByRole('button', { name: 'Xóa lọc' })).toHaveLength(2);
+    expect(resetButtons()).toHaveLength(2);
   });
 
-  it('LTL-16 `Xóa lọc` đưa chip, ba ô chọn và ô tìm về mặc định bằng MỘT lần gọi; biến mất khi đã mặc định', async () => {
+  it('LTL-16 `Đặt lại bộ lọc` đưa chip, ba ô chọn và ô tìm về mặc định bằng MỘT lần gọi; mờ khi đã mặc định', async () => {
     const { api } = renderReceptionPage({
       before: (fake) => {
         fake.appointments = makeReceptionAppointments(3);
       },
     });
     await loaded();
-    expect(screen.queryByRole('button', { name: 'Xóa lọc' })).toBeNull();
+    expect(resetButtons()[0]).toBeDisabled();
 
     fireEvent.click(chip('Tuần này'));
-    fireEvent.change(select('Trạng thái'), { target: { value: 'DaXacNhan' } });
+    fireEvent.change(select('Trạng thái lịch'), {
+      target: { value: 'DaXacNhan' },
+    });
     await waitFor(() =>
       expect(lastListQuery(api)?.trangThai).toBe('DaXacNhan'),
     );
     await waitFor(() => expect(rowCodes()).toHaveLength(1));
 
     const calls = listQueries(api).length;
-    fireEvent.click(screen.getByRole('button', { name: 'Xóa lọc' }));
+    fireEvent.click(resetButtons()[0]);
     await waitFor(() => expect(listQueries(api)).toHaveLength(calls + 1));
     const query = lastListQuery(api);
     expect(query).not.toHaveProperty('trangThai');
     expect(query).toMatchObject({ page: '1' });
     expect(chip('Hôm nay')).toHaveAttribute('aria-pressed', 'true');
-    expect(select('Trạng thái')).toHaveValue('');
-    expect(screen.queryByRole('button', { name: 'Xóa lọc' })).toBeNull();
+    expect(select('Trạng thái lịch')).toHaveValue('');
+    expect(resetButtons()[0]).toBeDisabled();
   });
 });
 
-// booking F12b, UIF-10 (UI-10, UI-04; mã UIF là [đề xuất], PLAN 7.48): kích thước theo Figma `494:2` và `494:162`; mức W (`css: false`): chỉ khoá LỚP CSS (cấu trúc), số đo thật ở trình duyệt (TRACKING 3.44). Gốc `html` là 15 px nên
-// `text-2xl` = 22,5 px, `h-7.5` = 28,1 px, `h-8.5` = 31,9 px. Đại chọn h1 thống nhất 22,5 px đậm 700 (câu (a): Figma `494:162` ghi 18,75 px đậm 600, lệch có chủ ý) và chiều cao theo Figma từng màn (câu (b)).
-describe('kích thước theo Figma (UIF-10)', () => {
+// booking F12b, UIF-10 (UI-10, UI-04; mã UIF là [đề xuất], PLAN 7.48): mức W (`css: false`): chỉ khoá LỚP CSS (cấu trúc), số đo thật ở trình duyệt. Gốc `html` là 15 px nên `text-2xl` = 22,5 px, `h-10` = 37,5 px.
+// Đại chọn h1 thống nhất 22,5 px đậm 700 (Figma `494:162` ghi 18,75 px đậm 600, lệch có chủ ý). Từ 11/12/2026 mọi ô của thẻ lọc cao BẰNG NHAU (thay số theo từng frame Figma).
+describe('kích thước (UIF-10)', () => {
   it('UIF-10 h1 `text-2xl font-bold` (22,5 px, thống nhất bốn trang) và phụ đề `text-sm`; không còn số `rem` tuỳ ý chia 16', async () => {
     renderReceptionPage();
     await loaded();
@@ -397,31 +407,21 @@ describe('kích thước theo Figma (UIF-10)', () => {
     expect(subtitle.className).not.toMatch(/\[\d+(\.\d+)?rem\]/);
   });
 
-  it('UIF-10 UI-04 ô tìm cao 39 px, ô chọn gọn cao 28 px (`h-7.5`) với mũi tên TỰ VẼ (`appearance-none` và một biểu tượng `aria-hidden`), chip cao 28 px', async () => {
+  it('UIF-10 UI-04 ô tìm bo vừa, ô ngày, ô chọn cao bằng nhau (`h-10`); ô chọn có mũi tên TỰ VẼ (`appearance-none` và một biểu tượng `aria-hidden`)', async () => {
     renderReceptionPage();
     await loaded();
-    expect(searchBox()).toHaveClass('h-[2.6rem]');
-    for (const name of ['Chuyên khoa', 'Bác sĩ', 'Trạng thái']) {
+    expect(searchBox()).toHaveClass('h-10', 'rounded-xl');
+    for (const label of ['Từ ngày', 'Đến ngày']) {
+      expect(screen.getByLabelText(label)).toHaveClass('h-10');
+    }
+    for (const name of ['Chuyên khoa', 'Bác sĩ', 'Trạng thái lịch']) {
       const box = select(name);
-      expect(box).toHaveClass('h-7.5', 'appearance-none');
-      expect(box).not.toHaveClass('h-7');
+      expect(box).toHaveClass('h-10', 'appearance-none');
       // Một mũi tên tự vẽ, trang trí (không nhận chuột)
       const arrows = box.parentElement?.querySelectorAll(
         'svg[aria-hidden="true"]',
       );
       expect(arrows).toHaveLength(1);
-    }
-    for (const name of ['Hôm nay', 'Ngày mai', 'Tuần này', 'Khoảng ngày']) {
-      expect(chip(name)).toHaveClass('min-h-7.5');
-    }
-  });
-
-  it('UIF-10 chọn `Khoảng ngày`: hai ô ngày cao 31,9 px (`h-8.5`, Figma 31,6 px)', async () => {
-    renderReceptionPage();
-    await loaded();
-    fireEvent.click(chip('Khoảng ngày'));
-    for (const label of ['Từ ngày', 'Đến ngày']) {
-      expect(screen.getByLabelText(label)).toHaveClass('h-8.5');
     }
   });
 });

@@ -3,12 +3,13 @@ import {
   type AppointmentState,
 } from '../common/appointment-status';
 import { isCalendarDate, isDateRangeValid } from '../common/date-range';
+import { readShiftFilter, type ShiftFilter } from '../common/shift-filter';
 
 // Hàm kiểm ngày đã chuyển lên `common/date-range.ts` ở F11; xuất lại tên cũ cho test của F10
 export { isCalendarDate };
 
 // Bộ lọc KHÔNG cá nhân của "Lịch hẹn" của Quản trị viên (booking F10; trả lời (c) của phiên kiểm 13/11/2026: giữ bộ lọc trên URL để quay lại từ trang chi tiết không mất). Hàm thuần: đọc từ
-// và ghi vào `URLSearchParams`. CHỈ trạng thái, chi nhánh, chuyên khoa, bác sĩ, dịch vụ, khoảng ngày và trang nằm trên URL (id số, mã trạng thái, ngày: không phải dữ liệu cá nhân);
+// và ghi vào `URLSearchParams`. CHỈ trạng thái, chi nhánh, chuyên khoa, bác sĩ, dịch vụ, ca khám, khoảng ngày và trang nằm trên URL (id số, mã trạng thái, mã ca, ngày: không phải dữ liệu cá nhân);
 // từ khoá `q` (tên, SĐT bệnh nhân) KHÔNG BAO GIỜ lên URL hay kho trình duyệt (nếp F1, F8) nên ở bộ nhớ của trang và mất khi quay lại từ chi tiết. Tên khoá URL trùng tên tham số API.
 // URL là dữ liệu NGƯỜI DÙNG SỬA ĐƯỢC: mọi giá trị đọc ra đều được kiểm lại, sai dạng thì bỏ như không có.
 
@@ -20,6 +21,8 @@ export interface AdminFilters {
   specialty: string;
   doctor: string;
   service: string;
+  // null = `Cả ngày` ở ô `Ca khám`
+  shift: ShiftFilter | null;
   // Khoảng ngày ĐÃ ÁP DỤNG lên truy vấn (luôn hợp lệ: đầu trống thì không ràng buộc đầu đó)
   from: string;
   to: string;
@@ -32,6 +35,7 @@ export const EMPTY_FILTERS: AdminFilters = {
   specialty: '',
   doctor: '',
   service: '',
+  shift: null,
   from: '',
   to: '',
   page: 1,
@@ -69,6 +73,7 @@ export function readFilters(
     specialty: id('chuyenKhoaId'),
     doctor: id('bacSiId'),
     service: id('dichVuKhamId'),
+    shift: readShiftFilter(params.get('ca')),
     from,
     to,
     page: PAGE.test(page) ? Number(page) : 1,
@@ -84,6 +89,7 @@ export function writeFilters(filters: AdminFilters): URLSearchParams {
     ['chuyenKhoaId', filters.specialty],
     ['bacSiId', filters.doctor],
     ['dichVuKhamId', filters.service],
+    ['ca', filters.shift ?? ''],
     ['tuNgay', filters.from],
     ['denNgay', filters.to],
     ['page', filters.page > 1 ? String(filters.page) : ''],
@@ -102,13 +108,28 @@ export function hasNonDateFilters(filters: AdminFilters, q: string): boolean {
     filters.specialty !== '' ||
     filters.doctor !== '' ||
     filters.service !== '' ||
+    filters.shift !== null ||
     q !== ''
   );
 }
 
-// Có gì khác mặc định không (không tính trang): hiện nút `Xóa lọc`
+// Có gì khác mặc định không (không tính trang): nút `Đặt lại bộ lọc` bật
 export function hasActiveFilters(filters: AdminFilters, q: string): boolean {
   return (
     hasNonDateFilters(filters, q) || filters.from !== '' || filters.to !== ''
   );
+}
+
+// Số trên nút `Đặt lại bộ lọc`: mỗi bộ lọc khác mặc định tính 1; `Từ ngày` và `Đến ngày` cùng là MỘT bộ lọc thời gian
+export function countActiveFilters(filters: AdminFilters, q: string): number {
+  return [
+    filters.from !== '' || filters.to !== '',
+    filters.shift !== null,
+    q !== '',
+    filters.branch !== '',
+    filters.specialty !== '',
+    filters.doctor !== '',
+    filters.service !== '',
+    filters.status !== null,
+  ].filter(Boolean).length;
 }

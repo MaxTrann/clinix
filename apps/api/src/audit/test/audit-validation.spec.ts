@@ -70,7 +70,7 @@ describe('C2-02/03/05 — whitelist payload và chặn bí mật', () => {
   );
   it('C2-03 action ngoài tập hành động của AuditEntry bị từ chối rõ (TD-06)', () => {
     expect(() =>
-      validateAuditEntry({ ...configEntry(), action: 'DoiQuyen' }),
+      validateAuditEntry({ ...configEntry(), action: 'ChinhNoShow' }),
     ).toThrow('AUDIT_ACTION_UNSUPPORTED');
   });
   it('C2-03 role phải là string, không ép array thành tên role hợp lệ', () => {

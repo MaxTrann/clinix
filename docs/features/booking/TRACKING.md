@@ -5929,3 +5929,108 @@ Từ 10/11/2026 (P2) cả tám cổng có bản `Noop` mặc định (`appointme
 ## 9. Bỏ chú thích "mô phỏng" ở Bước 5 đặt lịch (10/12/2026; Đại chốt, Claude Code (Claude Sonnet 5.5) sửa; chỉ web)
 
 - Bỏ câu "Chính sách cọc là giá trị đề xuất mô phỏng, chưa phải quy định chính thức của CLINIX." (chép từ Figma) khỏi `wizard/confirm/cost-card.tsx`; XNS-04 đổi sang khẳng định câu không còn.
+
+## 10. Làm lại thẻ lọc ba trang lịch hẹn: Quản trị viên, Lễ tân, Bác sĩ (chưa có issue; Đại duyệt hình 11/12/2026; Claude Code (Claude Sonnet 5.5) viết; nhánh `feat/booking-loc-lich-hen` trên `origin/main` `b1056b6`; API và web; chờ Đại commit và mở PR, Trung review)
+
+**Đã làm**
+
+- **API** (`appointments/lists`): danh sách của Quản trị viên và Lễ tân nhận thêm `ca` tuỳ chọn, kiểm theo `CA_LAM_VIEC` như trang Bác sĩ (giá trị lạ trả 400). Chỉ nối `khung_gio` → `lich_lam_viec` khi có `ca`; câu đếm và câu lấy trang dùng chung điều kiện; phạm vi chi nhánh vẫn nằm trong SQL. Phần nối và điều kiện chuyển sang `list-query.sql.ts` để trang Bác sĩ dùng lại. Không đổi DB.
+- **Web, phần chung** (`appointments/common`): `FilterCard` chia dòng theo bề rộng của thẻ (container query); `SegmentedControl` cho "Thời gian khám" và "Ca khám" (`role="group"`, `aria-pressed`); nút "Đặt lại bộ lọc" luôn hiện, khoá khi không có gì để đặt lại, kèm số bộ lọc đang bật; mọi ô cao `h-10`. Xoá hai file `date-chips.tsx`.
+- **Quản trị viên:** hàng 1 Tìm kiếm, Thời gian khám (Tất cả, Hôm nay, Tuần này, Tháng này), Từ ngày, Đến ngày, Ca khám, Đặt lại; hàng 2 năm ô chọn bằng nhau. Nút sáng suy từ Từ/Đến đang áp dụng, không thêm tham số URL; `ca` lên URL.
+- **Lễ tân:** thêm Ca khám; Từ/Đến luôn hiện khoảng đang áp dụng, sửa một ô thì về "Khoảng ngày"; ba ô Chuyên khoa, Bác sĩ, Trạng thái lịch có nhãn.
+- **Bác sĩ** (chỉ web): "Ca khám" thành nhóm nút, không còn "Ca tối" trong bộ lọc. URL cũ mang `ca=CaToi` được bỏ qua (hiện "Cả ngày", không gửi API). API vẫn nhận `CaToi`; nhãn ca ở bảng giữ nguyên.
+
+**Quyết định**
+
+- Lễ tân bấm "Khoảng ngày" thì GIỮ khoảng đang hiện (giống trang Bác sĩ), muốn mọi ngày thì xoá hai ô: Đại chọn 11/12/2026 (phiên theo dõi chuyển lời). Ca LTL-04 đổi theo.
+- Các điểm sau là đề xuất của Claude, phiên theo dõi duyệt cùng kế hoạch: số trên nút tính Từ và Đến là một, gồm cả tab trạng thái và "Sắp xếp" của Bác sĩ; nút "Xóa lọc" trong khung rỗng đổi thành "Đặt lại bộ lọc"; một chiều cao `h-10` cho mọi ô lọc.
+
+**Lệch Figma có chủ ý** (theo hình Đại duyệt, thư mục `MINH_HOA_LOC_LICH_HEN` ở repo tài liệu)
+
+1. Bố cục thẻ lọc của cả ba trang làm mới, không theo frame cũ.
+2. Mốc thời gian và "Ca khám" là nhóm nút liền khối (màu theo ADR 0004), thay chip rời và ô chọn.
+3. Bộ lọc không có "Ca tối".
+4. Một chiều cao ô `h-10`, bỏ số đo theo từng frame của F12b.
+5. "Đặt lại bộ lọc" luôn hiện, thay "Xóa lọc" chỉ hiện khi đang lọc.
+6. Quản trị viên có thêm mốc thời gian và Ca khám; Lễ tân có thêm Ca khám, nhãn ô chọn và hai ô ngày luôn hiện.
+
+**Ngưỡng chia dòng** (bề rộng nội dung thẻ; trong ngoặc là bề rộng cửa sổ xấp xỉ, có thanh bên)
+
+- Quản trị viên, Lễ tân: một dòng từ 1600 px (khoảng 1910); hai dòng từ 920 px (khoảng 1230). Ô tìm tối thiểu 455 px để chữ gợi ý của Lễ tân không bị cắt.
+- Bác sĩ: một dòng từ 1790 px (khoảng 2100); hai dòng từ 960 px (khoảng 1270). Ở 1920 px trang Bác sĩ là hai dòng kín vì không đủ chỗ cho bảy ô.
+- Dưới 370 px, Từ ngày và Đến ngày xếp dọc.
+
+**Kiểm** (11/12/2026, MySQL 8.4 tạm)
+
+- API: unit danh sách 25 file, 494 ca; tích hợp danh sách 8 file, 136 ca; e2e ba trang 3 file, 74 ca; oxlint và build sạch; 6 đột biến đều làm test đỏ.
+- Web: cả bộ 650 file, 10980 ca đạt (trước khi chỉnh ngưỡng chia dòng); sau khi chỉnh chạy lại nhóm lịch hẹn 126 file, 2365 ca đạt; kiểm kiểu, eslint, prettier, build sạch; 14 đột biến đều làm test đỏ.
+- jscpd: 2,31 % dòng trùng (bản `HEAD` 2,28 %, ngưỡng 3 %).
+- Đo ở Chrome chạy ẩn với dữ liệu seed mẫu: ở 1280, 1366, 1440, 1920, 2340 px cả ba trang không cuộn ngang, không chữ bị cắt, không dòng nào để trống. Ngưỡng chia dòng chỉ kiểm bằng trình duyệt (happy-dom không dựng bố cục).
+- Mã ca mới [đề xuất]: DSV-17, LTL-18, LTL-19, AQL-18, AQL-19, AQL-20, DAF-15, DAF-16. Ca sửa theo nhãn, bố cục mới: LTL-04, LTL-06, LTL-09, LTL-12, LTL-13, LTL-16, AQL-09, AQL-17, DAF-07, DAF-10 đến DAF-14, DAL-11, UIF-08, UIF-10, UIF-16.
+
+**Còn lại, không sửa trong PR này**
+
+- Trên điện thoại (480 px trở xuống) chữ gợi ý của ô tìm bị cắt ở trang Lễ tân và Quản trị viên, nhóm "Thời gian khám" xuống hai dòng (vẫn kín dòng).
+- Khung hẹp còn cuộn ngang do bảng kết quả, ví dụ Quản trị viên ở 1024 px lệch 21 px; PR này không đổi mã bảng.
+- Đồng bộ Figma và đặc tả 2.4 do Đại làm.
+
+## 11. Thu gọn thẻ lọc ba trang lịch hẹn theo bề rộng nội dung (chưa có issue; Đại duyệt hình `gon_truoc_sau.png` 11/12/2026; Claude Code (Claude Sonnet 5.5) viết; nhánh `fix/booking-thu-gon-the-loc` trên `origin/main` `dc8e489`; chỉ web; chờ Đại commit và mở PR, Trung review)
+
+Sau PR #871, Đại thấy ô lọc bị kéo rộng hơn nội dung (ô ngày chứa `11/12/2026` mà dài gần bốn lần), rối và mất cân đối.
+
+**Quy tắc mới, thay quy tắc "không dòng nào để trống một khoảng" của mục 10**
+
+- Mỗi ô rộng vừa nội dung. Chỉ ô tìm co giãn (296 đến 480 px). "Đặt lại bộ lọc" đứng ngay sau ô cuối. Chấp nhận chỗ trống ở cuối hàng.
+- Hai ô ngày 140 px mỗi ô; ô chọn tối đa 190 px ("Trạng thái lịch" 180 px), "Sắp xếp" 180 px; nhóm nút ôm chữ, đệm ngang 13 px. Tên dài bị cắt trong ô; ghi chú lỗi, rút gọn, sai ngày xuống dòng trong ô, không làm cột rộng ra.
+- Quản trị viên, Lễ tân: hàng chính là ô tìm, Thời gian khám, cụm (Từ ngày, Đến ngày, Ca khám); hàng dưới là các ô chọn rồi nút đặt lại. Bác sĩ: ô tìm, sáu mốc, cụm (Từ, Đến), cụm (Ca khám, Sắp xếp, Đặt lại); thiếu chỗ thì cả cụm xuống dòng.
+- Thẻ hẹp hơn 430 px nội dung (cửa sổ tới 480 px): giữ cách xếp cũ, ô rộng hết dòng hoặc đi đôi. Các ngưỡng 920, 960, 1600, 1790 px của mục 10 không còn.
+- Lễ tân: chữ mờ ô tìm rút còn `Mã lịch, tên bệnh nhân, SĐT, bác sĩ...` (tên truy cập của ô giữ nguyên).
+
+**Số lệch với phiếu giao việc** (chọn theo số đo; [đề xuất], chờ Đại xem)
+
+- Ô ngày 140 px (phiếu "khoảng 150"): bề rộng nhỏ nhất không cắt chữ và nút lịch là 129 px (chữ mờ `dd/mm/yyyy`). Con số 177 px ở chú thích cũ không đúng với ô hiện tại.
+- Đệm nút 13 px (phiếu "khoảng 14"): với 14 px, Lễ tân ở cửa sổ 1536 px không giữ được hai hàng.
+- Ô tìm tối thiểu 296 px: chữ mờ của Quản trị viên cần 294 px.
+- Ô chọn được co xuống 140 px khi hàng chật: Quản trị viên ở 1280 px còn 149 px mỗi ô để đủ ba hàng.
+
+**Số hàng đo được** (cửa sổ, có thanh bên và thanh cuộn)
+
+| Cửa sổ | Quản trị viên | Lễ tân | Bác sĩ |
+|---|---|---|---|
+| 1280, 1366 | 3 | 3 | 2 |
+| 1536, 1745, 1920 | 2 | 2 | 2 |
+| 2340 | 2 | 2 | 1 |
+
+**Kiểm** (11/12/2026)
+
+- Chrome chạy ẩn, GIỮ thanh cuộn dọc, MySQL 8.4 tạm với dữ liệu seed mẫu; quét 360 đến 2560 px (bước 10, thêm 1366, 1536, 1745) cho Quản trị viên toàn hệ thống, Quản trị viên chi nhánh, Lễ tân, Bác sĩ: thẻ lọc không cuộn ngang, không ô nào ra ngoài thẻ, không chữ bị cắt (trừ mục "Còn lại"). Ghi chú lỗi, rút gọn, sai ngày, từ khoá ngắn được giả ở trang Lễ tân: bề rộng các cột không đổi.
+- Ảnh: `MINH_HOA_LOC_LICH_HEN\gon_that_{admin,le_tan,bac_si}_{1280,1745}.png` (repo tài liệu).
+- Web: cả bộ 650 file, 10983 ca đạt; kiểm kiểu, eslint, prettier (file đã sửa), build sạch; 4 đột biến (nút đặt lại đứng trước ô chọn, bỏ giới hạn 190 px, nút trong nhóm giãn đều, Ca khám tách khỏi cụm ngày) đều làm test đỏ. API không đổi nên không chạy lại; jscpd để CI đo.
+- Mã ca mới [đề xuất]: UIF-18, UIF-19, UIF-20 (bề rộng, vị trí nút đặt lại, nhóm nút), UIF-21 (chữ mờ của Lễ tân). Ca sửa: UIF-08, LTL-05.
+
+**Còn lại**
+
+- Cửa sổ tới 480 px: chữ mờ ô tìm của Quản trị viên vẫn bị cắt (có từ trước; của Lễ tân nay vừa). Trang còn cuộn ngang do bảng kết quả (ẩn bảng thì hết), PR này không đổi bảng.
+- Tên dịch vụ dài (dữ liệu mẫu) bị cắt trong ô chọn, đúng quy tắc "cắt trong ô".
+
+## 12. Thu gọn ô lọc của "Lịch hẹn của tôi" (Bệnh nhân) (chưa có issue; Đại duyệt hình `MINH_HOA_LOC_LICH_HEN\ra_soat\sau_fix_1.png` 11/12/2026; Claude Code (Claude Sonnet 5.5) viết; nhánh `fix/web-thu-gon-o-loc` trên `origin/main` `26e23ff`; chỉ web; chờ Đại commit và mở PR, Trung review)
+
+Cùng quy tắc với ba trang lịch hẹn (booking TRACKING mục 11): mỗi ô rộng vừa nội dung, chỉ ô tìm co giãn, chấp nhận chỗ trống ở cuối hàng; không đổi API. Đây là PR chung cho năm màn; bốn màn kia ghi ở TRACKING của reschedule, payment, article, doctor-exam.
+
+- Từ 1024 px: một hàng gồm ô tìm (thêm nhãn "Tìm kiếm", 296 đến 480 px), Người khám, Bác sĩ, Chuyên khoa (tối đa 190 px, co tới 140 px), Từ ngày, Đến ngày (150 px).
+- Dưới 1024 px giữ cách cũ: ô tìm cạnh nút "Bộ lọc", năm ô ẩn sau nút; mở ra thì xếp theo bề rộng nội dung thẻ (điện thoại mỗi ô một dòng). Khối năm ô chỉ đổi lớp (`contents` từ 1024 px) nên đổi bề rộng cửa sổ không dựng lại ô.
+- `common/filter-layout.tsx`: ô tìm co giãn tách thành `FilterSearchCell` (dùng ở trang này, yêu cầu đổi lịch và ba trang lịch hẹn), xuất thêm `ResetCell`.
+
+**Số đo** (cửa sổ, có thanh bên và thanh cuộn)
+
+| Cửa sổ | Số hàng | Ô tìm | Ô chọn | Ô ngày |
+|---|---|---|---|---|
+| 1536 | 1 | 333 px | 177 px | 150 px |
+| 1745, 1920 | 1 | 480 px | 190 px | 150 px |
+| 1024, 1280, 1366 | 2 | 332, 359, 445 px | 176 đến 190 px | 150 px |
+
+**Chưa đạt "một hàng" ở 1024 đến 1366 px:** thẻ không đủ chỗ (ở 1280 px cần khoảng 1.070 px, kể cả khi co ô chọn tới 140 px, thẻ chỉ có khoảng 960 px) nên cụm ngày xuống hàng hai.
+
+**Còn lại:** chữ mờ ô tìm bị cắt ở 390 px (ô đứng cạnh nút "Bộ lọc"; có từ trước).
+
+**Kiểm** (11/12/2026): `tsc`, eslint, prettier (file đã sửa, giữ CRLF), build sạch. Cả bộ web chạy hai lượt, mỗi lượt 650 file, 10988/10989 đạt; ca đỏ khác nhau giữa hai lượt và đều ở file không đụng (AP-67 vì một cảnh báo `act(...)` của `MyAvatarProvider`; WPF6-40 quá giờ 5 giây), chạy riêng đều đạt. 5/5 đột biến web bị bắt, file đã khôi phục. App thật trên MySQL 8.4 tạm với dữ liệu seed mẫu, Chrome chạy ẩn giữ thanh cuộn, đo 390, 640, 1024, 1280, 1366, 1536, 1745, 1920 px: không trang nào cuộn ngang. Mã ca mới [đề xuất]: UIF-22, UIDS-13. Ảnh: `ra_soat\that_1.png` (repo tài liệu).

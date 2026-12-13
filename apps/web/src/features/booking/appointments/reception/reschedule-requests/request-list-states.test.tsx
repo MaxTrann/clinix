@@ -327,7 +327,7 @@ describe('máy chủ từ chối mã lịch hẹn', () => {
     expect(retryButton()).toBeInTheDocument();
   });
 
-  it('WXD-65 sau lỗi mã, gõ mã đúng rồi "Tìm" thì bảng về lại (lỗi biến mất)', async () => {
+  it('WXD-65 sau lỗi mã, gõ mã đúng rồi Enter thì bảng về lại (lỗi biến mất)', async () => {
     const { api } = renderRequests({
       before: (fake) => {
         fake.records = [fakeRecord(makeRequestDetail({ yeuCauId: '1' }))];

@@ -4,15 +4,20 @@ import {
   type MilestoneColumns,
 } from './status-milestones.mapper.js';
 import type { EntityManager } from 'typeorm';
-import type { TrangThaiLichHen } from '../../admin/entities/enums.js';
+import type {
+  CaLamViec,
+  TrangThaiLichHen,
+} from '../../admin/entities/enums.js';
 import {
   addBranchFilter,
   addCommonFilters,
   addKeywordFilter,
+  addShiftFilter,
   addStateFilter,
   fromWhere,
   ITEM_COLUMNS,
   ORDER_BY,
+  SHIFT_JOINS,
   type KeywordTargets,
   type ListItemRow,
   type ListOrder,
@@ -29,6 +34,8 @@ export interface OperationsAppointmentFilter {
   bacSiId: string | null;
   chuyenKhoaId: string | null;
   dichVuKhamId: string | null;
+  /** Ca làm việc của khung giờ (`lich_lam_viec.ca`); `null` = không lọc */
+  ca: CaLamViec | null;
   /** `thoi_gian >= from`; chuỗi `YYYY-MM-DD HH:mm:ss` giờ VN */
   from: string | null;
   /** `thoi_gian < to` */
@@ -72,8 +79,10 @@ function filterOf(filter: OperationsAppointmentFilter) {
   addBranchFilter(clauses, filter.chiNhanhId);
   addStateFilter(clauses, filter.states);
   addCommonFilters(clauses, filter);
+  addShiftFilter(clauses, filter.ca);
   addKeywordFilter(clauses, filter.keyword, KEYWORD_TARGETS);
-  return fromWhere(clauses);
+  // Chỉ nối `khung_gio`, `lich_lam_viec` khi lọc theo ca: không lọc thì câu SQL như cũ
+  return fromWhere(clauses, filter.ca === null ? '' : SHIFT_JOINS);
 }
 
 /** Hai câu của danh sách và câu chi tiết; người gọi truyền `manager` của MỘT lần gọi `runReadOnly` nên các câu cùng ảnh chụp (P9). */

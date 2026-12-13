@@ -32,6 +32,9 @@ const BUSINESS_MESSAGES: Record<string, string> = {
     'Phải còn ít nhất một Quản trị viên Toàn hệ thống đang hoạt động.',
   TAI_KHOAN_CHO_KICH_HOAT:
     'Tài khoản đang chờ kích hoạt. Hãy dùng "Gửi lại liên kết kích hoạt".',
+  LOAI_TAI_KHOAN_KHONG_DOI_CHI_NHANH:
+    'Chỉ đổi được chi nhánh của Lễ tân và Quản trị viên chi nhánh. Chi nhánh của Bác sĩ đổi ở hồ sơ bác sĩ.',
+  CHI_NHANH_KHONG_DOI: 'Tài khoản đang thuộc chi nhánh này.',
 };
 
 // Mã mức trường trong `loi[{truong, ma}]` của 400 DU_LIEU_KHONG_HOP_LE
@@ -39,6 +42,7 @@ const FIELD_MESSAGES: Record<string, string> = {
   TAI_KHOAN_KHONG_PHAI_BENH_NHAN:
     'Chỉ mở khoá no-show được cho tài khoản Bệnh nhân.',
   MA_TAI_KHOAN_KHONG_HOP_LE: 'Mã tài khoản không hợp lệ.',
+  CHI_NHANH_KHONG_HOP_LE: 'Chi nhánh không hợp lệ.',
 };
 
 function lookup(table: Record<string, string>, key: string) {

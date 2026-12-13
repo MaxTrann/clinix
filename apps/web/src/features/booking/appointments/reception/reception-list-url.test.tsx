@@ -59,7 +59,7 @@ describe('bộ lọc của Lễ tân trên URL', () => {
   it('UIF-16 vào bằng URL có bộ lọc: truy vấn đầu tiên đã mang ĐÚNG bộ lọc (không có `q`), chip và ô chọn hiện đúng', async () => {
     setNow(SUNDAY);
     const { api } = renderReceptionPage({
-      entry: `${LIST}?khoang=tuan-nay&trangThai=DaXacNhan&bacSiId=5&chuyenKhoaId=1&page=2`,
+      entry: `${LIST}?khoang=tuan-nay&ca=CaSang&trangThai=DaXacNhan&bacSiId=5&chuyenKhoaId=1&page=2`,
       before: (fake) => {
         fake.appointments = makeReceptionAppointments(6);
         fake.doctors = DOCTORS;
@@ -71,6 +71,7 @@ describe('bộ lọc của Lễ tân trên URL', () => {
 
     // Lần gọi ĐẦU TIÊN đã đúng (không có lần gọi mặc định "Hôm nay" rồi mới đổi)
     expect(listQueries(api)[0]).toMatchObject({
+      ca: 'CaSang',
       trangThai: 'DaXacNhan',
       bacSiId: '5',
       chuyenKhoaId: '1',
@@ -83,7 +84,8 @@ describe('bộ lọc của Lễ tân trên URL', () => {
     expect(chip('Hôm nay')).toHaveAttribute('aria-pressed', 'false');
     expect(select('Bác sĩ').value).toBe('5');
     expect(select('Chuyên khoa').value).toBe('1');
-    expect(select('Trạng thái').value).toBe('DaXacNhan');
+    expect(select('Trạng thái lịch').value).toBe('DaXacNhan');
+    expect(chip('Sáng')).toHaveAttribute('aria-pressed', 'true');
     expect(searchBox().value).toBe('');
   });
 
@@ -107,7 +109,7 @@ describe('bộ lọc của Lễ tân trên URL', () => {
   it('UIF-16 URL sai dạng (chip lạ, trạng thái lạ, id chữ, trang âm) ⇒ bỏ như không có; `q` trên URL KHÔNG được đọc; API không nhận giá trị sai', async () => {
     setNow(SUNDAY);
     const { api } = renderReceptionPage({
-      entry: `${LIST}?khoang=hom-qua&trangThai=DangCho&bacSiId=abc&chuyenKhoaId=0&page=-1&q=0901234567`,
+      entry: `${LIST}?khoang=hom-qua&ca=CaToi&trangThai=DangCho&bacSiId=abc&chuyenKhoaId=0&page=-1&q=0901234567`,
       before: (fake) => {
         fake.appointments = makeReceptionAppointments(3);
       },
@@ -119,10 +121,11 @@ describe('bộ lọc của Lễ tân trên URL', () => {
       denNgay: '2026-10-18',
       page: '1',
     });
-    for (const key of ['trangThai', 'bacSiId', 'chuyenKhoaId', 'q']) {
+    for (const key of ['ca', 'trangThai', 'bacSiId', 'chuyenKhoaId', 'q']) {
       expect(query).not.toHaveProperty(key);
     }
     expect(chip('Hôm nay')).toHaveAttribute('aria-pressed', 'true');
+    expect(chip('Cả ngày')).toHaveAttribute('aria-pressed', 'true');
     // Ô tìm KHÔNG lấy chữ từ URL
     expect(searchBox().value).toBe('');
   });
@@ -155,7 +158,9 @@ describe('bộ lọc của Lễ tân trên URL', () => {
     await waitFor(() =>
       expect(currentUrl()).toBe(`${LIST}?khoang=tuan-nay&bacSiId=5`),
     );
-    fireEvent.change(select('Trạng thái'), { target: { value: 'VangMat' } });
+    fireEvent.change(select('Trạng thái lịch'), {
+      target: { value: 'VangMat' },
+    });
     await waitFor(() =>
       expect(currentUrl()).toBe(
         `${LIST}?khoang=tuan-nay&trangThai=VangMat&bacSiId=5`,
@@ -177,7 +182,7 @@ describe('bộ lọc của Lễ tân trên URL', () => {
     );
   });
 
-  it('UIF-16 chuyển trang ghi `page` lên URL (trang 1 không ghi); `Xóa lọc` đưa URL về trơn, ô tìm về trống', async () => {
+  it('UIF-16 chuyển trang ghi `page` lên URL (trang 1 không ghi); `Đặt lại bộ lọc` đưa URL về trơn, ô tìm về trống', async () => {
     setNow(SUNDAY);
     const { api } = renderReceptionPage({
       before: (fake) => {
@@ -216,22 +221,37 @@ describe('bộ lọc của Lễ tân trên URL', () => {
       },
     });
     await loaded();
+    // `Khoảng ngày` giữ khoảng đang hiện (hôm nay) và ghi nó lên URL
     fireEvent.click(chip('Khoảng ngày'));
     await waitFor(() =>
-      expect(currentUrl()).toBe(`${LIST}?khoang=khoang-ngay`),
+      expect(currentUrl()).toBe(
+        `${LIST}?khoang=khoang-ngay&tuNgay=2026-10-18&denNgay=2026-10-18`,
+      ),
+    );
+    fireEvent.change(screen.getByLabelText('Đến ngày'), {
+      target: { value: '2026-10-25' },
+    });
+    await waitFor(() =>
+      expect(currentUrl()).toBe(
+        `${LIST}?khoang=khoang-ngay&tuNgay=2026-10-18&denNgay=2026-10-25`,
+      ),
     );
     fireEvent.change(screen.getByLabelText('Từ ngày'), {
       target: { value: '2026-10-20' },
     });
     await waitFor(() =>
-      expect(currentUrl()).toBe(`${LIST}?khoang=khoang-ngay&tuNgay=2026-10-20`),
+      expect(currentUrl()).toBe(
+        `${LIST}?khoang=khoang-ngay&tuNgay=2026-10-20&denNgay=2026-10-25`,
+      ),
     );
     const calls = listQueries(api).length;
     // Đến ngày trước Từ ngày: chưa áp dụng, URL và truy vấn giữ nguyên
     fireEvent.change(screen.getByLabelText('Đến ngày'), {
       target: { value: '2026-10-19' },
     });
-    expect(currentUrl()).toBe(`${LIST}?khoang=khoang-ngay&tuNgay=2026-10-20`);
+    expect(currentUrl()).toBe(
+      `${LIST}?khoang=khoang-ngay&tuNgay=2026-10-20&denNgay=2026-10-25`,
+    );
     expect(listQueries(api)).toHaveLength(calls);
     fireEvent.change(screen.getByLabelText('Đến ngày'), {
       target: { value: '2026-10-21' },
@@ -253,7 +273,7 @@ describe('bộ lọc của Lễ tân trên URL', () => {
 });
 
 describe('bấm lại chip đang chọn', () => {
-  it('UIF-16 bấm lại chip `Khoảng ngày` đang chọn KHÔNG xoá khoảng ngày đã áp dụng (URL và truy vấn giữ nguyên, không gọi lại API); bấm chip khác rồi quay lại `Khoảng ngày` thì khoảng bắt đầu trống', async () => {
+  it('UIF-16 bấm lại chip `Khoảng ngày` đang chọn KHÔNG xoá khoảng ngày đã áp dụng (URL và truy vấn giữ nguyên, không gọi lại API); bấm chip khác rồi quay lại `Khoảng ngày` thì giữ khoảng của chip đó', async () => {
     setNow(SUNDAY);
     const { api } = renderReceptionPage({
       entry: `${LIST}?khoang=khoang-ngay&tuNgay=2026-10-01&denNgay=2026-10-31`,
@@ -272,14 +292,16 @@ describe('bấm lại chip đang chọn', () => {
     expect(screen.getByLabelText('Từ ngày')).toHaveValue('01/10/2026');
     expect(listQueries(api)).toHaveLength(calls);
 
-    // Sang chip khác rồi quay lại: khoảng cũ không được giữ (URL chỉ lưu ngày của chip `Khoảng ngày` đang chọn, như Bác sĩ F11)
+    // Sang chip khác rồi quay lại: khoảng cũ không còn, thay bằng khoảng đang hiện của chip vừa chọn (như Bác sĩ F11)
     fireEvent.click(chip('Ngày mai'));
     await waitFor(() => expect(currentUrl()).toBe(`${LIST}?khoang=ngay-mai`));
     fireEvent.click(chip('Khoảng ngày'));
     await waitFor(() =>
-      expect(currentUrl()).toBe(`${LIST}?khoang=khoang-ngay`),
+      expect(currentUrl()).toBe(
+        `${LIST}?khoang=khoang-ngay&tuNgay=2026-10-19&denNgay=2026-10-19`,
+      ),
     );
-    expect(screen.getByLabelText('Từ ngày')).toHaveValue('');
+    expect(screen.getByLabelText('Từ ngày')).toHaveValue('19/10/2026');
   });
 });
 

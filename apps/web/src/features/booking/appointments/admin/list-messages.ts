@@ -6,8 +6,7 @@ import { COMMON_LIST_TEXT } from '../common/list-text';
 export const LIST_TEXT = {
   ...COMMON_LIST_TEXT,
   title: 'Lịch hẹn',
-  // Figma: nhãn "Tìm kiếm" nằm trên ô; chữ mờ trong ô là gợi ý
-  searchCaption: 'Tìm kiếm',
+  // Figma: nhãn "Tìm kiếm" nằm trên ô (`searchCaption` dùng chung); chữ mờ trong ô là gợi ý
   searchLabel: 'Tìm kiếm',
   searchPlaceholder: 'Mã lịch, tên bệnh nhân, số điện thoại...',
   branchLabel: 'Chi nhánh',
@@ -16,7 +15,6 @@ export const LIST_TEXT = {
   serviceLabel: 'Loại dịch vụ',
   statusLabel: 'Trạng thái lịch',
   allStatuses: 'Tất cả',
-  clearFilters: 'Xóa lọc',
   loading: 'Đang tải lịch hẹn...',
   noRows: 'Chưa có lịch hẹn nào.',
   noInRange: 'Không có lịch hẹn nào trong khoảng ngày đã chọn.',

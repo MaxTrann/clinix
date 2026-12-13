@@ -311,7 +311,7 @@ describe('phân trang', () => {
 describe('tìm theo mã lịch hẹn', () => {
   const CODE = 'CLX-20261120-7K3M9';
 
-  it('WXD-59 gõ mã chữ thường có khoảng trắng rồi bấm "Tìm": gửi chữ HOA đã chuẩn hoá, ghi URL, về trang 1, hiện đúng yêu cầu', async () => {
+  it('WXD-59 gõ mã chữ thường có khoảng trắng rồi nhấn Enter: gửi chữ HOA đã chuẩn hoá, ghi URL, về trang 1, hiện đúng yêu cầu', async () => {
     const { api } = renderRequests({
       before: (fake) =>
         seed(fake, [
@@ -369,7 +369,7 @@ describe('tìm theo mã lịch hẹn', () => {
     expect(searchBox()).toHaveAttribute('aria-invalid', 'false');
   });
 
-  it('WXD-59 ô rỗng hay toàn khoảng trắng rồi "Tìm" ⇒ BỎ bộ lọc mã (không phải lỗi), ô và URL sạch', async () => {
+  it('WXD-59 ô rỗng hay toàn khoảng trắng rồi Enter ⇒ BỎ bộ lọc mã (không phải lỗi), ô và URL sạch', async () => {
     const { api } = renderRequests({
       before: (fake) =>
         seed(fake, [
@@ -390,6 +390,51 @@ describe('tìm theo mã lịch hẹn', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     expect(searchBox().value).toBe('');
     expect(currentUrl()).toBe('/le-tan/yeu-cau-doi-lich');
+  });
+
+  it('WXD-139 không có nút "Tìm": ô có chữ gợi ý "rồi nhấn Enter" và `enterkeyhint="search"` (bàn phím điện thoại có nút tìm)', async () => {
+    renderRequests({ before: (fake) => seed(fake, pending(2)) });
+    await loaded();
+    expect(screen.queryByRole('button', { name: 'Tìm' })).toBeNull();
+    expect(searchBox()).toHaveAttribute(
+      'placeholder',
+      'Nhập mã lịch hẹn rồi nhấn Enter',
+    );
+    expect(searchBox()).toHaveAttribute('enterkeyhint', 'search');
+  });
+
+  it('WXD-140 một hàng: ô tìm có nhãn "Tìm kiếm" (ô co giãn, tối đa 480 px), ô bác sĩ 190 px, `Xóa lọc` cao bằng các ô và chỉ có khi đang lọc; dòng lỗi dưới ô tìm không đẩy ô bên cạnh', async () => {
+    renderRequests({ before: (fake) => seed(fake, pending(2)) });
+    await loaded();
+    // `input` < `[role=search]` < thân `RequestSearch` < ô tìm; `select` < `SelectBox` < `Field` < ô bác sĩ
+    const searchCell =
+      searchBox().closest('[role="search"]')!.parentElement!.parentElement!;
+    const doctorCell =
+      doctorSelect().parentElement!.parentElement!.parentElement!;
+    expect(searchCell).toHaveClass('@min-[430px]:flex-[1_1_296px]');
+    expect(searchCell).toHaveClass('@min-[430px]:max-w-[480px]');
+    expect(doctorCell).toHaveClass('w-full', '@min-[430px]:w-[190px]');
+    expect(within(searchCell).getByText('Tìm kiếm')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    const row = searchCell.parentElement!;
+    // `items-start`: câu lỗi làm ô tìm cao lên nhưng các ô bên cạnh vẫn nằm trên cùng
+    expect(row).toHaveClass('flex', 'flex-wrap', 'items-start');
+    expect([...row.children]).toEqual([searchCell, doctorCell]);
+
+    typeCode(CODE);
+    submitSearch();
+    await screen.findByText(REQUEST_TEXT.noMatch);
+    // Nút của thẻ lọc đứng trước nút của khung rỗng
+    const clear = screen.getAllByRole('button', {
+      name: REQUEST_TEXT.clearFilters,
+    })[0];
+    expect(row.children).toHaveLength(3);
+    expect(row.children[2]).toContainElement(clear);
+    for (const control of [clear, searchBox(), doctorSelect()]) {
+      expect(control).toHaveClass('h-11');
+    }
   });
 
   it('WXD-59 tìm lại ĐÚNG mã đang áp dụng thì LÀM MỚI danh sách (gọi lại cùng truy vấn), URL không đổi', async () => {

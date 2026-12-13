@@ -41,6 +41,7 @@ export class ReceptionAppointmentsController {
       chuyenKhoaId: query.chuyenKhoaId,
       bacSiId: query.bacSiId,
       dichVuKhamId: query.dichVuKhamId,
+      ca: query.ca,
       tuNgay: query.tuNgay,
       denNgay: query.denNgay,
       q: query.q,

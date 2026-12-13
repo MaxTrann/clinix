@@ -42,6 +42,7 @@ const SERVICES: ServiceItem[] = [
     mucDatCoc: '100000.00',
     soBacSi: 2,
     moTa: null,
+    anhChuyenKhoa: null,
   },
 ];
 

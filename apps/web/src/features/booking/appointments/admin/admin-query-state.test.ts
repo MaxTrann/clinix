@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  countActiveFilters,
   EMPTY_FILTERS,
   hasActiveFilters,
   hasNonDateFilters,
@@ -44,7 +45,7 @@ describe('readFilters', () => {
   it('AQL-17 đọc đủ các khoá hợp lệ; id lớn hơn 2^53 giữ NGUYÊN chuỗi', () => {
     expect(
       read(
-        'trangThai=DaHuy&chiNhanhId=3&chuyenKhoaId=2&bacSiId=9007199254740993&dichVuKhamId=31&tuNgay=2026-10-01&denNgay=2026-10-31&page=7',
+        'trangThai=DaHuy&chiNhanhId=3&chuyenKhoaId=2&bacSiId=9007199254740993&dichVuKhamId=31&ca=CaChieu&tuNgay=2026-10-01&denNgay=2026-10-31&page=7',
       ),
     ).toEqual({
       status: 'DaHuy',
@@ -52,6 +53,7 @@ describe('readFilters', () => {
       specialty: '2',
       doctor: '9007199254740993',
       service: '31',
+      shift: 'CaChieu',
       from: '2026-10-01',
       to: '2026-10-31',
       page: 7,
@@ -76,6 +78,13 @@ describe('readFilters', () => {
     expect(read('page=99999').page).toBe(99999);
     expect(read('page=2.5').page).toBe(1);
     expect(read('trangThai=').status).toBeNull();
+  });
+
+  it('AQL-19 `ca` chỉ nhận Sáng, Chiều: `CaToi` (API còn nhận) và mã lạ đọc như không lọc ca', () => {
+    expect(read('ca=CaSang').shift).toBe('CaSang');
+    for (const bad of ['CaToi', 'casang', 'CaDem', '']) {
+      expect(read(`ca=${bad}`), bad).toEqual(EMPTY_FILTERS);
+    }
   });
 
   it('AQL-17 `Đến ngày` trước `Từ ngày` trên URL ⇒ bỏ CẢ HAI (không có khoảng hợp lệ); đầu trống thì giữ đầu kia', () => {
@@ -113,12 +122,13 @@ describe('writeFilters', () => {
       specialty: '2',
       doctor: '12',
       service: '31',
+      shift: 'CaSang',
       from: '2026-10-01',
       to: '2026-10-31',
       page: 2,
     };
     expect(writeFilters(filters).toString()).toBe(
-      'trangThai=DaHuy&chiNhanhId=3&chuyenKhoaId=2&bacSiId=12&dichVuKhamId=31&tuNgay=2026-10-01&denNgay=2026-10-31&page=2',
+      'trangThai=DaHuy&chiNhanhId=3&chuyenKhoaId=2&bacSiId=12&dichVuKhamId=31&ca=CaSang&tuNgay=2026-10-01&denNgay=2026-10-31&page=2',
     );
     expect(writeFilters({ ...EMPTY_FILTERS, page: 1 }).toString()).toBe('');
     expect(writeFilters(filters).has('q')).toBe(false);
@@ -151,8 +161,39 @@ describe('hasNonDateFilters, hasActiveFilters', () => {
       { specialty: '2' },
       { doctor: '12' },
       { service: '31' },
+      { shift: 'CaChieu' },
     ] as const) {
       expect(hasNonDateFilters({ ...EMPTY_FILTERS, ...patch }, '')).toBe(true);
     }
+  });
+});
+
+describe('số bộ lọc đang bật', () => {
+  it('AQL-20 mặc định 0; hai ô ngày tính MỘT; mỗi bộ lọc khác (kể cả từ khoá) thêm một; trang không tính', () => {
+    expect(countActiveFilters(EMPTY_FILTERS, '')).toBe(0);
+    expect(countActiveFilters({ ...EMPTY_FILTERS, page: 9 }, '')).toBe(0);
+    const dated = {
+      ...EMPTY_FILTERS,
+      from: '2026-10-01',
+      to: '2026-10-31',
+    };
+    expect(countActiveFilters(dated, '')).toBe(1);
+    expect(countActiveFilters({ ...EMPTY_FILTERS, to: '2026-10-31' }, '')).toBe(
+      1,
+    );
+    expect(
+      countActiveFilters(
+        {
+          ...dated,
+          status: 'DaHuy',
+          branch: '3',
+          specialty: '2',
+          doctor: '12',
+          service: '31',
+          shift: 'CaSang',
+        },
+        'an',
+      ),
+    ).toBe(8);
   });
 });

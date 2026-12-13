@@ -3,26 +3,21 @@ import type { DatePresetOption } from '../common/date-presets';
 import { COMMON_LIST_TEXT } from '../common/list-text';
 import type { ShiftCode } from './api/doctor-appointment-types';
 
-// Chữ của trang "Lịch hẹn" của Bác sĩ (booking F11). Chữ của Figma `457:2` khi có (tiêu đề, phụ đề, nhãn `Tìm kiếm`, chữ mờ của ô tìm, sáu chip ngày, `Từ ngày`, `Đến ngày`, `Ca khám`, `Tất cả ca`,
+// Chữ của trang "Lịch hẹn" của Bác sĩ (booking F11). Chữ của Figma `457:2` khi có (tiêu đề, phụ đề, chữ mờ của ô tìm, sáu chip ngày, `Từ ngày`, `Đến ngày`,
 // `Sắp xếp`, `Mới nhất trước`, chip trạng thái, tiêu đề cột, `Chi tiết`); còn lại là [đề xuất], chờ nhóm duyệt (Figma chưa có frame cho rỗng, lỗi, đang tải, phân trang: PLAN 4.5). Chữ dùng chung với
 // ba trang danh sách khác ở `common/list-text.ts`.
 export const LIST_TEXT = {
   ...COMMON_LIST_TEXT,
   title: 'Lịch hẹn',
   subtitle: 'Danh sách ca khám được phân công theo ngày và khoảng thời gian.',
-  // Figma: nhãn "Tìm kiếm" nằm trên ô; chữ mờ trong ô là gợi ý
-  searchCaption: 'Tìm kiếm',
+  // Figma: nhãn "Tìm kiếm" nằm trên ô (`searchCaption` dùng chung); chữ mờ trong ô là gợi ý
   searchLabel: 'Tìm kiếm',
   searchPlaceholder: 'Mã lịch, tên, SĐT...',
-  dateGroup: 'Lọc theo ngày',
-  shiftLabel: 'Ca khám',
-  allShifts: 'Tất cả ca',
   sortLabel: 'Sắp xếp',
   newestFirst: 'Mới nhất trước',
   oldestFirst: 'Cũ nhất trước',
   statusGroup: 'Lọc theo trạng thái',
   allStatuses: 'Tất cả',
-  clearFilters: 'Xóa lọc',
   loading: 'Đang tải lịch hẹn...',
   noneYet: 'Bạn chưa có lịch hẹn nào được phân công.',
   noInRange: 'Không có lịch hẹn nào trong khoảng ngày đã chọn.',

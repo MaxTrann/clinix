@@ -48,6 +48,7 @@ export class PublicServiceService {
         mucDatCoc: row.mucDatCoc,
         soBacSi: row.soBacSi,
         moTa: row.moTa,
+        anhChuyenKhoa: row.anhChuyenKhoa,
       })),
     };
   }

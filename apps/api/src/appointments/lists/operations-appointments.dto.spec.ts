@@ -91,18 +91,20 @@ describe('OperationsAppointmentsQueryDto', () => {
       ]);
   });
 
-  it('DSV-14 đủ chín bộ lọc cùng lúc (chuỗi id giữ nguyên dạng chuỗi), `q` được chuẩn hoá', async () => {
+  it('DSV-14 đủ mười bộ lọc cùng lúc (chuỗi id giữ nguyên dạng chuỗi), `q` được chuẩn hoá', async () => {
     const parsed = await parse({
       trangThai: 'DaHuy,VangMat',
       chiNhanhId: '9007199254740993',
       chuyenKhoaId: '34',
       bacSiId: '12',
       dichVuKhamId: '56',
+      ca: 'CaChieu',
       tuNgay: '2026-11-01',
       denNgay: '2026-11-30',
       q: ' Đặng ',
     });
     expect(parsed).toMatchObject({
+      ca: 'CaChieu',
       trangThai: ['DaHuy', 'VangMat'],
       chiNhanhId: '9007199254740993',
       chuyenKhoaId: '34',
@@ -123,6 +125,24 @@ describe('OperationsAppointmentsQueryDto', () => {
   ])('DSV-14 id lọc sai dạng: %s = %s ⇒ 400 IS_BIGINT_ID', async (key, bad) => {
     expect(await errorsOf({ [key]: bad })).toStrictEqual([
       { truong: key, ma: 'IS_BIGINT_ID' },
+    ]);
+  });
+
+  it('DSV-17 `ca` tuỳ chọn, nhận đúng ba mã ca làm việc (kể cả CaToi như Bác sĩ); vắng thì không lọc', async () => {
+    expect((await parse({})).ca).toBeUndefined();
+    for (const ca of ['CaSang', 'CaChieu', 'CaToi'])
+      expect((await parse({ ca })).ca).toBe(ca);
+  });
+
+  it.each([
+    ['mã lạ', 'CaDem'],
+    ['sai hoa thường', 'casang'],
+    ['chuỗi rỗng', ''],
+    ['hai giá trị (lặp khoá thành mảng)', ['CaSang', 'CaChieu']],
+    ['hai giá trị bằng dấu phẩy', 'CaSang,CaChieu'],
+  ])('DSV-17 ca âm: `ca` %s ⇒ 400 IS_IN', async (_name, ca) => {
+    expect(await errorsOf({ ca })).toStrictEqual([
+      { truong: 'ca', ma: 'IS_IN' },
     ]);
   });
 

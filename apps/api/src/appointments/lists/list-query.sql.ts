@@ -1,5 +1,8 @@
 import type { EntityManager } from 'typeorm';
-import type { TrangThaiLichHen } from '../../admin/entities/enums.js';
+import type {
+  CaLamViec,
+  TrangThaiLichHen,
+} from '../../admin/entities/enums.js';
 import { escapeLikePattern } from '../../common/paging/like-pattern.js';
 import {
   foldDStroke,
@@ -138,6 +141,20 @@ export function addCommonFilters(
   }
 }
 
+// `ca` KHÔNG nằm ở `lich_hen`: nó là `lich_lam_viec.ca`, ghép qua `khung_gio` (cả hai khoá ngoại NOT NULL, khoá chính ở phía kia nên không đổi số hàng). Không suy `ca` từ giờ.
+export const SHIFT_JOINS = `INNER JOIN khung_gio kg ON kg.khung_gio_id = lh.khung_gio_id
+INNER JOIN lich_lam_viec llv ON llv.lich_lam_viec_id = kg.lich_lam_viec_id`;
+
+/** Lọc theo ca làm việc (`null` = không lọc). Câu có điều kiện này PHẢI nối `SHIFT_JOINS` (alias `llv`). */
+export function addShiftFilter(
+  clauses: SqlClauses,
+  ca: CaLamViec | null,
+): void {
+  if (ca === null) return;
+  clauses.where.push('llv.ca = ?');
+  clauses.params.push(ca);
+}
+
 /**
  * Cột để khớp `q` ngoài mã lịch (LUÔN có, nguyên văn) và tên bác sĩ của dòng (có, trừ khi `doctorName` là `false`): tên (gấp `đ`) và, nếu có, SĐT (chỉ chữ số, bỏ dấu cách và chấm:
  * `phoneDigits`). `doctorName: false` dành cho danh sách của CHÍNH Bác sĩ (B5): mọi dòng đều có tên họ, gõ một chữ trong tên mình sẽ khớp MỌI dòng; B1, B3, B4 không khai nên giữ nguyên.
@@ -185,7 +202,7 @@ export function addKeywordFilter(
 
 /**
  * `FROM … WHERE …` dùng CHUNG cho các câu của một danh sách (đếm, nhóm, trang), dựng một lần nên số đếm luôn đúng tập mà trang cắt ra. `where` không được rỗng (luôn có điều kiện phạm vi hoặc
- * trạng thái). `joins` (mặc định rỗng) là các `JOIN` cộng thêm giữa `FROM` và `WHERE` (B5 nối `khung_gio`, `lich_lam_viec` để lấy `ca`); B1, B3, B4 không truyền nên SQL của họ không đổi.
+ * trạng thái). `joins` (mặc định rỗng) là các `JOIN` cộng thêm giữa `FROM` và `WHERE` (`SHIFT_JOINS`: B5 luôn nối vì trả `ca`; B3, B4 chỉ nối khi lọc theo `ca`); B1 không truyền nên SQL không đổi.
  */
 export function fromWhere(
   clauses: SqlClauses,

@@ -29,6 +29,7 @@ type ServiceRow = {
   giaMacDinh: string;
   mucDatCoc: string;
   soBacSi: string | number;
+  anhChuyenKhoa: string | null;
 };
 
 @Injectable()
@@ -84,12 +85,15 @@ export class PublicServiceRepository {
         `SELECT d.dich_vu_kham_id AS dichVuKhamId, d.ten AS ten, d.mo_ta AS moTa,
             g.nhom_dich_vu_id AS nhomId, g.ten AS nhomTen,
             d.thoi_luong AS thoiLuong, d.gia_mac_dinh AS giaMacDinh, d.muc_dat_coc AS mucDatCoc,
+            COALESCE(a.secure_url, c.anh_dai_dien) AS anhChuyenKhoa,
             (SELECT COUNT(*) FROM ${PUBLIC_DOCTOR_FROM}
               WHERE b.dich_vu_kham_id = d.dich_vu_kham_id
                 ${branchId ? 'AND b.chi_nhanh_id = ?' : ''}
                 AND ${PUBLIC_DOCTOR_CONDITION}) AS soBacSi
          FROM dich_vu_kham d
          JOIN nhom_dich_vu g ON g.nhom_dich_vu_id = d.nhom_dich_vu_id
+         LEFT JOIN chuyen_khoa c ON c.chuyen_khoa_id = d.chuyen_khoa_id
+         LEFT JOIN anh_tai_len a ON a.anh_tai_len_id = c.anh_tai_len_id
          WHERE ${publicServiceCondition(branchId !== null)}
            ${groupId ? 'AND d.nhom_dich_vu_id = ?' : ''}
          ORDER BY g.thu_tu_hien_thi ASC, g.ten ASC, d.ten ASC, d.dich_vu_kham_id ASC`,
@@ -104,6 +108,7 @@ export class PublicServiceRepository {
         mucDatCoc: row.mucDatCoc,
         soBacSi: Number(row.soBacSi),
         moTa: row.moTa ?? null,
+        anhChuyenKhoa: row.anhChuyenKhoa ?? null,
       }));
     });
   }

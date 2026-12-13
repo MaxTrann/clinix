@@ -1,4 +1,5 @@
 import type { AppointmentState } from '../../common/appointment-status';
+import type { ShiftFilter } from '../../common/shift-filter';
 import type { OperationsAppointmentDetail } from '../../common/operations-appointment';
 import type { RefundAmount } from '../../common/refund-types';
 import type { StatusMilestones } from '../../common/status-notes';
@@ -37,6 +38,7 @@ export interface AdminListQuery {
   chuyenKhoaId?: string;
   bacSiId?: string;
   dichVuKhamId?: string;
+  ca?: ShiftFilter;
   tuNgay?: string;
   denNgay?: string;
   q?: string;

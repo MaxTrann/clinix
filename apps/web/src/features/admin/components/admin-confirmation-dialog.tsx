@@ -12,6 +12,8 @@ interface AdminConfirmationDialogProps {
   confirmLabel?: string;
   cancelLabel?: string;
   pending?: boolean;
+  // Tắt nút xác nhận khi hộp còn chờ người dùng chọn (ví dụ chi nhánh mới)
+  confirmDisabled?: boolean;
   tone?: 'primary' | 'danger' | 'warning';
   onConfirm: () => void;
   onCancel: () => void;
@@ -31,6 +33,7 @@ export function AdminConfirmationDialog({
   confirmLabel = 'Xác nhận',
   cancelLabel = 'Huỷ',
   pending = false,
+  confirmDisabled = false,
   tone = 'primary',
   onConfirm,
   onCancel,
@@ -70,7 +73,7 @@ export function AdminConfirmationDialog({
             type="button"
             className={`${styles.primaryAction} ${CONFIRM_TONE_CLASS[tone]}`}
             onClick={onConfirm}
-            disabled={pending}
+            disabled={pending || confirmDisabled}
           >
             {pending ? 'Đang xử lý…' : confirmLabel}
           </button>

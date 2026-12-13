@@ -46,6 +46,7 @@ export class OperationsAppointmentsService {
       bacSiId: query.bacSiId ?? null,
       chuyenKhoaId: query.chuyenKhoaId ?? null,
       dichVuKhamId: query.dichVuKhamId ?? null,
+      ca: query.ca ?? null,
       from,
       to,
       keyword: query.q ?? null,

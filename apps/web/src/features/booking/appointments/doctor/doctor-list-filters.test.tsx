@@ -27,7 +27,7 @@ import {
 import { LIST_TEXT } from './list-messages';
 
 // booking F11: bộ lọc của danh sách Bác sĩ: chip ngày (DAF-01…DAF-06), `Ca khám` (DAF-07), `Sắp xếp` (DAF-08), ô tìm (DAF-09), bấm lại không gọi lại (DAF-10), bộ lọc trên URL (DAF-11, DAF-12), kho trình duyệt
-// (DAF-13), `Xóa lọc` (DAF-14). Mã DAF là [đề xuất] (PLAN booking mục 7.44); BSI-01 (lọc ngày, tuần, tháng) = DAF-01…DAF-04. API giả CHỈ lọc `q`, `ca`, `trangThai`: các ca khẳng định truy vấn đã GỬI.
+// (DAF-13), `Đặt lại bộ lọc` (DAF-14, DAF-15), URL cũ mang ca tối (DAF-16). Mã DAF là [đề xuất] (PLAN booking mục 7.44); BSI-01 (lọc ngày, tuần, tháng) = DAF-01…DAF-04. API giả CHỈ lọc `q`, `ca`, `trangThai`: các ca khẳng định truy vấn đã GỬI.
 afterEach(cleanUpDoctorAppointments);
 
 // Chỉ giả `Date` (hẹn giờ thật vẫn chạy)
@@ -214,16 +214,16 @@ describe('booking F11 — chip ngày của Bác sĩ theo giờ Việt Nam', () =
 });
 
 describe('booking F11 — `Ca khám` và `Sắp xếp` của Bác sĩ', () => {
-  it('DAF-07 `Ca khám` có bốn mục; chọn gửi đúng MỘT giá trị `ca` và về trang 1; `Tất cả ca` không gửi `ca`', async () => {
+  it('DAF-07 `Ca khám` là nhóm ba nút (không có `Tối`); chọn gửi đúng MỘT giá trị `ca` và về trang 1; `Cả ngày` không gửi `ca`', async () => {
     const { api } = await mount();
-    const shift = select('Ca khám');
+    const group = within(screen.getByRole('group', { name: 'Ca khám' }));
     expect(
-      Array.from(shift.options).map((option) => option.textContent),
-    ).toEqual(['Tất cả ca', 'Ca sáng', 'Ca chiều', 'Ca tối']);
-    expect(shift.value).toBe('');
+      group.getAllByRole('button').map((button) => button.textContent),
+    ).toEqual(['Cả ngày', 'Sáng', 'Chiều']);
+    expect(chip('Cả ngày')).toHaveAttribute('aria-pressed', 'true');
     expect(lastDoctorListQuery(api)).not.toHaveProperty('ca');
 
-    fireEvent.change(shift, { target: { value: 'CaChieu' } });
+    fireEvent.click(chip('Chiều'));
     await waitFor(() =>
       expect(lastDoctorListQuery(api)).toMatchObject({
         ca: 'CaChieu',
@@ -231,8 +231,9 @@ describe('booking F11 — `Ca khám` và `Sắp xếp` của Bác sĩ', () => {
       }),
     );
     expect(currentUrl()).toBe(`${DOCTOR_APPOINTMENTS_PATH}?ca=CaChieu`);
+    expect(chip('Chiều')).toHaveAttribute('aria-pressed', 'true');
 
-    fireEvent.change(select('Ca khám'), { target: { value: '' } });
+    fireEvent.click(chip('Cả ngày'));
     await waitFor(() =>
       expect(lastDoctorListQuery(api)).not.toHaveProperty('ca'),
     );
@@ -325,7 +326,7 @@ describe('booking F11 — bộ lọc của Bác sĩ trên URL và kho trình duy
     const { api } = await mount();
     const base = requested(api);
     fireEvent.click(chip('Tùy chọn'));
-    fireEvent.change(select('Ca khám'), { target: { value: '' } });
+    fireEvent.click(chip('Cả ngày'));
     fireEvent.change(select('Sắp xếp'), { target: { value: 'MoiNhat' } });
     fireEvent.click(screen.getByRole('button', { name: /^Tất cả/ }));
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -344,7 +345,7 @@ describe('booking F11 — bộ lọc của Bác sĩ trên URL và kho trình duy
       fake.pageSize = 2;
     });
     fireEvent.click(screen.getByRole('button', { name: /^Đã xác nhận/ }));
-    fireEvent.change(select('Ca khám'), { target: { value: 'CaSang' } });
+    fireEvent.click(chip('Sáng'));
     fireEvent.change(select('Sắp xếp'), { target: { value: 'CuNhat' } });
     fireEvent.click(chip('Tuần sau'));
     await waitFor(() =>
@@ -381,19 +382,19 @@ describe('booking F11 — bộ lọc của Bác sĩ trên URL và kho trình duy
     );
     expect(doctorListQueries(api)).toEqual([{ page: '1' }]);
     expect(chip('Tùy chọn')).toHaveAttribute('aria-pressed', 'true');
-    expect(select('Ca khám').value).toBe('');
+    expect(chip('Cả ngày')).toHaveAttribute('aria-pressed', 'true');
     expect(select('Sắp xếp').value).toBe('MoiNhat');
   });
 
   it('DAF-12 URL hợp lệ (liên kết sâu): mọi bộ lọc được áp dụng đúng, chip, ô chọn và ô ngày phản ánh đúng', async () => {
     const { api } = await mount(
-      `${DOCTOR_APPOINTMENTS_PATH}?trangThai=DaHuy&ca=CaToi&sapXep=CuNhat&tuNgay=2026-10-01&denNgay=2026-10-31&page=2`,
+      `${DOCTOR_APPOINTMENTS_PATH}?trangThai=DaHuy&ca=CaChieu&sapXep=CuNhat&tuNgay=2026-10-01&denNgay=2026-10-31&page=2`,
       (fake) => {
         fake.appointments = Array.from({ length: 5 }, (_, index) =>
           makeDoctorAppointment({
             maLichHen: `CP20261018${String(index + 1).padStart(3, '0')}`,
             trangThai: 'DaHuy',
-            ca: 'CaToi',
+            ca: 'CaChieu',
           }),
         );
         fake.pageSize = 2;
@@ -403,7 +404,7 @@ describe('booking F11 — bộ lọc của Bác sĩ trên URL và kho trình duy
       {
         page: '2',
         trangThai: 'DaHuy',
-        ca: 'CaToi',
+        ca: 'CaChieu',
         sapXep: 'CuNhat',
         tuNgay: '2026-10-01',
         denNgay: '2026-10-31',
@@ -412,7 +413,7 @@ describe('booking F11 — bộ lọc của Bác sĩ trên URL và kho trình duy
     expect(chip('Tùy chọn')).toHaveAttribute('aria-pressed', 'true');
     expect(dateInput('Từ ngày').value).toBe('01/10/2026');
     expect(dateInput('Đến ngày').value).toBe('31/10/2026');
-    expect(select('Ca khám').value).toBe('CaToi');
+    expect(chip('Chiều')).toHaveAttribute('aria-pressed', 'true');
     expect(select('Sắp xếp').value).toBe('CuNhat');
     expect(screen.getByRole('button', { name: /^Đã hủy/ })).toHaveAttribute(
       'aria-pressed',
@@ -425,7 +426,7 @@ describe('booking F11 — bộ lọc của Bác sĩ trên URL và kho trình duy
     const { api } = await mount();
     startFakeClock();
     fireEvent.click(chip('Tháng này'));
-    fireEvent.change(select('Ca khám'), { target: { value: 'CaToi' } });
+    fireEvent.click(chip('Chiều'));
     fireEvent.change(select('Sắp xếp'), { target: { value: 'CuNhat' } });
     typeSearch('Nguyễn');
     await advanceClock(300);
@@ -436,14 +437,12 @@ describe('booking F11 — bộ lọc của Bác sĩ trên URL và kho trình duy
     expect(sessionStorage.length).toBe(0);
   });
 
-  it('DAF-14 `Xóa lọc` chỉ hiện khi có gì khác mặc định; bấm đưa về mặc định: URL sạch, ô tìm rỗng, truy vấn không còn bộ lọc', async () => {
+  it('DAF-14 `Đặt lại bộ lọc` luôn hiện, mờ ở mặc định; bấm đưa về mặc định: URL sạch, ô tìm rỗng, truy vấn không còn bộ lọc', async () => {
     const { api } = await mount();
-    expect(
-      screen.queryByRole('button', { name: LIST_TEXT.clearFilters }),
-    ).toBeNull();
+    expect(resetButton()).toBeDisabled();
     startFakeClock();
     fireEvent.click(chip('Hôm nay'));
-    fireEvent.change(select('Ca khám'), { target: { value: 'CaSang' } });
+    fireEvent.click(chip('Sáng'));
     typeSearch('Nguyễn');
     await advanceClock(300);
     expect(lastDoctorListQuery(api)).toMatchObject({
@@ -451,15 +450,55 @@ describe('booking F11 — bộ lọc của Bác sĩ trên URL và kho trình duy
       q: 'Nguyễn',
     });
 
-    fireEvent.click(
-      screen.getByRole('button', { name: LIST_TEXT.clearFilters }),
-    );
+    fireEvent.click(resetButton());
     await advanceClock(0);
     expect(lastDoctorListQuery(api)).toEqual({ page: '1' });
     expect(currentUrl()).toBe(DOCTOR_APPOINTMENTS_PATH);
     expect(searchBox().value).toBe('');
+    expect(resetButton()).toBeDisabled();
+  });
+
+  it('DAF-15 số trên nút đếm cả chip trạng thái và `Sắp xếp`; đặt lại đưa cả hai về mặc định', async () => {
+    const { api } = await mount();
+    fireEvent.click(screen.getByRole('button', { name: /^Đã xác nhận/ }));
+    await waitFor(() =>
+      expect(resetButton()).toHaveAccessibleDescription('1 bộ lọc đang bật'),
+    );
+    fireEvent.change(select('Sắp xếp'), { target: { value: 'CuNhat' } });
+    await waitFor(() =>
+      expect(resetButton()).toHaveAccessibleDescription('2 bộ lọc đang bật'),
+    );
+    fireEvent.change(dateInput('Từ ngày'), { target: { value: '2026-10-01' } });
+    await waitFor(() =>
+      expect(resetButton()).toHaveAccessibleDescription('3 bộ lọc đang bật'),
+    );
+
+    fireEvent.click(resetButton());
+    await waitFor(() => expect(currentUrl()).toBe(DOCTOR_APPOINTMENTS_PATH));
+    await waitFor(() =>
+      expect(lastDoctorListQuery(api)).toEqual({ page: '1' }),
+    );
+    expect(select('Sắp xếp').value).toBe('MoiNhat');
     expect(
-      screen.queryByRole('button', { name: LIST_TEXT.clearFilters }),
-    ).toBeNull();
+      screen.getByRole('button', { name: /^Đã xác nhận/ }),
+    ).toHaveAttribute('aria-pressed', 'false');
+    expect(resetButton()).toBeDisabled();
+  });
+
+  it('DAF-16 URL cũ mang `ca=CaToi`: không gửi lên API, nút `Cả ngày` sáng, danh sách vẫn hiện', async () => {
+    const { api } = await mount(
+      `${DOCTOR_APPOINTMENTS_PATH}?ca=CaToi`,
+      (fake) => {
+        fake.appointments = [makeDoctorAppointment({ ca: 'CaToi' })];
+      },
+    );
+    expect(doctorListQueries(api)).toEqual([{ page: '1' }]);
+    expect(chip('Cả ngày')).toHaveAttribute('aria-pressed', 'true');
+    expect(rowCodes()).toHaveLength(1);
+    expect(resetButton()).toBeDisabled();
   });
 });
+
+function resetButton() {
+  return screen.getByRole('button', { name: LIST_TEXT.clearFilters });
+}

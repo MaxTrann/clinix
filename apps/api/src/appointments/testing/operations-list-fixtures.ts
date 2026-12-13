@@ -35,6 +35,14 @@ export const CODES = {
   missing: 'CLX-20261110-ZZZZZ',
 } as const;
 
+/** Hai lịch ca CHIỀU thêm vào `world()` để thử bộ lọc theo ca (`world()` chỉ dùng khung giờ ca sáng). Một ở chi nhánh A, một ở chi nhánh B. */
+export const AFTERNOON_CODES = {
+  a: 'CLX-20261120-CCA01',
+  b: 'CLX-20261120-CCB01',
+} as const;
+/** Ngày riêng của hai lịch ca chiều, sau mọi lịch của `world()` */
+export const AFTERNOON_DAY = '2026-11-20';
+
 export interface TimedBookInput extends BookInput {
   /** `HH:mm:ss` giờ VN của ngày `ngay`: đặt lại `thoi_gian` (ca biên, ca cùng giờ); mặc định là giờ của khung giờ kế tiếp */
   gio?: string;
@@ -65,6 +73,44 @@ export class OperationsListFixtures {
         [giaSnapshot, appointment.lichHenId],
       );
     return appointment;
+  }
+
+  /** Lịch `DaXacNhan` ở khung giờ đầu của ca CHIỀU ngày `AFTERNOON_DAY` (bác sĩ chưa có ca nào ngày đó). */
+  private async bookAfternoon(
+    doctor: BacSi,
+    patientId: string,
+    maLichHen: string,
+  ): Promise<LichHen> {
+    const { slotIds } = await this.fx.doctor.shiftWithSlots(doctor, {
+      ngay: AFTERNOON_DAY,
+      ca: 'CaChieu',
+    });
+    return this.fx.appointmentIn('DaXacNhan', {
+      doctor,
+      khungGioId: slotIds[0] ?? '',
+      patientId,
+      maLichHen,
+    });
+  }
+
+  /** Thêm hai lịch ca chiều (`AFTERNOON_CODES`) vào thế giới `world()`: bác sĩ một của chi nhánh A và bác sĩ của chi nhánh B. */
+  async addAfternoonBookings(w: {
+    doctorA1: { profile: BacSi };
+    doctorB: { profile: BacSi };
+    oneId: string;
+  }) {
+    return {
+      a: await this.bookAfternoon(
+        w.doctorA1.profile,
+        w.oneId,
+        AFTERNOON_CODES.a,
+      ),
+      b: await this.bookAfternoon(
+        w.doctorB.profile,
+        w.oneId,
+        AFTERNOON_CODES.b,
+      ),
+    };
   }
 
   /** Một chi nhánh với một bác sĩ (chuyên khoa và dịch vụ RIÊNG do `AdminFixtures.doctor` dựng) và một Lễ tân. */

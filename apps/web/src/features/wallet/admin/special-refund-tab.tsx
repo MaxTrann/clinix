@@ -160,7 +160,8 @@ export function SpecialRefundTab() {
   const [info0, strong1, info2] = SPECIAL_REFUND_TEXT.infoParts;
 
   return (
-    <div className="flex flex-col gap-[16px]">
+    // Biểu mẫu và khung ghi chú rộng tối đa 640 px, lệch trái (Đại duyệt hình 11/12/2026): ô nhập không bị kéo giãn hết trang
+    <div className="flex max-w-[640px] flex-col gap-[16px]">
       <p className="flex gap-[8px] rounded-[12px] border border-sky-200 bg-sky-50 px-[16px] py-[12px] text-[13px] leading-[20px] text-sky-800">
         <Info aria-hidden="true" className="mt-[3px] size-[14px] shrink-0" />
         <span>
@@ -326,7 +327,7 @@ export function SpecialRefundTab() {
                 'soTien',
                 selected !== null ? ids.amountHint : undefined,
               )}
-              className={`${INPUT_CLASS} mt-[8px] h-[38px]`}
+              className={`${INPUT_CLASS} mt-[8px] h-[38px] max-w-[280px]`}
               showSuffix={false}
             />
             {selected !== null && (

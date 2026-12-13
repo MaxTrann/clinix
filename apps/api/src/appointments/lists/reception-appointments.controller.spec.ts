@@ -106,7 +106,7 @@ describe('ReceptionAppointmentsController', () => {
     expect(JSON.stringify(list.mock.calls[0]?.[1])).not.toContain('999');
   });
 
-  it('DSV-04 chuyển TƯỜNG MINH mười một giá trị, kể cả `offset` (getter của DTO) và `chiNhanhId` (để service quyết bỏ qua); kết quả trả nguyên', async () => {
+  it('DSV-04, DSV-17 chuyển TƯỜNG MINH mười hai giá trị, kể cả `offset` (getter của DTO) và `chiNhanhId` (để service quyết bỏ qua); kết quả trả nguyên', async () => {
     const { controller, list } = setup();
     const query = queryOf({
       trangThai: ['DaDoiLich'],
@@ -114,6 +114,7 @@ describe('ReceptionAppointmentsController', () => {
       chuyenKhoaId: '2',
       bacSiId: '1',
       dichVuKhamId: '6',
+      ca: 'CaChieu',
       tuNgay: '2026-11-01',
       denNgay: '2026-11-30',
       q: 'dang',
@@ -127,6 +128,7 @@ describe('ReceptionAppointmentsController', () => {
       chuyenKhoaId: '2',
       bacSiId: '1',
       dichVuKhamId: '6',
+      ca: 'CaChieu',
       tuNgay: '2026-11-01',
       denNgay: '2026-11-30',
       q: 'dang',

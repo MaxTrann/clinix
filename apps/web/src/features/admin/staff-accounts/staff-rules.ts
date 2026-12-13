@@ -107,6 +107,21 @@ export function staffActions(
   };
 }
 
+/**
+ * Nút "Đổi chi nhánh" (UC 2.4.38): chỉ Toàn hệ thống, cho Lễ tân và Quản trị viên Chi nhánh. Bác sĩ đổi ở hồ sơ bác sĩ.
+ */
+export function canChangeBranch(
+  scope: AdminScopeKind,
+  account: Pick<StaffAccount, 'loaiTaiKhoan' | 'phamViQuanTri' | 'chiNhanh'>,
+): boolean {
+  if (scope !== 'ToanHeThong' || account.chiNhanh === null) return false;
+  return (
+    account.loaiTaiKhoan === 'LeTan' ||
+    (account.loaiTaiKhoan === 'QuanTriVien' &&
+      account.phamViQuanTri === 'ChiNhanh')
+  );
+}
+
 export interface LinkDisplay {
   kind: 'valid' | 'expired' | 'none';
   text: string;
