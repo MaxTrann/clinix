@@ -175,17 +175,16 @@ describe('chat F5 — hộp thư Bác sĩ (WCH-18)', () => {
     expect(listCalls().at(-1)?.query.get('q')).toBe('Bảo');
   });
 
-  it('WCH-18 CIB-03 mở hội thoại: banner tư vấn sơ bộ, chip quan hệ ở đầu khung; trả lời gửi vào đúng hội thoại', async () => {
+  it('WCH-18 CIB-03 mở hội thoại: tên ở đầu khung, KHÔNG banner tư vấn sơ bộ (WCH-22, Bác sĩ); trả lời gửi vào đúng hội thoại', async () => {
     seedDoctorInbox();
     await renderInbox('BacSi', `${PATH}?hoiThoai=1`);
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
       'Nguyễn An',
     );
-    expect(
-      screen.getByText(
-        'Chỉ tư vấn sơ bộ, không thay khám trực tiếp, không kê đơn.',
-      ),
-    ).toBeInTheDocument();
+    // WCH-22 (G-04, 14/12/2026): API giả vẫn trả `banner: true` cho hộp thư Bác sĩ, mà khung không còn banner hay nút "Ẩn cảnh báo"
+    expect(api.details.get('1')).toMatchObject({ banner: true });
+    expect(screen.queryByText(/Chỉ tư vấn sơ bộ/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ẩn cảnh báo' })).toBeNull();
     const box = screen.getByLabelText('Nội dung tin nhắn');
     fireEvent.change(box, { target: { value: 'Chào anh An' } });
     fireEvent.keyDown(box, { key: 'Enter' });
@@ -220,7 +219,7 @@ describe('chat F5 — hộp thư Lễ tân (WCH-19)', () => {
     expect(screen.queryByRole('button', { name: 'Nhắn lễ tân' })).toBeNull();
   });
 
-  it('WCH-19 CIB-06 tìm theo họ tên, SĐT hay email gửi lên máy chủ; từ khoá sai ⇒ câu theo `TU_KHOA_KHONG_HOP_LE`', async () => {
+  it('WCH-19 CIB-06 tìm theo họ tên, SĐT hay email gửi lên máy chủ; từ khoá sai (400 `DU_LIEU_KHONG_HOP_LE` + `loi[].ma` `TU_KHOA_KHONG_HOP_LE`) ⇒ câu đỏ riêng, không "Thử lại"', async () => {
     seedReceptionInbox();
     await renderInbox('LeTan');
     const search = screen.getByLabelText(
@@ -238,6 +237,7 @@ describe('chat F5 — hộp thư Lễ tân (WCH-19)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Từ khoá cần từ 2 đến 100 ký tự.',
     );
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
   });
 
   it('WCH-19 CIB-07 mở hội thoại: đầu khung có tên (tiêu đề) và SĐT (dòng phụ, Figma 438:2), không banner (hộp thư chung)', async () => {

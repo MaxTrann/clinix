@@ -11,7 +11,7 @@ import {
 import { sendErrorMessage } from '../workspace/chat-format';
 import type { OutgoingMessage } from '../workspace/use-message-thread';
 
-// Khung TRƯỚC tin đầu của Bệnh nhân (chat F4; PLAN chat 5.6, 5.13; 2.4.20 b2, b3; 2.4.21 b3, b4). Chỉ ĐỌC đầu khung (tên, banner, quan hệ, `coTheGui`):
+// Khung TRƯỚC tin đầu của Bệnh nhân (chat F4; PLAN chat 5.6, 5.13; 2.4.20 b2, b3; 2.4.21 b3, b4). Chỉ ĐỌC đầu khung (tên, quan hệ, `coTheGui`; `banner` API còn trả nhưng web bỏ qua từ 14/12/2026):
 // mở trang không tạo hội thoại nào (NBS-03). Đã có hội thoại (`hoiThoaiId` khác `null`) thì nơi gọi mở thẳng hội thoại đó.
 // Tin đầu đi bằng REST tới route tìm-hoặc-tạo; thành công ⇒ nơi gọi chuyển sang `?hoiThoai=` (khung tin thường, F3/F2 lo tiếp). Lỗi ⇒ giữ nội dung,
 // "Gửi lại" dùng CÙNG `maGui` (máy chủ chống trùng, không thành hai hội thoại hay hai tin); `CHAT_MA_GUI_DA_DUNG` mới đổi mã (như khung tin F3).
