@@ -69,7 +69,7 @@ Nghiệp vụ đã chốt sẵn trong repo `TLCN_CLINIX`, chỉ còn implement �
 - [x] Ví / thanh toán sandbox (giá chốt 02/10: 1 bác sĩ = 1 dịch vụ). VNPAY xong 14/12/2026; MoMo hoãn (TECH_DEBT 445).
 - [ ] Tái khám (bác sĩ đề xuất, bệnh nhân phản hồi).
 - [ ] Thông báo / nhắc lịch.
-- [ ] Dashboard & báo cáo.
+- [x] Dashboard & báo cáo.
 - [ ] Trợ lý AI (giới hạn theo SOW 3.2.6 — không chẩn đoán, không kê đơn).
 
 ## Phase 4 — Hạ tầng còn thiếu
