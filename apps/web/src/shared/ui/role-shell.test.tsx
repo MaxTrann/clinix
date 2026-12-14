@@ -149,30 +149,54 @@ it('RS-05 Q21b không có chuông, không có số đếm', () => {
   expect(screen.queryByText(/^\d+$/)).toBeNull();
 });
 
-it('RS-06 KG-05 hai nút Đăng xuất cùng gọi onLogout; đang chờ thì khoá cả hai', () => {
+// Bỏ nút Đăng xuất ở thanh bên (nhóm chốt 14/12/2026): chỉ còn nút ở thanh trên, đỏ. Mã RS-06 đến RS-09 viết lại, RS-22 đến RS-24 mới là [đề xuất].
+it('RS-06 KG-05 đúng MỘT nút Đăng xuất, ở thanh trên, không ở thanh bên; bấm gọi onLogout đúng một lần', () => {
   const { logout } = renderShell();
-  const [sidebar, topbar] = screen.getAllByRole('button', {
-    name: 'Đăng xuất',
-  });
-  expect(screen.getByRole('complementary')).toContainElement(sidebar);
-  expect(screen.getByRole('banner')).toContainElement(topbar);
-  fireEvent.click(sidebar);
-  fireEvent.click(topbar);
-  expect(logout.onLogout).toHaveBeenCalledTimes(2);
+  const buttons = screen.getAllByRole('button', { name: 'Đăng xuất' });
+  expect(buttons).toHaveLength(1);
+  expect(screen.getByRole('banner')).toContainElement(buttons[0]);
+  expect(
+    within(screen.getByRole('complementary')).queryByRole('button', {
+      name: 'Đăng xuất',
+    }),
+  ).toBeNull();
+  fireEvent.click(buttons[0]);
+  expect(logout.onLogout).toHaveBeenCalledTimes(1);
 });
 
-it('RS-06b KG-05 pending: cả hai nút Đăng xuất bị khoá', () => {
-  renderShell({ logout: logoutOf({ pending: true }) });
-  for (const button of screen.getAllByRole('button', { name: 'Đăng xuất' })) {
-    expect(button).toBeDisabled();
-  }
+it('RS-06b KG-05 pending: nút Đăng xuất bị khoá, bấm không gọi onLogout', () => {
+  const { logout } = renderShell({ logout: logoutOf({ pending: true }) });
+  const button = screen.getByRole('button', { name: 'Đăng xuất' });
+  expect(button).toBeDisabled();
+  fireEvent.click(button);
+  expect(logout.onLogout).not.toHaveBeenCalled();
 });
 
-it('RS-07 KG-05 failed: câu lỗi role="alert" ở thanh bên kèm "Thử lại" gọi onLogout', () => {
+it('RS-22 nút Đăng xuất ở thanh trên màu đỏ `danger`; hover (chỉ khi chưa khoá) nền `danger-soft` + chữ `danger-strong` (không còn xám), cao h-8, có biểu tượng', () => {
+  renderShell();
+  const button = screen.getByRole('button', { name: 'Đăng xuất' });
+  expect(button).toHaveClass('text-danger', 'h-8');
+  // `enabled:` ⇒ nút khoá không đổi màu khi hover; chữ hover đậm hơn để đạt 4,5:1 trên nền `danger-soft`
+  expect(button).toHaveClass(
+    'enabled:hover:bg-danger-soft',
+    'enabled:hover:text-danger-strong',
+  );
+  expect(button).not.toHaveClass('hover:bg-danger-soft');
+  expect(button).not.toHaveClass('hover:text-danger-strong');
+  expect(button).not.toHaveClass('text-gray-500');
+  expect(button).not.toHaveClass('hover:text-gray-700');
+  expect(button.querySelector('svg')).not.toBeNull();
+});
+
+it('RS-07 KG-05 failed: câu lỗi role="alert" ở dải dưới thanh trên (không ở thanh bên) kèm "Thử lại" gọi onLogout', () => {
   const { logout } = renderShell({ logout: logoutOf({ failed: true }) });
   const alert = screen.getByRole('alert');
   expect(alert).toHaveTextContent('Câu lỗi đăng xuất');
-  expect(screen.getByRole('complementary')).toContainElement(alert);
+  expect(screen.getByRole('complementary')).not.toContainElement(alert);
+  expect(screen.getByRole('banner').parentElement).toContainElement(alert);
+  // Màn rộng: thanh trên không dính nên dải nằm trong luồng, không `sticky`
+  expect(alert).not.toHaveClass('sticky');
+  expect(document.querySelectorAll('[role="alert"]')).toHaveLength(1);
   fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
   expect(logout.onLogout).toHaveBeenCalledTimes(1);
 });
@@ -183,10 +207,30 @@ it('RS-07b không failed thì không có hộp lỗi', () => {
   expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
 });
 
-it('RS-08 không có mục cuối (khung Lễ tân F2) thì không có "Về trang chủ", vẫn có Đăng xuất', () => {
+it('RS-08 không có mục cuối (khung Lễ tân F2, Bác sĩ) thì không có "Về trang chủ", vẫn đúng một Đăng xuất ở thanh trên', () => {
   renderShell({ footerItems: [] });
   expect(screen.queryByRole('link', { name: 'Về trang chủ' })).toBeNull();
-  expect(screen.getAllByRole('button', { name: 'Đăng xuất' })).toHaveLength(2);
+  expect(screen.getAllByRole('button', { name: 'Đăng xuất' })).toHaveLength(1);
+});
+
+it('RS-23 không có mục cuối thì thanh bên không dựng khối đáy (không dải rỗng có viền); có mục cuối thì khối đáy chỉ chứa "Về trang chủ"', () => {
+  const { unmount } = renderShell({ footerItems: [] });
+  const aside = screen.getByRole('complementary');
+  // Thanh bên kết thúc ở menu chính: không còn `div` đáy
+  expect(aside.lastElementChild).toBe(nav());
+  expect(aside.querySelector('.border-t')).toBeNull();
+  unmount();
+
+  renderShell();
+  const withFooter = screen.getByRole('complementary');
+  const footer = withFooter.lastElementChild as HTMLElement;
+  expect(footer).not.toBe(nav());
+  expect(footer).toHaveClass('border-t');
+  expect(within(footer).getAllByRole('link')).toHaveLength(1);
+  expect(
+    within(footer).getByRole('link', { name: 'Về trang chủ' }),
+  ).toBeInTheDocument();
+  expect(within(footer).queryByRole('button')).toBeNull();
 });
 
 it('RS-09 KG-09 thứ tự Tab theo Figma; mục vô hiệu không nhận focus; mọi nút có tên', () => {
@@ -200,7 +244,6 @@ it('RS-09 KG-09 thứ tự Tab theo Figma; mục vô hiệu không nhận focus;
     'Hồ sơ người khám',
     'Trang khác',
     'Về trang chủ',
-    'Đăng xuất',
     'Đăng xuất',
   ]);
   for (const button of screen.getAllByRole('button')) {
@@ -271,10 +314,13 @@ describe('màn hẹp (dưới 1024px)', () => {
     expect(drawer).toHaveAttribute('role', 'dialog');
     expect(drawer).toHaveAttribute('hidden');
     expect(drawer).toHaveTextContent('Nguyễn Văn A');
-    // Chỉ còn nút Đăng xuất ở thanh trên
+    // Ngăn kéo đóng: chỉ còn nút Đăng xuất ở thanh trên; ngăn kéo (dù đóng) không có nút nào như vậy
     expect(screen.getAllByRole('button', { name: 'Đăng xuất' })).toHaveLength(
       1,
     );
+    expect(
+      within(drawer).queryByRole('button', { name: 'Đăng xuất', hidden: true }),
+    ).toBeNull();
     expect(tabStops()).toEqual(['Mở menu', 'Đăng xuất']);
     expect(content()).not.toHaveAttribute('inert');
     expect(document.body.style.overflow).toBe('');
@@ -347,19 +393,22 @@ describe('màn hẹp (dưới 1024px)', () => {
       'Hồ sơ người khám',
       'Trang khác',
       'Về trang chủ',
-      'Đăng xuất',
     ]);
     const logo = within(dialog).getByRole('link', {
       name: 'CLINIX – Trang chủ',
     });
-    const logoutInDrawer = within(dialog).getByRole('button', {
-      name: 'Đăng xuất',
+    // Không còn nút Đăng xuất trong ngăn kéo: mục cuối của vòng Tab là "Về trang chủ"
+    expect(
+      within(dialog).queryByRole('button', { name: 'Đăng xuất' }),
+    ).toBeNull();
+    const lastInDrawer = within(dialog).getByRole('link', {
+      name: 'Về trang chủ',
     });
-    logoutInDrawer.focus();
+    lastInDrawer.focus();
     expect(pressKey('Tab')).toBe(false);
     expect(document.activeElement).toBe(logo);
     expect(pressKey('Tab', true)).toBe(false);
-    expect(document.activeElement).toBe(logoutInDrawer);
+    expect(document.activeElement).toBe(lastInDrawer);
     // Ở giữa danh sách: để trình duyệt tự chuyển (không chặn)
     within(dialog).getByRole('link', { name: 'Trang khác' }).focus();
     expect(pressKey('Tab')).toBe(true);
@@ -368,7 +417,7 @@ describe('màn hẹp (dưới 1024px)', () => {
     expect(document.activeElement).toBe(logo);
     (document.activeElement as HTMLElement).blur();
     expect(pressKey('Tab', true)).toBe(false);
-    expect(document.activeElement).toBe(logoutInDrawer);
+    expect(document.activeElement).toBe(lastInDrawer);
   });
 
   it('RS-17 KG-08 chọn mục có `to` thì đổi trang và đóng (kể cả mục đang mở); mục vô hiệu không đóng, không đổi trang', async () => {
@@ -444,20 +493,27 @@ describe('màn hẹp (dưới 1024px)', () => {
     expect(fireEvent.keyDown(document.body, { key: 'Escape' })).toBe(true);
   });
 
-  it('RS-20 KG-05 F11-E lỗi đăng xuất khi ngăn kéo đóng: dải lỗi dưới thanh trên; mở ngăn kéo thì hộp về ngăn kéo; luôn một hộp', () => {
+  it('RS-20 KG-05 lỗi đăng xuất ở màn hẹp: dải lỗi dính dưới thanh trên (ngăn kéo đóng hay mở đều vậy), ngăn kéo không có hộp lỗi; luôn một hộp', () => {
     fakeMatchMedia(390);
     const { logout } = renderShell({ logout: logoutOf({ failed: true }) });
     const strip = screen.getByRole('alert');
     expect(strip).toHaveTextContent('Câu lỗi đăng xuất');
     expect(content()).toContainElement(strip);
     expect(strip.closest('[hidden]')).toBeNull();
+    // Thanh trên dính đỉnh (`top-14` = `h-14`) nên dải cũng dính ngay dưới nó
+    expect(strip).toHaveClass('sticky', 'top-14');
     expect(document.querySelectorAll('[role="alert"]')).toHaveLength(1);
     fireEvent.click(within(strip).getByRole('button', { name: 'Thử lại' }));
     expect(logout.onLogout).toHaveBeenCalledTimes(1);
 
+    // Mở ngăn kéo: hộp lỗi KHÔNG chuyển vào ngăn kéo (trước 14/12/2026 thì có), dải vẫn ở cột nội dung
     const dialog = openDrawer();
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      'Câu lỗi đăng xuất',
+    expect(within(dialog).queryByRole('alert')).toBeNull();
+    expect(
+      within(dialog).queryByRole('button', { name: 'Thử lại' }),
+    ).toBeNull();
+    expect(content()).toContainElement(
+      screen.getByRole('alert', { hidden: true }),
     );
     expect(document.querySelectorAll('[role="alert"]')).toHaveLength(1);
     pressKey('Escape');
@@ -465,20 +521,43 @@ describe('màn hẹp (dưới 1024px)', () => {
     expect(document.querySelectorAll('[role="alert"]')).toHaveLength(1);
   });
 
-  it('RS-21 KG-05 đang chờ đăng xuất: nút trong ngăn kéo và nút thanh trên đều khoá', () => {
+  it('RS-21 KG-05 đang chờ đăng xuất ở màn hẹp: nút thanh trên khoá; mở ngăn kéo ra vẫn không có nút Đăng xuất nào', () => {
     fakeMatchMedia(390);
     renderShell({ logout: logoutOf({ pending: true }) });
-    openDrawer();
-    const buttons = screen.getAllByRole('button', { name: 'Đăng xuất' });
-    expect(buttons).toHaveLength(2);
-    for (const button of buttons) expect(button).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Đăng xuất' })).toBeDisabled();
+    const dialog = openDrawer();
+    expect(
+      within(dialog).queryByRole('button', { name: 'Đăng xuất' }),
+    ).toBeNull();
+    // Ngăn kéo mở thì cột nội dung (cả thanh trên) là `inert`: tìm cả phần tử bị ẩn khỏi cây trợ năng
+    const all = screen.getAllByRole('button', {
+      name: 'Đăng xuất',
+      hidden: true,
+    });
+    expect(all).toHaveLength(1);
+    expect(all[0]).toBeDisabled();
+    expect(dialog).not.toContainElement(all[0]);
   });
 
-  it('RS-21b KG-08 KG-09 đang chờ đăng xuất: nút Đăng xuất bị khoá không tính vào bẫy focus, Tab ở mục cuối còn nhận focus thì về logo', () => {
+  it('RS-24 KG-05 bấm Đăng xuất ở thanh trên (màn hẹp, ngăn kéo đóng) gọi onLogout đúng một lần', () => {
     fakeMatchMedia(390);
-    renderShell({ logout: logoutOf({ pending: true }) });
+    const { logout } = renderShell();
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+    expect(logout.onLogout).toHaveBeenCalledTimes(1);
+  });
+
+  it('RS-21b KG-08 KG-09 không có mục cuối (Lễ tân, Bác sĩ): mục cuối của vòng Tab trong ngăn kéo là mục menu cuối, Tab ở đó về logo', () => {
+    fakeMatchMedia(390);
+    renderShell({ footerItems: [] });
     const dialog = openDrawer();
-    const lastStop = within(dialog).getByRole('link', { name: 'Về trang chủ' });
+    expect(tabStops()).toEqual([
+      'CLINIX',
+      'Đóng menu',
+      'Tổng quan',
+      'Hồ sơ người khám',
+      'Trang khác',
+    ]);
+    const lastStop = within(dialog).getByRole('link', { name: 'Trang khác' });
     lastStop.focus();
     expect(pressKey('Tab')).toBe(false);
     expect(document.activeElement).toBe(

@@ -58,8 +58,11 @@ function renderAt(path: string, routes: RouteObject[] = createAppRoutes()) {
 
 const shell = () =>
   screen.findByRole('complementary', { name: 'Điều hướng Bệnh nhân' });
+// Bỏ nút Đăng xuất ở thanh bên (nhóm chốt 14/12/2026): mỗi khung chỉ còn MỘT nút, ở thanh trên.
+// `logoutButton` dùng `getByRole` nên tự đỏ nếu quay lại hai nút; `logoutButtons` để đếm
+const logoutButton = () => screen.getByRole('button', { name: 'Đăng xuất' });
 const logoutButtons = () =>
-  screen.getAllByRole('button', { name: 'Đăng xuất' });
+  screen.queryAllByRole('button', { name: 'Đăng xuất' });
 
 beforeEach(() => {
   resetAuthForTest();
@@ -132,7 +135,16 @@ describe('khung Bệnh nhân', () => {
     expect(
       within(aside).getByRole('link', { name: 'Về trang chủ' }),
     ).toHaveAttribute('href', '/');
-    expect(logoutButtons()).toHaveLength(2);
+    // Đúng một nút Đăng xuất, ở thanh trên; khối đáy của thanh bên chỉ còn "Về trang chủ"
+    expect(logoutButtons()).toHaveLength(1);
+    expect(screen.getByRole('banner')).toContainElement(logoutButton());
+    expect(
+      within(aside).queryByRole('button', { name: 'Đăng xuất' }),
+    ).toBeNull();
+    const footer = aside.lastElementChild as HTMLElement;
+    expect(footer).not.toBe(menu);
+    expect(within(footer).getAllByRole('link')).toHaveLength(1);
+    expect(within(footer).queryByRole('button')).toBeNull();
 
     // Không chuyển hướng nên Back về đúng trang trước (`/`)
     await act(() => router.navigate(-1));
@@ -196,7 +208,7 @@ describe('khung Bệnh nhân', () => {
     expect(router.state.location.pathname).toBe(ROLE_HOME_PATHS.BenhNhan);
   });
 
-  it('PL-03 KG-05 G5 bấm Đăng xuất ở thanh bên rồi thanh trên: một request, không hộp xác nhận, về /dang-nhap', async () => {
+  it('PL-03 KG-05 G5 bấm Đăng xuất ở thanh trên hai lần liền: một request, nút khoá ngay, không hộp xác nhận, về /dang-nhap', async () => {
     api.startSession();
     await restoreSession();
     expect(getAuthState().user?.vaiTro).toBe('BenhNhan');
@@ -206,11 +218,10 @@ describe('khung Bệnh nhân', () => {
     const router = renderAt(PATIENT_PATHS.profile);
     await shell();
 
-    const [sidebar, topbar] = logoutButtons();
-    fireEvent.click(sidebar);
-    // Một hook cho cả hai nút: nút thanh trên cũng khoá ngay
+    const topbar = logoutButton();
+    fireEvent.click(topbar);
+    // Đang chờ thì nút khoá ngay nên lần bấm thứ hai không gửi thêm
     expect(topbar).toBeDisabled();
-    expect(sidebar).toBeDisabled();
     fireEvent.click(topbar);
     await vi.waitFor(() => expect(api.logoutCalls).toBe(1));
     await act(async () => {
@@ -235,11 +246,14 @@ describe('khung Bệnh nhân', () => {
     const router = renderAt(PATIENT_PATHS.profile);
     await shell();
 
-    fireEvent.click(logoutButtons()[1]);
+    fireEvent.click(logoutButton());
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Không đăng xuất được, vui lòng thử lại');
+    // Dải lỗi dưới thanh trên (cột nội dung), không ở thanh bên
+    expect(screen.getByRole('banner').parentElement).toContainElement(alert);
+    expect(await shell()).not.toContainElement(alert);
     expect(router.state.location.pathname).toBe(PATIENT_PATHS.profile);
-    for (const button of logoutButtons()) expect(button).toBeEnabled();
+    expect(logoutButton()).toBeEnabled();
 
     fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
     await vi.waitFor(() =>
@@ -304,7 +318,7 @@ describe('khung Bệnh nhân', () => {
     const aside = await shell();
     expect(screen.getByRole('main')).toContainElement(alert);
     expect(aside).not.toContainElement(alert);
-    expect(logoutButtons()).toHaveLength(2);
+    expect(logoutButtons()).toHaveLength(1);
   });
 
   it('PL-07 đường lạ trong khu Bệnh nhân: trang 404 của gốc', async () => {
@@ -389,9 +403,13 @@ describe('khung Lễ tân', () => {
     expect(profile).toHaveAttribute('href', RECEPTION_PATHS.profile);
     expect(profile).not.toHaveAttribute('aria-current');
     expect(within(menu).queryByRole('button')).toBeNull();
-    // Figma `483:2`: cuối thanh bên chỉ có nút Đăng xuất
+    // Figma `483:2` có nút Đăng xuất ở cuối thanh bên, bỏ ngày 14/12/2026: thanh bên kết thúc ở menu chính, không còn dải đáy rỗng
     expect(screen.queryByRole('link', { name: 'Về trang chủ' })).toBeNull();
-    expect(logoutButtons()).toHaveLength(2);
+    expect(logoutButtons()).toHaveLength(1);
+    expect(screen.getByRole('banner')).toContainElement(logoutButton());
+    expect(aside.lastElementChild).toBe(
+      within(aside).getByRole('navigation', { name: 'Menu chính' }),
+    );
     // Q21b: không chuông (thanh trên chỉ có nút Đăng xuất), không số đếm nào trong khung
     expect(
       within(screen.getByRole('banner')).getAllByRole('button'),
@@ -473,7 +491,7 @@ describe('khung Lễ tân', () => {
     ).toBeNull();
   });
 
-  it('PL-11 KG-05 G5 bấm Đăng xuất ở thanh bên rồi thanh trên: một request, không hộp xác nhận, về /dang-nhap', async () => {
+  it('PL-11 KG-05 G5 bấm Đăng xuất ở thanh trên hai lần liền: một request, nút khoá ngay, không hộp xác nhận, về /dang-nhap', async () => {
     api.startSession();
     await restoreSession();
     expect(getAuthState().user?.vaiTro).toBe('LeTan');
@@ -484,10 +502,9 @@ describe('khung Lễ tân', () => {
     const aside = await receptionShell();
     expect(within(aside).getByText('Lễ tân mẫu')).toBeInTheDocument();
 
-    const [sidebar, topbar] = logoutButtons();
-    fireEvent.click(sidebar);
+    const topbar = logoutButton();
+    fireEvent.click(topbar);
     expect(topbar).toBeDisabled();
-    expect(sidebar).toBeDisabled();
     fireEvent.click(topbar);
     await vi.waitFor(() => expect(api.logoutCalls).toBe(1));
     await act(async () => {
@@ -512,12 +529,14 @@ describe('khung Lễ tân', () => {
     const router = renderAt(RECEPTION_PATHS.lookup);
     const aside = await receptionShell();
 
-    fireEvent.click(logoutButtons()[0]);
+    fireEvent.click(logoutButton());
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Không đăng xuất được, vui lòng thử lại');
-    expect(aside).toContainElement(alert);
+    // Dải lỗi dưới thanh trên (cột nội dung), không ở thanh bên
+    expect(screen.getByRole('banner').parentElement).toContainElement(alert);
+    expect(aside).not.toContainElement(alert);
     expect(router.state.location.pathname).toBe(RECEPTION_PATHS.lookup);
-    for (const button of logoutButtons()) expect(button).toBeEnabled();
+    expect(logoutButton()).toBeEnabled();
 
     fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
     await vi.waitFor(() =>
@@ -549,7 +568,7 @@ describe('khung Lễ tân', () => {
     const aside = await receptionShell();
     expect(screen.getByRole('main')).toContainElement(alert);
     expect(aside).not.toContainElement(alert);
-    expect(logoutButtons()).toHaveLength(2);
+    expect(logoutButtons()).toHaveLength(1);
   });
 
   it('PL-14 đường lạ trong khu Lễ tân: trang 404 của gốc, không có khung', async () => {
@@ -587,7 +606,7 @@ describe('khung Lễ tân', () => {
       // Đổi ở notification F1: "Thông báo" là liên kết theo thứ tự menu; chuông (liên kết chỉ có biểu tượng, tên truy cập ở `aria-label`) đứng trước nút Đăng xuất của thanh trên
       'Thông báo',
       'Thông tin cá nhân',
-      'Đăng xuất',
+      // Thanh bên không còn nút Đăng xuất (14/12/2026): sau mục menu cuối chỉ còn thanh trên (chuông rồi Đăng xuất)
       '',
       'Đăng xuất',
     ]);
@@ -654,7 +673,7 @@ describe('màn hẹp của hai khung', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('PL-18 KG-05 Bệnh nhân 390px: Đăng xuất trong ngăn kéo bị 500 ⇒ câu lỗi + "Thử lại" trong ngăn kéo; Thử lại về đăng nhập', async () => {
+  it('PL-18 KG-05 Bệnh nhân 390px: ngăn kéo không có nút Đăng xuất; Đăng xuất ở thanh trên bị 500 ⇒ dải lỗi + "Thử lại" ngoài ngăn kéo; Thử lại về đăng nhập', async () => {
     api.startSession();
     await restoreSession();
     api.failNext('/auth/logout', () => apiError(500, 'LOI_HE_THONG'));
@@ -663,10 +682,19 @@ describe('màn hẹp của hai khung', () => {
     await screen.findByRole('heading', { name: 'Hồ sơ người khám' });
 
     const dialog = await openDrawer('Điều hướng Bệnh nhân');
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Đăng xuất' }));
-    const alert = await within(dialog).findByRole('alert');
+    expect(
+      within(dialog).queryByRole('button', { name: 'Đăng xuất' }),
+    ).toBeNull();
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Escape',
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    fireEvent.click(logoutButton());
+    const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Không đăng xuất được, vui lòng thử lại');
     expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(screen.getByRole('banner').parentElement).toContainElement(alert);
     expect(router.state.location.pathname).toBe(PATIENT_PATHS.profile);
 
     fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
@@ -674,11 +702,10 @@ describe('màn hẹp của hai khung', () => {
       expect(router.state.location.pathname).toBe('/dang-nhap'),
     );
     expect(api.logoutCalls).toBe(2);
-    // Khung bị gỡ khi ngăn kéo còn mở: khoá cuộn đã nhả
     expect(document.body.style.overflow).toBe('');
   });
 
-  it('PL-19 KG-05 Lễ tân 390px: Đăng xuất ở thanh trên khi ngăn kéo đóng bị 500 ⇒ dải lỗi nhìn thấy; bấm thanh trên rồi nút trong ngăn kéo ⇒ một request', async () => {
+  it('PL-19 KG-05 Lễ tân 390px: Đăng xuất ở thanh trên bị 500 ⇒ dải lỗi nhìn thấy; bấm lại rồi mở ngăn kéo (không có nút Đăng xuất) ⇒ một request', async () => {
     api = createFakeAuthApi({
       vaiTro: 'LeTan',
       hoTen: 'Lễ tân mẫu',
@@ -696,8 +723,8 @@ describe('màn hẹp của hai khung', () => {
     const router = renderAt(RECEPTION_PATHS.lookup);
     await screen.findByRole('heading', { name: 'Tra cứu bệnh nhân' });
 
-    // Ngăn kéo đóng: chỉ còn nút Đăng xuất ở thanh trên
-    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+    // Chỉ có nút Đăng xuất ở thanh trên
+    fireEvent.click(logoutButton());
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Không đăng xuất được, vui lòng thử lại');
     expect(alert.closest('[hidden]')).toBeNull();
@@ -705,11 +732,15 @@ describe('màn hẹp của hai khung', () => {
     expect(api.logoutCalls).toBe(1);
 
     const release = api.hold('/auth/logout');
-    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
+    const topbar = logoutButton();
+    fireEvent.click(topbar);
+    expect(topbar).toBeDisabled();
     const dialog = await openDrawer('Điều hướng Lễ tân');
-    const inDrawer = within(dialog).getByRole('button', { name: 'Đăng xuất' });
-    expect(inDrawer).toBeDisabled();
-    fireEvent.click(inDrawer);
+    // Ngăn kéo không có nút Đăng xuất; bấm lại nút thanh trên đang khoá không gửi thêm
+    expect(
+      within(dialog).queryByRole('button', { name: 'Đăng xuất' }),
+    ).toBeNull();
+    fireEvent.click(topbar);
     await vi.waitFor(() => expect(api.logoutCalls).toBe(2));
     await act(async () => {
       release(204, null);

@@ -208,20 +208,6 @@
   color: #fff;
 }
 
-.sidebarFooter {
-  flex: 0 0 auto;
-  padding: 8px 11px 10px;
-  border-top: 1px solid #f3f4f6;
-}
-
-.logoutError {
-  margin: 0 0 5px;
-  color: #b42318;
-  font-size: 11px;
-  line-height: 16px;
-}
-
-.logoutButton,
 .headerLogout,
 .notificationButton {
   display: flex;
@@ -230,22 +216,6 @@
   background: transparent;
   font: inherit;
   cursor: pointer;
-}
-
-.logoutButton {
-  width: 100%;
-  min-height: 32px;
-  gap: 11px;
-  padding: 0 7px;
-  color: #e7000b;
-  font-size: 13.125px;
-  font-weight: 500;
-  text-align: left;
-}
-
-.logoutButton img {
-  width: 15px;
-  height: 15px;
 }
 
 .mainColumn {
@@ -267,6 +237,19 @@
 
 .topbarSpacer {
   flex: 1 1 auto;
+}
+
+/* Dải lỗi đăng xuất ngay dưới thanh trên (cùng màu với `LogoutAlert` của khung dùng chung: red-50, viền red-200, chữ red-700 trên nền red-50) */
+.logoutAlert {
+  flex: 0 0 auto;
+  margin: 15px 15px 0;
+  padding: 7.5px 11.25px;
+  border: 1px solid #fecaca;
+  border-radius: 11.25px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+  line-height: 18.75px;
 }
 
 .notificationButton {
@@ -312,13 +295,29 @@
   height: 18.75px;
 }
 
+/* Nút Đăng xuất duy nhất của khung Admin (bỏ nút ở thanh bên ngày 14/12/2026): chữ và biểu tượng đỏ #e7000b như nút thanh bên cũ
+   (4,77:1 trên nền trắng); nền hover #fef2f2 (red-50 = `danger-soft` của khung dùng chung) nên cần đệm ngang 8px và bo góc.
+   Hover: chữ đổi sang #c10007 (red-700 của Tailwind v4 = `danger-strong`, 5,87:1 trên #fef2f2; #e7000b trên nền đó chỉ 4,36:1), cùng màu
+   với khung dùng chung. Biểu tượng là ảnh `logout.svg` (nét #E7000B cố định trong tệp) nên vẫn đỏ #e7000b. Nút khoá (đang chờ đăng xuất)
+   không đổi màu hover */
 .headerLogout {
   gap: 5px;
-  padding: 6px 0;
-  color: #6a7282;
+  padding: 6px 8px;
+  border-radius: 7.5px;
+  color: #e7000b;
   font-size: 13px;
   line-height: 18.75px;
   white-space: nowrap;
+}
+
+.headerLogout:hover:not(:disabled) {
+  background: #fef2f2;
+  color: #c10007;
+}
+
+.headerLogout:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 
 .headerLogout img {
@@ -357,8 +356,7 @@
   .groupLabel,
   .overviewLink > span,
   .menuItem > span,
-  .activeLink .navIcon:last-child,
-  .logoutButton > span {
+  .activeLink .navIcon:last-child {
     display: none;
   }
 
@@ -374,11 +372,6 @@
 
   .overviewLink,
   .menuItem {
-    justify-content: center;
-    padding: 0;
-  }
-
-  .logoutButton {
     justify-content: center;
     padding: 0;
   }

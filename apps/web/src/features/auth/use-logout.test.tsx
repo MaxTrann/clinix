@@ -89,7 +89,8 @@ it('LO-03 thử lại sau lỗi: ẩn câu lỗi trong lúc chờ, thành công 
   expect(getAuthState().status).toBe('unauthenticated');
 });
 
-it('LO-04 hai nút (thanh bên + thanh trên) bấm cùng lúc: một request', async () => {
+// Từ 14/12/2026 khung chỉ còn một nút Đăng xuất (thanh trên) cộng "Thử lại" của dải lỗi; ca vẫn khoá việc `logout()` chỉ gửi MỘT request cho nhiều nơi bấm
+it('LO-04 hai nơi bấm (như nút Đăng xuất và "Thử lại" ở dải lỗi) bấm cùng lúc: một request', async () => {
   const release = api.hold('/auth/logout');
   render(
     <>

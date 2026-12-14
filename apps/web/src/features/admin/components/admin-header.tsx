@@ -52,7 +52,7 @@ export function AdminHeader({
         disabled={logoutPending}
         onClick={onLogout}
       >
-        <img src="/assets/admin/header-logout.svg" alt="" />
+        <img src="/assets/admin/logout.svg" alt="" />
         <span>Đăng xuất</span>
       </button>
       {notifications && (

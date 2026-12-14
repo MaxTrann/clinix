@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, cleanup } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  cleanup,
+  within,
+} from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { AdminMeProvider } from './admin-me-context';
@@ -277,6 +284,114 @@ describe('Admin F1 shell', () => {
     expect(
       screen.queryByRole('heading', { name: 'Không đủ quyền truy cập' }),
     ).toBeNull();
+  });
+});
+
+// Bỏ nút Đăng xuất ở thanh bên của Admin (nhóm chốt 14/12/2026): chỉ còn nút ở thanh trên, màu đỏ; lỗi đăng xuất hiện ở dải dưới thanh trên.
+// Các test chạy với `css: false` nên không kiểm được màu bằng class; màu thật đo ở app thật (báo cáo của PR). Mã ca AF1-07 đến AF1-10 là [đề xuất].
+describe('Admin: Đăng xuất chỉ ở thanh trên', () => {
+  const PAGE = '/admin/thong-tin-phong-kham';
+
+  async function openAdminPage() {
+    api.startSession();
+    await restoreSession();
+    api.failNext('/admin/me', () => response({ phamVi: 'ToanHeThong' }));
+    api.failNext('/admin/clinic-info', () =>
+      response({
+        tenThuongHieu: 'CLINIX Clinic',
+        diaChiTruSo: '123 Nguyễn Thị Minh Khai',
+        duongDayNong: '1900 1234',
+        email: 'contact@clinix.vn',
+      }),
+    );
+    const router = renderAdmin(PAGE);
+    await screen.findByLabelText(/Tên thương hiệu/);
+    return router;
+  }
+
+  const logoutButton = () => screen.getByRole('button', { name: 'Đăng xuất' });
+  // Cột chứa thanh trên, dải lỗi và vùng nội dung
+  const topbar = () => logoutButton().closest('header') as HTMLElement;
+
+  it('AF1-07 đúng MỘT nút Đăng xuất, ở thanh trên, không ở thanh bên; dùng biểu tượng đỏ của nút thanh bên cũ', async () => {
+    await openAdminPage();
+    expect(screen.getAllByRole('button', { name: 'Đăng xuất' })).toHaveLength(
+      1,
+    );
+    const aside = screen.getByRole('complementary', {
+      name: 'Điều hướng Admin',
+    });
+    expect(aside).not.toContainElement(logoutButton());
+    expect(
+      within(aside).queryByRole('button', { name: /đăng xuất/i }),
+    ).toBeNull();
+    expect(topbar()).toContainElement(logoutButton());
+    expect(logoutButton().querySelector('img')).toHaveAttribute(
+      'src',
+      '/assets/admin/logout.svg',
+    );
+  });
+
+  it('AF1-08 bấm hai lần liền: nút khoá ngay, một request, về /dang-nhap bằng replace', async () => {
+    const release = api.hold('/auth/logout');
+    const router = await openAdminPage();
+    const button = logoutButton();
+    fireEvent.click(button);
+    expect(button).toBeDisabled();
+    fireEvent.click(button);
+    await vi.waitFor(() => expect(api.logoutCalls).toBe(1));
+    await act(async () => {
+      release(204, null);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe('/dang-nhap'),
+    );
+    expect(router.state.historyAction).toBe('REPLACE');
+    expect(api.logoutCalls).toBe(1);
+  });
+
+  it('AF1-09 lỗi đăng xuất: dải role="alert" câu cũ ngay dưới thanh trên (trước vùng nội dung), không ở thanh bên; nút bấm lại được, bấm lại thì về /dang-nhap', async () => {
+    api.failNext('/auth/logout', () => apiError(500, 'LOI_HE_THONG'));
+    const router = await openAdminPage();
+    expect(screen.queryByRole('alert')).toBeNull();
+
+    fireEvent.click(logoutButton());
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Không đăng xuất được, vui lòng thử lại');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(
+      screen.getByRole('complementary', { name: 'Điều hướng Admin' }),
+    ).not.toContainElement(alert);
+    // Thứ tự trong cột: thanh trên, dải lỗi, vùng nội dung
+    expect(topbar().nextElementSibling).toBe(alert);
+    expect(alert.nextElementSibling).toBe(
+      screen.getByRole('main', { name: 'Khu vực Admin' }),
+    );
+    expect(logoutButton()).toBeEnabled();
+    expect(router.state.location.pathname).toBe(PAGE);
+
+    fireEvent.click(logoutButton());
+    await vi.waitFor(() =>
+      expect(router.state.location.pathname).toBe('/dang-nhap'),
+    );
+    expect(api.logoutCalls).toBe(2);
+  });
+
+  it('AF1-10 bấm lại lúc đang thử lại thì dải lỗi cũ biến mất (không nhắc lỗi cũ khi đang chờ)', async () => {
+    api.failNext('/auth/logout', () => apiError(500, 'LOI_HE_THONG'));
+    await openAdminPage();
+    fireEvent.click(logoutButton());
+    await screen.findByRole('alert');
+
+    const release = api.hold('/auth/logout');
+    fireEvent.click(logoutButton());
+    expect(logoutButton()).toBeDisabled();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await act(async () => {
+      release(204, null);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
   });
 });
 

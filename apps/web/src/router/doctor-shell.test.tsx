@@ -54,8 +54,11 @@ function renderAt(path: string, routes: RouteObject[] = createAppRoutes()) {
 
 const shell = () =>
   screen.findByRole('complementary', { name: 'Điều hướng Bác sĩ' });
+// Bỏ nút Đăng xuất ở thanh bên (nhóm chốt 14/12/2026): khung chỉ còn MỘT nút, ở thanh trên.
+// `logoutButton` dùng `getByRole` nên tự đỏ nếu quay lại hai nút; `logoutButtons` để đếm
+const logoutButton = () => screen.getByRole('button', { name: 'Đăng xuất' });
 const logoutButtons = () =>
-  screen.getAllByRole('button', { name: 'Đăng xuất' });
+  screen.queryAllByRole('button', { name: 'Đăng xuất' });
 const menuLabels = (container: HTMLElement) =>
   within(within(container).getByRole('navigation', { name: 'Menu chính' }))
     .getAllByRole('listitem')
@@ -142,7 +145,15 @@ describe('khung Bác sĩ', () => {
     expect(
       within(aside).queryByRole('link', { name: 'Về trang chủ' }),
     ).toBeNull();
-    expect(logoutButtons()).toHaveLength(2);
+    // Một nút Đăng xuất, ở thanh trên; Figma `466:2` không có mục đáy nên thanh bên kết thúc ở menu chính (không dải đáy rỗng)
+    expect(logoutButtons()).toHaveLength(1);
+    expect(screen.getByRole('banner')).toContainElement(logoutButton());
+    expect(
+      within(aside).queryByRole('button', { name: 'Đăng xuất' }),
+    ).toBeNull();
+    expect(aside.lastElementChild).toBe(
+      within(aside).getByRole('navigation', { name: 'Menu chính' }),
+    );
   });
 
   // booking F11 (Đại duyệt 14/11/2026): mục "Lịch hẹn" nay có `to` nên là liên kết; còn bốn mục chưa có trang vẫn là nút vô hiệu
@@ -189,10 +200,14 @@ describe('khung Bác sĩ', () => {
     const router = renderAt(DOCTOR_PATHS.schedule);
     await shell();
 
-    fireEvent.click(logoutButtons()[0]);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Không đăng xuất được, vui lòng thử lại',
-    );
+    // Trang Lịch làm việc có thêm một `banner` của riêng nó: lấy thanh trên của khung qua nút Đăng xuất
+    const topbar = logoutButton().closest('header') as HTMLElement;
+    fireEvent.click(logoutButton());
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Không đăng xuất được, vui lòng thử lại');
+    // Dải lỗi dưới thanh trên (cột nội dung), không ở thanh bên
+    expect(topbar.parentElement).toContainElement(alert);
+    expect(await shell()).not.toContainElement(alert);
     expect(router.state.location.pathname).toBe(DOCTOR_PATHS.schedule);
 
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
@@ -244,6 +259,6 @@ describe('khung Bác sĩ', () => {
     const aside = await shell();
     expect(screen.getByRole('main')).toContainElement(alert);
     expect(aside).not.toContainElement(alert);
-    expect(logoutButtons()).toHaveLength(2);
+    expect(logoutButtons()).toHaveLength(1);
   });
 });

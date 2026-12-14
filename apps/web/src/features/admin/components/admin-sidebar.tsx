@@ -196,9 +196,6 @@ const MENU_GROUPS: MenuGroup[] = [
 
 interface AdminSidebarProps {
   adminMe: AdminMe;
-  onLogout: () => void;
-  logoutPending: boolean;
-  logoutFailed: boolean;
   // notification F3: số chưa đọc cho mục có `unreadBadge`; không truyền ⇒ không số
   unread?: number;
 }
@@ -213,13 +210,7 @@ const isAlsoActive = (item: MenuItem, pathname: string) =>
     (path) => pathname === path || pathname.startsWith(`${path}/`),
   );
 
-export function AdminSidebar({
-  adminMe,
-  onLogout,
-  logoutPending,
-  logoutFailed,
-  unread,
-}: AdminSidebarProps) {
+export function AdminSidebar({ adminMe, unread }: AdminSidebarProps) {
   const { user } = useAuth();
   const { image } = useMyAvatar();
   const { pathname } = useLocation();
@@ -313,23 +304,6 @@ export function AdminSidebar({
           </section>
         ))}
       </nav>
-
-      <div className={styles.sidebarFooter}>
-        {logoutFailed && (
-          <p role="alert" className={styles.logoutError}>
-            Không đăng xuất được, vui lòng thử lại.
-          </p>
-        )}
-        <button
-          type="button"
-          className={styles.logoutButton}
-          disabled={logoutPending}
-          onClick={onLogout}
-        >
-          <img src="/assets/admin/logout.svg" alt="" />
-          <span>{logoutPending ? 'Đang đăng xuất…' : 'Đăng xuất'}</span>
-        </button>
-      </div>
     </aside>
   );
 }
