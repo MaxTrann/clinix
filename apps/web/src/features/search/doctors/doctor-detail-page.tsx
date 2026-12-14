@@ -16,6 +16,7 @@ import { DoctorMessageAction } from './doctor-message-action';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { getClinicInfo, getDoctorDetail } from '../api/search-service';
 import type { DoctorDetail } from '../api/search-types';
+import { BackToListLink } from '../back-to-list-link';
 import { Breadcrumb } from '../breadcrumb';
 import { doctorDisplayName, doctorInitials } from '../format/doctor-title';
 import { formatMoney } from '../format/money';
@@ -325,6 +326,10 @@ export function DoctorDetailPage() {
               ]
             : []),
         ]}
+      />
+      <BackToListLink
+        fallbackTo={DOCTOR_TEAM_PATH}
+        fallbackLabel="Xem danh sách bác sĩ"
       />
       <div className="mt-5">
         {state.status === 'loading' && <LoadingState />}

@@ -5,6 +5,7 @@ import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { getBranchDetail } from '../api/search-service';
 import type { BranchDetail, WeekdayHours } from '../api/search-types';
+import { BackToListLink } from '../back-to-list-link';
 import { Breadcrumb } from '../breadcrumb';
 import { formatDayHours } from '../format/weekly-hours';
 import { doctorCountLabel } from '../specialties/doctor-count-label';
@@ -58,6 +59,10 @@ export function BranchDetailPage() {
           { label: 'Chi nhánh', to: '/chi-nhanh' },
           ...(state.status === 'ready' ? [{ label: state.data.ten }] : []),
         ]}
+      />
+      <BackToListLink
+        fallbackTo="/chi-nhanh"
+        fallbackLabel="Xem danh sách chi nhánh"
       />
 
       <div className="mt-5">

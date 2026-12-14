@@ -5,6 +5,7 @@ import { useSelectedBranch } from '../../../shared/branch-selection';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { getSpecialtyDetail } from '../api/search-service';
+import { BackToListLink } from '../back-to-list-link';
 import { Breadcrumb } from '../breadcrumb';
 import { BOOKING_PATH } from '../search-paths';
 import { DoctorCountChip } from './doctor-count-chip';
@@ -41,6 +42,10 @@ export function SpecialtyDetailPage() {
           { label: 'Chuyên khoa', to: '/chuyen-khoa' },
           ...(state.status === 'ready' ? [{ label: state.data.ten }] : []),
         ]}
+      />
+      <BackToListLink
+        fallbackTo="/chuyen-khoa"
+        fallbackLabel="Xem danh sách chuyên khoa"
       />
 
       <div className="mt-5">

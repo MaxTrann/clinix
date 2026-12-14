@@ -1,33 +1,32 @@
 import { X } from 'lucide-react';
-import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { getServices, getSpecialties } from '../api/search-service';
 import { Breadcrumb } from '../breadcrumb';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { DateStrip } from '../slots/date-strip';
-import { useSlotDate } from '../slots/use-slot-date';
 import { DoctorFilters } from './doctor-filters';
 import { DoctorResults } from './doctor-results';
 import { useDoctorSearch } from './use-doctor-search';
+import { useUrlSlotDate } from './use-url-slot-date';
 import { PUBLIC_CONTAINER } from '../layout';
 
 // Trang "Đội ngũ bác sĩ" (Figma 260:2): không bắt chọn dịch vụ (Q11). Có dải "Ngày khám" và khung giờ (search PR-C2);
 // thêm lọc giá/đánh giá/sắp xếp theo Q12 (chưa có frame Figma). Nhịp dọc theo Figma 260:52 đến 260:158 (search F14, B1):
 // đường dẫn → H1 18,75; H1 → dòng mô tả 5,625; mô tả → bộ lọc 22,5.
+// Từ khoá `q`, mọi ô lọc, ngày và trang nằm trên URL (`doctor-query-state.ts`; Đại chốt 14/12/2026): điều hướng đến cùng trang với từ khoá hay dịch vụ khác (ô tìm trang chủ)
+// thì các ô theo URL mới, còn chỉ BỎ dịch vụ thì các khoá lọc khác trên URL giữ nguyên nên bộ lọc người dùng đang chọn không mất.
+const SERVICE_PARAM = 'dichVuKhamId';
+const dropServiceParam = (next: URLSearchParams) => next.delete(SERVICE_PARAM);
+
 export function DoctorTeamPage() {
   const [params, setParams] = useSearchParams();
-  const query = (params.get('q') ?? '').trim().slice(0, 100);
-  const serviceId = params.get('dichVuKhamId') ?? '';
-  // Khi điều hướng đến cùng trang với từ khoá hay dịch vụ khác, khởi tạo lại bộ lọc từ URL. Chỉ BỎ dịch vụ thì khoá giữ nguyên,
-  // để các bộ lọc người dùng đang chọn không mất.
-  const [keyService, setKeyService] = useState(serviceId);
-  if (serviceId !== '' && serviceId !== keyService) setKeyService(serviceId);
+  const serviceId = params.get(SERVICE_PARAM) ?? '';
 
   function removeService() {
     setParams(
       (previous) => {
         const next = new URLSearchParams(previous);
-        next.delete('dichVuKhamId');
+        dropServiceParam(next);
         return next;
       },
       { replace: true },
@@ -35,12 +34,7 @@ export function DoctorTeamPage() {
   }
 
   return (
-    <DoctorTeamContent
-      key={JSON.stringify([query, keyService])}
-      initialQuery={query}
-      serviceId={serviceId}
-      onRemoveService={removeService}
-    />
+    <DoctorTeamContent serviceId={serviceId} onRemoveService={removeService} />
   );
 }
 
@@ -80,16 +74,17 @@ function ServiceFilterChip({
 }
 
 function DoctorTeamContent({
-  initialQuery,
   serviceId,
   onRemoveService,
 }: {
-  initialQuery: string;
   serviceId: string;
   onRemoveService: () => void;
 }) {
-  const search = useDoctorSearch({ initialQuery, dichVuKhamId: serviceId });
-  const slotDate = useSlotDate();
+  const search = useDoctorSearch({
+    dichVuKhamId: serviceId,
+    withSpecialty: true,
+  });
+  const slotDate = useUrlSlotDate();
   // Danh sách chuyên khoa cho ô chọn; lỗi tải thì ô chỉ còn "Tất cả chuyên khoa", danh sách bác sĩ vẫn dùng được
   const specialties = useRemote(
     (signal) => getSpecialties({ chiNhanhId: null }, signal),
@@ -138,10 +133,7 @@ function DoctorTeamContent({
           retry={search.doctors.retry}
           page={search.page}
           onPageChange={search.setPage}
-          onResetFilters={() => {
-            search.reset();
-            onRemoveService();
-          }}
+          onResetFilters={() => search.resetWith(dropServiceParam)}
           slotDate={slotDate}
           variant="team"
         />

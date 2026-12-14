@@ -319,7 +319,8 @@ describe('Đội ngũ bác sĩ: lọc theo dịch vụ từ trang chủ (rà so�
     expect(screen.getByLabelText('Giá từ (đ)')).toHaveValue('500.000');
     expect(screen.queryByText(/Dịch vụ:/)).toBeNull();
     expect(dropButton()).toBeNull();
-    expect(router.state.location.search).toBe('');
+    // Đổi 14/12/2026: bộ lọc giá đã lên URL (`giaTu`), chỉ khoá `dichVuKhamId` bị bỏ; trước đây URL trống vì bộ lọc chỉ nằm trong state
+    expect(router.state.location.search).toBe('?giaTu=500000');
   });
 
   it.each([

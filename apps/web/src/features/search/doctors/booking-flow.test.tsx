@@ -301,9 +301,9 @@ describe('Luồng chọn dịch vụ → bác sĩ', () => {
   });
 
   // Đổi có chủ ý (search UI PR-A, G4; phiên kiểm duyệt 17/11/2026): trước đây nửa đầu ca này gõ "-5" và đòi lỗi "Giá phải là số không âm".
-  // Ô giá nay chỉ nhận chữ số (như ô giá admin: bỏ ký tự không phải số, không báo lỗi) nên "-5" chỉ còn "5"; trang Đội ngũ bác sĩ không nhận
-  // `giaTu` từ URL nên ca cũ không thể chuyển sang đi qua URL. Luật lỗi "không phải số" vẫn khoá bằng ca đơn vị `doctor-format.test.ts`
-  // và UIS-10 (truyền `errors` qua props). Nửa sau (giá từ > giá đến) GIỮ NGUYÊN.
+  // Ô giá nay chỉ nhận chữ số (như ô giá admin: bỏ ký tự không phải số, không báo lỗi) nên "-5" chỉ còn "5"; lúc đó trang Đội ngũ bác sĩ chưa nhận
+  // `giaTu` từ URL nên ca cũ không thể chuyển sang đi qua URL (từ 14/12/2026 URL có nhận, giá sai dạng bị bỏ: `doctor-query-state.test.ts` TBS-24). Luật lỗi "không phải số" vẫn
+  // khoá bằng ca đơn vị `doctor-format.test.ts` và UIS-10 (truyền `errors` qua props). Nửa sau (giá từ > giá đến) GIỮ NGUYÊN.
   it('TBS-17 lỗi ô giá: gõ -5 ⇒ ô chỉ còn 5, không lỗi; giá từ > giá đến báo lỗi dưới ô và không gọi API với giá sai', async () => {
     renderAt(DOCTORS_PATH);
     await screen.findByText(/Nguyễn Minh Anh/);

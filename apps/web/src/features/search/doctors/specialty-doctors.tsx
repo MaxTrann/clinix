@@ -1,9 +1,9 @@
 import { DateStrip } from '../slots/date-strip';
 import { SPECIALTY_SLOTS_SUBTITLE } from '../slots/slot-text';
-import { useSlotDate } from '../slots/use-slot-date';
 import { DoctorFilters } from './doctor-filters';
 import { DoctorResults } from './doctor-results';
 import { useDoctorSearch } from './use-doctor-search';
+import { useUrlSlotDate } from './use-url-slot-date';
 
 // Phần "Bác sĩ chuyên khoa …" ở chi tiết chuyên khoa (Figma 259:2: câu dẫn, dải 7 ngày và khung giờ của search PR-C2): dùng lại bộ lọc và thẻ của F5 với chuyên khoa cố định.
 // H2 18,75 px đậm, cách thẻ đầu 22,5 px (Figma 259:99; search F14, K8).
@@ -15,7 +15,7 @@ export function SpecialtyDoctors({
   specialtyName: string;
 }) {
   const search = useDoctorSearch({ chuyenKhoaId: specialtyId });
-  const slotDate = useSlotDate();
+  const slotDate = useUrlSlotDate();
   return (
     <section aria-labelledby="specialty-doctors-title" className="mt-6">
       <h2

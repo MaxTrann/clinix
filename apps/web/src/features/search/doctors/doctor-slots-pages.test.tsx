@@ -340,16 +340,21 @@ describe.each(PAGES)('$name: dải ngày và lưới khung giờ', ({ path }) =>
     ).not.toBeNull();
   });
 
-  it('SLT-78 ngày KHÔNG lên URL và KHÔNG ghi storage', async () => {
+  // Đổi 14/12/2026 (Đại chốt, góp ý của người dùng thử): trước đây ca này đòi ngày KHÔNG lên URL (quyết định 17/11/2026). Nay ngày lên URL (`ngay`) để Back từ
+  // trang bác sĩ về đúng ngày; hôm nay thì không ghi (URL sạch); vẫn KHÔNG ghi storage. Mã ca đổi sang cặp SLT-88 ở `doctor-url-state.test.tsx` cho phần URL.
+  it('SLT-78 (đổi 14/12) ngày lên URL bằng `ngay`, chọn lại hôm nay thì bỏ khoá; KHÔNG ghi storage', async () => {
     const router = renderAt(path);
     await screen.findByRole('link', { name: '08:00, còn trống' });
-    const search = router.state.location.search;
+    expect(router.state.location.search).toBe('');
     const storage = JSON.stringify({ ...window.localStorage });
     await pickDay('Thứ Sáu 20/11');
     await waitFor(() => expect(slotNgays().at(-1)).toBe('2026-11-20'));
-    expect(router.state.location.search).toBe(search);
+    expect(router.state.location.search).toBe('?ngay=2026-11-20');
     expect(JSON.stringify({ ...window.localStorage })).toBe(storage);
     expect(window.sessionStorage.length).toBe(0);
+    await pickDay('Hôm nay, Thứ Ba 17/11');
+    await waitFor(() => expect(slotNgays().at(-1)).toBe(TODAY));
+    expect(router.state.location.search).toBe('');
   });
 });
 

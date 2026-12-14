@@ -10,13 +10,13 @@ import { BOOKING_PATH, serviceListPath } from '../search-paths';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { BookingSlotBanner } from '../slots/booking-slot-banner';
 import { DateStrip } from '../slots/date-strip';
-import { useSlotDate } from '../slots/use-slot-date';
 import { DoctorFilters } from './doctor-filters';
 import {
   DOCTOR_EMPTY_HINT_WITH_SERVICE,
   DoctorResults,
 } from './doctor-results';
 import { useDoctorSearch } from './use-doctor-search';
+import { useUrlSlotDate } from './use-url-slot-date';
 import { PUBLIC_STEP_CONTAINER } from '../layout';
 import { rememberChosenService } from '../services/chosen-service';
 
@@ -27,7 +27,7 @@ export const SERVICE_NOT_FOUND_MESSAGE = 'Không tìm thấy dịch vụ này.';
 export function DoctorListPage() {
   const { groupId = '', serviceId = '' } = useParams();
   const search = useDoctorSearch({ dichVuKhamId: serviceId });
-  const slotDate = useSlotDate();
+  const slotDate = useUrlSlotDate();
   // search B2-02: ghi ở Bước 3 (không ghi lúc bấm thẻ) để cả khi mở thẳng hay tải lại Bước 3 rồi quay về, Bước 2 vẫn đánh dấu đúng dịch vụ
   useEffect(() => {
     rememberChosenService(groupId, serviceId);
