@@ -40,7 +40,12 @@ function setAuth(role: 'guest' | VaiTro) {
   else
     setAuthState({
       status: 'authenticated',
-      user: { vaiTro: role, hoTen: 'Người dùng thử', daXacMinhEmail: true },
+      user: {
+        vaiTro: role,
+        hoTen: 'Người dùng thử',
+        taiKhoanId: '101',
+        daXacMinhEmail: true,
+      },
     });
 }
 

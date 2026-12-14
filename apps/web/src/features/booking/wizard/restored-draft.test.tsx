@@ -20,7 +20,7 @@ import {
 import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
 import { createFakeAuthApi } from '../../../test/fake-auth-api';
 import { resetAuthForTest } from '../../auth/auth-session';
-import { setAuthState } from '../../auth/auth-store';
+import { setAuthState, type AuthUser } from '../../auth/auth-store';
 import { RequireAuth } from '../../auth';
 import { rememberBookingReturn } from '../../payment';
 import {
@@ -33,7 +33,10 @@ import { BOOKING_WIZARD_ROUTES } from './wizard-routes';
 
 // Quay lại THẲNG Bước 5 sau khi nạp ví (Đại duyệt 14/12/2026): Bước 5 khôi phục bản nháp (hồ sơ người khám, lý do khám) từ chỗ nhớ của nút "Nạp tiền vào ví" rồi XOÁ kho ngay.
 // Đi qua ứng dụng thật (`createAppRoutes`) với API giả, như `wizard-routes.test.tsx`. Mã ca QLN-55 đến QLN-59 là [đề xuất] (chưa có trong PLAN).
+// Chủ sở hữu kho là `taiKhoanId` của `/auth/me` (14/12/2026, thay cho băm họ tên): `TK` là id GIẢ của người đang đăng nhập, `TK_KHAC` của một tài khoản khác CÙNG họ tên.
 const HO_TEN = 'Nguyễn Thị Bệnh Nhân Mẫu';
+const TK = '101';
+const TK_KHAC = '202';
 const LY_DO = 'đau ngực dữ dội, khó thở về đêm';
 const KEY = 'clinix.quayLaiDatLich';
 const CHOICE = { groupId: '3', serviceId: '17' };
@@ -63,7 +66,7 @@ const remember = (
       choice: CHOICE,
       hoSoNguoiThanId: '101',
       lyDoKham: LY_DO,
-      hoTen: HO_TEN,
+      taiKhoanId: TK,
       ...patch,
     },
     nowMs,
@@ -82,7 +85,12 @@ beforeEach(() => {
   resetAuthForTest();
   setAuthState({
     status: 'authenticated',
-    user: { vaiTro: 'BenhNhan', hoTen: HO_TEN, daXacMinhEmail: true },
+    user: {
+      vaiTro: 'BenhNhan',
+      hoTen: HO_TEN,
+      taiKhoanId: TK,
+      daXacMinhEmail: true,
+    },
   });
   booking = createFakeBookingApi(createFakeAuthApi().fetch);
   vi.stubGlobal(
@@ -181,16 +189,45 @@ describe('QLN-56 không đủ điều kiện ⇒ KHÔNG khôi phục: về Bư�
     await expectBackAtStep4(router, bookingInfoPath('6', CHOICE));
   });
 
-  it('QLN-56 ★ khác tài khoản (họ tên khác): không khôi phục, kho bị xoá, chữ lý do khám của người kia không hiện', async () => {
+  it('QLN-56 ★ khác tài khoản (CÙNG họ tên, KHÁC taiKhoanId): không khôi phục, kho bị xoá, chữ lý do khám của người kia không hiện', async () => {
     remember();
     setAuthState({
       status: 'authenticated',
       user: {
         vaiTro: 'BenhNhan',
-        hoTen: 'Tài Khoản Khác',
+        hoTen: HO_TEN,
+        taiKhoanId: TK_KHAC,
         daXacMinhEmail: true,
       },
     });
+    const router = renderApp(STEP5);
+    await expectBackAtStep4(router);
+  });
+
+  it('QLN-56 chưa biết taiKhoanId (API cũ chưa trả mã trong lúc triển khai) ⇒ không khôi phục, kho bị xoá, không ném lỗi', async () => {
+    remember();
+    setAuthState({
+      status: 'authenticated',
+      user: {
+        vaiTro: 'BenhNhan',
+        hoTen: HO_TEN,
+        // Mô phỏng API cũ: `/auth/me` chưa có khoá này nên giá trị là undefined lúc chạy
+        taiKhoanId: undefined as unknown as AuthUser['taiKhoanId'],
+        daXacMinhEmail: true,
+      },
+    });
+    const router = renderApp(STEP5);
+    await expectBackAtStep4(router);
+  });
+
+  it('QLN-56 kho của bản trước (nhãn băm họ tên ở khoá `chuSoHuu`, không có `taiKhoanId`) ⇒ không khôi phục, kho bị xoá', async () => {
+    remember();
+    const old = JSON.parse(window.sessionStorage.getItem(KEY) ?? '{}');
+    delete old.taiKhoanId;
+    window.sessionStorage.setItem(
+      KEY,
+      JSON.stringify({ ...old, chuSoHuu: 'a1b2c3d4' }),
+    );
     const router = renderApp(STEP5);
     await expectBackAtStep4(router);
   });
@@ -378,7 +415,7 @@ describe('QLN-58 vòng trọn: thiếu tiền ⇒ nạp ⇒ quay lại Bước 5
     expect(booking.bookingWrites()).toEqual([]);
   });
 
-  it('QLN-58 người dùng KHÁC đăng nhập trong cùng tab rồi vào Bước 5 ⇒ không thấy lý do khám của người trước, kho bị xoá', async () => {
+  it('QLN-58 ★ người dùng KHÁC (CÙNG họ tên, KHÁC taiKhoanId) đăng nhập trong cùng tab rồi vào Bước 5 ⇒ không thấy lý do khám của người trước, kho bị xoá', async () => {
     booking.check = makeCheckResult(WALLET_SHORT);
     const first = renderWithDraftSetter();
     fireEvent.click(await screen.findByRole('button', { name: 'Ghi nháp' }));
@@ -396,7 +433,8 @@ describe('QLN-58 vòng trọn: thiếu tiền ⇒ nạp ⇒ quay lại Bước 5
       status: 'authenticated',
       user: {
         vaiTro: 'BenhNhan',
-        hoTen: 'Người Dùng Khác',
+        hoTen: HO_TEN,
+        taiKhoanId: TK_KHAC,
         daXacMinhEmail: true,
       },
     });
@@ -404,6 +442,25 @@ describe('QLN-58 vòng trọn: thiếu tiền ⇒ nạp ⇒ quay lại Bước 5
     await screen.findByTestId('booking-step-4-body');
     await waitFor(() => expect(here(second)).toBe(STEP4));
     expect(document.body.textContent).not.toContain(LY_DO);
+    await waitFor(() => expect(storageLength()).toBe(0));
+  });
+
+  it('QLN-59 ★ ĐỔI HỌ TÊN giữa lúc đi nạp (cùng taiKhoanId) vẫn khôi phục đúng hồ sơ và lý do khám, kho trống', async () => {
+    remember();
+    setAuthState({
+      status: 'authenticated',
+      user: {
+        vaiTro: 'BenhNhan',
+        hoTen: 'Tên Đã Đổi Giữa Chừng',
+        taiKhoanId: TK,
+        daXacMinhEmail: true,
+      },
+    });
+    const router = renderApp(STEP5);
+
+    await screen.findByTestId('booking-step-5-body');
+    expect(here(router)).toBe(STEP5);
+    expect(await screen.findByText(LY_DO)).toBeInTheDocument();
     await waitFor(() => expect(storageLength()).toBe(0));
   });
 });

@@ -657,6 +657,7 @@ describe('phiên đăng nhập, huỷ và truy cập được', () => {
       user: {
         vaiTro: 'QuanTriVien',
         hoTen: 'Quản trị mẫu',
+        taiKhoanId: '101',
         daXacMinhEmail: true,
       },
     });

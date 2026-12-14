@@ -156,7 +156,12 @@ afterEach(() => {
 const signInAsPatient = () =>
   setAuthState({
     status: 'authenticated',
-    user: { vaiTro: 'BenhNhan', hoTen: 'Lê Thị B', daXacMinhEmail: true },
+    user: {
+      vaiTro: 'BenhNhan',
+      hoTen: 'Lê Thị B',
+      taiKhoanId: '101',
+      daXacMinhEmail: true,
+    },
   });
 
 function openPage() {

@@ -21,7 +21,12 @@ function renderAction() {
 function signedInAs(vaiTro: VaiTro) {
   setAuthState({
     status: 'authenticated',
-    user: { vaiTro, hoTen: 'Người dùng mẫu', daXacMinhEmail: true },
+    user: {
+      vaiTro,
+      hoTen: 'Người dùng mẫu',
+      taiKhoanId: '101',
+      daXacMinhEmail: true,
+    },
   });
 }
 

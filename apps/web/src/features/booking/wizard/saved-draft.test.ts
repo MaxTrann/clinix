@@ -6,7 +6,9 @@ import { lookupSavedDraft } from './saved-draft';
 // Kho coi là dữ liệu KHÔNG TIN ĐƯỢC: mỗi ca sửa tay một thứ rồi khẳng định KHÔNG khôi phục.
 const NOW = Date.parse('2026-12-14T03:00:00.000Z');
 const KEY = 'clinix.quayLaiDatLich';
-const HO_TEN = 'Nguyễn Thị Bệnh Nhân Mẫu';
+// Id GIẢ của tài khoản đang đăng nhập và của một tài khoản khác (chủ sở hữu kho là `taiKhoanId`, không phải họ tên)
+const TK = '101';
+const TK_KHAC = '202';
 const LY_DO = 'đau ngực dữ dội, khó thở về đêm';
 
 function save(
@@ -18,7 +20,7 @@ function save(
       choice: { groupId: '3', serviceId: '17' },
       hoSoNguoiThanId: null,
       lyDoKham: null,
-      hoTen: HO_TEN,
+      taiKhoanId: TK,
       ...patch,
     },
     NOW,
@@ -32,8 +34,11 @@ function tamper(patch: Record<string, unknown>) {
     JSON.stringify({ ...JSON.parse(raw ?? '{}'), ...patch }),
   );
 }
-const lookup = (khungGioId = '5', hoTen: string | null = HO_TEN, nowMs = NOW) =>
-  lookupSavedDraft(khungGioId, hoTen, nowMs);
+const lookup = (
+  khungGioId = '5',
+  taiKhoanId: string | null = TK,
+  nowMs = NOW,
+) => lookupSavedDraft(khungGioId, taiKhoanId, nowMs);
 
 // Kho giả đếm lời gọi (thay `window.sessionStorage` bằng getter giả): chứng minh "không ghi, không xoá" chắc chắn hơn việc chỉ nhìn `length`, và không đụng nguyên mẫu `Storage` của happy-dom
 function stubStorage(
@@ -112,18 +117,35 @@ describe('QLN-54 không đủ điều kiện ⇒ KHÔNG khôi phục (`rejected`
     expect(lookup('6')).toEqual({ kind: 'rejected' });
   });
 
-  it('QLN-54 ★ khác tài khoản (họ tên khác), kể cả khi chưa biết họ tên', () => {
+  it('QLN-54 ★ khác tài khoản (khác taiKhoanId), kể cả khi chưa biết taiKhoanId (null, rỗng, sai dạng)', () => {
     save({ lyDoKham: LY_DO });
-    expect(lookup('5', 'Một Người Khác')).toEqual({ kind: 'rejected' });
+    expect(lookup('5', TK_KHAC)).toEqual({ kind: 'rejected' });
     expect(lookup('5', null)).toEqual({ kind: 'rejected' });
     expect(lookup('5', '')).toEqual({ kind: 'rejected' });
+    expect(lookup('5', 'abc')).toEqual({ kind: 'rejected' });
+  });
+
+  it('QLN-54 kho do bản trước ghi (nhãn băm họ tên ở khoá `chuSoHuu`, không có `taiKhoanId`) ⇒ loại, không khôi phục', () => {
+    window.sessionStorage.setItem(
+      KEY,
+      JSON.stringify({
+        khungGioId: '5',
+        nhomId: '3',
+        dichVuId: '17',
+        hoSoNguoiThanId: null,
+        lyDoKham: LY_DO,
+        chuSoHuu: 'a1b2c3d4',
+        luuLuc: NOW,
+      }),
+    );
+    expect(lookup()).toEqual({ kind: 'rejected' });
   });
 
   it('QLN-54 hết hạn (chậm hơn 30 phút 1 ms) bị loại; đúng 30 phút còn dùng được', () => {
     save({ lyDoKham: LY_DO });
     const limit = NOW + 30 * 60 * 1000;
-    expect(lookup('5', HO_TEN, limit).kind).toBe('restored');
-    expect(lookup('5', HO_TEN, limit + 1)).toEqual({ kind: 'rejected' });
+    expect(lookup('5', TK, limit).kind).toBe('restored');
+    expect(lookup('5', TK, limit + 1)).toEqual({ kind: 'rejected' });
   });
 
   it.each<[string, unknown]>([

@@ -36,7 +36,12 @@ function renderLayout(element: ReactElement, vaiTro: VaiTro) {
   resetAuthForTest();
   setAuthState({
     status: 'authenticated',
-    user: { vaiTro, hoTen: 'Người dùng thử', daXacMinhEmail: true },
+    user: {
+      vaiTro,
+      hoTen: 'Người dùng thử',
+      taiKhoanId: '101',
+      daXacMinhEmail: true,
+    },
   });
   const router = createMemoryRouter(
     [

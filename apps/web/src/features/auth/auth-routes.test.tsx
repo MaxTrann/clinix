@@ -26,7 +26,12 @@ const patientShell = () =>
   screen.findByRole('complementary', { name: 'Điều hướng Bệnh nhân' });
 
 function userOf(vaiTro: VaiTro): AuthUser {
-  return { vaiTro, hoTen: `Họ tên ${vaiTro}`, daXacMinhEmail: true };
+  return {
+    vaiTro,
+    hoTen: `Họ tên ${vaiTro}`,
+    taiKhoanId: '101',
+    daXacMinhEmail: true,
+  };
 }
 
 function signedInAs(vaiTro: VaiTro) {

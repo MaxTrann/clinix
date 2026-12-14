@@ -23,7 +23,12 @@ export function signIn(
   api.signInAs(vaiTro, accountId);
   setAuthState({
     status: 'authenticated',
-    user: { vaiTro, hoTen: 'Người dùng mẫu', daXacMinhEmail: true },
+    user: {
+      vaiTro,
+      hoTen: 'Người dùng mẫu',
+      taiKhoanId: '101',
+      daXacMinhEmail: true,
+    },
     error: null,
     canRetry: false,
   });

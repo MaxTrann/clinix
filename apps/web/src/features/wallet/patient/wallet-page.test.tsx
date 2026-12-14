@@ -616,10 +616,13 @@ describe('trang Ví của tôi — dải quay lại đặt lịch (QLN-25)', () 
   // Dải trỏ BƯỚC 5 (Đại duyệt 14/12/2026)
   const STEP5 = '/dat-lich/xac-nhan?khungGioId=5&nhomId=3&dichVuId=17';
   const HO_TEN = 'Nguyễn Thị Bệnh Nhân Mẫu';
-  const login = (hoTen: string = HO_TEN) =>
+  // Chủ sở hữu kho là `taiKhoanId` (14/12/2026): id GIẢ của người đang đăng nhập và của một tài khoản khác (có thể CÙNG họ tên)
+  const TK = '101';
+  const TK_KHAC = '202';
+  const login = (hoTen: string = HO_TEN, taiKhoanId: string = TK) =>
     setAuthState({
       status: 'authenticated',
-      user: { vaiTro: 'BenhNhan', hoTen, daXacMinhEmail: true },
+      user: { vaiTro: 'BenhNhan', hoTen, taiKhoanId, daXacMinhEmail: true },
     });
   const fixNow = () => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -631,7 +634,7 @@ describe('trang Ví của tôi — dải quay lại đặt lịch (QLN-25)', () 
       choice: { groupId: '3', serviceId: '17' },
       hoSoNguoiThanId: '101',
       lyDoKham: 'đau ngực dữ dội, khó thở về đêm',
-      hoTen: HO_TEN,
+      taiKhoanId: TK,
     });
   beforeEach(() => {
     resetAuthForTest();
@@ -701,10 +704,10 @@ describe('trang Ví của tôi — dải quay lại đặt lịch (QLN-25)', () 
     ).toHaveLength(1);
   });
 
-  it('QLN-25 ★ nơi nhớ của tài khoản KHÁC (họ tên khác) ⇒ không dải, kho bị xoá (lý do khám của người trước không nằm lại)', async () => {
+  it('QLN-25 ★ nơi nhớ của tài khoản KHÁC (CÙNG họ tên, KHÁC taiKhoanId) ⇒ không dải, kho bị xoá (lý do khám của người trước không nằm lại)', async () => {
     fixNow();
     remember();
-    login('Một Người Khác');
+    login(HO_TEN, TK_KHAC);
     installFakeWalletApi();
     renderPage();
     await balances();
@@ -712,6 +715,19 @@ describe('trang Ví của tôi — dải quay lại đặt lịch (QLN-25)', () 
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(screen.queryByRole('link', BANNER)).toBeNull();
     expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('QLN-25 ĐỔI HỌ TÊN giữa lúc đi nạp (cùng taiKhoanId) ⇒ dải vẫn trỏ Bước 5, kho còn nguyên (QLN-59)', async () => {
+    fixNow();
+    remember();
+    login('Tên Đã Đổi Giữa Chừng', TK);
+    installFakeWalletApi();
+    renderPage();
+    expect(await screen.findByRole('link', BANNER)).toHaveAttribute(
+      'href',
+      STEP5,
+    );
+    expect(window.sessionStorage.length).toBe(1);
   });
 
   it('QLN-25 không nhớ nơi quay lại ⇒ trang Ví như trước: không dải', async () => {

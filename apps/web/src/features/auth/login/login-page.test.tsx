@@ -591,7 +591,12 @@ describe('giữ hành vi của F1', () => {
   it('LP-107 đã đăng nhập thì chuyển về trang vai trò', async () => {
     setAuthState({
       status: 'authenticated',
-      user: { vaiTro: 'BacSi', hoTen: 'A', daXacMinhEmail: true },
+      user: {
+        vaiTro: 'BacSi',
+        hoTen: 'A',
+        taiKhoanId: '101',
+        daXacMinhEmail: true,
+      },
     });
     const router = createMemoryRouter(createAppRoutes(), {
       initialEntries: ['/dang-nhap'],

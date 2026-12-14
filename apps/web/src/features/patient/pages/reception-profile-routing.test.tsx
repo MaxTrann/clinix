@@ -134,7 +134,12 @@ describe('vai trò khác và khách (KG-03)', () => {
       const { profile } = await setUpApi({}, []);
       setAuthState({
         status: 'authenticated',
-        user: { vaiTro, hoTen: `Họ tên ${vaiTro}`, daXacMinhEmail: true },
+        user: {
+          vaiTro,
+          hoTen: `Họ tên ${vaiTro}`,
+          taiKhoanId: '101',
+          daXacMinhEmail: true,
+        },
       });
       const router = renderAt(RECEPTION_PATHS.profile);
 

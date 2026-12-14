@@ -28,10 +28,15 @@ import {
 // API xác thực giả cho test của F1. Mô phỏng đúng hai điều dễ sai nhất: cookie đổi sau mỗi lần xoay, và hai làm mới cùng cookie
 // (không xếp hàng) thì bên thua bị coi là dùng lại nên phiên bị thu hồi (TECH_DEBT dòng 11).
 export interface FakeAccount {
+  // Id giả (không phải id thật). Bỏ trống thì `/auth/me` giả tự thêm `FAKE_ACCOUNT_ID` (API thật luôn trả mã này từ 14/12/2026);
+  // muốn mô phỏng API cũ chưa trả mã thì truyền tường minh `taiKhoanId: undefined`
+  taiKhoanId?: string;
   vaiTro: string;
   hoTen: string;
   daXacMinhEmail: boolean;
 }
+
+export const FAKE_ACCOUNT_ID = '101';
 
 type Override = () => Response | Promise<Response>;
 
@@ -227,7 +232,8 @@ export function createFakeAuthApi(
       if (!validTokens.has(authorization.replace('Bearer ', ''))) {
         return apiError(401, 'TOKEN_KHONG_HOP_LE');
       }
-      if (path === '/auth/me') return json(200, account);
+      if (path === '/auth/me')
+        return json(200, { taiKhoanId: FAKE_ACCOUNT_ID, ...account });
       if (path === '/admin/me') return json(200, { phamVi: 'ToanHeThong' });
       // dashboard F1: mở `/admin` là mở trang Tổng quan; trả số liệu rỗng đúng hình dạng (PLAN dashboard R3)
       if (path === '/admin/dashboard') return json(200, EMPTY_ADMIN_DASHBOARD);

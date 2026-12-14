@@ -11,7 +11,7 @@ import type { BookingDraft } from '../booking-draft-context';
 // Chữ (Đại chốt 02/12/2026): tiêu đề và câu đầu của Figma; câu sau của Figma ("Khung giờ chưa được giữ cho đến khi…") bỏ vì sai với ứng dụng (xem câu giữ chỗ ở `cost-card.tsx`).
 // ĐẢO quyết định 02/12/2026 (Đại chọn "cách Figma, chỉnh cho app thật" 13/12/2026): liên kết nạp tiền mở CÙNG TAB, không còn tab mới (người lớn tuổi dùng điện thoại khó tự quay lại tab cũ).
 // Bản nháp ở bộ nhớ MẤT khi rời `/dat-lich` (VNPay chuyển nguyên trang), nên bấm liên kết thì GHI NHỚ nơi quay lại rồi mới đi sang trang ví (`rememberBookingReturn`, Đại duyệt 14/12/2026): khung giờ, nhóm, dịch vụ,
-// hồ sơ người khám, LÝ DO KHÁM và nhãn tài khoản (từ `hoTen`). Trang ví và trang kết quả nạp đưa người dùng về THẲNG Bước 5; Bước 5 khôi phục bản nháp từ kho rồi xoá kho ngay (`wizard/use-restored-draft.ts`).
+// hồ sơ người khám, LÝ DO KHÁM và nhãn tài khoản (`taiKhoanId` của `/auth/me`). Trang ví và trang kết quả nạp đưa người dùng về THẲNG Bước 5; Bước 5 khôi phục bản nháp từ kho rồi xoá kho ngay (`wizard/use-restored-draft.ts`).
 // Đây là chỗ DUY NHẤT của Bước 5 chạm kho trình duyệt để GHI (ca XNS-08 vẫn đạt: chỉ bấm nút này mới ghi). Chi tiết giới hạn và cách giảm thiểu ở `payment/return/booking-return.ts`.
 // Chữ [đề xuất] (Đại chọn 13/12/2026): phải đúng sự thật (nút xác nhận vẫn tạo lịch và giữ chỗ khi thiếu tiền, B5-02), không ghi cứng số phút giữ chỗ.
 // Hộp KHÔNG có câu giữ chỗ riêng (Đại bỏ 14/12/2026): câu "Khi bấm xác nhận, khung giờ được giữ chỗ…" ngay dưới hộp (`cost-card.tsx`) đã nói đủ, thêm một câu nữa là trùng ý.
@@ -40,7 +40,7 @@ export function ShortfallNotice({
   choice,
   draft,
 }: ShortfallNoticeProps) {
-  const hoTen = useAuth().user?.hoTen;
+  const taiKhoanId = useAuth().user?.taiKhoanId;
   return (
     <div
       role="status"
@@ -58,7 +58,7 @@ export function ShortfallNotice({
             choice,
             hoSoNguoiThanId: draft.hoSoNguoiThanId,
             lyDoKham: draft.lyDoKham,
-            hoTen,
+            taiKhoanId,
           })
         }
         className={ACTION_CLASS}

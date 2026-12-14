@@ -55,7 +55,12 @@ beforeEach(() => {
   resetAuthForTest();
   setAuthState({
     status: 'authenticated',
-    user: { vaiTro: 'BenhNhan', hoTen: 'Nguyễn Văn A', daXacMinhEmail: true },
+    user: {
+      vaiTro: 'BenhNhan',
+      hoTen: 'Nguyễn Văn A',
+      taiKhoanId: '101',
+      daXacMinhEmail: true,
+    },
   });
   window.localStorage.clear();
   window.sessionStorage.clear();

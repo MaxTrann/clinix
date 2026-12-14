@@ -49,7 +49,7 @@
 
 **API (`apps/api/src/`):**
 - `auth` đủ A1–A15: guard toàn cục `JwtAuthGuard` + `RolesGuard`, `@Public()`/`@Roles()`/`@CurrentUser()` (`user = { accountId, sessionId, role }`), `AppException` + bộ lọc lỗi chuẩn,
-  logger che bí mật, `MailService`. **`GET /auth/me`** (`auth/me/me.controller.ts`, `me.service.ts`) trả **đúng 3 trường** `{ vaiTro, hoTen, daXacMinhEmail }` (danh sách trắng, test DN-23),
+  logger che bí mật, `MailService`. **`GET /auth/me`** (`auth/me/me.controller.ts`, `me.service.ts`) trả **đúng 4 trường** `{ taiKhoanId, vaiTro, hoTen, daXacMinhEmail }` (danh sách trắng, test DN-23; thêm `taiKhoanId` ngày 14/12/2026, auth A15-E),
   `Cache-Control: no-store`; tài khoản không còn `DangHoatDong` ⇒ 401 `PHIEN_HET_HIEU_LUC`.
 - Kiểm dữ liệu tài khoản dùng lại được: `auth/dto/account-field.decorators.ts` (`IsAccountFullName`, `IsAccountPhone`), `auth/validation/` (`full-name-policy.ts`: ≥ 1 chữ cái, ≤ 100 ký tự,
   không ký tự điều khiển; `phone-policy.ts`: 10 số bắt đầu 0, nhận một dấu cách/chấm giữa nhóm số, lưu 10 số liền), `VALIDATION_CODES` (`HO_TEN_KHONG_HOP_LE`, `SDT_KHONG_HOP_LE`).
@@ -104,7 +104,7 @@
 
 | Module / thành phần | Điểm chạm | Cách xử lý (không phá thiết kế đã chốt) |
 |---|---|---|
-| `auth` — `GET /auth/me` (A15) | Cùng là "đọc thông tin của người đang đăng nhập" | **Không đổi hợp đồng `/auth/me`** (DN-23 khoá danh sách trắng 3 trường, FE auth dựa vào nó để điều hướng). Đọc hồ sơ đầy đủ bằng endpoint **riêng** của module (`GET /profile`, mục 5.2) — `/auth/me` = "tôi là ai, vai trò gì" (nhỏ, gọi mỗi lần khôi phục phiên); `/profile` = "dữ liệu hồ sơ để xem/sửa" (chỉ trang hồ sơ gọi). Tên hiển thị trên khung sau khi sửa: FE gọi lại `/auth/me` (task P2). Q23 |
+| `auth` — `GET /auth/me` (A15) | Cùng là "đọc thông tin của người đang đăng nhập" | **Hợp đồng `/auth/me` đã đổi một lần có chủ ý ngày 14/12/2026** (thêm `taiKhoanId`; DN-23 khoá danh sách trắng 4 trường; patient không thêm trường nào vào `/auth/me`; FE auth dựa vào nó để điều hướng). Đọc hồ sơ đầy đủ bằng endpoint **riêng** của module (`GET /profile`, mục 5.2) — `/auth/me` = "tôi là ai, vai trò gì" (nhỏ, gọi mỗi lần khôi phục phiên); `/profile` = "dữ liệu hồ sơ để xem/sửa" (chỉ trang hồ sơ gọi). Tên hiển thị trên khung sau khi sửa: FE gọi lại `/auth/me` (task P2). Q23 |
 | `auth` — kiểm dữ liệu | Họ tên, SĐT dùng đúng quy tắc của đăng ký | **Dùng lại** `IsAccountFullName`, `IsAccountPhone` (BE) và `account-policy.ts` (FE, cần export qua `features/auth/index.ts` — P2 `[ĐỤNG auth]`). Không viết bản thứ hai |
 | `auth` — guard, lỗi, log | Mọi endpoint mới | Dùng guard toàn cục + `@Roles`, `AppException`, `ValidationPipe` (`forbidNonWhitelisted`), `Logger` của Nest. Không gắn guard riêng |
 | `auth` — thứ tự khoá | Auth khoá `tai_khoan` trước mọi bảng con (A12/A13) | `PUT /profile` chỉ là **một câu `UPDATE tai_khoan`** theo khoá chính, không khoá bảng khác ⇒ không tạo vòng khoá với auth. Ngừng hồ sơ người thân không đụng `tai_khoan` |
@@ -196,7 +196,7 @@ FK kép `lich_hen` → `ho_so_nguoi_than` ngăn gắn lịch với hồ sơ củ
 | Q6 | Quản trị viên sửa hồ sơ bằng giao diện nào? (Figma `510:2`/`620:2` chỉ xem email + SĐT) | Nhóm bổ sung frame; trong lúc chờ, trang QTV dùng **cùng bố cục xem/sửa với Lễ tân** (`503:2`/`504:2`): họ tên, SĐT, giới tính, ngày sinh, địa chỉ, email chỉ đọc, thêm dòng chỉ đọc "Phạm vi quản trị" (và chi nhánh nếu phạm vi Chi nhánh) | F5 |
 | Q7 | Quy tắc **ngày sinh** hợp lệ? | Ngày có thật, API nhận `YYYY-MM-DD`; **không sau hôm nay** (giờ VN, `todayVN()`); **không trước 1900-01-01**; hồ sơ bản thân được để trống và được **xoá** (gửi `null`); người thân bắt buộc. Hiển thị `dd/mm/yyyy` ở mọi nơi (sửa chỗ Figma ghi `1990-05-15`) | P1, B2, B3 |
 | Q8 | Quy tắc **địa chỉ**; người thân có địa chỉ không? | Bản thân: tuỳ chọn, cắt khoảng trắng ASCII hai đầu, ≤ 255 ký tự, không ký tự điều khiển, chuỗi rỗng lưu `NULL`. Người thân: **không** nhập/hiện địa chỉ (2.4 + Figma không có), cột `dia_chi` giữ `NULL` | P1, B2, B3 |
-| Q23 | Xác nhận hướng "một nguồn dữ liệu" (L4) và tách `GET /profile` khỏi `/auth/me` | Đồng ý: dữ liệu hồ sơ bản thân chỉ ở `tai_khoan`, không sao chép; `/auth/me` giữ nguyên 3 trường; sửa câu HĐK 2.4 thành "thông tin cá nhân là thông tin của hồ sơ bệnh nhân bản thân (một nguồn dữ liệu)"; chấp nhận lịch hẹn cũ hiện tên mới (không có bản sao tên trong `lich_hen`) | B1, B2, D1 |
+| Q23 | Xác nhận hướng "một nguồn dữ liệu" (L4) và tách `GET /profile` khỏi `/auth/me` | Đồng ý: dữ liệu hồ sơ bản thân chỉ ở `tai_khoan`, không sao chép; `/auth/me` giữ nguyên 3 trường (từ 14/12/2026 là 4 trường: auth thêm `taiKhoanId`, A15-E); sửa câu HĐK 2.4 thành "thông tin cá nhân là thông tin của hồ sơ bệnh nhân bản thân (một nguồn dữ liệu)"; chấp nhận lịch hẹn cũ hiện tên mới (không có bản sao tên trong `lich_hen`) | B1, B2, D1 |
 | Q24 | Hai lần lưu đồng thời (hai tab) | Lần sau thắng trọn vẹn, không khoá lạc quan; ghi `TECH_DEBT` | B2 |
 
 **Hồ sơ người thân (HSNT)**
@@ -383,7 +383,7 @@ Ghi chú F5 (duyệt và làm 08/11/2026, TRACKING F5-A…F5-N): trang Quản tr
   QTV không cần `RequireAdminScope` vì chỉ đụng hàng của chính mình (cả hai phạm vi đều được).
 - **"Đồng bộ sang hồ sơ bệnh nhân bản thân"** (L4): không có bước đồng bộ — hồ sơ bản thân **là** `tai_khoan` (một nguồn). `benh_nhan` không bị ghi. Test HS-04 kiểm `GET /auth/me` và
   `GET /profile` cùng trả tên mới, `benh_nhan` không đổi.
-- **Quan hệ với `GET /auth/me`:** giữ nguyên (không mở rộng, không đổi hợp đồng đã chốt của auth). `GET /profile` là endpoint bổ trợ cho HSCN b2. Sau khi lưu, FE gọi hàm làm mới người dùng của auth
+- **Quan hệ với `GET /auth/me`:** patient không mở rộng và không đổi `/auth/me` (hợp đồng auth đã đổi một lần có chủ ý ngày 14/12/2026: thêm `taiKhoanId`, bốn trường, A15-E). `GET /profile` là endpoint bổ trợ cho HSCN b2. Sau khi lưu, FE gọi hàm làm mới người dùng của auth
   (P2) để thanh bên hiện tên mới — dùng lại `/auth/me`, không nhân bản dữ liệu.
 - **Ghi:** một câu `UPDATE tai_khoan SET ho_ten=?, so_dien_thoai=?, gioi_tinh=?, ngay_sinh=?, dia_chi=? WHERE tai_khoan_id=? AND trang_thai='DangHoatDong'`; 0 hàng ⇒ 401 `PHIEN_HET_HIEU_LUC` (H9);
   đọc lại và trả hồ sơ mới. **PUT thay cả bộ trường** (form luôn gửi đủ; trường tuỳ chọn gửi `null` để xoá — Q7, Q8), tránh mơ hồ của PATCH "không gửi = giữ hay xoá".

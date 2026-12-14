@@ -78,7 +78,12 @@ beforeEach(() => {
   resetAuthForTest();
   setAuthState({
     status: 'authenticated',
-    user: { vaiTro: 'BenhNhan', hoTen: 'Người mẫu', daXacMinhEmail: true },
+    user: {
+      vaiTro: 'BenhNhan',
+      hoTen: 'Người mẫu',
+      taiKhoanId: '101',
+      daXacMinhEmail: true,
+    },
   });
   booking = createFakeBookingApi(createFakeAuthApi().fetch);
   vi.stubGlobal(
@@ -248,14 +253,14 @@ describe('booking F5 — `usePageActive` thật và `Sửa` về Bước 4', () 
 // Đường quay lại đặt lịch sau khi nạp ví (13/12/2026), qua ỨNG DỤNG THẬT. Mã ca QLN-4x là [đề xuất]. Nơi quay lại do nút "Nạp tiền vào ví" ghi (`confirm-shortfall.test.tsx`); ở đây kiểm việc XOÁ khi tạo lịch
 // thành công (`ConfirmStep`) và việc Bước 4 mở sẵn đúng khung giờ từ đường dẫn đã nhớ.
 describe('booking F5 — nơi quay lại đặt lịch sau khi nạp ví (QLN-4x)', () => {
-  // Cùng họ tên với tài khoản đăng nhập ở `beforeEach` ('Người mẫu')
+  // Cùng tài khoản đăng nhập ở `beforeEach` (`taiKhoanId` '101', id giả)
   const remember = () =>
     rememberBookingReturn({
       khungGioId: '5',
       choice: { groupId: '3', serviceId: '17' },
       hoSoNguoiThanId: null,
       lyDoKham: 'đau đầu kéo dài ba tuần',
-      hoTen: 'Người mẫu',
+      taiKhoanId: '101',
     });
   const stored = () => window.sessionStorage.getItem('clinix.quayLaiDatLich');
 

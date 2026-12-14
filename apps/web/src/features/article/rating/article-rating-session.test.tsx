@@ -58,7 +58,12 @@ beforeEach(() => {
   setAccessToken('old-token');
   setAuthState({
     status: 'authenticated',
-    user: { vaiTro: 'BenhNhan', hoTen: 'Bệnh nhân mẫu', daXacMinhEmail: true },
+    user: {
+      vaiTro: 'BenhNhan',
+      hoTen: 'Bệnh nhân mẫu',
+      taiKhoanId: '101',
+      daXacMinhEmail: true,
+    },
   });
 });
 
@@ -147,7 +152,12 @@ describe('khối đánh giá: 401 giữa chừng qua lớp thật (ABU-11)', () 
   it('ABU-11 vai khác Bệnh nhân (Bác sĩ) mở bài qua lớp thật ⇒ chỉ số đếm và KHÔNG có lời gọi nào tới patient/…', async () => {
     setAuthState({
       status: 'authenticated',
-      user: { vaiTro: 'BacSi', hoTen: 'Bác sĩ mẫu', daXacMinhEmail: true },
+      user: {
+        vaiTro: 'BacSi',
+        hoTen: 'Bác sĩ mẫu',
+        taiKhoanId: '101',
+        daXacMinhEmail: true,
+      },
     });
     serve({ 'GET /api/public/articles/12': () => json(DETAIL) });
     renderPublicPages({ path: PATH });

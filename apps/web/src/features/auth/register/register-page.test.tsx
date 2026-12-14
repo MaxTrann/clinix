@@ -159,7 +159,12 @@ describe('biểu mẫu', () => {
   it('RG-25 đã đăng nhập thì về trang vai trò', async () => {
     setAuthState({
       status: 'authenticated',
-      user: { vaiTro: 'BenhNhan', hoTen: 'A', daXacMinhEmail: true },
+      user: {
+        vaiTro: 'BenhNhan',
+        hoTen: 'A',
+        taiKhoanId: '101',
+        daXacMinhEmail: true,
+      },
     });
     const router = createMemoryRouter(createAppRoutes(), {
       initialEntries: [REGISTER_PATH],

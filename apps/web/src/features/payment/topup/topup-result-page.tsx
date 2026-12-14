@@ -205,8 +205,8 @@ export function TopupResultPage() {
   const [params] = useSearchParams();
   const ref = params.get('vnp_TxnRef') ?? '';
   const held = useHeldAppointment();
-  const hoTen = useAuth().user?.hoTen;
-  const [returnPath] = useState(() => readBookingReturnPath(hoTen));
+  const taiKhoanId = useAuth().user?.taiKhoanId;
+  const [returnPath] = useState(() => readBookingReturnPath(taiKhoanId));
   const back: BackTo = { held, returnPath };
   return (
     <section className="mx-auto w-full max-w-[640px]">

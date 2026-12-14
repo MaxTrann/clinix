@@ -174,6 +174,7 @@ describe('Admin F1 shell', () => {
       user: {
         vaiTro: 'BenhNhan',
         hoTen: 'Bệnh nhân mẫu',
+        taiKhoanId: '101',
         daXacMinhEmail: true,
       },
     });

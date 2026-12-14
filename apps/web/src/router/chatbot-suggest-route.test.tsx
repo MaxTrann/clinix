@@ -188,7 +188,12 @@ describe('khách và Bệnh nhân bấm ô giờ trong thẻ gợi ý (WTL-13)',
     useApi();
     setAuthState({
       status: 'authenticated',
-      user: { vaiTro: 'BenhNhan', hoTen: 'Người mẫu', daXacMinhEmail: true },
+      user: {
+        vaiTro: 'BenhNhan',
+        hoTen: 'Người mẫu',
+        taiKhoanId: '101',
+        daXacMinhEmail: true,
+      },
     });
     const router = renderAt('/');
 

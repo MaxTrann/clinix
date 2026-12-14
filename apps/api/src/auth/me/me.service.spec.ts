@@ -45,10 +45,11 @@ async function expectSessionInactive(work: Promise<unknown>) {
 }
 
 describe('MeService', () => {
-  it('MEU-S01 (DN-23) trả ĐÚNG ba trường của hàng đọc được, không kéo theo email, số điện thoại hay băm', async () => {
+  it('MEU-S01 (DN-23) trả ĐÚNG bốn trường của hàng đọc được, không kéo theo email, số điện thoại hay băm', async () => {
     const { service, findProfile } = build();
 
     await expect(service.getProfile('5')).resolves.toStrictEqual({
+      taiKhoanId: '5',
       vaiTro: 'BacSi',
       hoTen: 'Trần Thị B',
       daXacMinhEmail: true,
@@ -62,6 +63,48 @@ describe('MeService', () => {
     const profile = await service.getProfile('5');
 
     expect(profile.daXacMinhEmail).toBe(false);
+  });
+
+  it('MEU-S07 taiKhoanId lấy từ CHÍNH hàng đọc được (một hàng một nguồn), là chuỗi chữ số, không phải số', async () => {
+    // Hàng trả về mang id khác với id truyền vào: nếu dịch vụ lấy id từ tham số thì ca này đỏ
+    const { service } = build({ ...row, taiKhoanId: '7' });
+
+    const profile = await service.getProfile('5');
+
+    expect(profile.taiKhoanId).toBe('7');
+    expect(typeof profile.taiKhoanId).toBe('string');
+    expect(profile.taiKhoanId).toMatch(/^[1-9]\d*$/);
+  });
+
+  it('MEU-S08 (biên) id vượt 2^53 vẫn nguyên chuỗi, không bị làm tròn thành số', async () => {
+    const huge = '9223372036854775807';
+    const { service } = build({ ...row, taiKhoanId: huge });
+
+    await expect(service.getProfile('5')).resolves.toMatchObject({
+      taiKhoanId: huge,
+    });
+  });
+
+  it('MEU-S09 nhánh 401 (hàng mất, bị ngưng, chờ kích hoạt) không đưa mã tài khoản vào lỗi', async () => {
+    const id = '987654321';
+    const cases: (Partial<TaiKhoan> | null)[] = [
+      null,
+      { ...row, taiKhoanId: id, trangThai: 'NgungHoatDong' },
+      { ...row, taiKhoanId: id, trangThai: 'ChoKichHoat' },
+    ];
+
+    for (const found of cases) {
+      const error = await build(found)
+        .service.getProfile(id)
+        .then(
+          () => null,
+          (reason: unknown) => reason as UnauthorizedException,
+        );
+
+      expect(error).toBeInstanceOf(UnauthorizedException);
+      expect(JSON.stringify(error?.getResponse())).not.toContain(id);
+      expect(error?.message).not.toContain(id);
+    }
   });
 
   it('MEU-S03 hàng mất sau khi guard đã qua ⇒ 401 PHIEN_HET_HIEU_LUC, không 500', async () => {

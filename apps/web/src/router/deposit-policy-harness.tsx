@@ -156,6 +156,7 @@ export function renderDepositPolicy(
   const user: AuthUser = {
     vaiTro: 'QuanTriVien',
     hoTen: 'Admin CLINIX',
+    taiKhoanId: '101',
     daXacMinhEmail: true,
   };
   setAuthState({ status: 'authenticated', user });
