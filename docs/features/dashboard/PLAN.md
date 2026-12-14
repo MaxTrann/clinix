@@ -1,6 +1,8 @@
 # Kế hoạch scope `dashboard`: Dashboard và báo cáo vận hành
 
-> **Trạng thái: bản nháp 1 (26/11/2026). Đại đã trả lời trực tiếp 14 câu Q1 đến Q14** (bốn hộp câu hỏi trong phiên lập kế hoạch): 12 câu theo đề xuất; **hai câu chọn khác: Q9 (Lễ tân có dashboard rút gọn) và Q12 (tách theo trạng thái)**; Q14 xếp phần Lễ tân là **phần cắt được**. Điểm kỹ thuật T1 đến T13 (mục 4.3) **đã được phiên kiểm độc lập duyệt kỹ thuật** ngày 26/11/2026 theo ủy quyền của Đại (không phải quyết định sản phẩm hay schema). PR kế hoạch đã merge (#745, squash `8e2d91b`); **issue đã tạo** (Epic #746, #747 đến #754; mục 6.6).
+> **Trạng thái 14/12/2026: scope xong (11 task và B4, F6), 101/101 mã test case Pass, M1 đến M5 Đạt; kết quả ở [`TRACKING.md`](TRACKING.md).**
+>
+> **Lịch sử: bản nháp 1 (26/11/2026). Đại đã trả lời trực tiếp 14 câu Q1 đến Q14** (bốn hộp câu hỏi trong phiên lập kế hoạch): 12 câu theo đề xuất; **hai câu chọn khác: Q9 (Lễ tân có dashboard rút gọn) và Q12 (tách theo trạng thái)**; Q14 xếp phần Lễ tân là **phần cắt được**. Điểm kỹ thuật T1 đến T13 (mục 4.3) **đã được phiên kiểm độc lập duyệt kỹ thuật** ngày 26/11/2026 theo ủy quyền của Đại (không phải quyết định sản phẩm hay schema). PR kế hoạch đã merge (#745, squash `8e2d91b`); **issue đã tạo** (Epic #746, #747 đến #754; mục 6.6).
 > **Bản nháp 2 (28/11/2026): MỞ RỘNG thêm trang "Tổng quan" cho Lễ tân, Bác sĩ và Bệnh nhân.** Văn bản Phạm vi nộp ngày 27/11/2026 ghi nhóm F-5 là "Trang Tổng quan cho từng vai trò (chỉ đọc)", **Cam kết**, và đặt ba trang này **đứng đầu danh sách cắt** (mục 9 của văn bản đó). **Đại trả lời trực tiếp Q15 đến Q21 ngày 28/11/2026 qua hai hộp câu hỏi: cả bảy câu theo đề xuất** (mục 4.2). Phần Quản trị viên (B1, B2, X1, F1, F2, X2) **không đổi về nội dung và giờ, chỉ đổi người làm** (Q22, 28/11/2026: Đại giao CẢ scope cho Trung, Đại chỉ review). Phần mở rộng: **5 task, 11,5 giờ** (B3 và F3 đã có issue #753, #754; F4, F5, X3 cần tạo) ở mục 5.15 đến 5.19, 6, 7.10 đến 7.12, 10 và Phụ lục C (nháp use case để Đại chép vào Word 2.4 trước 01/12/2026). T14 đến T21 (4.3) **đã được phiên kiểm độc lập duyệt kỹ thuật ngày 28/11/2026** (theo ủy quyền của Đại), kèm một chỗ sửa chữ về B1 (**B1 chưa merge**, B3 phụ thuộc B1 giữa hai người) và hai lưu ý. Số `Q`, `T`, `L`, `MH`, `R` cũ giữ nguyên.
 > **Người LÀM: cả scope (11 task: B1, B2, X1, F1, F2, X2, B3, F3, F4, F5, X3) do Trung (`junUTE`) làm, Đại (`MaxTrann`) review** (Q22, 28/11/2026; bản nháp 1 ghi Đại làm, Trung review; Đại chuyển sang bài viết và cẩm nang F-6). Điểm chạm file của module khác gắn thẻ `[ĐỤNG …]`; người review approve PR tài liệu coi là xác nhận các điểm chạm đó.
 > Kế hoạch lập theo [`docs/FEATURE_PLANNING_PROMPT.md`](../../FEATURE_PLANNING_PROMPT.md) và nếp PLAN [`chatbot`](../chatbot/PLAN.md). **Phiên lập kế hoạch này KHÔNG sửa `AI_USAGE_LOG.md` và `docs/TECH_DEBT.md`** (bản nháp ở [`TRACKING.md`](TRACKING.md) mục 4).
@@ -1012,19 +1014,21 @@ Theo `AGENTS.md` mục 5 và `CONTRIBUTING.md`: nhánh `feat/dashboard-…` do n
 
 ## 10. Điều kiện hoàn thành scope (phần Quản trị viên: các dòng đầu; **phần Tổng quan ba vai trò (bản nháp 2): năm dòng cuối**; trang bị cắt theo Q21 thì bỏ dòng của trang đó và ghi quyết định của Đại)
 
-- [ ] Use case chạy đúng b1 đến b4 và A1 trên dữ liệu mẫu, trừ chỉ số danh sách chờ (L1).
-- [ ] Mọi mã test case DQP đến DBD đã chạy hoặc ghi rõ lý do hoãn ở TRACKING mục 2; DKT-01 đến DKT-04 có kết quả thật.
-- [ ] Số trên dashboard khớp bảng tính tay của bộ D0 ở cả ba phạm vi.
-- [ ] Đột biến 1 đến 11 và bốn loại web đều bị ít nhất một ca bắt.
-- [ ] M1 đến M4 có số đo thật và kết luận; tiêu chí không đổi sau khi thấy số; chỉ mục (nếu thêm) có đồng ý của Đại và đồng bộ ba file `docs/database/*`.
-- [ ] Không phụ thuộc mới, không bảng mới; không dữ liệu cá nhân trong phản hồi và log.
-- [ ] `docs/TRACKING.md` có một dòng; nháp nợ gửi Đại; việc sửa văn bản (4.6) do Đại báo xong.
-- [ ] CI xanh (bảy check), jscpd ≤ 3% (CI đo), 0 lỗi lint.
-- [ ] (Ba vai trò) DLT-01…DLT-06, DLW-01…DLW-04, DNV-01…DNV-08, DBS-01…DBS-09, DBN-01…DBN-08 đã chạy hoặc ghi rõ lý do hoãn ở TRACKING mục 2; DKT-05…DKT-10 có kết quả thật.
-- [ ] (Ba vai trò) đột biến 12 và W1 đến W6 đều bị ít nhất một ca bắt; M5 có số đo thật và kết luận; tiêu chí không đổi sau khi thấy số; chỉ mục (nếu thêm) có đồng ý của Đại.
-- [ ] (Ba vai trò) mỗi vai chỉ thấy dữ liệu của mình hay chi nhánh mình; không thêm route API nào ngoài B3; không bảng mới, không phụ thuộc mới; web không lưu số liệu vào kho trình duyệt.
-- [ ] (Ba vai trò) Tổng quan là trang mở đầu của vai đã làm; mọi test chuyển hướng cũ đã sửa trong cùng PR; cả bộ web xanh; vai bị cắt giữ nguyên chuyển hướng tạm và menu vô hiệu.
-- [ ] (Ba vai trò) `docs/TRACKING.md` có **đúng một** dòng cho cả scope (X2 hoặc X3, task xong sau thêm); ba use case "Tổng quan" (Phụ lục C) đã được Đại thêm vào Word 2.4 và, nếu cần, 2.1_2.2, Đại báo xong.
+**Kết luận 14/12/2026: đạt.** Kiểm tay DKT 10/10 Pass; M5 p95 cao nhất 48,7 ms; CI `main` `b089ddf` (run 49246456577) xanh, jscpd 2,28% dòng; Word 2.4 Đại đã làm xong (Trung báo).
+
+- [x] Use case chạy đúng b1 đến b4 và A1 trên dữ liệu mẫu, trừ chỉ số danh sách chờ (L1).
+- [x] Mọi mã test case DQP đến DBD đã chạy hoặc ghi rõ lý do hoãn ở TRACKING mục 2; DKT-01 đến DKT-04 có kết quả thật.
+- [x] Số trên dashboard khớp bảng tính tay của bộ D0 ở cả ba phạm vi.
+- [x] Đột biến 1 đến 11 và bốn loại web đều bị ít nhất một ca bắt.
+- [x] M1 đến M4 có số đo thật và kết luận; tiêu chí không đổi sau khi thấy số; chỉ mục (nếu thêm) có đồng ý của Đại và đồng bộ ba file `docs/database/*`.
+- [x] Không phụ thuộc mới, không bảng mới; không dữ liệu cá nhân trong phản hồi và log.
+- [x] `docs/TRACKING.md` có một dòng; nháp nợ gửi Đại; việc sửa văn bản (4.6) do Đại báo xong.
+- [x] CI xanh (bảy check), jscpd ≤ 3% (CI đo), 0 lỗi lint.
+- [x] (Ba vai trò) DLT-01…DLT-06, DLW-01…DLW-04, DNV-01…DNV-08, DBS-01…DBS-09, DBN-01…DBN-08 đã chạy hoặc ghi rõ lý do hoãn ở TRACKING mục 2; DKT-05…DKT-10 có kết quả thật.
+- [x] (Ba vai trò) đột biến 12 và W1 đến W6 đều bị ít nhất một ca bắt; M5 có số đo thật và kết luận; tiêu chí không đổi sau khi thấy số; chỉ mục (nếu thêm) có đồng ý của Đại.
+- [x] (Ba vai trò) mỗi vai chỉ thấy dữ liệu của mình hay chi nhánh mình; không thêm route API nào ngoài B3; không bảng mới, không phụ thuộc mới; web không lưu số liệu vào kho trình duyệt.
+- [x] (Ba vai trò) Tổng quan là trang mở đầu của vai đã làm; mọi test chuyển hướng cũ đã sửa trong cùng PR; cả bộ web xanh; vai bị cắt giữ nguyên chuyển hướng tạm và menu vô hiệu.
+- [x] (Ba vai trò) `docs/TRACKING.md` có **đúng một** dòng cho cả scope (X2 hoặc X3, task xong sau thêm); ba use case "Tổng quan" (Phụ lục C) đã được Đại thêm vào Word 2.4 và, nếu cần, 2.1_2.2, Đại báo xong.
 
 ## Phụ lục A. Nguyên văn use case Xem thống kê & báo cáo vận hành (sao chép bằng script, không diễn giải)
 
