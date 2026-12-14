@@ -410,7 +410,7 @@ Mọi truy vấn đếm (`soBacSi`, con số trang chủ, `giaKhamTu`) dùng **c
 - Trạng thái đăng nhập: `useAuth()`; đăng xuất dùng `useLogout()` của auth F5 (chưa merge thì gọi `logout()` trực tiếp rồi đổi sau); người đã đăng nhập vào `/` **không** bị chuyển đi (giữ hành vi `HomePage` hiện tại — KC-03).
 - "Chi nhánh đang chọn" (Q6, Q7): khởi tạo **một lần** khi `PublicLayout` gắn — đọc kho lưu; chưa có ⇒ tải danh sách chi nhánh; có ≥ 1 chi nhánh đủ toạ độ và trình duyệt có Geolocation ⇒ xin vị trí
   (`timeout` 10 s, `maximumAge` 10 phút `[đề xuất]`) ⇒ `nearestBranch` (hàm thuần) ⇒ lưu `nguon: 'DinhVi'`; từ chối/lỗi/không có ⇒ lưu "Toàn quốc". Bộ lọc chi nhánh của trang TCCN ghi vào kho chung;
-  bộ lọc chi nhánh của TCBS chỉ **khởi tạo** từ kho chung (Q7d).
+  bộ lọc chi nhánh của TCBS chỉ **khởi tạo** từ kho chung (Q7d). **`[đề xuất]` Từ 14/12/2026** bộ lọc, ngày khám và trang của ba trang danh sách bác sĩ nằm trên URL: `chiNhanhId` vắng = đi theo kho chung, `chiNhanhId=tat-ca` = người dùng chủ động chọn "Tất cả chi nhánh", `ngay` chỉ nhận dải 7 ngày; đổi ở đó vẫn không ghi ngược kho chung (TRACKING mục 18).
 
 F9 (Q20): gợi ý chuyên khoa mở `/chuyen-khoa/:id`, bác sĩ mở `/bac-si/:id`, dịch vụ mở `/bac-si?dichVuKhamId=…` và tái dùng bộ lọc API hiện có. B8 không trả id nhóm dịch vụ nên không tự suy diễn nhóm. Enter/nút Tìm kiếm khi chưa chọn gợi ý mở `/bac-si?q=…`. Hộp chỉ tải khi có từ khoá, chờ 300 ms; đổi từ khoá/đóng hộp/unmount huỷ yêu cầu ngay và bỏ phản hồi muộn.
 
@@ -513,7 +513,7 @@ Cột trạng thái: ☐ = chưa làm, ☑ = đã merge. Rà lại 03/11/2026: *
 | ID | Việc | Điều kiện bắt đầu | Truy vết |
 |---|---|---|---|
 | K1 | Endpoint đọc khung giờ (5.6) gọi **bộ tính khung giờ dùng chung** (chủ theo Q18); bỏ khung trùng nghỉ phép đã duyệt; ngày chi nhánh nghỉ ⇒ `ChiNhanhNghi` + thứ; quá giờ ⇒ `HetHan` (`nowVN()`); ô ngoài giờ nhận khám hiện hành bị ẨN, không ném lỗi (KGI-05); xử lý H12 | `doctor` có `lich_lam_viec` thật; migration `yeu_cau_nghi_phep`; `booking` có giữ chỗ (`DangGiuCho`) và bộ tính khung giờ; Q18 đã chốt | TCBS b7, b11–b14, A3/7a — **ĐÃ LÀM (backend) ở Search Slots PR-C1, 17/11/2026** (`GET /public/doctor-slots`, mục 5.6; kết quả ở TRACKING mục 9) |
-| K2 | **☑ phần web đã làm ở Search UI PR-C2 (17/11/2026, TRACKING mục 10); thẻ Bước 3 chỉ có lưới, KHÔNG có thanh "Đã chọn … Tiếp tục" của Figma `447:2`, `448:2` (T5).** FE: dải 7 ngày (mặc định "ngày gần nhất" — Q18), khung giờ theo buổi, 4 trạng thái (rõ/mờ/không bấm được), "Bác sĩ không có lịch làm việc ngày này" (nguyên văn Figma) / "Chi nhánh nghỉ vào Thứ …" + gợi ý đổi ngày | K1 | TCBS b4–b5 (ngày), b8 (khung giờ), A3/7b |
+| K2 | **☑ phần web đã làm ở Search UI PR-C2 (17/11/2026, TRACKING mục 10); thẻ Bước 3 chỉ có lưới, KHÔNG có thanh "Đã chọn … Tiếp tục" của Figma `447:2`, `448:2` (T5).** FE: dải 7 ngày (mặc định "ngày gần nhất" — Q18), khung giờ theo buổi, 4 trạng thái (rõ/mờ/không bấm được), "Bác sĩ không có lịch làm việc ngày này" (nguyên văn Figma) / "Chi nhánh nghỉ vào Thứ …" + gợi ý đổi ngày. **`[đề xuất]` Từ 14/12/2026 ngày đang chọn nằm trên URL (`ngay`) ở ba trang danh sách bác sĩ, đảo quyết định 17/11/2026 "chỉ là state"; `useSlotDate` vẫn là state ở tab lịch khám của chi tiết bác sĩ và ở đổi lịch (TRACKING mục 18).** | K1 | TCBS b4–b5 (ngày), b8 (khung giờ), A3/7b |
 | K3 | Bấm khung Còn trống ⇒ "Đặt lịch khám" điền sẵn (b10); Khách vãng lai: giữ tạm lựa chọn, chuyển Đăng nhập/Đăng ký, khôi phục sau khi xong (A4) — **cùng cơ chế** với "Trò chuyện với Trợ lý AI" A6 | K2; `booking` có trang đặt lịch; cơ chế lưu tạm lựa chọn đã chốt (dùng chung với Trợ lý AI); auth hỗ trợ quay lại trang sau đăng nhập | TCBS b10, A4 |
 | K4 | Bấm khung Đã đặt/Đang giữ chỗ ⇒ popup xác nhận đăng ký chờ cho ca chứa khung đó ⇒ "Đăng ký chờ và phản hồi lời mời" điền sẵn; huỷ ⇒ đóng popup | K2; module `waitlist` | TCBS A2/8a–8c |
 | K5 | **☑ phần đọc điểm đã làm ở doctor-exam B9 (17/11/2026; `[ĐỒNG BỘ TL]`, TRACKING doctor-exam mục 29); tab "Đánh giá" danh sách nhận xét VẪN `[SAU]`.** Đổi `DoctorRatingReader` sang bảng thật (chỉ `bi_an = false`); tab "Đánh giá" danh sách nhận xét (trường do module đánh giá quyết) | Migration `danh_gia_bac_si` (chủ theo Q16) | TCBS b8, b9 (điểm đánh giá) |
@@ -587,7 +587,7 @@ Loại: **U** = unit, **I** = tích hợp MySQL thật (`*.int-spec.ts`), **E** 
 | CNC-06 | Kho đã có lựa chọn (người dùng tự chọn) | Không xin quyền, dùng lựa chọn đã lưu | TCCN TĐK | C |
 | CNC-07 | Lựa chọn đã lưu trỏ tới chi nhánh không còn; `localStorage` ném lỗi khi đọc/ghi | Về "Toàn quốc", trang vẫn hoạt động | H10 | C |
 | CNC-08 | Đổi bộ lọc chi nhánh ở trang chi nhánh/chuyên khoa | Header đổi theo; trang khác mở sau đó mặc định chi nhánh mới | TCCN b3 | C |
-| CNC-09 | Đổi bộ lọc chi nhánh ở danh sách bác sĩ (TCBS b5) | Danh sách đổi, giá trị chung **không** đổi `[Q7d]` | TCBS b5 | C |
+| CNC-09 | Đổi bộ lọc chi nhánh ở danh sách bác sĩ (TCBS b5) | Danh sách đổi, giá trị chung **không** đổi `[Q7d]`; chi nhánh đã chọn nằm trên URL (`chiNhanhId`), không ghi vào kho chung (TBS-32) `[đề xuất]` | TCBS b5 | C |
 | CNC-10 | Bộ chọn trên header: chọn chi nhánh, chọn "Toàn quốc", "Dùng vị trí của tôi"; dùng bàn phím, Esc đóng, focus quay lại nút | Đúng | TCCN A2/*c | C |
 | CNC-11 | Trình duyệt không có `navigator.geolocation` | "Toàn quốc" | H11 | C |
 | CNC-12 | Theo dõi mọi yêu cầu mạng trong CNC-01 | Không yêu cầu nào chứa toạ độ người dùng | H9 | C |
@@ -620,6 +620,7 @@ Loại: **U** = unit, **I** = tích hợp MySQL thật (`*.int-spec.ts`), **E** 
 | TBS-20 | FE chi tiết bác sĩ: các tab Giới thiệu/Phòng khám/Hướng dẫn/Đánh giá; tab Lịch khám chừa chỗ; không có "Đặt trước tối đa 7 ngày" | Đúng `[Q14]` | TCBS b9 | C |
 | TBS-21 | FE "Đội ngũ bác sĩ" và danh sách trong chi tiết chuyên khoa dùng cùng thẻ/bộ lọc, không bắt chọn dịch vụ | Đúng `[Q11]` | TCBS b4–b6 | C |
 | TBS-22 | FE đang tải; mất mạng; timeout; 500 | `loading-state`/`error-state`/`offline-banner`, giữ bộ lọc đã chọn | HĐK thất bại | C |
+| TBS-23 đến TBS-48 | FE: bộ lọc, ngày khám và trang của ba trang danh sách bác sĩ nằm trên URL (đọc/ghi và giá trị bậy, `chiNhanhId` ba trạng thái, ngày trong dải 7 ngày, `replace`, về trang 1, Back, nút "Quay lại" ở ba trang chi tiết) `[đề xuất]` | Đúng, chi tiết ở TRACKING mục 18 | TCBS b4–b6 | C |
 
 ### 7.5 Chỉ lộ dữ liệu công khai (AN)
 

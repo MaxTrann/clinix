@@ -1,86 +1,50 @@
 import type { AppointmentState } from '../common/appointment-status';
-import { isDateRangeValid, type DateRange } from '../common/date-range';
 
 // Bộ lọc và trang của "Lịch hẹn của tôi" (booking F1), gom MỘT chỗ để quy tắc "đổi bộ lọc thì về trang 1" không thể bị bỏ sót ở một ô nào.
-// Chỉ ở bộ nhớ của trang: không `localStorage`, `sessionStorage` và không đưa vào URL (`q` có thể là mã lịch hay tên người thân; Đại duyệt 12/11/2026).
+// Đại chốt 14/12/2026 (góp ý của người dùng thử: bấm Back từ trang chi tiết thì mất bộ lọc): bộ lọc lên URL (`list-url-state.ts`), RIÊNG `q` ở lại bộ nhớ của trang
+// vì có thể là mã lịch hay tên người thân. Đảo MỘT PHẦN quyết định 12/11/2026 ("không đưa vào URL", Đại duyệt); phần `q` không lên URL, không `localStorage`, `sessionStorage`
+// hay cookie của quyết định đó vẫn giữ nguyên.
 
-export interface ListQueryState {
+export interface ListFilters {
   // Thẻ lọc đang chọn; null = `Tất cả`
   status: AppointmentState | null;
   // '' = `Tất cả`; ngoài ra là `BanThan` hoặc id hồ sơ người thân
   profile: string;
   doctor: string;
   specialty: string;
-  // Chữ trong hai ô ngày (có thể đang sai thứ tự) và khoảng ĐÃ ÁP DỤNG lên truy vấn (luôn hợp lệ): ô sai thứ tự thì không gọi API
-  dateInput: DateRange;
-  dates: DateRange;
-  // Từ khoá đã chuẩn hoá và đã áp dụng ('' = chưa tìm)
-  q: string;
+  // Khoảng ngày ĐÃ ÁP DỤNG lên truy vấn (luôn hợp lệ: đầu trống thì không ràng buộc đầu đó). Chữ đang gõ sai thứ tự chưa áp dụng nên ở state của hook, không ở đây và không lên URL
+  from: string;
+  to: string;
   page: number;
 }
 
-export const INITIAL_QUERY: ListQueryState = {
+export const EMPTY_FILTERS: ListFilters = {
   status: null,
   profile: '',
   doctor: '',
   specialty: '',
-  dateInput: { from: '', to: '' },
-  dates: { from: '', to: '' },
-  q: '',
+  from: '',
+  to: '',
   page: 1,
 };
 
-export type QueryAction =
-  | { type: 'status'; value: AppointmentState | null }
-  | { type: 'profile' | 'doctor' | 'specialty' | 'keyword'; value: string }
-  | { type: 'from' | 'to'; value: string }
-  | { type: 'page'; value: number }
-  | { type: 'reset' };
-
-export function queryReducer(
-  state: ListQueryState,
-  action: QueryAction,
-): ListQueryState {
-  switch (action.type) {
-    // Chỉ chuyển trang mới KHÔNG về trang 1
-    case 'page':
-      return action.value === state.page
-        ? state
-        : { ...state, page: action.value };
-    case 'reset':
-      return INITIAL_QUERY;
-    case 'status':
-      return { ...state, status: action.value, page: 1 };
-    case 'profile':
-      return { ...state, profile: action.value, page: 1 };
-    case 'doctor':
-      return { ...state, doctor: action.value, page: 1 };
-    case 'specialty':
-      return { ...state, specialty: action.value, page: 1 };
-    case 'keyword':
-      // Cùng từ khoá thì không làm gì: không về trang 1 và không gọi lại API
-      return action.value === state.q
-        ? state
-        : { ...state, q: action.value, page: 1 };
-    case 'from':
-    case 'to': {
-      const dateInput = { ...state.dateInput, [action.type]: action.value };
-      return isDateRangeValid(dateInput)
-        ? { ...state, dateInput, dates: dateInput, page: 1 }
-        : { ...state, dateInput };
-    }
-  }
+// Đổi bộ lọc: `patch.page` vắng thì về trang 1; chỉ chuyển trang (có `page`) thì giữ nguyên các bộ lọc
+export function applyFilterChange(
+  current: ListFilters,
+  patch: Partial<ListFilters>,
+): ListFilters {
+  return { ...current, ...patch, page: patch.page ?? 1 };
 }
 
-// Có bộ lọc hay từ khoá nào ĐANG ÁP DỤNG không: phân biệt "chưa có lịch nào" với "không có lịch khớp bộ lọc"
-export function hasActiveFilters(state: ListQueryState): boolean {
+// Có bộ lọc hay từ khoá nào ĐANG ÁP DỤNG không: phân biệt "chưa có lịch nào" với "không có lịch khớp bộ lọc". Trang không tính
+export function hasActiveFilters(filters: ListFilters, q: string): boolean {
   return (
-    state.status !== null ||
-    state.profile !== '' ||
-    state.doctor !== '' ||
-    state.specialty !== '' ||
-    state.dates.from !== '' ||
-    state.dates.to !== '' ||
-    state.q !== ''
+    filters.status !== null ||
+    filters.profile !== '' ||
+    filters.doctor !== '' ||
+    filters.specialty !== '' ||
+    filters.from !== '' ||
+    filters.to !== '' ||
+    q !== ''
   );
 }

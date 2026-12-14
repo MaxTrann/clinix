@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { PATIENT_APPOINTMENTS_PATH } from '../../../../../shared/routes/booking-paths';
 import { ErrorState } from '../../../../../shared/ui/error-state';
 import { LoadingState } from '../../../../../shared/ui/loading-state';
@@ -9,6 +9,7 @@ import {
   type DetailErrorKind,
 } from '../../common/error-kinds';
 import { LIST_TEXT } from '../list-messages';
+import { readListSearch } from '../../common/list-search';
 import { useOneShotNotice } from '../../common/reschedule-notice-state';
 import { RESCHEDULE_TEXT } from '../../common/reschedule-text';
 import { CancelSection } from './cancel-section';
@@ -41,10 +42,13 @@ function LoadFailure({
   kind,
   error,
   onRetry,
+  backSearch,
 }: {
   kind: DetailErrorKind;
   error: unknown;
   onRetry: () => void;
+  // Bộ lọc và trang của danh sách để quay về (cùng giá trị với liên kết ở khung trang), '' = danh sách trần
+  backSearch: string;
 }) {
   if (kind === 'notFound') {
     return (
@@ -53,7 +57,7 @@ function LoadFailure({
         {/* reschedule F2 (WDH-42): lịch cũ sau khi đổi là 404 cùng thân với mọi lý do khác, nên dòng gợi ý là MỘT chữ cố định cho mọi 404 (không lộ lịch có tồn tại hay không) */}
         <p>{RESCHEDULE_TEXT.replacedHint}</p>
         <Link
-          to={PATIENT_APPOINTMENTS_PATH}
+          to={{ pathname: PATIENT_APPOINTMENTS_PATH, search: backSearch }}
           className="mt-2 block font-medium underline"
         >
           {DETAIL_TEXT.backToList}
@@ -77,10 +81,13 @@ function AppointmentDetail({ maLichHen }: { maLichHen: string }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   // Thông báo MỘT lần sau khi đổi lịch hay gửi yêu cầu (reschedule F2, WDH-41): đọc từ `location.state` ở lần gắn đầu rồi xoá, nên tải lại không hiện lại
   const notice = useOneShotNotice(['DaDoi', 'DaGuiYeuCau']);
+  const location = useLocation();
+  // Đi từ danh sách thì `state.listSearch` mang bộ lọc và trang về (Đại chốt 14/12/2026); mở thẳng (email, thông báo, không có state) thì về danh sách trần
+  const listSearch = readListSearch(location.state);
 
   return (
     <DetailPageFrame
-      backTo={PATIENT_APPOINTMENTS_PATH}
+      backTo={{ pathname: PATIENT_APPOINTMENTS_PATH, search: listSearch }}
       backLabel={DETAIL_TEXT.backToList}
       title={DETAIL_TEXT.title}
       headingRef={headingRef}
@@ -93,6 +100,7 @@ function AppointmentDetail({ maLichHen }: { maLichHen: string }) {
           kind={classifyDetailError(view.error)}
           error={view.error}
           onRetry={reload}
+          backSearch={listSearch}
         />
       )}
       {view.kind === 'ready' && (

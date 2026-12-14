@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { useSelectedBranch } from '../../../shared/branch-selection';
 import { EmptyState } from '../../../shared/ui/empty-state';
 import { ErrorState } from '../../../shared/ui/error-state';
@@ -6,6 +5,7 @@ import { LoadingState } from '../../../shared/ui/loading-state';
 import { getSpecialties } from '../api/search-service';
 import { Breadcrumb } from '../breadcrumb';
 import { SearchField } from '../search-field';
+import { useUrlKeyword } from '../use-url-keyword';
 import { SpecialtyCard } from './specialty-card';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { PUBLIC_CONTAINER } from '../layout';
@@ -18,17 +18,13 @@ export const SPECIALTY_EMPTY_MESSAGE = 'Không tìm thấy chuyên khoa phù h�
 export function SpecialtyListPage() {
   const { selection, select } = useSelectedBranch();
   const branchId = selection?.chiNhanhId ?? null;
-  const [input, setInput] = useState('');
-  const [q, setQ] = useState('');
-
-  // Tự tìm sau 300 ms kể từ lần gõ cuối
-  useEffect(() => {
-    const timer = setTimeout(
-      () => setQ(input.trim()),
-      SPECIALTY_SEARCH_DEBOUNCE_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [input]);
+  // Chữ tìm nằm trên URL (`?q=`, Đại chốt 14/12/2026): tự tìm sau 300 ms kể từ lần gõ cuối và Back từ chi tiết về đúng chữ đã tìm
+  const {
+    input,
+    setInput,
+    q,
+    clear: clearKeyword,
+  } = useUrlKeyword(SPECIALTY_SEARCH_DEBOUNCE_MS);
 
   const { state, retry } = useRemote(
     (signal) => getSpecialties({ q, chiNhanhId: branchId }, signal),
@@ -36,8 +32,7 @@ export function SpecialtyListPage() {
   );
 
   const clearFilters = () => {
-    setInput('');
-    setQ('');
+    clearKeyword();
     if (branchId !== null) select(null, 'NguoiDung');
   };
 
