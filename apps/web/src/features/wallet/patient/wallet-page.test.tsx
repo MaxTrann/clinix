@@ -6,8 +6,11 @@ import {
   within,
 } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
+import { resetAuthForTest } from '../../auth/auth-session';
+import { setAuthState } from '../../auth/auth-store';
+import { rememberBookingReturn } from '../../payment';
 import {
   OVERVIEW,
   cleanUpFakeWalletApi,
@@ -603,4 +606,122 @@ describe('trang Ví của tôi — liên kết lịch đang giữ chỗ (UITT-13
       expect(screen.queryByRole('alert')).toBeNull();
     },
   );
+});
+
+// Đường quay lại đặt lịch sau khi nạp ví (13/12/2026; hình đích hàng xanh Đại đã duyệt): dải ở ĐẦU trang Ví, TRÊN tiêu đề, chỉ khi không có lịch giữ chỗ. Mã ca QLN-2x là [đề xuất];
+// các ca chi tiết của hai khối ở `payment/return/wallet-resume-notice.test.tsx` (QLN-20 đến QLN-24).
+describe('trang Ví của tôi — dải quay lại đặt lịch (QLN-25)', () => {
+  const BANNER = { name: 'quay lại đặt lịch →' };
+  const HELD = { name: 'Tiếp tục thanh toán lịch đang giữ chỗ' };
+  // Dải trỏ BƯỚC 5 (Đại duyệt 14/12/2026)
+  const STEP5 = '/dat-lich/xac-nhan?khungGioId=5&nhomId=3&dichVuId=17';
+  const HO_TEN = 'Nguyễn Thị Bệnh Nhân Mẫu';
+  const login = (hoTen: string = HO_TEN) =>
+    setAuthState({
+      status: 'authenticated',
+      user: { vaiTro: 'BenhNhan', hoTen, daXacMinhEmail: true },
+    });
+  const fixNow = () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.parse('2026-12-13T03:00:00.000Z'));
+  };
+  const remember = () =>
+    rememberBookingReturn({
+      khungGioId: '5',
+      choice: { groupId: '3', serviceId: '17' },
+      hoSoNguoiThanId: '101',
+      lyDoKham: 'đau ngực dữ dội, khó thở về đêm',
+      hoTen: HO_TEN,
+    });
+  beforeEach(() => {
+    resetAuthForTest();
+    login();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    window.sessionStorage.clear();
+    resetAuthForTest();
+  });
+
+  it('QLN-25 có nơi quay lại, không có lịch giữ chỗ ⇒ dải trỏ đúng BƯỚC 5, đứng TRÊN tiêu đề (và trên các thẻ số dư); hỏi máy chủ đúng MỘT lần; trang chỉ ĐỌC kho, không ghi thêm', async () => {
+    fixNow();
+    remember();
+    const stored = window.sessionStorage.getItem('clinix.quayLaiDatLich');
+    const api = installFakeWalletApi();
+    renderPage();
+    const link = await screen.findByRole('link', BANNER);
+    expect(link).toHaveAttribute('href', STEP5);
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(
+      link.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const cards = await balances();
+    expect(
+      link.compareDocumentPosition(cards) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByRole('link', HELD)).toBeNull();
+    await waitFor(() =>
+      expect(
+        api.requests.filter((r) => r.path === '/patient/appointments'),
+      ).toHaveLength(1),
+    );
+    expect(window.sessionStorage.length).toBe(1);
+    expect(window.sessionStorage.getItem('clinix.quayLaiDatLich')).toBe(stored);
+    expect(window.localStorage.length).toBe(0);
+  });
+
+  it('QLN-25 có CẢ nơi quay lại lẫn lịch giữ chỗ ⇒ KHÔNG có dải; liên kết giữ chỗ vẫn đứng DƯỚI tiêu đề, trên các thẻ (TT-07 không đổi chỗ); chỉ MỘT lời gọi hỏi lịch giữ chỗ', async () => {
+    fixNow();
+    remember();
+    const api = installFakeWalletApi();
+    api.handlers.held = () => ({
+      body: {
+        items: [
+          {
+            maLichHen: 'CX-XA',
+            trangThai: 'ChoThanhToan',
+            hanThanhToan: '2026-12-13T03:09:00.000Z',
+          },
+        ],
+      },
+    });
+    renderPage();
+    const held = await screen.findByRole('link', HELD);
+    expect(screen.queryByRole('link', BANNER)).toBeNull();
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(
+      title.compareDocumentPosition(held) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const cards = await balances();
+    expect(
+      held.compareDocumentPosition(cards) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      api.requests.filter((r) => r.path === '/patient/appointments'),
+    ).toHaveLength(1);
+  });
+
+  it('QLN-25 ★ nơi nhớ của tài khoản KHÁC (họ tên khác) ⇒ không dải, kho bị xoá (lý do khám của người trước không nằm lại)', async () => {
+    fixNow();
+    remember();
+    login('Một Người Khác');
+    installFakeWalletApi();
+    renderPage();
+    await balances();
+    await historyTable();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByRole('link', BANNER)).toBeNull();
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('QLN-25 không nhớ nơi quay lại ⇒ trang Ví như trước: không dải', async () => {
+    fixNow();
+    installFakeWalletApi();
+    renderPage();
+    await balances();
+    await historyTable();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByRole('link', BANNER)).toBeNull();
+    expect(screen.queryByText(/Nạp tiền vào ví, sau đó/)).toBeNull();
+  });
 });

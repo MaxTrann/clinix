@@ -1,8 +1,13 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setApiAuthHooks } from '../../../../shared/api/auth-hooks';
 import { GENERIC_ERROR_MESSAGE } from '../../../../shared/api/error-message';
-import { renderConfirmPanel } from '../../testing/confirm-step-harness';
+import { resetAuthForTest } from '../../../auth/auth-session';
+import { setAuthState } from '../../../auth/auth-store';
+import {
+  DEFAULT_DRAFT,
+  renderConfirmPanel,
+} from '../../testing/confirm-step-harness';
 import {
   WALLET_ENOUGH,
   WALLET_SHORT,
@@ -22,8 +27,12 @@ const balanceValue = () =>
     within(costRegion()).getByText('Số dư ví hiện tại').closest('div')!,
   ).getByText(/đ$/);
 
-async function ready(tomTat?: Record<string, unknown>) {
+async function ready(
+  tomTat?: Record<string, unknown>,
+  choice?: { groupId: string; serviceId: string },
+) {
   const view = renderConfirmPanel({
+    choice,
     before: (fake) => {
       if (tomTat !== undefined) fake.check = makeCheckResult(tomTat);
     },
@@ -32,10 +41,12 @@ async function ready(tomTat?: Record<string, unknown>) {
   return view;
 }
 
+beforeEach(() => window.sessionStorage.clear());
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   setApiAuthHooks(null);
+  window.sessionStorage.clear();
 });
 
 describe('B5-02 thiếu tiền ở Bước 5 chỉ cảnh báo (UITT-08)', () => {
@@ -56,15 +67,61 @@ describe('B5-02 thiếu tiền ở Bước 5 chỉ cảnh báo (UITT-08)', () =>
     expect(document.body).not.toHaveTextContent('đưa về đúng lịch hẹn');
   });
 
-  it('UITT-08 liên kết "Nạp tiền vào ví" mở TAB MỚI tới trang ví, an toàn (noopener noreferrer) và báo cho trình đọc màn hình', async () => {
+  // ĐẢO quyết định 02/12/2026 (Đại chọn "cách Figma, chỉnh cho app thật" 13/12/2026): trước đây ca này khẳng định liên kết mở TAB MỚI (target="_blank", noopener noreferrer, chữ "(mở trong tab mới)")
+  it('UITT-08 liên kết "Nạp tiền vào ví" mở CÙNG TAB tới trang ví: không `target`, không `rel`, không chữ "(mở trong tab mới)"', async () => {
     await ready(WALLET_SHORT);
     const link = within(within(costRegion()).getByRole('status')).getByRole(
       'link',
-      { name: 'Nạp tiền vào ví (mở trong tab mới)' },
+      { name: 'Nạp tiền vào ví' },
     );
     expect(link).toHaveAttribute('href', '/benh-nhan/vi-cua-toi');
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).not.toHaveAttribute('target');
+    expect(link).not.toHaveAttribute('rel');
+    expect(link).not.toHaveTextContent('tab mới');
+    expect(costRegion()).not.toHaveTextContent('tab mới');
+  });
+
+  it('UITT-08 chữ của hộp (13/12/2026, bỏ câu giữ chỗ 14/12/2026): có câu hướng dẫn quay lại đúng khung giờ, KHÔNG còn câu giữ chỗ riêng trong hộp (câu ⓘ dưới hộp vẫn còn), vẫn KHÔNG có hai câu bị cấm', async () => {
+    await ready({ ...WALLET_SHORT, soTienThieu: '70000.00' });
+    const notice = within(costRegion()).getByRole('status');
+    expect(notice).toHaveTextContent('Ví còn thiếu 70.000đ');
+    expect(notice).toHaveTextContent(
+      'Nạp thêm tiền vào ví để thanh toán cọc. Nạp xong, bạn quay lại đúng khung giờ này để tiếp tục.',
+    );
+    // Đại bỏ câu nhỏ xám "Khung giờ chỉ được giữ chỗ sau khi bạn bấm …" vì trùng ý với câu ⓘ ngay dưới hộp: trả câu lại thì ca này đỏ
+    expect(notice).not.toHaveTextContent('chỉ được giữ chỗ sau khi');
+    expect(notice).not.toHaveTextContent('giữ chỗ');
+    expect(notice.querySelectorAll('p')).toHaveLength(2);
+    // Câu ⓘ có sẵn nằm NGOÀI hộp (cost-card) và còn nguyên: nói đủ chuyện giữ chỗ, không ghi số phút
+    expect(costRegion()).toHaveTextContent(
+      'Khi bấm xác nhận, khung giờ được giữ chỗ trong thời gian có hạn',
+    );
+    expect(notice).not.toContainElement(
+      within(costRegion()).getByText(
+        /Khi bấm xác nhận, khung giờ được giữ chỗ/,
+      ),
+    );
+    // Tên nút trong câu hướng dẫn của app là tên nút thật của Bước 5
+    expect(confirmButton()).toHaveTextContent('Xác nhận và thanh toán cọc');
+    expect(notice.textContent).not.toMatch(/\d+\s*phút/);
+    expect(document.body).not.toHaveTextContent('chưa được giữ');
+    expect(document.body).not.toHaveTextContent('đưa về đúng lịch hẹn');
+  });
+
+  it('UITT-08 nút "Nạp tiền vào ví" rộng hết hộp ở MỌI cỡ màn hình (không `sm:w-auto`), chữ giữa, cao tối thiểu 48 px, không dính trái', async () => {
+    await ready(WALLET_SHORT);
+    const link = within(within(costRegion()).getByRole('status')).getByRole(
+      'link',
+      { name: 'Nạp tiền vào ví' },
+    );
+    expect(link).toHaveClass(
+      'w-full',
+      'min-h-[48px]',
+      'justify-center',
+      'items-center',
+    );
+    expect(link).not.toHaveClass('sm:w-auto');
+    expect(link).not.toHaveClass('min-h-11');
   });
 
   it('UITT-08 chỉ cảnh báo: nút vẫn bấm được và vẫn tạo lịch đúng MỘT lần (khác Figma: không chặn)', async () => {
@@ -156,5 +213,154 @@ describe('B5-07 dòng phụ của hàng "Người khám" (UITT-14)', () => {
     await ready();
     expect(within(detailsRegion()).getByText('Bản thân')).toBeInTheDocument();
     expect(detailsRegion()).not.toHaveTextContent('Người thân');
+  });
+});
+
+// Đường quay lại đặt lịch (13/12/2026): bấm "Nạp tiền vào ví" thì GHI NHỚ nơi quay lại (`payment/return/booking-return.ts`) rồi mới sang trang ví. Mã ca QLN-1x là [đề xuất].
+// XNS-08 (không kho trình duyệt suốt Bước 5, ở `confirm-create.test.tsx`) vẫn đạt nguyên văn vì chỉ bấm nút này mới ghi.
+describe('nút "Nạp tiền vào ví" nhớ nơi quay lại (QLN-1x)', () => {
+  const HO_TEN = 'Nguyễn Thị Bệnh Nhân Mẫu';
+  const REASON = 'đau ngực dữ dội, khó thở về đêm';
+  // Tài khoản đang đăng nhập: nhãn của nó là `chuSoHuu` trong kho (khung chỉ nhớ khi biết họ tên)
+  beforeEach(() => {
+    resetAuthForTest();
+    setAuthState({
+      status: 'authenticated',
+      user: { vaiTro: 'BenhNhan', hoTen: HO_TEN, daXacMinhEmail: true },
+    });
+  });
+  afterEach(() => resetAuthForTest());
+  const topupLink = () =>
+    within(within(costRegion()).getByRole('status')).getByRole('link', {
+      name: 'Nạp tiền vào ví',
+    });
+  const remembered = () =>
+    JSON.parse(
+      window.sessionStorage.getItem('clinix.quayLaiDatLich') ?? 'null',
+    );
+
+  it('QLN-10 chưa bấm thì kho trình duyệt RỖNG (suốt lúc mở Bước 5, lúc thiếu tiền); bấm xong mới có đúng MỘT khoá', async () => {
+    const { router } = await ready(WALLET_SHORT);
+    expect(window.sessionStorage.length).toBe(0);
+    expect(window.localStorage.length).toBe(0);
+    fireEvent.click(topupLink());
+    expect(window.sessionStorage.length).toBe(1);
+    expect(window.localStorage.length).toBe(0);
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/benh-nhan/vi-cua-toi'),
+    );
+  });
+
+  it('QLN-11 ★ URL Bước 5 có nhóm và dịch vụ ⇒ kho có ĐÚNG bảy trường: khung giờ, nhóm, dịch vụ, hồ sơ, lý do khám, nhãn tài khoản, mốc giờ', async () => {
+    renderConfirmPanel({
+      draft: { ...DEFAULT_DRAFT, hoSoNguoiThanId: '77', lyDoKham: REASON },
+      choice: { groupId: '3', serviceId: '17' },
+      before: (fake) => {
+        fake.check = makeCheckResult(WALLET_SHORT);
+      },
+    });
+    await screen.findByRole('region', { name: 'Chi tiết lịch hẹn' });
+    const before = Date.now();
+    fireEvent.click(topupLink());
+    const saved = remembered();
+    expect(Object.keys(saved).sort()).toEqual([
+      'chuSoHuu',
+      'dichVuId',
+      'hoSoNguoiThanId',
+      'khungGioId',
+      'luuLuc',
+      'lyDoKham',
+      'nhomId',
+    ]);
+    expect(saved).toMatchObject({
+      khungGioId: '5',
+      nhomId: '3',
+      dichVuId: '17',
+      hoSoNguoiThanId: '77',
+      lyDoKham: REASON,
+    });
+    expect(saved.chuSoHuu).toMatch(/^[0-9a-f]{8}$/);
+    expect(saved.luuLuc).toBeGreaterThanOrEqual(before);
+    expect(saved.luuLuc).toBeLessThanOrEqual(Date.now());
+  });
+
+  it('QLN-11 URL Bước 5 chỉ có khung giờ (lối vào không qua Bước 3), bản thân và không nhập lý do ⇒ nhomId, dichVuId, hoSoNguoiThanId, lyDoKham đều null', async () => {
+    await ready(WALLET_SHORT);
+    fireEvent.click(topupLink());
+    expect(remembered()).toMatchObject({
+      khungGioId: '5',
+      nhomId: null,
+      dichVuId: null,
+      hoSoNguoiThanId: null,
+      lyDoKham: null,
+    });
+  });
+
+  it('QLN-12 ★ kho giữ lý do khám và id hồ sơ (để khôi phục ở Bước 5) nhưng KHÔNG chứa họ tên (cả tên tài khoản lẫn tên người khám), số dư, số tiền, mã lịch hay địa chỉ đầy đủ; nhãn tài khoản là băm, không phải tên', async () => {
+    const view = renderConfirmPanel({
+      draft: { ...DEFAULT_DRAFT, hoSoNguoiThanId: '77', lyDoKham: REASON },
+      choice: { groupId: '3', serviceId: '17' },
+      before: (fake) => {
+        fake.check = makeCheckResult({
+          ...WALLET_SHORT,
+          nguoiKham: {
+            hoTen: 'Nguyễn Thị Bích',
+            laBanThan: false,
+            moiQuanHe: 'Me',
+          },
+        });
+      },
+    });
+    await screen.findByRole('region', { name: 'Chi tiết lịch hẹn' });
+    // Lý do và tên có trên màn hình (chứng tỏ đã nạp vào bộ nhớ trang)
+    expect(detailsRegion()).toHaveTextContent(REASON);
+    expect(detailsRegion()).toHaveTextContent('Nguyễn Thị Bích');
+    fireEvent.click(topupLink());
+    const raw = window.sessionStorage.getItem('clinix.quayLaiDatLich') ?? '';
+    // Thứ được phép nằm trong kho: đúng lý do khám và id hồ sơ vừa nhập
+    expect(raw).toContain(REASON);
+    expect(raw).toContain('"77"');
+    for (const secret of [
+      'Nguyễn',
+      'Bích',
+      'Bệnh Nhân',
+      'Mẫu',
+      HO_TEN,
+      '20.000',
+      '100.000',
+      'CLX',
+      'http',
+      '/dat-lich',
+      '/benh-nhan',
+    ]) {
+      expect(raw).not.toContain(secret);
+    }
+    expect(window.localStorage.length).toBe(0);
+    view.unmount();
+  });
+
+  it('QLN-12 chưa biết họ tên của tài khoản đang đăng nhập ⇒ nút vẫn sang trang ví nhưng KHÔNG ghi gì vào kho (không có nhãn thì không nhớ)', async () => {
+    resetAuthForTest();
+    const { router } = await ready(WALLET_SHORT);
+    fireEvent.click(topupLink());
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/benh-nhan/vi-cua-toi'),
+    );
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('QLN-13 bấm xong đi tới trang ví CÙNG TAB (điều hướng trong ứng dụng) và KHÔNG tạo lịch hẹn nào (nút xác nhận chưa bấm)', async () => {
+    const { api, router } = await ready(WALLET_SHORT);
+    fireEvent.click(topupLink());
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/benh-nhan/vi-cua-toi'),
+    );
+    expect(api.createBodies).toHaveLength(0);
+  });
+
+  it('QLN-14 đủ tiền ⇒ không có hộp, không có nút nạp, kho vẫn rỗng', async () => {
+    await ready(WALLET_ENOUGH);
+    expect(screen.queryByRole('link', { name: 'Nạp tiền vào ví' })).toBeNull();
+    expect(window.sessionStorage.length).toBe(0);
   });
 });

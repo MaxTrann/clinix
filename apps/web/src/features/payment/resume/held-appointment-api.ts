@@ -3,7 +3,8 @@ import { invalid, readIso, readRecord, readText } from '../api/read-json';
 
 // Tìm lịch hẹn đang giữ chỗ chờ thanh toán của Bệnh nhân (TT-07; Đại chốt 02/12/2026) để trang ví và trang kết quả nạp có đường quay lại trang thanh toán.
 // HỎI MÁY CHỦ, không nhớ ở trình duyệt: nạp qua VNPay là chuyển nguyên trang (bộ nhớ của trang mất), đường dẫn quay về cổng cố định không mang theo mã lịch, và `sessionStorage`/`localStorage`
-// bị cấm (WVI-06, WZ-09). Dùng lại `GET /patient/appointments?trangThai=ChoThanhToan` của booking F1 (payment không import booking nên đọc riêng đúng hai khoá cần).
+// bị cấm (WVI-06, WZ-09). NGOẠI LỆ CÓ CHỦ Ý, HẸP (13/12/2026, mở rộng 14/12/2026; không đổi hành vi của file này): đường quay lại ĐẶT LỊCH CHƯA CÓ lịch hẹn nào để hỏi máy chủ (lịch chỉ được tạo khi bấm "Xác nhận"), nên
+// `return/booking-return.ts` nhớ bản nháp của Bước 5 (khung giờ, nhóm, dịch vụ, hồ sơ người khám, lý do khám, nhãn tài khoản) ở `sessionStorage`, 30 phút; lịch ĐÃ giữ chỗ vẫn chỉ hỏi máy chủ như dưới đây. Dùng lại `GET /patient/appointments?trangThai=ChoThanhToan` của booking F1 (payment không import booking nên đọc riêng đúng hai khoá cần).
 // Trang 1 (20 lịch, sắp theo giờ khám) đủ vì số lịch chờ thanh toán cùng lúc của một Bệnh nhân bị giới hạn nhỏ hơn nhiều.
 
 export interface HeldAppointment {

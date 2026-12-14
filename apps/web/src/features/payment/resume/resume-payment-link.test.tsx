@@ -9,8 +9,14 @@ import {
   type TopupReply,
 } from '../testing/fake-topup-api';
 import { ResumePaymentLink } from './resume-payment-link';
+import { useHeldAppointment } from './use-held-appointment';
 
 // TT-07 (Đại chốt 02/12/2026): liên kết "Tiếp tục thanh toán lịch đang giữ chỗ". UITT-13 là [đề xuất]. Liên kết chỉ hiện khi máy chủ báo có lịch còn hạn; mọi trường hợp khác im lặng.
+// Từ 13/12/2026 `ResumePaymentLink` chỉ VẼ (nhận `held`), còn việc hỏi máy chủ nằm ở `useHeldAppointment()`: `Probe` ghép hai thứ như nơi gọi thật (trang ví, trang kết quả nạp) để các ca cũ giữ nguyên.
+function Probe() {
+  const { held } = useHeldAppointment();
+  return held === null ? null : <ResumePaymentLink held={held} />;
+}
 const NOW = Date.parse('2026-12-02T03:00:00.000Z');
 const at = (minutes: number) => new Date(NOW + minutes * 60_000).toISOString();
 const LINK = { name: 'Tiếp tục thanh toán lịch đang giữ chỗ' };
@@ -22,7 +28,7 @@ function setup(held: () => TopupReply) {
   api.handlers.held = held;
   const view = render(
     <MemoryRouter>
-      <ResumePaymentLink />
+      <Probe />
     </MemoryRouter>,
   );
   return { api, ...view };
@@ -85,5 +91,42 @@ describe('ResumePaymentLink (UITT-13)', () => {
     expect(api.calls.every((call) => call.method === 'GET')).toBe(true);
     expect(window.localStorage.length).toBe(0);
     expect(window.sessionStorage.length).toBe(0);
+  });
+});
+
+// QLN-30 (đường quay lại đặt lịch, 13/12/2026; mã [đề xuất]): hai kiểu vẽ cùng chữ và cùng nơi đến
+describe('ResumePaymentLink — hai kiểu vẽ (QLN-30)', () => {
+  const held = { maLichHen: 'A B/1', hanThanhToan: '2026-12-13T03:09:00.000Z' };
+  const renderLink = (variant?: 'inline' | 'button') =>
+    render(
+      <MemoryRouter>
+        <ResumePaymentLink held={held} variant={variant} />
+      </MemoryRouter>,
+    );
+
+  it('QLN-30 `inline` (trang ví) và `button` (trang kết quả nạp): cùng chữ, cùng nơi đến (mã được mã hoá), cùng tab', () => {
+    for (const variant of [undefined, 'inline', 'button'] as const) {
+      const { unmount } = renderLink(variant);
+      const link = screen.getByRole('link', LINK);
+      expect(link).toHaveAttribute('href', '/dat-lich/thanh-toan/A%20B%2F1');
+      expect(link).not.toHaveAttribute('target');
+      unmount();
+    }
+  });
+
+  it('QLN-30 `button` là nút chính lớn (rộng theo khung chứa, cao tối thiểu 48 px, nền đậm chữ trắng); `inline` giữ dòng liên kết nhỏ cũ', () => {
+    const { unmount } = renderLink('button');
+    const big = screen.getByRole('link', LINK);
+    expect(big).toHaveClass(
+      'w-full',
+      'min-h-[48px]',
+      'bg-brand-strong',
+      'text-white',
+    );
+    unmount();
+    renderLink('inline');
+    const small = screen.getByRole('link', LINK);
+    expect(small).toHaveClass('min-h-11', 'bg-brand-soft');
+    expect(small).not.toHaveClass('w-full');
   });
 });

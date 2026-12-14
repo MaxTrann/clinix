@@ -11,8 +11,24 @@ export {
   type DepositPaymentPanelProps,
 } from './deposit/deposit-payment-panel';
 export type { DepositPaymentResult } from './deposit/deposit-api';
-// TT-07: liên kết quay lại thanh toán lịch đang giữ chỗ; trang ví của `features/wallet` gắn vào (qua file này, như hai thành phần nạp ví ở trên).
-export { ResumePaymentLink } from './resume/resume-payment-link';
+// TT-07 và đường quay lại đặt lịch (13/12/2026): hai khối ở trang ví của `features/wallet` (qua file này, như hai thành phần nạp ví ở trên): dải "quay lại đặt lịch" (trên tiêu đề, khi không có lịch giữ chỗ)
+// và liên kết quay lại thanh toán lịch đang giữ chỗ (dưới tiêu đề); `useWalletResume` hỏi MỘT lần cho cả hai. `ResumePaymentLink` không còn xuất ra ngoài: chỉ trang ví (qua `WalletHeldLink`)
+// và trang kết quả nạp dùng nó.
+export {
+  WalletHeldLink,
+  WalletReturnBanner,
+} from './return/wallet-resume-notice';
+export { useWalletResume } from './return/use-wallet-resume';
+// Nơi quay lại đặt lịch sau khi nạp ví (13/12/2026; `sessionStorage`, ngoại lệ có chủ ý, xem chú thích đầu `return/booking-return.ts`): Bước 5 ghi khi bấm "Nạp tiền vào ví" (khung giờ, nhóm, dịch vụ,
+// hồ sơ người khám, lý do khám và nhãn tài khoản), tự ĐỌC để khôi phục bản nháp khi người dùng quay lại Bước 5 rồi xoá ngay, và xoá khi tạo lịch thành công. Booking chỉ import qua file này (BWZ-08, WTT-06).
+export {
+  clearBookingReturn,
+  isSameOwner,
+  readBookingReturn,
+  rememberBookingReturn,
+  type BookingReturnRead,
+  type SavedBookingReturn,
+} from './return/booking-return';
 // F4: hộp "Thu tiền & tiếp đón" của Lễ tân; trang chi tiết Lễ tân của booking mở hộp và tải lại chi tiết qua `onChanged`. Booking chỉ import qua file này (BWZ-08, Q19).
 export {
   CashCollectDialog,

@@ -1,10 +1,12 @@
 import { Info } from 'lucide-react';
+import type { BookingChoice } from '../../../../shared/routes/booking-paths';
 import type { BookingConfirmation } from '../../api/booking-types';
 import {
   formatVnd,
   isPositiveAmount,
 } from '../../appointments/common/appointment-format';
 import { DetailRow } from '../../appointments/common/detail-card';
+import type { BookingDraft } from '../booking-draft-context';
 import { refundPolicyLines } from './refund-policy-lines';
 import { ShortfallNotice } from './shortfall-notice';
 
@@ -18,7 +20,15 @@ import { ShortfallNotice } from './shortfall-notice';
 //  - chính sách hoàn (Figma chưa có, nhóm bổ sung) và câu giữ chỗ KHÔNG nêu số phút (số đó là cấu hình `thoi_gian_giu_cho` mà `checks` không trả) [cần điền].
 const NOTE_CLASS = 'mt-3 text-sm text-gray-700';
 
-export function CostCard({ data }: { data: BookingConfirmation }) {
+interface CostCardProps {
+  data: BookingConfirmation;
+  // Khung giờ, lựa chọn và bản nháp (hồ sơ người khám, lý do khám) của Bước 5: chuyển cho hộp "Ví còn thiếu" để nút nạp nhớ đường quay lại
+  khungGioId: string;
+  choice: BookingChoice | null;
+  draft: BookingDraft;
+}
+
+export function CostCard({ data, khungGioId, choice, draft }: CostCardProps) {
   const hasDeposit = isPositiveAmount(data.tienCoc);
   const refundLines = refundPolicyLines(data.chinhSachHoan);
   return (
@@ -70,7 +80,12 @@ export function CostCard({ data }: { data: BookingConfirmation }) {
         Phần còn lại thanh toán tại quầy trước khi tiếp đón.
       </p>
       {data.soTienThieu !== null && (
-        <ShortfallNotice shortfall={data.soTienThieu} />
+        <ShortfallNotice
+          shortfall={data.soTienThieu}
+          khungGioId={khungGioId}
+          choice={choice}
+          draft={draft}
+        />
       )}
       {hasDeposit && (
         <p className="mt-3 flex gap-2 text-sm text-gray-700">

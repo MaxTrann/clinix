@@ -1,22 +1,46 @@
 import { Link } from 'react-router';
+import type { BookingChoice } from '../../../../shared/routes/booking-paths';
 import { PATIENT_WALLET_PATH } from '../../../../shared/routes/wallet-paths';
+import { useAuth } from '../../../auth';
+import { rememberBookingReturn } from '../../../payment';
 import { formatVnd } from '../../appointments/common/appointment-format';
+import type { BookingDraft } from '../booking-draft-context';
 
 // Hộp "Ví còn thiếu" của Bước 5 (B5-02; Đại chốt 01/12/2026; Figma `451:2`, mã thiết kế dòng 1998–2004). CHỈ CẢNH BÁO, không chặn: nút xác nhận vẫn bấm được và lịch vẫn được tạo, khung giờ giữ chỗ
 // (khác Figma có chủ ý: Figma không tạo lịch khi thiếu tiền). `shortfall` là số MÁY CHỦ tính (`tomTat.soTienThieu`), đi nguyên chuỗi qua `formatVnd`: web không cộng trừ tiền.
 // Chữ (Đại chốt 02/12/2026): tiêu đề và câu đầu của Figma; câu sau của Figma ("Khung giờ chưa được giữ cho đến khi…") bỏ vì sai với ứng dụng (xem câu giữ chỗ ở `cost-card.tsx`).
-// Liên kết nạp tiền mở TAB MỚI (Đại chọn 02/12/2026): hồ sơ đi khám và lý do khám đang nhập chỉ nằm trong bộ nhớ của trang này, rời `/dat-lich` là mất (nếp Đ4 của PR #827).
-// `role="status"` (như Figma): thông tin, không phải lỗi chặn.
+// ĐẢO quyết định 02/12/2026 (Đại chọn "cách Figma, chỉnh cho app thật" 13/12/2026): liên kết nạp tiền mở CÙNG TAB, không còn tab mới (người lớn tuổi dùng điện thoại khó tự quay lại tab cũ).
+// Bản nháp ở bộ nhớ MẤT khi rời `/dat-lich` (VNPay chuyển nguyên trang), nên bấm liên kết thì GHI NHỚ nơi quay lại rồi mới đi sang trang ví (`rememberBookingReturn`, Đại duyệt 14/12/2026): khung giờ, nhóm, dịch vụ,
+// hồ sơ người khám, LÝ DO KHÁM và nhãn tài khoản (từ `hoTen`). Trang ví và trang kết quả nạp đưa người dùng về THẲNG Bước 5; Bước 5 khôi phục bản nháp từ kho rồi xoá kho ngay (`wizard/use-restored-draft.ts`).
+// Đây là chỗ DUY NHẤT của Bước 5 chạm kho trình duyệt để GHI (ca XNS-08 vẫn đạt: chỉ bấm nút này mới ghi). Chi tiết giới hạn và cách giảm thiểu ở `payment/return/booking-return.ts`.
+// Chữ [đề xuất] (Đại chọn 13/12/2026): phải đúng sự thật (nút xác nhận vẫn tạo lịch và giữ chỗ khi thiếu tiền, B5-02), không ghi cứng số phút giữ chỗ.
+// Hộp KHÔNG có câu giữ chỗ riêng (Đại bỏ 14/12/2026): câu "Khi bấm xác nhận, khung giờ được giữ chỗ…" ngay dưới hộp (`cost-card.tsx`) đã nói đủ, thêm một câu nữa là trùng ý.
+// `role="status"` (như Figma): thông tin, không phải lỗi chặn. Nút rộng hết hộp ở mọi cỡ màn hình, cao tối thiểu 48 px, chữ giữa.
 const ACTION_CLASS =
-  'mt-3 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-brand-strong px-5 font-semibold text-white sm:w-auto';
+  'mt-3 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-brand-strong px-5 font-semibold text-white';
 
 const SHORTFALL_TEXT = {
   title: (shortfall: string) => `Ví còn thiếu ${shortfall}`,
-  message: 'Nạp thêm tiền vào ví để thanh toán cọc.',
+  message:
+    'Nạp thêm tiền vào ví để thanh toán cọc. Nạp xong, bạn quay lại đúng khung giờ này để tiếp tục.',
   topup: 'Nạp tiền vào ví',
 } as const;
 
-export function ShortfallNotice({ shortfall }: { shortfall: string }) {
+interface ShortfallNoticeProps {
+  shortfall: string;
+  // Khung giờ và lựa chọn (nhóm, dịch vụ) của Bước 5, cùng hồ sơ người khám và lý do khám của bản nháp: nhớ để quay lại đúng Bước 5 sau khi nạp
+  khungGioId: string;
+  choice: BookingChoice | null;
+  draft: BookingDraft;
+}
+
+export function ShortfallNotice({
+  shortfall,
+  khungGioId,
+  choice,
+  draft,
+}: ShortfallNoticeProps) {
+  const hoTen = useAuth().user?.hoTen;
   return (
     <div
       role="status"
@@ -28,12 +52,18 @@ export function ShortfallNotice({ shortfall }: { shortfall: string }) {
       <p className="mt-1">{SHORTFALL_TEXT.message}</p>
       <Link
         to={PATIENT_WALLET_PATH}
-        target="_blank"
-        rel="noopener noreferrer"
+        onClick={() =>
+          rememberBookingReturn({
+            khungGioId,
+            choice,
+            hoSoNguoiThanId: draft.hoSoNguoiThanId,
+            lyDoKham: draft.lyDoKham,
+            hoTen,
+          })
+        }
         className={ACTION_CLASS}
       >
         {SHORTFALL_TEXT.topup}
-        <span className="sr-only"> (mở trong tab mới)</span>
       </Link>
     </div>
   );
