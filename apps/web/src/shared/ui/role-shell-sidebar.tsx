@@ -1,4 +1,4 @@
-import { ChevronRight, LogOut, User } from 'lucide-react';
+import { ChevronRight, User } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { AvatarImage } from '../avatar/avatar-image';
@@ -124,7 +124,7 @@ function NavItemList({
   );
 }
 
-// Hộp lỗi đăng xuất (G5): ở cuối thanh bên, hoặc ở dải dưới thanh trên khi màn hẹp và ngăn kéo đóng (TRACKING F11-E)
+// Hộp lỗi đăng xuất (G5): luôn là dải dưới thanh trên, ở cả màn rộng lẫn màn hẹp (bỏ nút ở thanh bên ngày 14/12/2026, thay F11-E)
 export function LogoutAlert({
   logout,
   className = '',
@@ -155,9 +155,6 @@ export interface RoleShellSidebarProps {
   userSubtitle: string;
   items: RoleNavItem[];
   footerItems: RoleNavItem[];
-  logout: RoleShellLogout;
-  // Hộp lỗi đăng xuất nằm ở đây hay ở dải dưới thanh trên (nơi gọi quyết định để trang chỉ có một hộp)
-  showLogoutAlert: boolean;
   // Nút "Đóng menu" của ngăn kéo, đặt ở góc phải khối logo; màn rộng không có
   closeButton?: ReactNode;
   // notification F1: số chưa đọc cho mục có `badge`; không có = khung không có chuông
@@ -169,8 +166,6 @@ export function RoleShellSidebar({
   userSubtitle,
   items,
   footerItems,
-  logout,
-  showLogoutAlert,
   closeButton,
   unread,
 }: RoleShellSidebarProps) {
@@ -223,19 +218,12 @@ export function RoleShellSidebar({
         <NavItemList items={items} unread={unread} />
       </nav>
 
-      <div className="flex flex-col gap-1 border-t border-gray-100 p-3">
-        {footerItems.length > 0 && <NavItemList items={footerItems} />}
-        {showLogoutAlert && logout.failed && <LogoutAlert logout={logout} />}
-        <button
-          type="button"
-          disabled={logout.pending}
-          onClick={logout.onLogout}
-          className={`${ITEM_BASE} font-medium text-danger hover:bg-danger-soft disabled:opacity-50`}
-        >
-          <LogOut className="size-4 shrink-0" aria-hidden="true" />
-          <span>Đăng xuất</span>
-        </button>
-      </div>
+      {/* Nút Đăng xuất chỉ còn ở thanh trên. Không có mục cuối (Lễ tân, Bác sĩ) thì không dựng cả khối: tránh viền và đệm của một dải rỗng */}
+      {footerItems.length > 0 && (
+        <div className="border-t border-gray-100 p-3">
+          <NavItemList items={footerItems} />
+        </div>
+      )}
     </>
   );
 }

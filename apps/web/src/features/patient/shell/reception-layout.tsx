@@ -11,7 +11,7 @@ export interface ReceptionLayoutProps {
   notifications?: RoleShellNotifications;
 }
 
-// Khung Lễ tân (patient F2, Figma `483:2`). Không nhận `footerItems`: Figma Lễ tân không có "Về trang chủ", cuối thanh bên chỉ có nút Đăng xuất.
+// Khung Lễ tân (patient F2, Figma `483:2`). Không nhận `footerItems`: Figma Lễ tân không có "Về trang chủ" nên thanh bên không có khối đáy.
 export function ReceptionLayout({
   items,
   notifications,

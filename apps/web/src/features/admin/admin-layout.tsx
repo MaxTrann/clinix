@@ -4,7 +4,7 @@ import { ErrorState } from '../../shared/ui/error-state';
 import { LoadingState } from '../../shared/ui/loading-state';
 import { ApiError } from '../../shared/api/errors';
 import type { RoleShellNotifications } from '../../shared/ui/role-shell';
-import { logout } from '../auth';
+import { LOGOUT_FAILED_MESSAGE, logout } from '../auth';
 import { AdminForbiddenPage } from './admin-forbidden-page';
 import { AdminMeProvider } from './admin-me-context';
 import { useAdminMe } from './hooks/use-admin-me';
@@ -48,19 +48,19 @@ export function AdminLayout({ notifications }: AdminLayoutProps = {}) {
   return (
     <AdminMeProvider value={state.value}>
       <div className={styles.appShell}>
-        <AdminSidebar
-          adminMe={state.value}
-          onLogout={() => void handleLogout()}
-          logoutPending={logoutPending}
-          logoutFailed={logoutFailed}
-          unread={notifications?.unread}
-        />
+        <AdminSidebar adminMe={state.value} unread={notifications?.unread} />
         <div className={styles.mainColumn}>
           <AdminHeader
             onLogout={() => void handleLogout()}
             logoutPending={logoutPending}
             notifications={notifications}
           />
+          {/* Nút Đăng xuất chỉ còn ở thanh trên nên lỗi đăng xuất hiện ngay dưới nó; bấm lại nút đó để thử lại */}
+          {logoutFailed && (
+            <p role="alert" className={styles.logoutAlert}>
+              {LOGOUT_FAILED_MESSAGE}
+            </p>
+          )}
           <main className={styles.mainContent} aria-label="Khu vực Admin">
             <div className={styles.shellContent}>
               <Outlet />

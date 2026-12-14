@@ -22,7 +22,7 @@ export interface DoctorLayoutProps {
 // Figma Bác sĩ không có "Về trang chủ" nên không có `footerItems`; chuông thông báo và số đếm nhận qua prop `notifications` (notification F1, TECH_DEBT 62).
 export function DoctorLayout({ items, notifications }: DoctorLayoutProps) {
   const { user } = useAuth();
-  // MỘT hook cho cả hai nút Đăng xuất: dùng chung `pending`/`failed`, bấm cả hai vẫn một request
+  // MỘT hook cho nút Đăng xuất (chỉ còn ở thanh trên từ 14/12/2026) và dải lỗi/"Thử lại" của nó: dùng chung `pending`/`failed`, bấm lại vẫn một request
   const { run, pending, failed } = useLogout();
 
   // Cổng RequireAuth chỉ render khung khi đã đăng nhập; dòng này chỉ để kiểu không còn null

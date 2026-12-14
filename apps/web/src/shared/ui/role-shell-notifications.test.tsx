@@ -142,6 +142,10 @@ describe('chuông ở thanh trên', () => {
     expect(
       within(banner()).getByRole('button', { name: 'Mở menu' }),
     ).toBeInTheDocument();
+    // Nút Đăng xuất (duy nhất của khung từ 14/12/2026) cũng ở thanh trên, cạnh chuông
+    expect(
+      within(banner()).getByRole('button', { name: 'Đăng xuất' }),
+    ).toBeInTheDocument();
   });
 
   it('RSN-06 không truyền `notifications` ⇒ không chuông, không vùng live, mục menu không có số (khung cũ)', () => {

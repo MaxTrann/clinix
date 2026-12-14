@@ -47,7 +47,7 @@ export interface RoleShellProps {
   userName: string;
   userSubtitle: string;
   items: RoleNavItem[];
-  // Mục dưới cùng, trên nút Đăng xuất (Bệnh nhân có "Về trang chủ", Lễ tân không có)
+  // Mục dưới cùng của thanh bên (Bệnh nhân có "Về trang chủ", Lễ tân và Bác sĩ không có)
   footerItems?: RoleNavItem[];
   logout: RoleShellLogout;
   notifications?: RoleShellNotifications;
@@ -89,16 +89,12 @@ export function RoleShell({
     onClose: close,
   });
 
-  // Hộp lỗi đăng xuất ở thanh bên khi thanh bên nhìn thấy được; màn hẹp mà ngăn kéo đóng thì ở dải dưới thanh trên.
-  // Luôn chỉ một hộp, tính khi render (TRACKING F11-E, phương án B)
-  const alertInSidebar = wide || open;
+  // Nút Đăng xuất và hộp lỗi của nó chỉ ở thanh trên (bỏ nút ở thanh bên ngày 14/12/2026): thanh bên và ngăn kéo không nhận `logout`
   const sidebarProps = {
     userName,
     userSubtitle,
     items,
     footerItems,
-    logout,
-    showLogoutAlert: alertInSidebar,
     unread: notifications?.unread,
   };
   const badge = notifications ? unreadBadgeText(notifications.unread) : null;
@@ -199,8 +195,11 @@ export function RoleShell({
               type="button"
               disabled={logout.pending}
               onClick={logout.onLogout}
-              // h-8 (30px): chữ của Figma chỉ cao 19px, dưới vùng bấm tối thiểu 24px (WCAG 2.5.8)
-              className="flex h-8 items-center gap-1.5 rounded-lg px-1 text-sm font-medium text-gray-500 hover:text-gray-700 disabled:opacity-50"
+              // h-8 (30px): chữ của Figma chỉ cao 19px, dưới vùng bấm tối thiểu 24px (WCAG 2.5.8).
+              // Chữ đỏ `danger` (4,77:1 trên nền trắng) như nút thanh bên cũ; `px-2` để nền hover có đệm (lệch có chủ ý so với Figma, nhóm chốt 14/12/2026).
+              // Hover: nền `danger-soft` thì chữ và biểu tượng (stroke currentColor) đổi sang `danger-strong` (5,87:1; `danger` trên nền đó chỉ 4,36:1).
+              // `enabled:` để nút đang khoá (chờ đăng xuất) không đổi màu khi chuột còn đặt trên nó
+              className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-danger enabled:hover:bg-danger-soft enabled:hover:text-danger-strong disabled:opacity-50"
             >
               <LogOut className="size-4" aria-hidden="true" />
               <span>Đăng xuất</span>
@@ -213,11 +212,13 @@ export function RoleShell({
             {notifications.announce ? 'Bạn có thông báo mới' : ''}
           </p>
         )}
-        {/* Dải lỗi dính ngay dưới thanh trên (`top-14` = `h-14`): đang cuộn mà bấm Đăng xuất lỗi vẫn thấy câu lỗi */}
-        {logout.failed && !alertInSidebar && (
+        {/* Dải lỗi đăng xuất ngay dưới thanh trên, hiện ở cả màn rộng lẫn màn hẹp.
+            Màn hẹp: dính (`top-14` = `h-14`) cùng thanh trên dính, đang cuộn mà bấm Đăng xuất lỗi vẫn thấy câu lỗi.
+            Màn rộng: thanh trên không dính nên dải nằm trong luồng, lề `mx-6` thẳng hàng với `main` */}
+        {logout.failed && (
           <LogoutAlert
             logout={logout}
-            className="sticky top-14 z-30 mx-4 mt-4"
+            className={wide ? 'mx-6 mt-4' : 'sticky top-14 z-30 mx-4 mt-4'}
           />
         )}
         {/* Make: `p-4 md:p-6`; ở đây đổi theo cùng ngưỡng 1024px */}

@@ -77,13 +77,19 @@ describe('đường dẫn theo mã Figma Make', () => {
 });
 
 describe('trang giữ chỗ và cổng vai trò', () => {
-  it('AU-61 (DN-03) BacSi vào khung Bác sĩ, có họ tên và nút Đăng xuất', async () => {
+  it('AU-61 (DN-03) BacSi vào khung Bác sĩ, có họ tên và nút Đăng xuất (duy nhất, ở thanh trên)', async () => {
     signedInAs('BacSi');
     renderAt(ROLE_HOME_PATHS.BacSi);
     const aside = await doctorShell();
     expect(within(aside).getByText('Họ tên BacSi')).toBeInTheDocument();
+    // Bỏ nút ở thanh bên (nhóm chốt 14/12/2026): nút nằm ở thanh trên
     expect(
-      within(aside).getByRole('button', { name: 'Đăng xuất' }),
+      within(aside).queryByRole('button', { name: 'Đăng xuất' }),
+    ).toBeNull();
+    expect(
+      within(screen.getByRole('banner')).getByRole('button', {
+        name: 'Đăng xuất',
+      }),
     ).toBeInTheDocument();
   });
 
@@ -202,8 +208,8 @@ describe('đăng xuất trên trang giữ chỗ', () => {
     render(<RouterProvider router={router} />);
     await doctorShell();
 
-    // Khung có hai nút Đăng xuất (thanh bên, thanh trên); bấm nút ở thanh bên
-    fireEvent.click(screen.getAllByRole('button', { name: 'Đăng xuất' })[0]);
+    // Khung chỉ có một nút Đăng xuất, ở thanh trên (`getByRole` đỏ nếu có hai nút)
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
 
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/dang-nhap'),
@@ -264,7 +270,7 @@ describe('đăng xuất trên trang giữ chỗ', () => {
     const router = renderAt('/bac-si-portal');
     await doctorShell();
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Đăng xuất' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Không đăng xuất được, vui lòng thử lại',
