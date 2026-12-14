@@ -2,11 +2,17 @@ import { writeFileSync } from 'node:fs';
 import { cpus, platform, release, tmpdir, totalmem } from 'node:os';
 import { join } from 'node:path';
 import type { DataSource, EntityManager } from 'typeorm';
+import { vi } from 'vitest';
+import { ChiNhanh } from '../../admin/entities/chi-nhanh.entity.js';
+import { LeTan } from '../../admin/entities/le-tan.entity.js';
+import { AdminFixtures } from '../../admin/testing/admin-fixtures.js';
 import {
   createMigratedTestDatabase,
   createTestDataSource,
   readTestDbSettings,
 } from '../../database/testing/test-database.js';
+import { ReceptionScopeRepository } from '../../rbac/reception-scope.repository.js';
+import { ReceptionScopeService } from '../../rbac/reception-scope.service.js';
 import { AdminDashboardService } from '../admin/admin-dashboard.service.js';
 import {
   toDateTimeBounds,
@@ -21,15 +27,17 @@ import {
 import { countPending } from '../queries/pending.query.js';
 import { countSlotUsage } from '../queries/slot-usage.query.js';
 import { countBookingsPerDay } from '../queries/trend.query.js';
+import { ReceptionDashboardService } from '../reception/reception-dashboard.service.js';
 import {
   isPerfDatasetLoaded,
   loadPerfDataset,
   PERF_DB_NAME,
   PERF_TARGET,
+  PERF_TODAY,
 } from './perf-dataset.js';
 import { measure, summarize, type TimingSummary } from './perf-stats.js';
 
-// dashboard X1 — ĐO THẬT M1 đến M4 (PLAN dashboard 5.14; R2, Q10, T13) trên 100.000 lịch và 100.000 giao dịch. KHÔNG thuộc `test:int` hay CI:
+// dashboard X1 (M1 đến M4) và X3 (M5) — ĐO THẬT (PLAN dashboard 5.14; R2, Q10, T13) trên 100.000 lịch và 100.000 giao dịch. KHÔNG thuộc `test:int` hay CI:
 // chạy bằng `npm run perf:dashboard` (cấu hình `vitest.config.dashboard-perf.ts`). DB tạm `clinix_dashboard_perf_test` được GIỮ giữa các lần chạy
 // (quyết định của Trung 28/11/2026, để X3 đo M5 không phải nạp lại); `DASHBOARD_PERF_RELOAD=1` thì dựng lại từ đầu.
 // Tiêu chí (cột `limit`) chép NGUYÊN từ PLAN 5.14, đặt TRƯỚC khi đo, KHÔNG sửa sau khi thấy số. Vượt tiêu chí ⇒ `expect.soft` báo đỏ nhưng vẫn đo
@@ -37,7 +45,14 @@ import { measure, summarize, type TimingSummary } from './perf-stats.js';
 
 const RANGE_30: DateRange = { tuNgay: '2026-11-05', denNgay: '2026-12-04' };
 const RANGE_366: DateRange = { tuNgay: '2025-12-04', denNgay: '2026-12-04' };
-const LIMIT = { m1: 150, m2: 700, m3Short: 600, m3Long: 2_000, m4: 5_000 };
+const LIMIT = {
+  m1: 150,
+  m2: 700,
+  m3Short: 600,
+  m3Long: 2_000,
+  m4: 5_000,
+  m5: 200,
+};
 const PARALLEL_CALLS = 5;
 
 type QueryRun = (
@@ -104,7 +119,7 @@ function recordingManager(
 
 const rangeLabel = (range: DateRange) => `${range.tuNgay} → ${range.denNgay}`;
 
-describe('dashboard X1 — đo thật truy vấn tổng hợp (M1 đến M4)', () => {
+describe('dashboard X1, X3 — đo thật truy vấn tổng hợp (M1 đến M5)', () => {
   let db: DataSource;
   let branchId: string;
   const results: ResultRow[] = [];
@@ -131,7 +146,13 @@ describe('dashboard X1 — đo thật truy vấn tổng hợp (M1 đến M4)', (
       environment.push(
         `Nạp dữ liệu: ${((Date.now() - started) / 1000).toFixed(0)} giây`,
       );
-    } else environment.push('Dùng lại DB tạm đã nạp (không nạp lại)');
+    } else {
+      // DB tạm giữ từ lần đo trước có thể thiếu migration mới hơn (bảng, chỉ mục): áp nốt để đo đúng schema hiện tại
+      const applied = await db.runMigrations();
+      environment.push(
+        `Dùng lại DB tạm đã nạp (không nạp lại); áp thêm ${applied.length} migration`,
+      );
+    }
 
     const [branch]: { id: string }[] = await db.query(
       'SELECT CAST(MIN(chi_nhanh_id) AS CHAR) AS id FROM chi_nhanh',
@@ -148,7 +169,7 @@ describe('dashboard X1 — đo thật truy vấn tổng hợp (M1 đến M4)', (
 
   afterAll(async () => {
     const lines = [
-      '# dashboard X1 — kết quả đo',
+      '# dashboard X1, X3 — kết quả đo',
       '',
       ...environment.map((line) => `- ${line}`),
       '',
@@ -304,5 +325,45 @@ describe('dashboard X1 — đo thật truy vấn tổng hợp (M1 đến M4)', (
     });
     expect.soft(errors, 'M4 số lời gọi lỗi').toBe(0);
     expect.soft(summary.p95, 'M4 p95').toBeLessThanOrEqual(LIMIT.m4);
+  }, 1_800_000);
+
+  it(`M5 (X3): cả service của GET /reception/dashboard, từng chi nhánh: p95 ≤ ${LIMIT.m5} ms`, async () => {
+    const service = new ReceptionDashboardService(
+      db,
+      new ReceptionScopeService(new ReceptionScopeRepository(db)),
+    );
+    const branches = await db.getRepository(ChiNhanh).find();
+    const fixtures = new AdminFixtures(db);
+    // Chỉ giả `Date` để "hôm nay" rơi đúng ngày của bộ dữ liệu; `performance.now()` của phép đo vẫn là đồng hồ thật
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(`${PERF_TODAY}T10:00:00+07:00`));
+    try {
+      for (const branch of branches) {
+        // Bộ dữ liệu không có Lễ tân: tạo một lần mỗi chi nhánh, lần đo sau dùng lại
+        const existing = await db
+          .getRepository(LeTan)
+          .findOneBy({ chiNhanhId: branch.chiNhanhId });
+        const accountId =
+          existing?.taiKhoanId ??
+          (await fixtures.receptionist(branch)).account.taiKhoanId;
+        const overview = await service.overview(accountId);
+        // Ngày không có lịch thì phép đo vô nghĩa
+        expect(overview.lichKham).toBeGreaterThan(0);
+        const summary = await measure(() => service.overview(accountId));
+        results.push({
+          ma: 'M5',
+          doiTuong: 'ReceptionDashboardService.overview',
+          phamVi: `Chi nhánh ${branch.chiNhanhId} (${overview.lichKham} lịch)`,
+          khoang: overview.ngay,
+          summary,
+          limit: LIMIT.m5,
+        });
+        expect
+          .soft(summary.p95, `M5 chi nhánh ${branch.chiNhanhId}`)
+          .toBeLessThanOrEqual(LIMIT.m5);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   }, 1_800_000);
 });
