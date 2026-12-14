@@ -87,10 +87,12 @@ describe('chat F1 — API client (WCH-03)', () => {
       loai: 'BenhNhan_BacSi',
       doiTac: { vaiTro: 'BacSi', tenHienThi: 'TS.BS. Trần Bình' },
       quanHe: 'DaTungKham',
-      banner: true,
       coTheGui: false,
       lyDoKhongGui: 'CHAT_NGUOI_NHAN_KHONG_HOAT_DONG',
     };
+    // API còn trả `banner` (PLAN 5.6) nhưng web bỏ qua từ 14/12/2026 (WCH-22): đọc ra KHÔNG có khoá đó, và thiếu khoá đó cũng không phải lỗi
+    fetchMock.mockResolvedValueOnce(json(200, { ...detail, banner: true }));
+    await expect(getConversation('12')).resolves.toEqual(detail);
     fetchMock.mockResolvedValueOnce(json(200, detail));
     await expect(getConversation('12')).resolves.toEqual(detail);
     expect(lastCall().url).toBe('/api/chat/conversations/12');
@@ -238,13 +240,13 @@ describe('chat F4 — bắt đầu trò chuyện (WCH-12)', () => {
     loai: 'BenhNhan_BacSi',
     doiTac: { vaiTro: 'BacSi', tenHienThi: 'BS. Lê Minh' },
     quanHe: 'ChuaTungKham',
-    banner: true,
     coTheGui: true,
     lyDoKhongGui: null,
   };
 
   it('WCH-12 CAP-03 đầu khung bác sĩ, chi nhánh: đúng route (id mã hoá), đọc đủ khoá; `hoiThoaiId` sai kiểu ⇒ UnexpectedResponseError', async () => {
-    fetchMock.mockResolvedValueOnce(json(200, HEAD));
+    // `banner` API còn trả nhưng web bỏ qua (WCH-22): đọc ra không có khoá đó
+    fetchMock.mockResolvedValueOnce(json(200, { ...HEAD, banner: true }));
     await expect(getDoctorStart('7/x')).resolves.toEqual(HEAD);
     expect(lastCall().url).toBe('/api/chat/doctors/7%2Fx');
     fetchMock.mockResolvedValueOnce(json(200, { ...HEAD, hoiThoaiId: '55' }));

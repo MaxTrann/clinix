@@ -168,6 +168,19 @@ export function isForbidden(error: unknown): boolean {
   return error instanceof ApiError && error.maLoi === 'KHONG_DU_QUYEN';
 }
 
+/**
+ * `true` khi lỗi là từ khoá tìm hội thoại sai luật (dưới 2 hay quá 100 ký tự, có ký tự điều khiển). API KHÔNG trả `TU_KHOA_KHONG_HOP_LE` ở cấp ngoài:
+ * đó là 400 `DU_LIEU_KHONG_HOP_LE` kèm `loi: [{ truong: 'q', ma: 'TU_KHOA_KHONG_HOP_LE' }]` (e2e NBN-07). Mọi 400 khác (tham số sai không liên quan `q`)
+ * không phải lỗi từ khoá, nên vẫn rơi vào khung lỗi chung kèm "Thử lại". Cùng cách đọc `loi[].ma` với lịch hẹn và tra cứu.
+ */
+export function isKeywordInvalid(error: unknown): boolean {
+  return (
+    error instanceof ApiError &&
+    error.maLoi === 'DU_LIEU_KHONG_HOP_LE' &&
+    (error.loi ?? []).some((item) => item.ma === 'TU_KHOA_KHONG_HOP_LE')
+  );
+}
+
 /** Lý do khoá ô soạn khi người nhận ngưng hoạt động; chỉ Bệnh nhân có gợi ý nhắn lễ tân. */
 export function recipientInactiveReason(role: ChatRole): string {
   return role === 'BenhNhan'

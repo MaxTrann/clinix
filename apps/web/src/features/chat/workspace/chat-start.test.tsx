@@ -85,7 +85,7 @@ const createdConversations = () =>
   );
 
 describe('chat F4 — nhắn bác sĩ lần đầu (WCH-12)', () => {
-  it('WCH-12 CST-01 `?bacSi=` ⇒ đầu khung (tên, chip quan hệ, banner), "Chưa có tin nhắn nào."; mở trang KHÔNG tạo hội thoại', async () => {
+  it('WCH-12 CST-01 `?bacSi=` ⇒ đầu khung (tên, chip quan hệ; KHÔNG banner, WCH-22), "Chưa có tin nhắn nào."; mở trang KHÔNG tạo hội thoại', async () => {
     api.seedDoctorStart('7', {
       doiTac: { vaiTro: 'BacSi', tenHienThi: 'ThS.BS. Lê Minh' },
       quanHe: 'ChuaTungKham',
@@ -97,11 +97,9 @@ describe('chat F4 — nhắn bác sĩ lần đầu (WCH-12)', () => {
     );
     expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
     expect(screen.getByText('Chưa từng khám')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        'Chỉ tư vấn sơ bộ, không thay khám trực tiếp, không kê đơn.',
-      ),
-    ).toBeInTheDocument();
+    // WCH-22 (G-04, 14/12/2026): đầu khung giả vẫn trả `banner: true` như API thật, mà khung trước tin đầu không có banner hay nút "Ẩn cảnh báo"
+    expect(screen.queryByText(/Chỉ tư vấn sơ bộ/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ẩn cảnh báo' })).toBeNull();
     expect(screen.getByText('Chưa có tin nhắn nào.')).toBeInTheDocument();
     expect(createdConversations()).toHaveLength(0);
   });

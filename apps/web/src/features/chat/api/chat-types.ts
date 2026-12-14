@@ -54,12 +54,12 @@ export interface ConversationPage {
   truocTiepTheo: string | null;
 }
 
+// Chi tiết hội thoại: API còn trả thêm `banner` (PLAN chat 5.6) nhưng web KHÔNG đọc từ 14/12/2026 (bỏ banner cảnh báo, G-04), nên kiểu này không có khoá đó.
 export interface ConversationDetail {
   id: string;
   loai: ConversationKind;
   doiTac: ChatPartner;
   quanHe: Relationship | null;
-  banner: boolean;
   coTheGui: boolean;
   lyDoKhongGui: 'CHAT_NGUOI_NHAN_KHONG_HOAT_DONG' | null;
 }
@@ -102,7 +102,6 @@ export interface StartHeader {
   loai: ConversationKind;
   doiTac: ChatPartner;
   quanHe: Relationship | null;
-  banner: boolean;
   coTheGui: boolean;
   lyDoKhongGui: 'CHAT_NGUOI_NHAN_KHONG_HOAT_DONG' | null;
 }

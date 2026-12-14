@@ -225,7 +225,7 @@ describe('chat F3 — danh sách hội thoại (WCH-07)', () => {
     expect(screen.getByText('Chưa có hội thoại nào.')).toBeInTheDocument();
   });
 
-  it('WCH-07 CWS-04 Lễ tân: ô tìm gửi `q` lên máy chủ; từ khoá sai ⇒ câu theo `TU_KHOA_KHONG_HOP_LE`; tên, SĐT và nhãn trả lời', async () => {
+  it('WCH-07 CWS-04 Lễ tân: ô tìm gửi `q` lên máy chủ; từ khoá sai (400 `DU_LIEU_KHONG_HOP_LE` + `loi[].ma` `TU_KHOA_KHONG_HOP_LE`) ⇒ câu đỏ riêng, không "Thử lại"; tên, SĐT và nhãn trả lời', async () => {
     api.seed('1', {
       row: {
         loai: 'BenhNhan_LeTan',
@@ -274,6 +274,100 @@ describe('chat F3 — danh sách hội thoại (WCH-07)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Từ khoá cần từ 2 đến 100 ký tự.',
     );
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+  });
+
+  // WCH-20 (L-02, 14/12/2026): API trả từ khoá sai là 400 `DU_LIEU_KHONG_HOP_LE` + `loi: [{ truong: 'q', ma: 'TU_KHOA_KHONG_HOP_LE' }]` (e2e NBN-07), không có
+  // `maLoi` = `TU_KHOA_KHONG_HOP_LE` ở cấp ngoài. API giả trước đó trả hình dạng sai nên web và test cùng sai mà vẫn xanh.
+  it.each([
+    ['BenhNhan', 'Tìm theo tên bác sĩ hoặc chi nhánh'],
+    ['BacSi', 'Tìm theo họ tên bệnh nhân'],
+    ['LeTan', 'Tìm theo họ tên, số điện thoại hoặc email'],
+  ] as const)(
+    'WCH-20 CWS-25 %s gõ 1 ký tự rồi Enter ⇒ câu đỏ "Từ khoá cần từ 2 đến 100 ký tự." (không khung lỗi chung, không "Thử lại"); gõ từ khoá khớp, rồi xoá ô ⇒ danh sách đầy đủ',
+    async (role, label) => {
+      api.seed('1', {
+        row: { doiTac: { vaiTro: 'BacSi', tenHienThi: 'Lê Chi' } },
+      });
+      api.seed('2', {
+        row: { doiTac: { vaiTro: 'BacSi', tenHienThi: 'Phạm Dung' } },
+      });
+      await renderChat({ role });
+      const search = screen.getByRole('searchbox', { name: label });
+      fireEvent.change(search, { target: { value: 'a' } });
+      fireEvent.submit(search);
+      await flush();
+      expect(listCalls().at(-1)?.query.get('q')).toBe('a');
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /^Từ khoá cần từ 2 đến 100 ký tự\.$/,
+      );
+      expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+      // Từ khoá hợp lệ: câu đỏ biến mất, dòng khớp hiện ra
+      fireEvent.change(search, { target: { value: 'Lê' } });
+      fireEvent.submit(search);
+      await flush();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(rows()).toHaveLength(1);
+      // Xoá ô ⇒ trở về danh sách đầy đủ
+      fireEvent.change(search, { target: { value: '' } });
+      await flush();
+      expect(listCalls().at(-1)?.query.has('q')).toBe(false);
+      expect(rows()).toHaveLength(2);
+    },
+  );
+
+  it('WCH-20 CWS-26 ca âm: 400 mà KHÔNG phải lỗi từ khoá (`loi` khác trường `q`, thiếu `loi`, hay `maLoi` ngoài là mã trường) ⇒ khung lỗi chung có "Thử lại", không câu đỏ của từ khoá', async () => {
+    api.seed('1');
+    await renderChat();
+    const search = screen.getByRole('searchbox', {
+      name: 'Tìm theo tên bác sĩ hoặc chi nhánh',
+    });
+    const KEYWORDS = ['Bình', 'Trần', 'BS'];
+    const replies = [
+      apiError(400, 'DU_LIEU_KHONG_HOP_LE', {
+        loi: [{ truong: 'loc', ma: 'LOC_KHONG_HOP_LE' }],
+      }),
+      apiError(400, 'DU_LIEU_KHONG_HOP_LE'),
+      apiError(400, 'TU_KHOA_KHONG_HOP_LE'),
+    ];
+    for (const [index, reply] of replies.entries()) {
+      api.replyNext('GET /chat/conversations', reply);
+      // Mỗi lượt một từ khoá khác nhau (cùng từ khoá thì ô tìm không gửi lại), đều khớp tên "BS. Trần Bình"
+      fireEvent.change(search, { target: { value: KEYWORDS[index] } });
+      fireEvent.submit(search);
+      await flush();
+      expect(screen.getByRole('alert')).not.toHaveTextContent(
+        'Từ khoá cần từ 2 đến 100 ký tự.',
+      );
+      // Bấm "Thử lại": lượt tải sau (không còn phản hồi lỗi ghi đè) thành công
+      fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+      await flush();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(rows()).toHaveLength(1);
+    }
+  });
+
+  it('WCH-20 CWS-27 ca âm: `loi` có mã từ khoá nhưng `maLoi` ngoài là 403 `KHONG_DU_QUYEN` ⇒ câu không có quyền như cũ, KHÔNG phải câu đỏ của từ khoá (vế "mã ngoài cùng" của `isKeywordInvalid`)', async () => {
+    api.seed('1');
+    await renderChat();
+    const search = screen.getByRole('searchbox', {
+      name: 'Tìm theo tên bác sĩ hoặc chi nhánh',
+    });
+    api.replyNext(
+      'GET /chat/conversations',
+      apiError(403, 'KHONG_DU_QUYEN', {
+        loi: [{ truong: 'q', ma: 'TU_KHOA_KHONG_HOP_LE' }],
+      }),
+    );
+    fireEvent.change(search, { target: { value: 'Trần' } });
+    fireEvent.submit(search);
+    await flush();
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent(
+      'Bạn không có quyền thực hiện thao tác này.',
+    );
+    expect(alert).not.toHaveTextContent('Từ khoá cần từ 2 đến 100 ký tự.');
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
   });
 
   it('WCH-07 CWS-05 "Xem thêm" theo con trỏ `truoc`: nối trang sau, không trùng, hết thì ẩn nút', async () => {
@@ -300,7 +394,7 @@ describe('chat F3 — danh sách hội thoại (WCH-07)', () => {
 });
 
 describe('chat F3 — khung tin (WCH-08, BCH-04)', () => {
-  it('WCH-08 CWS-06 mở dòng ⇒ `?hoiThoai=`; tin tăng dần, ngăn "Hôm qua", "Hôm nay", dd/MM, giờ VN; banner và chip quan hệ', async () => {
+  it('WCH-08 CWS-06 mở dòng ⇒ `?hoiThoai=`; tin tăng dần, ngăn "Hôm qua", "Hôm nay", dd/MM, giờ VN; chip quan hệ; KHÔNG banner (WCH-22)', async () => {
     api.seed('1', {
       messages: [
         message({
@@ -333,11 +427,10 @@ describe('chat F3 — khung tin (WCH-08, BCH-04)', () => {
     expect(items[1]).toHaveTextContent('23:30');
     expect(items[2]).toHaveTextContent('Hôm nay');
     expect(items[2]).toHaveTextContent('00:10');
-    expect(
-      screen.getByText(
-        'Chỉ tư vấn sơ bộ, không thay khám trực tiếp, không kê đơn.',
-      ),
-    ).toBeInTheDocument();
+    // WCH-22 (G-04, 14/12/2026): API giả vẫn trả `banner: true` như API thật, mà khung hội thoại không còn banner cảnh báo hay nút "Ẩn cảnh báo"
+    expect(api.details.get('1')).toMatchObject({ banner: true });
+    expect(screen.queryByText(/Chỉ tư vấn sơ bộ/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Ẩn cảnh báo' })).toBeNull();
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
       'BS. Trần Bình',
     );
