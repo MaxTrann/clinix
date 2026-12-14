@@ -22,6 +22,7 @@ function signedInAs(vaiTro: VaiTro) {
   const user: AuthUser = {
     vaiTro,
     hoTen: `Họ tên ${vaiTro}`,
+    taiKhoanId: '101',
     daXacMinhEmail: true,
   };
   setAuthState({ status: 'authenticated', user });

@@ -28,7 +28,12 @@ function expectStackedActions(back: HTMLElement, primary: HTMLElement) {
 beforeEach(() => {
   setAuthState({
     status: 'authenticated',
-    user: { vaiTro: 'BenhNhan', hoTen: 'Người mẫu', daXacMinhEmail: true },
+    user: {
+      vaiTro: 'BenhNhan',
+      hoTen: 'Người mẫu',
+      taiKhoanId: '101',
+      daXacMinhEmail: true,
+    },
   });
 });
 

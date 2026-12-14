@@ -5,6 +5,8 @@ export type AuthStatus =
   'checking' | 'authenticated' | 'unauthenticated' | 'error';
 
 export interface AuthUser {
+  // Mã tài khoản của CHÍNH người đăng nhập (`/auth/me`, chuỗi chữ số). Chỉ là nhãn so sánh phía trình duyệt (ví dụ kho đặt lịch tạm gắn với đúng tài khoản), KHÔNG BAO GIỜ dùng làm quyền: quyền do backend kiểm bằng access token
+  taiKhoanId: string;
   vaiTro: VaiTro;
   hoTen: string;
   daXacMinhEmail: boolean;

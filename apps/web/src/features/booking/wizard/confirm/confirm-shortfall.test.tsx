@@ -221,12 +221,18 @@ describe('B5-07 dòng phụ của hàng "Người khám" (UITT-14)', () => {
 describe('nút "Nạp tiền vào ví" nhớ nơi quay lại (QLN-1x)', () => {
   const HO_TEN = 'Nguyễn Thị Bệnh Nhân Mẫu';
   const REASON = 'đau ngực dữ dội, khó thở về đêm';
-  // Tài khoản đang đăng nhập: nhãn của nó là `chuSoHuu` trong kho (khung chỉ nhớ khi biết họ tên)
+  // Tài khoản đang đăng nhập: `taiKhoanId` (id GIẢ) của nó là nhãn chủ sở hữu trong kho (14/12/2026; hộp chỉ nhớ khi biết mã này, họ tên không vào kho)
+  const TK = '101';
   beforeEach(() => {
     resetAuthForTest();
     setAuthState({
       status: 'authenticated',
-      user: { vaiTro: 'BenhNhan', hoTen: HO_TEN, daXacMinhEmail: true },
+      user: {
+        vaiTro: 'BenhNhan',
+        hoTen: HO_TEN,
+        taiKhoanId: TK,
+        daXacMinhEmail: true,
+      },
     });
   });
   afterEach(() => resetAuthForTest());
@@ -251,7 +257,7 @@ describe('nút "Nạp tiền vào ví" nhớ nơi quay lại (QLN-1x)', () => {
     );
   });
 
-  it('QLN-11 ★ URL Bước 5 có nhóm và dịch vụ ⇒ kho có ĐÚNG bảy trường: khung giờ, nhóm, dịch vụ, hồ sơ, lý do khám, nhãn tài khoản, mốc giờ', async () => {
+  it('QLN-11 ★ URL Bước 5 có nhóm và dịch vụ ⇒ kho có ĐÚNG bảy trường: khung giờ, nhóm, dịch vụ, hồ sơ, lý do khám, mã tài khoản (taiKhoanId), mốc giờ', async () => {
     renderConfirmPanel({
       draft: { ...DEFAULT_DRAFT, hoSoNguoiThanId: '77', lyDoKham: REASON },
       choice: { groupId: '3', serviceId: '17' },
@@ -264,13 +270,13 @@ describe('nút "Nạp tiền vào ví" nhớ nơi quay lại (QLN-1x)', () => {
     fireEvent.click(topupLink());
     const saved = remembered();
     expect(Object.keys(saved).sort()).toEqual([
-      'chuSoHuu',
       'dichVuId',
       'hoSoNguoiThanId',
       'khungGioId',
       'luuLuc',
       'lyDoKham',
       'nhomId',
+      'taiKhoanId',
     ]);
     expect(saved).toMatchObject({
       khungGioId: '5',
@@ -279,7 +285,7 @@ describe('nút "Nạp tiền vào ví" nhớ nơi quay lại (QLN-1x)', () => {
       hoSoNguoiThanId: '77',
       lyDoKham: REASON,
     });
-    expect(saved.chuSoHuu).toMatch(/^[0-9a-f]{8}$/);
+    expect(saved.taiKhoanId).toBe(TK);
     expect(saved.luuLuc).toBeGreaterThanOrEqual(before);
     expect(saved.luuLuc).toBeLessThanOrEqual(Date.now());
   });
@@ -296,7 +302,7 @@ describe('nút "Nạp tiền vào ví" nhớ nơi quay lại (QLN-1x)', () => {
     });
   });
 
-  it('QLN-12 ★ kho giữ lý do khám và id hồ sơ (để khôi phục ở Bước 5) nhưng KHÔNG chứa họ tên (cả tên tài khoản lẫn tên người khám), số dư, số tiền, mã lịch hay địa chỉ đầy đủ; nhãn tài khoản là băm, không phải tên', async () => {
+  it('QLN-12 ★ kho giữ lý do khám và id hồ sơ (để khôi phục ở Bước 5) nhưng KHÔNG chứa họ tên (cả tên tài khoản lẫn tên người khám), số dư, số tiền, mã lịch hay địa chỉ đầy đủ; nhãn tài khoản là chính `taiKhoanId`, không phải tên', async () => {
     const view = renderConfirmPanel({
       draft: { ...DEFAULT_DRAFT, hoSoNguoiThanId: '77', lyDoKham: REASON },
       choice: { groupId: '3', serviceId: '17' },
@@ -320,6 +326,8 @@ describe('nút "Nạp tiền vào ví" nhớ nơi quay lại (QLN-1x)', () => {
     // Thứ được phép nằm trong kho: đúng lý do khám và id hồ sơ vừa nhập
     expect(raw).toContain(REASON);
     expect(raw).toContain('"77"');
+    // Nhãn chủ sở hữu là đúng `taiKhoanId` của người đang đăng nhập
+    expect(JSON.parse(raw).taiKhoanId).toBe(TK);
     for (const secret of [
       'Nguyễn',
       'Bích',
@@ -339,8 +347,26 @@ describe('nút "Nạp tiền vào ví" nhớ nơi quay lại (QLN-1x)', () => {
     view.unmount();
   });
 
-  it('QLN-12 chưa biết họ tên của tài khoản đang đăng nhập ⇒ nút vẫn sang trang ví nhưng KHÔNG ghi gì vào kho (không có nhãn thì không nhớ)', async () => {
+  it('QLN-12 chưa biết taiKhoanId của tài khoản đang đăng nhập ⇒ nút vẫn sang trang ví nhưng KHÔNG ghi gì vào kho (không có nhãn thì không nhớ)', async () => {
     resetAuthForTest();
+    const { router } = await ready(WALLET_SHORT);
+    fireEvent.click(topupLink());
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/benh-nhan/vi-cua-toi'),
+    );
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('QLN-12 API cũ chưa trả taiKhoanId (người dùng đã tải xong nhưng thiếu mã) ⇒ nút vẫn sang trang ví, KHÔNG ghi gì vào kho, không ném lỗi', async () => {
+    setAuthState({
+      status: 'authenticated',
+      user: {
+        vaiTro: 'BenhNhan',
+        hoTen: HO_TEN,
+        taiKhoanId: undefined as unknown as string,
+        daXacMinhEmail: true,
+      },
+    });
     const { router } = await ready(WALLET_SHORT);
     fireEvent.click(topupLink());
     await waitFor(() =>

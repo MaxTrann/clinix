@@ -4,7 +4,6 @@ import {
   BOOKING_RETURN_MAX_AGE_MS,
   clearBookingReturn,
   isSameOwner,
-  ownerLabel,
   readBookingReturn,
   readBookingReturnPath,
   rememberBookingReturn,
@@ -13,11 +12,12 @@ import {
 
 // Đường quay lại đặt lịch sau khi nạp ví (13/12/2026; 14/12/2026: về THẲNG Bước 5, nhớ cả hồ sơ người khám và lý do khám): mô-đun nhớ ở `sessionStorage`.
 // Mã ca QLN-xx là [đề xuất] (chưa có trong PLAN). Kho coi là dữ liệu KHÔNG TIN ĐƯỢC khi đọc.
+// Chủ sở hữu của kho là `taiKhoanId` của `/auth/me` (14/12/2026, thay cho băm họ tên); id dùng trong test là id GIẢ.
 const NOW = Date.parse('2026-12-13T03:00:00.000Z');
 const CHOICE = { groupId: '3', serviceId: '17' };
-const HO_TEN = 'Nguyễn Thị Bệnh Nhân Mẫu';
+const TK = '101';
+const TK_KHAC = '202';
 const LY_DO = 'đau ngực dữ dội, khó thở về đêm';
-const LABEL = ownerLabel(HO_TEN) ?? '';
 const STEP5 = '/dat-lich/xac-nhan?khungGioId=5&nhomId=3&dichVuId=17';
 const stored = () => window.sessionStorage.getItem(BOOKING_RETURN_KEY);
 
@@ -28,7 +28,7 @@ const input = (
   choice: CHOICE,
   hoSoNguoiThanId: null,
   lyDoKham: null,
-  hoTen: HO_TEN,
+  taiKhoanId: TK,
   ...patch,
 });
 const remember = (patch: Partial<BookingReturnInput> = {}, nowMs = NOW) =>
@@ -46,7 +46,7 @@ const valid = (patch: Record<string, unknown> = {}) => ({
   dichVuId: '17',
   hoSoNguoiThanId: null,
   lyDoKham: null,
-  chuSoHuu: LABEL,
+  taiKhoanId: TK,
   luuLuc: NOW,
   ...patch,
 });
@@ -84,19 +84,19 @@ afterEach(() => {
 describe('QLN-01 ghi rồi đọc ra đúng đường dẫn Bước 5', () => {
   it('QLN-01 có nhóm và dịch vụ ⇒ `/dat-lich/xac-nhan?khungGioId=5&nhomId=3&dichVuId=17` (Bước 5, KHÔNG phải Bước 4)', () => {
     remember();
-    expect(readBookingReturnPath(HO_TEN, NOW)).toBe(STEP5);
+    expect(readBookingReturnPath(TK, NOW)).toBe(STEP5);
   });
 
   it('QLN-01 lối vào không qua Bước 3 (không có lựa chọn) ⇒ chỉ `khungGioId`', () => {
     remember({ choice: null });
-    expect(readBookingReturnPath(HO_TEN, NOW)).toBe(
+    expect(readBookingReturnPath(TK, NOW)).toBe(
       '/dat-lich/xac-nhan?khungGioId=5',
     );
   });
 
   it('QLN-01 chưa ghi gì ⇒ null và KHÔNG chạm kho (không ghi, không xoá)', () => {
     const storage = stubStorage();
-    expect(readBookingReturnPath(HO_TEN, NOW)).toBeNull();
+    expect(readBookingReturnPath(TK, NOW)).toBeNull();
     expect(readBookingReturn(NOW)).toEqual({ status: 'none' });
     expect(storage.getItem).toHaveBeenCalledWith(BOOKING_RETURN_KEY);
     expect(storage.setItem).not.toHaveBeenCalled();
@@ -105,14 +105,14 @@ describe('QLN-01 ghi rồi đọc ra đúng đường dẫn Bước 5', () => {
 
   it('QLN-01 id lớn (19 chữ số) giữ nguyên dạng chuỗi, không qua số (không mất chính xác)', () => {
     remember({ khungGioId: '9007199254740993', choice: null });
-    expect(readBookingReturnPath(HO_TEN, NOW)).toBe(
+    expect(readBookingReturnPath(TK, NOW)).toBe(
       '/dat-lich/xac-nhan?khungGioId=9007199254740993',
     );
   });
 });
 
-describe('QLN-02 / QLN-50 nội dung kho: đủ năm trường dữ liệu, nhãn tài khoản và mốc giờ, không thứ gì khác', () => {
-  it('QLN-02 một khoá duy nhất, đúng bảy trường (khung giờ, nhóm, dịch vụ, hồ sơ, lý do khám, nhãn tài khoản, mốc giờ)', () => {
+describe('QLN-02 / QLN-50 nội dung kho: đủ năm trường dữ liệu, mã tài khoản và mốc giờ, không thứ gì khác', () => {
+  it('QLN-02 một khoá duy nhất, đúng bảy trường (khung giờ, nhóm, dịch vụ, hồ sơ, lý do khám, mã tài khoản, mốc giờ)', () => {
     remember({ hoSoNguoiThanId: '101', lyDoKham: LY_DO });
     expect(window.sessionStorage.length).toBe(1);
     expect(window.localStorage.length).toBe(0);
@@ -123,7 +123,7 @@ describe('QLN-02 / QLN-50 nội dung kho: đủ năm trường dữ liệu, nhã
       dichVuId: '17',
       hoSoNguoiThanId: '101',
       lyDoKham: LY_DO,
-      chuSoHuu: LABEL,
+      taiKhoanId: TK,
       luuLuc: NOW,
     });
   });
@@ -136,19 +136,25 @@ describe('QLN-02 / QLN-50 nội dung kho: đủ năm trường dữ liệu, nhã
       dichVuId: null,
       hoSoNguoiThanId: null,
       lyDoKham: null,
-      chuSoHuu: LABEL,
+      taiKhoanId: TK,
       luuLuc: NOW,
     });
   });
 
-  it('QLN-50 kho KHÔNG chứa họ tên nguyên văn, chỉ một nhãn băm 8 chữ số hex; không chứa tên, SĐT, số dư, mã lịch', () => {
+  it('QLN-50 kho chứa ĐÚNG `taiKhoanId` của người đang đăng nhập và KHÔNG chứa họ tên, nhãn băm cũ (`chuSoHuu`), SĐT, số dư, mã lịch, email', () => {
     remember({ lyDoKham: LY_DO });
     const raw = stored() ?? '';
-    expect(raw).not.toContain(HO_TEN);
-    expect(raw).not.toContain('Nguyễn');
-    expect(raw).not.toMatch(/hoTen|soDienThoai|soDu|maLichHen|email/);
-    expect(LABEL).toMatch(/^[0-9a-f]{8}$/);
-    expect(JSON.parse(raw).chuSoHuu).toBe(LABEL);
+    expect(JSON.parse(raw).taiKhoanId).toBe(TK);
+    expect(Object.keys(JSON.parse(raw)).sort()).toEqual([
+      'dichVuId',
+      'hoSoNguoiThanId',
+      'khungGioId',
+      'luuLuc',
+      'lyDoKham',
+      'nhomId',
+      'taiKhoanId',
+    ]);
+    expect(raw).not.toMatch(/hoTen|chuSoHuu|soDienThoai|soDu|maLichHen|email/);
   });
 });
 
@@ -157,18 +163,18 @@ describe('QLN-03 hạn 30 phút', () => {
     remember();
     expect(BOOKING_RETURN_MAX_AGE_MS).toBe(30 * 60 * 1000);
     expect(
-      readBookingReturnPath(HO_TEN, NOW + BOOKING_RETURN_MAX_AGE_MS),
+      readBookingReturnPath(TK, NOW + BOOKING_RETURN_MAX_AGE_MS),
     ).not.toBeNull();
     expect(stored()).not.toBeNull();
     expect(
-      readBookingReturnPath(HO_TEN, NOW + BOOKING_RETURN_MAX_AGE_MS + 1),
+      readBookingReturnPath(TK, NOW + BOOKING_RETURN_MAX_AGE_MS + 1),
     ).toBeNull();
     expect(stored()).toBeNull();
   });
 
   it('QLN-03 mốc giờ ở TƯƠNG LAI (sửa tay để không bao giờ hết hạn) ⇒ không hợp lệ, bị xoá', () => {
     tamper(valid({ luuLuc: NOW + 1 }));
-    expect(readBookingReturnPath(HO_TEN, NOW)).toBeNull();
+    expect(readBookingReturnPath(TK, NOW)).toBeNull();
     expect(stored()).toBeNull();
   });
 });
@@ -214,10 +220,27 @@ describe('QLN-04 kho bị sửa tay: mọi dạng sai ⇒ coi như không có v�
     ['lyDoKham là mảng', valid({ lyDoKham: ['đau'] })],
     ['lyDoKham là chuỗi rỗng (đúng ra phải là null)', valid({ lyDoKham: '' })],
     ['thiếu hẳn khoá lyDoKham', without('lyDoKham')],
-    ['chuSoHuu là số', valid({ chuSoHuu: 12345678 })],
-    ['chuSoHuu là chuỗi rỗng', valid({ chuSoHuu: '' })],
-    ['chuSoHuu là null', valid({ chuSoHuu: null })],
-    ['thiếu hẳn khoá chuSoHuu', without('chuSoHuu')],
+    ['taiKhoanId là số, không phải chuỗi', valid({ taiKhoanId: 101 })],
+    ['taiKhoanId là chuỗi rỗng', valid({ taiKhoanId: '' })],
+    ['taiKhoanId là null', valid({ taiKhoanId: null })],
+    ['taiKhoanId bắt đầu bằng 0', valid({ taiKhoanId: '0101' })],
+    ['taiKhoanId bằng 0', valid({ taiKhoanId: '0' })],
+    ['taiKhoanId dài 20 chữ số', valid({ taiKhoanId: '12345678901234567890' })],
+    ['taiKhoanId là địa chỉ ngoài', valid({ taiKhoanId: '//evil.com' })],
+    ['taiKhoanId có khoảng trắng thừa', valid({ taiKhoanId: ' 101' })],
+    [
+      'KHO CŨ của bản trước: nhãn băm 8 chữ hex ở khoá chuSoHuu, không có taiKhoanId',
+      { ...without('taiKhoanId'), chuSoHuu: 'a1b2c3d4' },
+    ],
+    [
+      'nhãn băm cũ (8 chữ hex) đặt vào taiKhoanId',
+      valid({ taiKhoanId: 'a1b2c3d4' }),
+    ],
+    [
+      'nhãn băm cũ toàn chữ số (8 chữ số) cũng KHÔNG bị nhầm: thiếu khoá taiKhoanId',
+      { ...without('taiKhoanId'), chuSoHuu: '12345678' },
+    ],
+    ['thiếu hẳn khoá taiKhoanId', without('taiKhoanId')],
     ['gốc JSON là mảng', [valid()]],
     ['gốc JSON là null', null],
     ['gốc JSON là số', 5],
@@ -226,15 +249,32 @@ describe('QLN-04 kho bị sửa tay: mọi dạng sai ⇒ coi như không có v�
     ['chuỗi rỗng', ''],
   ])('QLN-04 %s', (_name, value) => {
     tamper(value);
-    expect(readBookingReturnPath(HO_TEN, NOW)).toBeNull();
+    expect(readBookingReturnPath(TK, NOW)).toBeNull();
     expect(stored()).toBeNull();
+  });
+
+  // `readBookingReturnPath` còn có `isSameOwner` chặn tiếp nên che mất việc `parseSaved` có kiểm `taiKhoanId` hay không (đột biến W4 từng sống sót): đọc thẳng `readBookingReturn` để khoá riêng luật "kho sai dạng thì là `invalid`"
+  it.each<[string, unknown]>([
+    ['taiKhoanId là số, không phải chuỗi', valid({ taiKhoanId: 101 })],
+    ['taiKhoanId là chuỗi rỗng', valid({ taiKhoanId: '' })],
+    ['taiKhoanId là null', valid({ taiKhoanId: null })],
+    ['taiKhoanId bắt đầu bằng 0', valid({ taiKhoanId: '0101' })],
+    [
+      'taiKhoanId là nhãn băm cũ (8 chữ hex)',
+      valid({ taiKhoanId: 'a1b2c3d4' }),
+    ],
+    ['taiKhoanId là địa chỉ ngoài', valid({ taiKhoanId: '//evil.com' })],
+    ['thiếu hẳn khoá taiKhoanId', without('taiKhoanId')],
+  ])('QLN-04 đọc thuần: %s ⇒ invalid, không thành "ok"', (_name, value) => {
+    tamper(value);
+    expect(readBookingReturn(NOW)).toEqual({ status: 'invalid' });
   });
 
   it('QLN-04 khoá lạ thêm vào (`duongDan`, `to`) bị BỎ QUA: đường dẫn vẫn dựng lại từ id đã kiểm, không dùng chuỗi trong kho', () => {
     tamper(
       valid({ duongDan: '//evil.com', to: '//evil.com', lyDoKham: LY_DO }),
     );
-    const path = readBookingReturnPath(HO_TEN, NOW);
+    const path = readBookingReturnPath(TK, NOW);
     expect(path).toBe(STEP5);
     expect(path).not.toContain('evil');
     expect(path).not.toContain('đau');
@@ -243,7 +283,7 @@ describe('QLN-04 kho bị sửa tay: mọi dạng sai ⇒ coi như không có v�
   it('QLN-04 đường dẫn trả ra luôn bắt đầu bằng `/dat-lich/xac-nhan?` và chỉ chứa id đã kiểm (không bao giờ là địa chỉ ngoài)', () => {
     for (const id of ['1', '42', '9223372036854775807']) {
       remember({ khungGioId: id, choice: null });
-      expect(readBookingReturnPath(HO_TEN, NOW)).toMatch(
+      expect(readBookingReturnPath(TK, NOW)).toMatch(
         /^\/dat-lich\/xac-nhan\?khungGioId=[1-9]\d*$/,
       );
     }
@@ -260,9 +300,16 @@ describe('QLN-05 chỉ ghi dữ liệu hợp lệ', () => {
     ['hoSoNguoiThanId sai', { hoSoNguoiThanId: 'x' }],
     ['hoSoNguoiThanId rỗng', { hoSoNguoiThanId: '' }],
     ['lyDoKham rỗng (đúng ra phải là null)', { lyDoKham: '' }],
-    ['chưa biết họ tên (null)', { hoTen: null }],
-    ['chưa biết họ tên (undefined)', { hoTen: undefined }],
-    ['họ tên rỗng', { hoTen: '' }],
+    ['chưa biết taiKhoanId (null)', { taiKhoanId: null }],
+    [
+      'chưa biết taiKhoanId (undefined: API cũ chưa trả)',
+      { taiKhoanId: undefined },
+    ],
+    ['taiKhoanId rỗng', { taiKhoanId: '' }],
+    ['taiKhoanId sai dạng (chữ)', { taiKhoanId: 'abc' }],
+    ['taiKhoanId bắt đầu bằng 0', { taiKhoanId: '0101' }],
+    ['taiKhoanId là nhãn băm của bản cũ', { taiKhoanId: 'a1b2c3d4' }],
+    ['taiKhoanId chèn đường dẫn', { taiKhoanId: '//evil.com' }],
   ])('QLN-05 %s ⇒ không ghi gì', (_name, patch) => {
     remember(patch);
     expect(window.sessionStorage.length).toBe(0);
@@ -272,7 +319,7 @@ describe('QLN-05 chỉ ghi dữ liệu hợp lệ', () => {
     remember();
     remember({ khungGioId: '8', choice: null }, NOW + 1000);
     expect(window.sessionStorage.length).toBe(1);
-    expect(readBookingReturnPath(HO_TEN, NOW + 1000)).toBe(
+    expect(readBookingReturnPath(TK, NOW + 1000)).toBe(
       '/dat-lich/xac-nhan?khungGioId=8',
     );
   });
@@ -283,7 +330,7 @@ describe('QLN-06 xoá', () => {
     remember();
     clearBookingReturn();
     expect(stored()).toBeNull();
-    expect(readBookingReturnPath(HO_TEN, NOW)).toBeNull();
+    expect(readBookingReturnPath(TK, NOW)).toBeNull();
     expect(() => clearBookingReturn()).not.toThrow();
   });
 
@@ -318,7 +365,7 @@ describe('QLN-07 kho trình duyệt bị chặn hay đầy không làm hỏng lu
   it('QLN-07 kho bị chặn hẳn ⇒ ghi, đọc, đọc thuần và xoá đều không ném; đọc trả null / none', () => {
     const blocked = blockStorage();
     expect(() => remember({ lyDoKham: LY_DO })).not.toThrow();
-    expect(readBookingReturnPath(HO_TEN, NOW)).toBeNull();
+    expect(readBookingReturnPath(TK, NOW)).toBeNull();
     expect(readBookingReturn(NOW)).toEqual({ status: 'none' });
     expect(() => clearBookingReturn()).not.toThrow();
     expect(blocked).toHaveBeenCalled();
@@ -328,56 +375,50 @@ describe('QLN-07 kho trình duyệt bị chặn hay đầy không làm hỏng lu
     remember({ lyDoKham: LY_DO });
     blockStorage();
     expect(readBookingReturn(NOW)).toEqual({ status: 'none' });
-    expect(readBookingReturnPath(HO_TEN, NOW)).toBeNull();
+    expect(readBookingReturnPath(TK, NOW)).toBeNull();
   });
 });
 
-describe('QLN-51 nhãn tài khoản (`chuSoHuu`) chỉ là nhãn so sánh, không phải xác thực', () => {
-  it('QLN-51 cùng họ tên ⇒ cùng nhãn; chuẩn hoá NFC trước khi băm (gõ rời dấu hay liền dấu đều cùng nhãn)', () => {
-    const composed = 'Nguyễn Văn Ân';
-    const decomposed = composed.normalize('NFD');
-    expect(decomposed).not.toBe(composed);
-    expect(ownerLabel(decomposed)).toBe(ownerLabel(composed));
-    expect(ownerLabel(composed)).toBe(ownerLabel(composed));
-  });
-
-  it('QLN-51 họ tên khác ⇒ nhãn khác (mẫu); chưa biết tên hay tên rỗng ⇒ null, không có nhãn', () => {
-    const names = ['Nguyễn Văn An', 'Nguyễn Văn Ân', 'Trần Thị B', 'Lê C', 'A'];
-    const labels = names.map((name) => ownerLabel(name));
-    expect(new Set(labels).size).toBe(names.length);
-    expect(ownerLabel(null)).toBeNull();
-    expect(ownerLabel(undefined)).toBeNull();
-    expect(ownerLabel('')).toBeNull();
-  });
-
-  it('QLN-51 ★ khác họ tên ⇒ chặn: đọc đường dẫn trả null và XOÁ khoá (trang Ví không hiện dải, trang kết quả không có "Quay lại đặt lịch")', () => {
+describe('QLN-51 BẢO VỆ: kho gắn với `taiKhoanId`, không còn gắn với họ tên (nhãn chỉ là so sánh phía trình duyệt, không phải xác thực)', () => {
+  it('QLN-51 ★ KHÁC taiKhoanId ⇒ chặn: đọc đường dẫn trả null và XOÁ khoá (trang Ví không hiện dải, trang kết quả không có "Quay lại đặt lịch")', () => {
     remember({ lyDoKham: LY_DO });
-    expect(readBookingReturnPath('Một Người Khác', NOW)).toBeNull();
+    expect(readBookingReturnPath(TK_KHAC, NOW)).toBeNull();
     expect(stored()).toBeNull();
   });
 
-  it('QLN-51 chưa biết họ tên của người đang đăng nhập ⇒ coi là khác, xoá khoá', () => {
-    remember();
-    expect(readBookingReturnPath(undefined, NOW)).toBeNull();
-    expect(stored()).toBeNull();
-    remember();
-    expect(readBookingReturnPath(null, NOW)).toBeNull();
-    expect(stored()).toBeNull();
+  it('QLN-51 chưa biết taiKhoanId của người đang đăng nhập (undefined, null, rỗng, sai dạng) ⇒ coi là khác, xoá khoá, không ném lỗi', () => {
+    for (const unknown of [undefined, null, '', '0101', 'abc', ' 101']) {
+      remember();
+      expect(() => readBookingReturnPath(unknown, NOW)).not.toThrow();
+      expect(readBookingReturnPath(unknown, NOW)).toBeNull();
+      expect(stored()).toBeNull();
+    }
   });
 
-  it('QLN-51 ★ GIỚI HẠN ĐÃ NÊU (không chặn tuyệt đối): hai tài khoản TRÙNG họ tên vẫn được coi là cùng một người; muốn chặt hơn cần `taiKhoanId` ở /auth/me (PR riêng)', () => {
+  it('QLN-51 ★ `isSameOwner` chỉ đúng khi taiKhoanId KHỚP TỪNG KÝ TỰ (không bỏ khoảng trắng, không so số; id gần giống vẫn là khác)', () => {
     remember({ lyDoKham: LY_DO });
     const read = readBookingReturn(NOW);
     expect(read.status).toBe('ok');
     if (read.status !== 'ok') return;
-    // Cùng họ tên (có thể là hai người khác nhau) ⇒ cùng nhãn ⇒ khôi phục được
-    expect(isSameOwner(read.saved, HO_TEN)).toBe(true);
-    expect(isSameOwner(read.saved, HO_TEN.normalize('NFD'))).toBe(true);
-    // Khác họ tên ⇒ chặn
-    expect(isSameOwner(read.saved, 'Người Khác')).toBe(false);
+    expect(isSameOwner(read.saved, TK)).toBe(true);
+    expect(isSameOwner(read.saved, TK_KHAC)).toBe(false);
+    expect(isSameOwner(read.saved, '1010')).toBe(false);
+    expect(isSameOwner(read.saved, '10')).toBe(false);
+    expect(isSameOwner(read.saved, '101 ')).toBe(false);
     expect(isSameOwner(read.saved, null)).toBe(false);
     expect(isSameOwner(read.saved, undefined)).toBe(false);
-    expect(readBookingReturnPath(HO_TEN, NOW)).toBe(STEP5);
+    expect(isSameOwner(read.saved, '')).toBe(false);
+    expect(readBookingReturnPath(TK, NOW)).toBe(STEP5);
+  });
+
+  it('QLN-51 id lớn (19 chữ số, giới hạn bigint) khớp đúng chuỗi và không bị làm tròn: id gần giống ở chữ số cuối vẫn là khác', () => {
+    const big = '9223372036854775807';
+    remember({ taiKhoanId: big });
+    const read = readBookingReturn(NOW);
+    expect(read.status).toBe('ok');
+    if (read.status !== 'ok') return;
+    expect(isSameOwner(read.saved, big)).toBe(true);
+    expect(isSameOwner(read.saved, '9223372036854775806')).toBe(false);
   });
 });
 
@@ -392,7 +433,7 @@ describe('QLN-52 `readBookingReturn` là hàm đọc THUẦN', () => {
         dichVuId: '17',
         hoSoNguoiThanId: '101',
         lyDoKham: LY_DO,
-        chuSoHuu: LABEL,
+        taiKhoanId: TK,
       },
     });
     expect(stored()).not.toBeNull();

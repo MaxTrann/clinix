@@ -249,7 +249,12 @@ describe('search UI PR-B — dải nhắc đăng nhập (UIB-06, UIB-07)', () =>
     async (vaiTro) => {
       setAuthState({
         status: 'authenticated',
-        user: { vaiTro, hoTen: 'Nguyễn Văn A', daXacMinhEmail: true },
+        user: {
+          vaiTro,
+          hoTen: 'Nguyễn Văn A',
+          taiKhoanId: '101',
+          daXacMinhEmail: true,
+        },
       });
       openAt(STEP1);
       await screen.findByText('Khám chuyên khoa');

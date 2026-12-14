@@ -121,6 +121,64 @@ describe('đọc lại tên', () => {
     expect(getAuthState().user).toBe(before.user);
     expect(api.meCalls).toBe(1);
   });
+
+  it('RU-17 ★ đổi tên KHÔNG làm rơi taiKhoanId: store vẫn giữ mã đã nhận lúc đăng nhập, chỉ hoTen đổi (kể cả khi lần đọc lại lỡ trả mã khác: mã chỉ ghi một lần lúc vào phiên)', async () => {
+    await signIn();
+    expect(getAuthState().user?.taiKhoanId).toBe('101');
+    account.hoTen = 'Tên mới';
+    account.taiKhoanId = '999';
+
+    expect(await refreshCurrentUser()).toBe(true);
+
+    expect(getAuthState().user).toEqual({
+      taiKhoanId: '101',
+      vaiTro: 'BenhNhan',
+      hoTen: 'Tên mới',
+      daXacMinhEmail: true,
+    });
+  });
+});
+
+describe('taiKhoanId vào store (đổi hợp đồng /auth/me 14/12/2026: bốn trường)', () => {
+  it('RU-18 ★ đăng nhập: store có đúng bốn khoá của /auth/me, taiKhoanId là chuỗi chữ số của chính tài khoản', async () => {
+    account.taiKhoanId = '4242';
+
+    await login('a@example.invalid', 'mat-khau');
+
+    expect(getAuthState().user).toEqual({
+      taiKhoanId: '4242',
+      vaiTro: 'BenhNhan',
+      hoTen: 'Tên cũ',
+      daXacMinhEmail: true,
+    });
+  });
+
+  it('RU-18 hai tài khoản KHÁC NHAU, CÙNG họ tên ⇒ hai taiKhoanId khác nhau trong store (nền của kho đặt lịch gắn theo tài khoản)', async () => {
+    account.taiKhoanId = '4242';
+    await login('a@example.invalid', 'mat-khau');
+    const first = getAuthState().user?.taiKhoanId;
+
+    session.resetAuthForTest();
+    account = { ...profile('Tên cũ'), taiKhoanId: '4243' };
+    api = createFakeAuthApi(account);
+    vi.stubGlobal('fetch', vi.fn(api.fetch));
+    await login('b@example.invalid', 'mat-khau');
+    const second = getAuthState().user?.taiKhoanId;
+
+    expect(first).toBe('4242');
+    expect(second).toBe('4243');
+    expect(getAuthState().user?.hoTen).toBe('Tên cũ');
+  });
+
+  it('RU-18 API cũ chưa trả taiKhoanId ⇒ vẫn đăng nhập được, không ném lỗi; store không có mã (nơi dùng coi là "chưa biết")', async () => {
+    account.taiKhoanId = undefined;
+
+    await login('a@example.invalid', 'mat-khau');
+
+    expect(getAuthState().status).toBe('authenticated');
+    expect(getAuthState().user?.taiKhoanId).toBeUndefined();
+    expect(getAuthState().user?.hoTen).toBe('Tên cũ');
+  });
 });
 
 describe('không đăng nhập thì không gọi', () => {

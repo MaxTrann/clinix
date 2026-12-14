@@ -344,7 +344,12 @@ describe('quyền truy cập (F6)', () => {
     async (vaiTro) => {
       setAuthState({
         status: 'authenticated',
-        user: { vaiTro, hoTen: `Họ tên ${vaiTro}`, daXacMinhEmail: true },
+        user: {
+          vaiTro,
+          hoTen: `Họ tên ${vaiTro}`,
+          taiKhoanId: '101',
+          daXacMinhEmail: true,
+        },
       });
       render(
         <RouterProvider

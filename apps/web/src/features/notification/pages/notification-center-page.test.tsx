@@ -37,7 +37,12 @@ let api: ReturnType<typeof installFakeNotificationApi>;
 function signedInAs(vaiTro: VaiTro = 'BenhNhan') {
   setAuthState({
     status: 'authenticated',
-    user: { vaiTro, hoTen: 'Người dùng mẫu', daXacMinhEmail: true },
+    user: {
+      vaiTro,
+      hoTen: 'Người dùng mẫu',
+      taiKhoanId: '101',
+      daXacMinhEmail: true,
+    },
   });
 }
 

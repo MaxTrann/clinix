@@ -227,7 +227,12 @@ describe('vào trang', () => {
   it('QF-03 đã đăng nhập: về trang vai trò', async () => {
     setAuthState({
       status: 'authenticated',
-      user: { vaiTro: 'BenhNhan', hoTen: 'A', daXacMinhEmail: true },
+      user: {
+        vaiTro: 'BenhNhan',
+        hoTen: 'A',
+        taiKhoanId: '101',
+        daXacMinhEmail: true,
+      },
     });
     const router = renderAt();
     await waitFor(() =>

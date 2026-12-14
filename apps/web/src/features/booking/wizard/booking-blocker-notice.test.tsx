@@ -229,7 +229,12 @@ describe('Bước 4 và lần kiểm của Bước 5', () => {
   const signIn = () =>
     setAuthState({
       status: 'authenticated',
-      user: { vaiTro: 'BenhNhan', hoTen: 'Người mẫu', daXacMinhEmail: true },
+      user: {
+        vaiTro: 'BenhNhan',
+        hoTen: 'Người mẫu',
+        taiKhoanId: '101',
+        daXacMinhEmail: true,
+      },
     });
   const profile = () => screen.getByRole('region', { name: 'Người đi khám' });
   const slotCard = () =>

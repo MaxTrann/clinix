@@ -60,7 +60,12 @@ describe('RouteErrorElement', () => {
     silenceRouterLogs();
     setAuthState({
       status: 'authenticated',
-      user: { vaiTro: 'QuanTriVien', hoTen: 'Người mẫu', daXacMinhEmail: true },
+      user: {
+        vaiTro: 'QuanTriVien',
+        hoTen: 'Người mẫu',
+        taiKhoanId: '101',
+        daXacMinhEmail: true,
+      },
     });
     const adminGate = createRoleRoutes().find(
       (route) => route.children?.[0].path === ROLE_HOME_PATHS.QuanTriVien,

@@ -233,10 +233,13 @@ describe('TopupResultPage — đường quay lại đặt lịch (QLN-3x)', () =
   // "Quay lại đặt lịch" tới BƯỚC 5 (Đại duyệt 14/12/2026), không còn Bước 4
   const STEP5 = '/dat-lich/xac-nhan?khungGioId=5&nhomId=3&dichVuId=17';
   const HO_TEN = 'Nguyễn Thị Bệnh Nhân Mẫu';
-  const login = (hoTen: string = HO_TEN) =>
+  // Chủ sở hữu kho là `taiKhoanId` (14/12/2026): id GIẢ của người đang đăng nhập và của một tài khoản khác (có thể CÙNG họ tên)
+  const TK = '101';
+  const TK_KHAC = '202';
+  const login = (hoTen: string = HO_TEN, taiKhoanId: string = TK) =>
     setAuthState({
       status: 'authenticated',
-      user: { vaiTro: 'BenhNhan', hoTen, daXacMinhEmail: true },
+      user: { vaiTro: 'BenhNhan', hoTen, taiKhoanId, daXacMinhEmail: true },
     });
   const NOW = Date.parse('2026-12-13T03:00:00.000Z');
 
@@ -267,7 +270,7 @@ describe('TopupResultPage — đường quay lại đặt lịch (QLN-3x)', () =
           choice: { groupId: '3', serviceId: '17' },
           hoSoNguoiThanId: '101',
           lyDoKham: 'đau ngực dữ dội, khó thở về đêm',
-          hoTen: HO_TEN,
+          taiKhoanId: TK,
         },
         NOW,
       );
@@ -401,15 +404,29 @@ describe('TopupResultPage — đường quay lại đặt lịch (QLN-3x)', () =
     expect(window.sessionStorage.getItem(BOOKING_RETURN_KEY)).toBeNull();
   });
 
-  it('QLN-34 ★ nơi nhớ của tài khoản KHÁC (họ tên khác) ⇒ không có "Quay lại đặt lịch" dù ThanhCong, kho bị xoá (QLN-51)', async () => {
+  it('QLN-34 ★ nơi nhớ của tài khoản KHÁC (CÙNG họ tên, KHÁC taiKhoanId) ⇒ không có "Quay lại đặt lịch" dù ThanhCong, kho bị xoá (QLN-51)', async () => {
     const api = arrange({ held: false, trangThai: 'ThanhCong' });
     memory(true);
-    login('Một Người Khác');
+    login(HO_TEN, TK_KHAC);
     renderRoutes('?vnp_TxnRef=42');
     await screen.findByRole('heading', { name: 'Nạp tiền thành công' });
     expect(await settledLinks(api)).toEqual([WALLET]);
     expect(window.sessionStorage.getItem(BOOKING_RETURN_KEY)).toBeNull();
     expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('QLN-34 ĐỔI HỌ TÊN giữa lúc đi nạp (cùng taiKhoanId) vẫn có "Quay lại đặt lịch" tới Bước 5, kho còn nguyên (QLN-59)', async () => {
+    const api = arrange({ held: false, trangThai: 'ThanhCong' });
+    memory(true);
+    login('Tên Đã Đổi Giữa Chừng', TK);
+    renderRoutes('?vnp_TxnRef=42');
+    await screen.findByRole('heading', { name: 'Nạp tiền thành công' });
+    expect(await settledLinks(api)).toEqual([WALLET, BACK]);
+    expect(screen.getByRole('link', { name: BACK })).toHaveAttribute(
+      'href',
+      STEP5,
+    );
+    expect(window.sessionStorage.getItem(BOOKING_RETURN_KEY)).not.toBeNull();
   });
 
   it('QLN-35 hai nút trên MỘT hàng ngang: "Về Ví của tôi" bên TRÁI (đứng trước trong DOM, không đảo bằng CSS), nút chính bên PHẢI; cùng bề rộng (`flex-1`) và cùng chiều cao (`items-stretch`), cách nhau 12 px, cao tối thiểu 48 px; nút chính nền đậm chữ trắng, nút phụ nền trắng viền xám', async () => {

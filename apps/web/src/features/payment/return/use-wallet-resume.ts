@@ -17,9 +17,9 @@ export type WalletResume =
 
 export function useWalletResume(): WalletResume {
   const { loading, held } = useHeldAppointment();
-  const hoTen = useAuth().user?.hoTen;
-  // Nơi nhớ của tài khoản KHÁC (nhãn `chuSoHuu` không khớp) bị xoá và coi như không có: dải không hiện
-  const [returnPath] = useState(() => readBookingReturnPath(hoTen));
+  const taiKhoanId = useAuth().user?.taiKhoanId;
+  // Nơi nhớ của tài khoản KHÁC (`taiKhoanId` không khớp) bị xoá và coi như không có: dải không hiện
+  const [returnPath] = useState(() => readBookingReturnPath(taiKhoanId));
   if (loading) return { kind: 'none' };
   if (held !== null) return { kind: 'held', held };
   if (returnPath !== null) return { kind: 'return', path: returnPath };

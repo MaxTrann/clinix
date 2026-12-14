@@ -28,6 +28,7 @@ import { expectErrorResponse } from './../src/common/testing/error-assertions.js
 import { resetTables } from './../src/database/testing/test-database.js';
 
 // Task A15 — GET /auth/me qua HTTP THẬT: AppModule + MySQL thật + configureApp như main.ts. Test case: DN-23 (cả đáp ứng đăng nhập), DN-25 lặp lại trên route thật. Mã E2E-MEnn là [đề xuất].
+// Từ 14/12/2026 thân có BỐN khoá (thêm `taiKhoanId` của chính chủ để web gắn kho đặt lịch tạm với đúng tài khoản; đổi hợp đồng có chủ ý, TRACKING A15-E).
 const ME_PATH = '/auth/me';
 const NOT_LOGGED_IN = 'CHUA_DANG_NHAP';
 const INVALID = 'TOKEN_KHONG_HOP_LE';
@@ -77,19 +78,32 @@ const allSessions = () =>
   });
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
+interface MeBody {
+  taiKhoanId: string;
+  vaiTro: string;
+  hoTen: string;
+  daXacMinhEmail: boolean;
+}
 
 describe('GET /auth/me', () => {
-  it('E2E-ME01 (DN-23) 200 đúng ba trường; no-store; JSON; không Set-Cookie', async () => {
-    const { session } = await h.newSession({ hoTen: 'Phạm Thị D' });
+  it('E2E-ME01 (DN-23) 200 đúng bốn trường (taiKhoanId là chuỗi chữ số của chính tài khoản vừa đăng nhập); no-store; JSON; không Set-Cookie', async () => {
+    const { accountId, session } = await h.newSession({ hoTen: 'Phạm Thị D' });
 
     const res = await me(session.accessToken);
 
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
+      taiKhoanId: accountId,
       vaiTro: 'BenhNhan',
       hoTen: 'Phạm Thị D',
       daXacMinhEmail: true,
     });
+    expect(typeof (res.body as { taiKhoanId: unknown }).taiKhoanId).toBe(
+      'string',
+    );
+    expect((res.body as { taiKhoanId: string }).taiKhoanId).toMatch(
+      /^[1-9]\d*$/,
+    );
     expect(res.headers['cache-control']).toBe('no-store');
     expect(String(res.headers['content-type'])).toContain('application/json');
     expectNoSetCookie(res);
@@ -112,11 +126,16 @@ describe('GET /auth/me', () => {
     const { accessToken } = login.body as { accessToken: string };
     const profile = await me(accessToken);
     expect(profile.status).toBe(200);
+    // Đúng bốn khoá, không thứ gì khác lọt vào (email, số điện thoại, băm, dữ liệu đăng ký...)
     expect(Object.keys(profile.body as object).sort()).toEqual([
       'daXacMinhEmail',
       'hoTen',
+      'taiKhoanId',
       'vaiTro',
     ]);
+    expect((profile.body as { taiKhoanId: string }).taiKhoanId).toBe(
+      account.taiKhoanId,
+    );
 
     const refreshToken = refreshTokenOf(login);
     const [sessionRow] = await allSessions();
@@ -153,7 +172,7 @@ describe('GET /auth/me', () => {
     expect(h.mail.sent).toEqual([]);
   });
 
-  it('E2E-ME03 bốn vai trò: mỗi vai trò nhận đúng vai trò và họ tên của chính mình', async () => {
+  it('E2E-ME03 bốn vai trò: mỗi vai trò nhận đúng mã, vai trò và họ tên của chính mình', async () => {
     const admin = new AdminFixtures(h.db);
     const branch = await admin.branch();
     const named = (hoTen: string) => ({ hoTen, daXacMinhEmail: true });
@@ -172,11 +191,16 @@ describe('GET /auth/me', () => {
       const { accessToken } = await h.sessions.create(accountId);
       const res = await me(accessToken);
       expect(res.status).toBe(200);
-      expect(res.body).toEqual({ vaiTro, hoTen, daXacMinhEmail: true });
+      expect(res.body).toEqual({
+        taiKhoanId: accountId,
+        vaiTro,
+        hoTen,
+        daXacMinhEmail: true,
+      });
     }
   });
 
-  it('E2E-ME04 hai tài khoản gọi đồng thời 40 lượt: không lượt nào lẫn hồ sơ của tài khoản kia', async () => {
+  it('E2E-ME04 hai tài khoản gọi đồng thời 40 lượt: không lượt nào lẫn hồ sơ (kể cả taiKhoanId) của tài khoản kia', async () => {
     const first = await h.newSession({ hoTen: 'Người Một' });
     const second = await h.newSession({
       hoTen: 'Người Hai',
@@ -186,8 +210,16 @@ describe('GET /auth/me', () => {
       const owner = index % 2 === 0 ? first : second;
       const expected =
         owner === first
-          ? { vaiTro: 'BenhNhan', hoTen: 'Người Một' }
-          : { vaiTro: 'LeTan', hoTen: 'Người Hai' };
+          ? {
+              taiKhoanId: first.accountId,
+              vaiTro: 'BenhNhan',
+              hoTen: 'Người Một',
+            }
+          : {
+              taiKhoanId: second.accountId,
+              vaiTro: 'LeTan',
+              hoTen: 'Người Hai',
+            };
       return me(owner.session.accessToken).then((res) => ({ res, expected }));
     });
 
@@ -322,5 +354,44 @@ describe('GET /auth/me', () => {
 
     expect(await allSessions()).toEqual(sessionsBefore);
     expect(await accountRow(accountId)).toEqual(accountBefore);
+  });
+
+  it('E2E-ME16 hai tài khoản KHÁC NHAU, CÙNG họ tên ⇒ hai taiKhoanId khác nhau, mỗi bên đúng id của mình (đổi tên không đổi id)', async () => {
+    const first = await h.newSession({ hoTen: 'Trùng Họ Tên' });
+    const second = await h.newSession({ hoTen: 'Trùng Họ Tên' });
+
+    const a = (await me(first.session.accessToken)).body as MeBody;
+    const b = (await me(second.session.accessToken)).body as MeBody;
+
+    expect(a.hoTen).toBe(b.hoTen);
+    expect(a.taiKhoanId).toBe(first.accountId);
+    expect(b.taiKhoanId).toBe(second.accountId);
+    expect(a.taiKhoanId).not.toBe(b.taiKhoanId);
+
+    await updateAccount(first.accountId, { hoTen: 'Tên Đã Đổi' });
+    const renamed = (await me(first.session.accessToken)).body as MeBody;
+    expect(renamed.hoTen).toBe('Tên Đã Đổi');
+    expect(renamed.taiKhoanId).toBe(first.accountId);
+  });
+
+  it('E2E-ME17 tài khoản bị khoá, bị xoá hay phiên đã thu hồi vẫn 401 như cũ và thân lỗi KHÔNG chứa taiKhoanId', async () => {
+    const locked = await h.newSession();
+    const deleted = await h.newSession();
+    const revoked = await h.newSession();
+    await updateAccount(locked.accountId, { trangThai: 'NgungHoatDong' });
+    await h.db
+      .getRepository(PhienDangNhap)
+      .delete({ taiKhoanId: deleted.accountId });
+    await h.db.getRepository(TaiKhoan).delete(deleted.accountId);
+    await h.sessions.revoke(revoked.session.sessionId);
+
+    for (const { accountId, session } of [locked, deleted, revoked]) {
+      const res = await me(session.accessToken);
+
+      expectErrorResponse(res, 401, SESSION_LOST);
+      expect(res.text).not.toContain('taiKhoanId');
+      expect(res.text).not.toContain(`"${accountId}"`);
+      expect(JSON.stringify(res.headers)).not.toContain(`"${accountId}"`);
+    }
   });
 });

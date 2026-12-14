@@ -26,12 +26,15 @@ const HELD_LINK = { name: 'Tiếp tục thanh toán lịch đang giữ chỗ' };
 // Nơi quay lại là BƯỚC 5 (Đại duyệt 14/12/2026), không còn Bước 4
 const RETURN_PATH = '/dat-lich/xac-nhan?khungGioId=5&nhomId=3&dichVuId=17';
 const HO_TEN = 'Nguyễn Thị Bệnh Nhân Mẫu';
-const login = (hoTen: string = HO_TEN) =>
+// Chủ sở hữu kho là `taiKhoanId` (14/12/2026): `TK` là id GIẢ của người đang đăng nhập, `TK_KHAC` của một tài khoản khác (có thể CÙNG họ tên)
+const TK = '101';
+const TK_KHAC = '202';
+const login = (hoTen: string = HO_TEN, taiKhoanId: string = TK) =>
   setAuthState({
     status: 'authenticated',
-    user: { vaiTro: 'BenhNhan', hoTen, daXacMinhEmail: true },
+    user: { vaiTro: 'BenhNhan', hoTen, taiKhoanId, daXacMinhEmail: true },
   });
-// Ghi nơi nhớ của tài khoản `HO_TEN` (bản thân, không lý do khám)
+// Ghi nơi nhớ của tài khoản `TK` (bản thân, không lý do khám)
 const remember = (
   choice: { groupId: string; serviceId: string } | null,
   nowMs?: number,
@@ -42,7 +45,7 @@ const remember = (
       choice,
       hoSoNguoiThanId: null,
       lyDoKham: null,
-      hoTen: HO_TEN,
+      taiKhoanId: TK,
     },
     nowMs,
   );
@@ -169,7 +172,7 @@ describe('không có gì để hiện (QLN-22)', () => {
             dichVuId: null,
             hoSoNguoiThanId: null,
             lyDoKham: null,
-            chuSoHuu: 'a1b2c3d4',
+            taiKhoanId: TK,
             luuLuc: NOW,
           }),
         ),
@@ -179,18 +182,49 @@ describe('không có gì để hiện (QLN-22)', () => {
       () => window.sessionStorage.setItem(BOOKING_RETURN_KEY, '{x'),
     ],
     [
-      'của tài khoản KHÁC (họ tên khác; QLN-51)',
+      'của tài khoản KHÁC, CÙNG họ tên, khác taiKhoanId (QLN-51)',
       () => {
         remember(null);
-        login('Một Người Khác');
+        login(HO_TEN, TK_KHAC);
       },
     ],
     [
-      'khi chưa biết họ tên của người đang đăng nhập (QLN-51)',
+      'khi chưa biết taiKhoanId của người đang đăng nhập (chưa tải xong; QLN-51)',
       () => {
         remember(null);
         resetAuthForTest();
       },
+    ],
+    [
+      'khi API cũ chưa trả taiKhoanId (giá trị undefined lúc chạy; QLN-51)',
+      () => {
+        remember(null);
+        setAuthState({
+          status: 'authenticated',
+          user: {
+            vaiTro: 'BenhNhan',
+            hoTen: HO_TEN,
+            taiKhoanId: undefined as unknown as string,
+            daXacMinhEmail: true,
+          },
+        });
+      },
+    ],
+    [
+      'do bản trước ghi (nhãn băm họ tên ở khoá chuSoHuu, không có taiKhoanId; QLN-51)',
+      () =>
+        window.sessionStorage.setItem(
+          BOOKING_RETURN_KEY,
+          JSON.stringify({
+            khungGioId: '5',
+            nhomId: '3',
+            dichVuId: '17',
+            hoSoNguoiThanId: null,
+            lyDoKham: null,
+            chuSoHuu: 'a1b2c3d4',
+            luuLuc: NOW,
+          }),
+        ),
     ],
   ])(
     'QLN-22 nơi nhớ %s ⇒ không có dải, và kho được dọn',

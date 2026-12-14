@@ -14,15 +14,15 @@ export function useRestoredDraft(
   khungGioId: string | null,
 ): BookingDraft | null {
   const { draft, setDraft } = useBookingDraft();
-  const hoTen = useAuth().user?.hoTen;
+  const taiKhoanId = useAuth().user?.taiKhoanId;
   const needed =
     khungGioId !== null && (draft === null || draft.khungGioId !== khungGioId);
   const found = useMemo(
     () =>
       khungGioId !== null && needed
-        ? lookupSavedDraft(khungGioId, hoTen)
+        ? lookupSavedDraft(khungGioId, taiKhoanId)
         : NO_SAVED_DRAFT,
-    [khungGioId, needed, hoTen],
+    [khungGioId, needed, taiKhoanId],
   );
   useEffect(() => {
     if (found.kind === 'none') return;

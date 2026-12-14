@@ -145,7 +145,12 @@ beforeEach(() => {
   window.sessionStorage.clear();
   setAuthState({
     status: 'authenticated',
-    user: { vaiTro: 'BenhNhan', hoTen: 'Người mẫu', daXacMinhEmail: true },
+    user: {
+      vaiTro: 'BenhNhan',
+      hoTen: 'Người mẫu',
+      taiKhoanId: '101',
+      daXacMinhEmail: true,
+    },
   });
   booking = createFakeBookingApi(createFakeAuthApi().fetch);
   vi.stubGlobal(

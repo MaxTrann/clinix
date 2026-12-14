@@ -126,7 +126,12 @@ describe('routes — Bước 4–6 của luồng đặt lịch', () => {
       for (const path of paths) {
         setAuthState({
           status: 'authenticated',
-          user: { vaiTro, hoTen: 'Người mẫu', daXacMinhEmail: true },
+          user: {
+            vaiTro,
+            hoTen: 'Người mẫu',
+            taiKhoanId: '101',
+            daXacMinhEmail: true,
+          },
         });
         renderAt(path, createAppRoutes());
         await screen.findByRole('heading', { name: 'Không tìm thấy trang' });
@@ -137,7 +142,12 @@ describe('routes — Bước 4–6 của luồng đặt lịch', () => {
 
     setAuthState({
       status: 'authenticated',
-      user: { vaiTro: 'BenhNhan', hoTen: 'Người mẫu', daXacMinhEmail: true },
+      user: {
+        vaiTro: 'BenhNhan',
+        hoTen: 'Người mẫu',
+        taiKhoanId: '101',
+        daXacMinhEmail: true,
+      },
     });
     renderAt('/dat-lich/thanh-toan/CP1', createAppRoutes());
     expect(

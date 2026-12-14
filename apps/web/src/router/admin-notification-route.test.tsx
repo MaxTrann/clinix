@@ -141,7 +141,7 @@ describe('khung Quản trị viên: chuông và mục "Thông báo" (WTB-15)', (
     async (vaiTro) => {
       setAuthState({
         status: 'authenticated',
-        user: { vaiTro, hoTen: 'x', daXacMinhEmail: true },
+        user: { vaiTro, hoTen: 'x', taiKhoanId: '101', daXacMinhEmail: true },
       });
       renderAt(ADMIN_NOTIFICATIONS_PATH);
       expect(
