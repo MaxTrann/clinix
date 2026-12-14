@@ -24,7 +24,7 @@
 
 | Use case | Tác nhân | Việc chính của scope | Đường vào |
 |---|---|---|---|
-| **2.4.20 Nhắn tin với bác sĩ** | Bệnh nhân | Nhắn bác sĩ bất kỳ; tạo hội thoại ở tin đầu tiên; banner cảnh báo; trạng thái đã từng khám; lịch sử; gửi lỗi thì giữ nội dung | nút "Nhắn tin" ở thẻ và trang chi tiết bác sĩ; mục menu "Tin nhắn" |
+| **2.4.20 Nhắn tin với bác sĩ** | Bệnh nhân | Nhắn bác sĩ bất kỳ; tạo hội thoại ở tin đầu tiên; banner cảnh báo (`[đề xuất]` từ 14/12/2026 Đại chốt bỏ banner trên giao diện; lệch 2.4.20 b3, Đại quyết riêng việc sửa use case); trạng thái đã từng khám; lịch sử; gửi lỗi thì giữ nội dung | nút "Nhắn tin" ở thẻ và trang chi tiết bác sĩ; mục menu "Tin nhắn" |
 | **2.4.21 Nhắn tin với lễ tân** | Bệnh nhân | Hộp thư chung chi nhánh; tự xác định chi nhánh (Q4), cho đổi; lịch sử | mục menu "Tin nhắn" |
 | **2.4.29 Nhắn tin với bệnh nhân** | Bác sĩ, Lễ tân | Bác sĩ trả lời hội thoại Bệnh nhân đã mở (không tự mở); Lễ tân tìm theo tên, SĐT, email trong chi nhánh mình và trả lời | mục menu "Tin nhắn" của hai khung |
 
@@ -53,7 +53,7 @@ Cột "Nguyên văn" chép từ Phụ lục A (chữ trong ngoặc kép là ch�
 | 2.4.20 | TĐK: "Đã đăng nhập vai trò Bệnh nhân (bắt buộc đăng nhập)." | **ĐÃ CÓ** `JwtAuthGuard`, `@Roles`, `RequireAuth` (web, giữ đường quay lại); **CÒN THIẾU** route | controller chat, route web | B3, F1 |
 | 2.4.20 | b1: "bấm nút "Nhắn tin với bác sĩ" — đặt trên trang chi tiết hồ sơ bác sĩ, hoặc ngay trên thẻ bác sĩ trong danh sách" | **ĐÃ CÓ nút vô hiệu** (`features/search/doctors/doctor-card.tsx:141-149`, `doctor-detail-page.tsx` quanh dòng 236-243); ca TBS-20, UIS-10 và `booking-flow.test.tsx:382` khẳng định nút vô hiệu | `web/features/search/doctors/*`, `web/shared/routes/chat-paths.ts` | F4 |
 | 2.4.20 | b2: "kiểm tra đã có hội thoại ... nếu chưa, chuẩn bị tạo hội thoại mới khi có tin nhắn đầu tiên" | **CÒN THIẾU**; bảng không có ràng buộc duy nhất cho cặp | `GET /chat/doctors/:bacSiId` (không tạo), tìm-hoặc-tạo dưới khoá tài khoản (Q9) | B1, B3 |
-| 2.4.20 | b3: "khung chat kèm banner cảnh báo (tư vấn sơ bộ, không thay khám trực tiếp, không kê đơn) và trạng thái quan hệ (đã từng khám/chưa từng khám, tính động từ lịch sử lịch hẹn Đã xác nhận/Hoàn thành với bác sĩ này)" | **CÒN THIẾU**; `lich_hen` có chỉ mục `(benh_nhan_id, trang_thai, thoi_gian)` | `chat/read/relationship.query.ts` (Q16: thêm Đã tiếp đón), banner ở web | B2, B3, F4, F5 |
+| 2.4.20 | b3: "khung chat kèm banner cảnh báo (tư vấn sơ bộ, không thay khám trực tiếp, không kê đơn) và trạng thái quan hệ (đã từng khám/chưa từng khám, tính động từ lịch sử lịch hẹn Đã xác nhận/Hoàn thành với bác sĩ này)" | **CÒN THIẾU**; `lich_hen` có chỉ mục `(benh_nhan_id, trang_thai, thoi_gian)` | `chat/read/relationship.query.ts` (Q16: thêm Đã tiếp đón), banner ở web (`[đề xuất]` từ 14/12/2026 Đại chốt bỏ banner trên giao diện; lệch 2.4.20 b3, Đại quyết riêng việc sửa use case) | B2, B3, F4, F5 |
 | 2.4.20 | b4, b5: "nhập nội dung tin nhắn và gửi" ... "lưu tin nhắn vào hội thoại hiện có, hoặc tạo hội thoại mới ... hiển thị trong khung chat, gửi thông báo tin nhắn mới cho bác sĩ" | **CÒN THIẾU** | lõi gửi (`chat/core/`), REST, socket, thông báo (Q11) | B1, B3, B5, B6 |
 | 2.4.20 | b6: "xem lại lịch sử hội thoại bất kỳ lúc nào" | **CÒN THIẾU** | `GET /chat/conversations`, `/:id/messages` (con trỏ) | B2, F3 |
 | 2.4.20 | A1: "Gửi tin nhắn thất bại do lỗi hệ thống/kết nối ... hiển thị thông báo lỗi, giữ nguyên nội dung Bệnh nhân đã nhập để gửi lại." | **CÒN THIẾU** | ô soạn giữ nháp, gửi lại cùng `ma_gui` (Q10) | F3, F2 |
@@ -259,7 +259,7 @@ T1 đến T14 được duyệt như đề xuất kèm bổ sung ghi ở từng d
 | T9 | Thêm scope `chat` vào `commitlint.config.cjs` và AGENTS ở P1 | hiện chỉ cảnh báo |
 | T10 | Tách logic thăm dò ra `shared/hooks/use-polling.ts` và dùng lại cho chuông. **Bổ sung khi duyệt:** là **một PR nhỏ ở nhánh riêng trong F1**; hành vi chuông **không đổi**; các ca của `use-unread-count.test.tsx` giữ nguyên, **không sửa** (phải sửa test cũ là tín hiệu sai: dừng và báo) | tránh trùng mã; chạm `features/notification` |
 | T11 | `down` của migration P1 **từ chối** khi `tin_nhan` còn dòng | dữ liệu người dùng, kèm tệp ở volume (nếp ADR 0001 chặn khi còn dữ liệu) |
-| T12 | Xem trước "[Ảnh]", "[Tệp PDF]"; vai trò khác thấy nút "Nhắn tin" vô hiệu; banner hiện cả hai phía ở hội thoại bác sĩ; Bệnh nhân có lọc "Tất cả / Bác sĩ / Lễ tân" như Figma | chi tiết giao diện; **giữ mặc định** theo phiên kiểm, Đại chưa trả lời; đổi được khi review F3 đến F5 |
+| T12 | Xem trước "[Ảnh]", "[Tệp PDF]"; vai trò khác thấy nút "Nhắn tin" vô hiệu; banner hiện cả hai phía ở hội thoại bác sĩ (**ĐỔI 14/12/2026:** `[đề xuất]` từ 14/12/2026 Đại chốt bỏ banner trên giao diện; lệch 2.4.20 b3, Đại quyết riêng việc sửa use case); Bệnh nhân có lọc "Tất cả / Bác sĩ / Lễ tân" như Figma | chi tiết giao diện; **giữ mặc định** theo phiên kiểm, Đại chưa trả lời; đổi được khi review F3 đến F5 |
 | T13 | `GET` tìm kiếm giữ từ khoá ở query như tra cứu hồ sơ (nginx ghi query vào log truy cập) | nếp patient B6; ghi nợ. Khác: `POST` tìm kiếm |
 | T14 | ADR mới `docs/adr/` cho kho tệp chat (P3) và WebSocket (P4), số ADR kế tiếp lúc làm | truy vết quyết định công nghệ |
 
@@ -430,7 +430,7 @@ Mọi route `@Roles` ghi rõ trên route, tài khoản từ token, không `Origi
 | Route | Vai trò | Việc | Task |
 |---|---|---|---|
 | `GET /chat/conversations?loc=&q=&truoc=&limit=` | BN, BS, LT | danh sách thấy được, sắp theo tin cuối mới nhất; `loc` = `tat-ca` hoặc `chua-doc` (Bệnh nhân thêm `bac-si`, `le-tan`); `q`: Lễ tân tìm họ tên, SĐT, email; Bác sĩ chỉ họ tên; Bệnh nhân tìm theo đối tác: họ tên bác sĩ hay tên chi nhánh (thêm 01/12/2026 theo Figma 419:2); con trỏ `truoc` = id tin cuối của dòng cuối trang trước; `limit` mặc định 20, tối đa 50 | B2 |
-| `GET /chat/conversations/:id` | BN, BS, LT | chi tiết đầu khung: đối tác, quan hệ, banner, `coTheGui`, `lyDoKhongGui` | B2 |
+| `GET /chat/conversations/:id` | BN, BS, LT | chi tiết đầu khung: đối tác, quan hệ, banner (API vẫn trả; web không đọc từ 14/12/2026 `[đề xuất]`), `coTheGui`, `lyDoKhongGui` | B2 |
 | `GET /chat/conversations/:id/messages?truoc=&sau=&limit=` | BN, BS, LT | tin theo id **tăng dần**; không tham số: trang mới nhất; `truoc`: tin cũ hơn; `sau`: tin mới hơn (không dùng cùng lúc); `limit` mặc định 30, tối đa 100 | B2 |
 | `POST /chat/conversations/:id/read` `{ tinNhanId }` | BN, BS, LT | đẩy mốc tiến tới; tin không thuộc hội thoại ⇒ 404; cũ hơn mốc ⇒ 200 không đổi | B2 |
 | `GET /chat/unread-count` | BN, BS, LT | `{ soHoiThoaiChuaDoc }` (trần 100) | B2 |
@@ -478,7 +478,7 @@ Mọi route `@Roles` ghi rõ trên route, tài khoản từ token, không `Origi
 
 - Chưa đọc theo đúng công thức của bảng (5.6); mốc **chỉ tiến tới**, kiểm thuộc cùng hội thoại ở service (quy tắc 14).
 - Lễ tân chưa có dòng ⇒ mọi tin của người khác là chưa đọc; dòng được tạo khi mở (web gọi `read`) hoặc trả lời lần đầu.
-- Số ở menu = **số hội thoại** có ít nhất một tin chưa đọc (Q15), trần 100 hiện "99+"; số ở từng dòng = số tin chưa đọc, trần "99+".
+- Số ở menu = **số hội thoại** có ít nhất một tin chưa đọc (Q15), trần 100 hiện "99+"; số ở từng dòng = số tin chưa đọc, trần "99+". `[đề xuất]` Web thăm dò số này mỗi 30 giây và làm mới ngay sau khi đánh dấu đã đọc thành công (L-04, 14/12/2026; kể cả khi người dùng đã chuyển hội thoại, vì số của cả tài khoản đã đổi ở máy chủ), và khi có tin của người khác đến qua socket (gộp nhiều tin trong 500 ms thành một lần hỏi).
 - Nhãn Lễ tân (Q15): tin cuối của Bệnh nhân ⇒ "Chờ trả lời"; tin cuối của Lễ tân ⇒ "Đã trả lời · {tên}" (chính mình thì "Đã trả lời · Bạn").
 - Web gọi `read` với id lớn nhất đang hiện, chỉ khi khung đang mở và tab hiện; một lần mỗi giá trị.
 
@@ -523,9 +523,9 @@ Mọi route `@Roles` ghi rõ trên route, tài khoản từ token, không `Origi
 ### 5.13 Giao diện (web; một khung dùng chung `ChatWorkspace`, cấu hình theo vai trò; mức GỌN)
 
 - **Route:** `/benh-nhan/tin-nhan`, `/le-tan/tin-nhan`, `/bac-si-portal/tin-nhan` (khớp manifest Make); `?hoiThoai=` mở hội thoại; Bệnh nhân thêm `?bacSi=` và `?chiNhanh=` để bắt đầu; hằng ở `shared/routes/chat-paths.ts`.
-- **Menu:** `to` cho "Tin nhắn" ba khung, số hội thoại chưa đọc (`99+`, ẩn khi 0, nhãn truy cập "Tin nhắn, N hội thoại chưa đọc"); router lấy số rồi truyền xuống như chuông (`features/patient`, `features/doctor` không import `features/chat`).
+- **Menu:** `to` cho "Tin nhắn" ba khung, số hội thoại chưa đọc (`99+`, ẩn khi 0, nhãn truy cập "Tin nhắn, N hội thoại chưa đọc"); router lấy số rồi truyền xuống như chuông (`features/patient`, `features/doctor` không import `features/chat`); `[đề xuất]` thăm dò 30 giây và làm mới ngay sau khi đánh dấu đã đọc thành công (L-04, 14/12/2026; bong bóng cũng vậy).
 - **Danh sách:** tên, xem trước, giờ Việt Nam, số chưa đọc, nhãn loại hay nhãn trả lời; tab "Tất cả / Chưa đọc" (Bệnh nhân thêm "Bác sĩ / Lễ tân"); ô tìm cho Lễ tân và Bác sĩ (gửi lên máy chủ, không lọc ở client); "Xem thêm" theo con trỏ.
-- **Khung tin:** tin cũ trên, mới dưới; ngăn theo ngày "Hôm nay", "Hôm qua", dd/MM; "Xem tin cũ hơn"; tự cuộn khi đang ở cuối, ngược lại nút "Tin mới ↓" `[đề xuất]`; banner (hội thoại bác sĩ): "Chỉ tư vấn sơ bộ, không thay khám trực tiếp, không kê đơn."; chip "Đã từng khám" / "Chưa từng khám".
+- **Khung tin:** tin cũ trên, mới dưới; ngăn theo ngày "Hôm nay", "Hôm qua", dd/MM; "Xem tin cũ hơn"; tự cuộn khi đang ở cuối, ngược lại nút "Tin mới ↓" `[đề xuất]`; ~~banner (hội thoại bác sĩ): "Chỉ tư vấn sơ bộ, không thay khám trực tiếp, không kê đơn."~~ (`[đề xuất]` từ 14/12/2026 Đại chốt bỏ banner trên giao diện; lệch 2.4.20 b3, Đại quyết riêng việc sửa use case); chip "Đã từng khám" / "Chưa từng khám".
 - **Ô soạn:** nhiều dòng; **Enter gửi, Shift+Enter xuống dòng**; đếm ký tự khi gần 2000; nút đính kèm (F6); khi không gửi được (`coTheGui` sai) thì khoá kèm lý do; tin đang gửi hiện "Đang gửi…", lỗi hiện "Gửi lại" (cùng `maGui`) và **giữ nguyên nội dung** (A1); bấm đúp không gửi hai lần; nháp giữ theo hội thoại trong bộ nhớ.
 - **Bắt đầu trò chuyện (Bệnh nhân):** "Nhắn lễ tân" mở bộ chọn chi nhánh đã chọn sẵn theo Q4 (hoặc chi nhánh đang chọn), bấm xác nhận mới vào khung; "Nhắn bác sĩ" dẫn tới trang tra cứu bác sĩ (Q24). Hội thoại chỉ được tạo khi gửi tin đầu.
 - **Trạng thái:** khung giữ chỗ khi tải; rỗng ("Chưa có hội thoại nào.", "Chưa có tin nhắn nào."); lỗi có "Thử lại"; mất mạng (banner có sẵn); quá giờ; mất kết nối socket: dòng nhỏ "Đang nối lại, tin mới có thể đến chậm." `[đề xuất]`; 404 hội thoại: "Bạn không có quyền xem hội thoại này.".
@@ -614,7 +614,7 @@ Lát cắt giao được: **S1** là MVP (ba use case bằng chữ, gửi qua RE
 | **F1** | Web nền: kiểu, API client chat, đường tải nhị phân, `chat-paths`, route ba khung (trang tạm), menu "Tin nhắn" và số đếm (thăm dò 30 giây), liên kết thông báo `HoiThoai`. **Gồm một PR nhỏ riêng (T10)** tách hook thăm dò, merge trước PR chính | B2 (`[SOẠN TRƯỚC]` bằng API giả); phần liên kết thông báo khớp B6 | 2.4.20 TĐK; Q11 | WCH-01…WCH-03, TBC-08 (web) | `[ĐỤNG shared]` `[ĐỤNG router]` `[ĐỤNG patient]` `[ĐỤNG doctor]` `[ĐỤNG notification]` | 5 | GỌN |
 | **F2** | Socket ở web: kết nối, token, nối lại, đóng khi đăng xuất; tự làm tươi của F3 thành dự phòng (ngừng khi socket nối), gửi qua REST khi mất kết nối; mốc bù và gộp tin | B5 (`[SOẠN TRƯỚC]` bằng socket giả), F3 | Q2, Q8, Q22; R3, R11 | WCH-04…WCH-06 | `[ĐỤNG deps]` `[ĐỤNG router]` | 6 | GỌN |
 | **F3** | Khung nhắn tin dùng chung: danh sách, khung tin, ô soạn, gửi qua REST, gửi lại, đánh dấu đọc, tự làm tươi 15 giây, trạng thái, bàn phím, 375 px | F1; B3 (`[SOẠN TRƯỚC]`) | 2.4.20 b4 đến b6, A1; 2.4.21 b5, b7; 2.4.29 A2 | WCH-07…WCH-11, WCH-15…WCH-17, BCH-04 | | 7 | GỌN |
-| **F4** | Bệnh nhân: trang Tin nhắn, bắt đầu trò chuyện (chi nhánh, bác sĩ), banner, quan hệ, nút ở tra cứu bác sĩ | F3, B3 | 2.4.20 b1 đến b3; 2.4.21 b1 đến b4; Q4, Q24 | WCH-12, WCH-13 | `[ĐỤNG search]` | 6 | GỌN |
+| **F4** | Bệnh nhân: trang Tin nhắn, bắt đầu trò chuyện (chi nhánh, bác sĩ), banner (bỏ 14/12/2026 `[đề xuất]`), quan hệ, nút ở tra cứu bác sĩ | F3, B3 | 2.4.20 b1 đến b3; 2.4.21 b1 đến b4; Q4, Q24 | WCH-12, WCH-13 | `[ĐỤNG search]` | 6 | GỌN |
 | **F5** | Bác sĩ và Lễ tân: hộp thư, tìm, lọc chưa đọc, nhãn trả lời, quan hệ, không có quyền | F3, B2, B3 | 2.4.29; Q15, Q23, Q25 | WCH-18, WCH-19 | `[ĐỤNG router]` | 5 | GỌN |
 | **F6** | Đính kèm ở web: chọn, kiểm trước, xem trước, gửi `multipart`, hiện ảnh, tải PDF, lỗi | F3, B4 | Q1, Q6, Q22 | WCH-14 | `[ĐỤNG shared]` | 5,5 | GỌN |
 | **D1** | Tài liệu repo: tick PLAN, `docs/TRACKING.md`, ghi chú số scope, nợ (nháp), PLAN thông báo và patient phần thẻ chờ chat; kiểm lại ADR | mọi B, F | `[ĐỒNG BỘ TL]` | — | `[ĐỒNG BỘ TL]` | 2 | — |
@@ -924,14 +924,17 @@ Loại: **U** đơn vị (không DB), **I** tích hợp trên MySQL thật (`*.i
 | WCH-09 | F3 | ô soạn | Enter, Shift+Enter; đếm ký tự; không gửi rỗng; lỗi giữ nội dung; "Gửi lại" cùng `maGui`; bấm đúp một lần |
 | WCH-10 | F3 | không gửi được; 404 | khoá kèm lý do; câu không có quyền |
 | WCH-11 | F3 | đánh dấu đọc | chỉ khi khung mở và tab hiện; một lần mỗi giá trị (cả `StrictMode`) |
-| WCH-12 | F4 | bắt đầu trò chuyện | chi nhánh theo API, rồi chi nhánh đang chọn, "Toàn quốc" phải chọn; đổi được; `?bacSi=`; banner và quan hệ |
+| WCH-12 | F4 | bắt đầu trò chuyện | chi nhánh theo API, rồi chi nhánh đang chọn, "Toàn quốc" phải chọn; đổi được; `?bacSi=`; quan hệ; không banner (`[đề xuất]` từ 14/12/2026) |
 | WCH-13 | F4 | nút ở tra cứu | Bệnh nhân: liên kết; khách: đăng nhập rồi quay lại; vai trò khác: vô hiệu |
 | WCH-14 | F6 | đính kèm | chọn, chặn sớm loại và cỡ, xem trước, gửi `multipart`, ảnh object URL được thu hồi, PDF tải xuống, lỗi giữ tệp |
 | WCH-15 | F3 | trợ năng | bàn phím, tiêu điểm, vùng `log` chỉ đọc tin mới |
 | WCH-16 | F3 | 375 px và từ 1024 px | một màn có "Quay lại"; hai cột; không tràn ngang |
 | WCH-17 | F6 | đột biến web | bốn loại bị bắt (kho trình duyệt, bấm đúp, tính ở client, chặn theo trạng thái) |
-| WCH-18 | F5 | hộp thư Bác sĩ | danh sách, tìm theo tên, lọc chưa đọc, quan hệ, banner, không có nút tạo mới |
+| WCH-18 | F5 | hộp thư Bác sĩ | danh sách, tìm theo tên, lọc chưa đọc, quan hệ, không banner (`[đề xuất]` từ 14/12/2026), không có nút tạo mới |
 | WCH-19 | F5 | hộp thư Lễ tân | nhãn "Chờ trả lời" / "Đã trả lời · tên", tên và SĐT Bệnh nhân, tìm theo tên, SĐT, email, 404 |
+| WCH-20 | F3, F5 | từ khoá tìm hội thoại sai luật (`[đề xuất]`, 14/12/2026) | 400 `DU_LIEU_KHONG_HOP_LE` kèm `loi[].ma` = `TU_KHOA_KHONG_HOP_LE` ⇒ câu đỏ "Từ khoá cần từ 2 đến 100 ký tự.", không "Thử lại" (ba vai trò); 400 khác ⇒ khung lỗi chung có "Thử lại" |
+| WCH-21 | F1, F2 | số "Tin nhắn" ở menu và bong bóng làm mới ngay (`[đề xuất]`, 14/12/2026) | sau `read` thành công: một lời gọi số chưa đọc ngay (kể cả đã chuyển hội thoại); `read` lỗi hay hỏi lại lỗi ⇒ giữ số; phản hồi cũ không đè mới; gỡ khung thì bỏ đăng ký; tin của người khác đến qua socket gộp thành một lần hỏi |
+| WCH-22 | F3, F4, F5 | không còn banner cảnh báo (`[đề xuất]`, 14/12/2026) | khung hội thoại, khung trước tin đầu và hộp thư Bác sĩ không có banner, không có nút "Ẩn cảnh báo", dù API vẫn trả `banner` |
 
 ### 7.14 Kiểm tay trình duyệt (KCH) — X3 (ba vai trò; 125 phần trăm và 375 px; không dùng DB `clinix` khi chưa được Đại đồng ý)
 
@@ -961,7 +964,7 @@ Trạng thái ghi ở chat D1 (28/11/2026): ô nào chưa tick thì ghi rõ còn
 
 ## Phụ lục A. Nguyên văn 2.4.20, 2.4.21, 2.4.29 (sao chép bằng script từ `2.4_Dac_Ta_Use_Case_CLINIX.docx`, không diễn giải)
 
-Nguồn: `D:\du_lieu\TLCN_CLINIX\2.4_Dac_Ta_Use_Case_CLINIX.docx` (file gốc, 76 use case), đọc bằng `python-docx` ngày 26/11/2026; mỗi dòng trong ô Word giữ thành một đoạn. Dự án không dùng Use Case ID. **Đối chiếu với `Drive_Hien_Tai\2.4_Dac_Ta_Use_Case_CLINIX.docx`:** 2.4.20 và 2.4.21 trùng số, Nhắn tin với bệnh nhân là 2.4.28 ở đó; **cả ba giống từng dòng** (21, 22 và 26 dòng).
+Nguồn: `D:\du_lieu\TLCN_CLINIX\2.4_Dac_Ta_Use_Case_CLINIX.docx` (file gốc, 76 use case), đọc bằng `python-docx` ngày 26/11/2026; mỗi dòng trong ô Word giữ thành một đoạn. Dự án không dùng Use Case ID. Ghi chú ngoài phần trích (`[đề xuất]` từ 14/12/2026 Đại chốt bỏ banner trên giao diện; lệch 2.4.20 b3, Đại quyết riêng việc sửa use case): các chữ về banner dưới đây (2.4.20: mô tả và bước 3; hàng 19 của 1.2.1 ở Phụ lục B) là chữ trích, giao diện web không còn banner. **Đối chiếu với `Drive_Hien_Tai\2.4_Dac_Ta_Use_Case_CLINIX.docx`:** 2.4.20 và 2.4.21 trùng số, Nhắn tin với bệnh nhân là 2.4.28 ở đó; **cả ba giống từng dòng** (21, 22 và 26 dòng).
 
 ### 2.4.20. Use case Nhắn tin với bác sĩ
 

@@ -162,8 +162,11 @@ export function installFakeChatApi() {
     if (method === 'GET' && path === '/chat/conversations') {
       const loc = query.get('loc') ?? 'tat-ca';
       const q = query.get('q');
+      // Đúng hình dạng API thật (e2e NBN-07 của chat): 400 `DU_LIEU_KHONG_HOP_LE` kèm MỘT lỗi trường `q`, KHÔNG có `maLoi` = `TU_KHOA_KHONG_HOP_LE` ở cấp ngoài
       if (q !== null && q.trim().length < 2)
-        return apiError(400, 'TU_KHOA_KHONG_HOP_LE');
+        return apiError(400, 'DU_LIEU_KHONG_HOP_LE', {
+          loi: [{ truong: 'q', ma: 'TU_KHOA_KHONG_HOP_LE' }],
+        });
       let list = rows.filter(
         (row) =>
           (loc !== 'chua-doc' || row.soTinChuaDoc > 0) &&
