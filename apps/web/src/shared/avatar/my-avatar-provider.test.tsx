@@ -1,4 +1,5 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useEffect, useState } from 'react';
 import { useMyAvatar } from './my-avatar-context';
 import { MyAvatarProvider } from './my-avatar-provider';
 
@@ -35,8 +36,23 @@ function stubFetch(
   return fetch;
 }
 
+// Chờ NGOÀI act (đồng hồ thật), như lúc mạng trả lời hay phiên đăng xuất xong giữa chừng một test
+const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 50));
+
+// Cảnh báo act của React có dạng "An update to %s inside a test was not wrapped in act(...)": tên thành phần là đối số thứ hai
+function actWarningsOf(
+  spy: { mock: { calls: unknown[][] } },
+  component: string,
+) {
+  return spy.mock.calls.filter(
+    (args) =>
+      String(args[0]).includes('not wrapped in act') && args[1] === component,
+  );
+}
+
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe('MyAvatarProvider', () => {
@@ -113,6 +129,100 @@ describe('MyAvatarProvider', () => {
     await flush();
 
     expect(fetch).not.toHaveBeenCalled();
+    expect(screen.getByText('không có ảnh')).toBeInTheDocument();
+  });
+
+  // Ổn định cảnh báo act (14/12/2026): sau khi Provider đã có một lần cập nhật (setWanted), React không "bỏ sớm" được
+  // `setImage(null)` lúc đang null (fiber bản kia còn dấu việc cũ), nên nó xếp một lần cập nhật thừa; rơi ra ngoài act thì in cảnh báo.
+  it('PW-89 GET "chưa có ảnh" (204) về SAU khi act đã xong ⇒ không đặt lại state (không cảnh báo act của Provider), vẫn không có ảnh', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let release!: (response: Response) => void;
+    const fetch = stubFetch(
+      () =>
+        new Promise<Response>((resolve) => {
+          release = resolve;
+        }),
+    );
+    render(tree(true));
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+
+    release(new Response(null, { status: 204 }));
+    await settle();
+
+    expect(actWarningsOf(errors, 'MyAvatarProvider')).toEqual([]);
+    expect(screen.getByText('không có ảnh')).toBeInTheDocument();
+  });
+
+  it('PW-90 đăng xuất NGOÀI act, cùng lượt vẽ với hai lần ghi ảnh (ra null) ⇒ bước dọn của effect không đặt state thừa (không cảnh báo act của Provider)', async () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    stubFetch(() => new Response(null, { status: 204 }));
+    let setSignedIn!: (value: boolean) => void;
+    let replaceImage!: (image: Blob | null) => void;
+    function Grab() {
+      const avatar = useMyAvatar();
+      useEffect(() => {
+        replaceImage = avatar.replaceImage;
+      }, [avatar.replaceImage]);
+      return null;
+    }
+    function Harness() {
+      const [signedIn, set] = useState(true);
+      useEffect(() => {
+        setSignedIn = set;
+      }, [set]);
+      return (
+        <MyAvatarProvider signedIn={signedIn}>
+          <Grab />
+          <p>{signedIn ? 'đã đăng nhập' : 'đã đăng xuất'}</p>
+        </MyAvatarProvider>
+      );
+    }
+    render(<Harness />);
+    await flush();
+
+    // Ba lần gọi đồng bộ, không bọc act, rồi bật lại cờ ngay: React vẽ sau (Scheduler) nên bước dọn của effect chạy khi cờ đã bật.
+    // Hai lần ghi ảnh (ra null) làm Provider còn lượt cập nhật chờ, nên React không "bỏ sớm" được `setImage(null)` ở bước dọn.
+    const actEnv = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    actEnv.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      replaceImage(new Blob([new Uint8Array(2)], { type: 'image/webp' }));
+      replaceImage(null);
+      setSignedIn(false);
+    } finally {
+      actEnv.IS_REACT_ACT_ENVIRONMENT = true;
+    }
+    await vi.waitFor(() =>
+      expect(screen.getByText('đã đăng xuất')).toBeInTheDocument(),
+    );
+    await settle();
+
+    expect(actWarningsOf(errors, 'MyAvatarProvider')).toEqual([]);
+    expect(screen.queryByText(/ảnh \d+ byte/)).not.toBeInTheDocument();
+  });
+
+  it('PW-91 ảnh vừa lưu (replaceImage) rồi đăng xuất ⇒ bỏ ngay; đăng nhập lại (204) không còn ảnh cũ', async () => {
+    stubFetch(() => new Response(null, { status: 204 }));
+    const saved = new Blob([new Uint8Array(5)], { type: 'image/webp' });
+    function Saver() {
+      const { replaceImage } = useMyAvatar();
+      return <button onClick={() => replaceImage(saved)}>lưu ảnh</button>;
+    }
+    const withSaver = (signedIn: boolean) => (
+      <MyAvatarProvider signedIn={signedIn}>
+        <Probe />
+        <Saver />
+      </MyAvatarProvider>
+    );
+    const view = render(withSaver(true));
+    await flush();
+
+    fireEvent.click(screen.getByRole('button', { name: 'lưu ảnh' }));
+    expect(screen.getByText('ảnh 5 byte')).toBeInTheDocument();
+
+    view.rerender(withSaver(false));
+    expect(screen.getByText('không có ảnh')).toBeInTheDocument();
+    view.rerender(withSaver(true));
+    await flush();
     expect(screen.getByText('không có ảnh')).toBeInTheDocument();
   });
 });
