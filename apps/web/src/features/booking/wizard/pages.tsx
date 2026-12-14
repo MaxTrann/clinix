@@ -5,13 +5,13 @@ import {
 } from '../../../shared/routes/booking-paths';
 import { earlierStepLinks, useBookingChoice } from './booking-choice';
 import { BookingNotice } from './booking-notice';
-import { useBookingDraft } from './booking-draft-context';
 import { EligibilityGate } from './eligibility-gate';
 import { readSlotId } from './slot-id';
 import { ConfirmStep } from './steps/confirm-step';
 import { DoneStep } from './steps/done-step';
 import { InfoStep } from './steps/info-step';
 import { PaymentStep } from './steps/payment-step';
+import { useRestoredDraft } from './use-restored-draft';
 import { WizardFrame } from './wizard-frame';
 
 // Bốn trang của Bước 4–6. Mỗi trang = khung (thanh bước, đọc id, cổng, bản nháp) của F3 + MỘT thân ở `steps/` của F4 đến F7.
@@ -53,11 +53,11 @@ export function BookingInfoPage() {
   );
 }
 
-// Bước 5 "Xác nhận": cần bản nháp của Bước 4 cho ĐÚNG khung giờ này. Mở thẳng hay tải lại thì không có (chỉ ở bộ nhớ) ⇒ về Bước 4.
+// Bước 5 "Xác nhận": cần bản nháp của Bước 4 cho ĐÚNG khung giờ này. Mở thẳng hay tải lại thì không có ở bộ nhớ: thử khôi phục từ chỗ nhớ của nút "Nạp tiền vào ví" (`use-restored-draft.ts`, 14/12/2026), không được thì ⇒ về Bước 4.
 export function BookingConfirmPage() {
   const khungGioId = useSlotId();
   const choice = useBookingChoice();
-  const { draft } = useBookingDraft();
+  const draft = useRestoredDraft(khungGioId);
 
   if (khungGioId === null) {
     return (

@@ -107,7 +107,12 @@ export function ConfirmPanel({
               choice={choice}
               busy={sending}
             />
-            <CostCard data={data} />
+            <CostCard
+              data={data}
+              khungGioId={khungGioId}
+              choice={choice}
+              draft={draft}
+            />
           </div>
         )}
       </div>

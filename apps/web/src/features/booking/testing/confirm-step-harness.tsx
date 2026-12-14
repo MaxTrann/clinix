@@ -6,7 +6,9 @@ import {
   BOOKING_INFO_PATH,
   BOOKING_PATH,
   bookingConfirmPath,
+  type BookingChoice,
 } from '../../../shared/routes/booking-paths';
+import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
 import type { BookingDraft } from '../wizard/booking-draft-context';
 import { ConfirmPanel } from '../wizard/confirm/confirm-panel';
 import { createFakeBookingApi } from './fake-booking-api';
@@ -26,6 +28,8 @@ export interface ConfirmHarnessOptions {
   draft?: BookingDraft;
   // Chạy sau khi API giả đã có và trước khi render: đặt dữ liệu, giữ hay làm lỗi lời gọi
   before?: (api: ReturnType<typeof createFakeBookingApi>) => void;
+  // Nhóm và dịch vụ trên URL của Bước 5 (như khi đi từ Bước 3 tới); không có thì URL chỉ có khung giờ
+  choice?: BookingChoice;
 }
 
 export function renderConfirmPanel(options: ConfirmHarnessOptions = {}) {
@@ -58,8 +62,12 @@ export function renderConfirmPanel(options: ConfirmHarnessOptions = {}) {
       { path: BOOKING_INFO_PATH, element: <p>Bước 4 của luồng đặt lịch</p> },
       // Đích của "Chọn lại dịch vụ" và `Sửa` dịch vụ, bác sĩ, ngày giờ (tạm Bước 1)
       { path: BOOKING_PATH, element: <p>Bước 1 của luồng đặt lịch</p> },
+      // Đích của nút "Nạp tiền vào ví" trong hộp "Ví còn thiếu" (13/12/2026: cùng tab): ở đây chỉ cần biết đã tới
+      { path: PATIENT_WALLET_PATH, element: <p>Trang Ví của tôi</p> },
     ],
-    { initialEntries: [bookingConfirmPath(draft.khungGioId)] },
+    {
+      initialEntries: [bookingConfirmPath(draft.khungGioId, options.choice)],
+    },
   );
   const view = render(<RouterProvider router={router} />);
   return { api, router, active, onCreated, ...view };

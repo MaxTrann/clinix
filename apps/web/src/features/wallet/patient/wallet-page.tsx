@@ -2,7 +2,12 @@ import { useState } from 'react';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
-import { ResumePaymentLink, TopupPanel } from '../../payment';
+import {
+  TopupPanel,
+  WalletHeldLink,
+  WalletReturnBanner,
+  useWalletResume,
+} from '../../payment';
 import { getWalletOverview } from '../api/wallet-api';
 import type { CreatedWithdrawal } from '../api/wallet-types';
 import { BalanceCards } from './balance-cards';
@@ -23,6 +28,8 @@ export function WalletPage() {
     (signal) => getWalletOverview(signal),
     [],
   );
+  // TT-07 và đường quay lại đặt lịch (13/12/2026): MỘT lần hỏi lịch giữ chỗ, hai khối ở hai chỗ khác nhau của trang (xem `payment/return/use-wallet-resume.ts`)
+  const resume = useWalletResume();
   const [submitted, setSubmitted] = useState<CreatedWithdrawal | null>(null);
   const [historyKey, setHistoryKey] = useState(0);
   const refreshHistory = () => setHistoryKey((n) => n + 1);
@@ -53,6 +60,8 @@ export function WalletPage() {
 
   return (
     <section className="mx-auto w-full max-w-[1120px]">
+      {/* Dải "quay lại đặt lịch" đứng TRÊN tiêu đề, đúng hình đích đã duyệt (chỉ hiện khi không có lịch giữ chỗ) */}
+      <WalletReturnBanner resume={resume} />
       <h1 className="text-[24px] leading-[36px] font-extrabold tracking-[-0.3px] text-gray-900">
         {WALLET_TEXT.title}
       </h1>
@@ -60,7 +69,7 @@ export function WalletPage() {
         {WALLET_TEXT.subtitle}
       </p>
       {/* TT-07: chỉ hiện khi có lịch đang giữ chỗ còn hạn; đứng trên các thẻ để người vừa nạp thấy ngay */}
-      <ResumePaymentLink />
+      <WalletHeldLink resume={resume} />
 
       <div className="pt-[20px]">
         {overview.status === 'loading' && (

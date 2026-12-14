@@ -13,6 +13,7 @@ import { bookingInfoPath } from '../../../../shared/routes/booking-paths';
 import { createFakeAuthApi } from '../../../../test/fake-auth-api';
 import { resetAuthForTest } from '../../../auth/auth-session';
 import { setAuthState } from '../../../auth/auth-store';
+import { rememberBookingReturn } from '../../../payment';
 import { makeDetail } from '../../testing/fake-appointment-detail-api';
 import {
   createFakeBookingApi,
@@ -240,6 +241,81 @@ describe('booking F5 — `usePageActive` thật và `Sửa` về Bước 4', () 
         screen.getByRole('region', { name: 'Chi tiết lịch hẹn' }),
       ).getByText(REASON),
     ).toBeInTheDocument();
+    expect(booking.bookingWrites()).toEqual([]);
+  });
+});
+
+// Đường quay lại đặt lịch sau khi nạp ví (13/12/2026), qua ỨNG DỤNG THẬT. Mã ca QLN-4x là [đề xuất]. Nơi quay lại do nút "Nạp tiền vào ví" ghi (`confirm-shortfall.test.tsx`); ở đây kiểm việc XOÁ khi tạo lịch
+// thành công (`ConfirmStep`) và việc Bước 4 mở sẵn đúng khung giờ từ đường dẫn đã nhớ.
+describe('booking F5 — nơi quay lại đặt lịch sau khi nạp ví (QLN-4x)', () => {
+  // Cùng họ tên với tài khoản đăng nhập ở `beforeEach` ('Người mẫu')
+  const remember = () =>
+    rememberBookingReturn({
+      khungGioId: '5',
+      choice: { groupId: '3', serviceId: '17' },
+      hoSoNguoiThanId: null,
+      lyDoKham: 'đau đầu kéo dài ba tuần',
+      hoTen: 'Người mẫu',
+    });
+  const stored = () => window.sessionStorage.getItem('clinix.quayLaiDatLich');
+
+  it('QLN-40 ★ tạo lịch thành công (cọc > 0, tới trang Thanh toán) ⇒ nơi quay lại bị XOÁ, kho trình duyệt rỗng', async () => {
+    booking.detailApi.detail = makeDetail({
+      maLichHen: CODE,
+      trangThai: 'ChoThanhToan',
+      hanThanhToan: new Date(Date.now() + 900_000).toISOString(),
+      thoiGianMayChu: new Date().toISOString(),
+    });
+    const router = await goToStep5();
+    remember();
+    expect(stored()).not.toBeNull();
+    fireEvent.click(confirmButton());
+    await waitFor(() =>
+      expect(here(router)).toBe(`/dat-lich/thanh-toan/${CODE}`),
+    );
+    expect(stored()).toBeNull();
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('QLN-40 tạo lịch thành công cọc 0đ (tới Bước 6 "Hoàn tất") cũng xoá nơi quay lại', async () => {
+    booking.check = makeCheckResult({ tienCoc: '0.00', chinhSachHoan: null });
+    booking.created = makeCreatedDone();
+    const router = await goToStep5();
+    remember();
+    fireEvent.click(confirmButton());
+    await waitFor(() =>
+      expect(here(router)).toBe(`/dat-lich/hoan-tat/${CODE}`),
+    );
+    expect(stored()).toBeNull();
+  });
+
+  it('QLN-41 tạo lịch LỖI (503) ⇒ nơi quay lại còn nguyên (người dùng vẫn ở Bước 5, có thể nạp rồi quay lại); bấm lại thành công thì mới xoá', async () => {
+    booking.failCreateNext(
+      async () =>
+        new Response(
+          JSON.stringify({ maLoi: 'HE_THONG_DANG_BAN', thongBao: 'x' }),
+          {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' },
+          },
+        ),
+    );
+    const router = await goToStep5();
+    remember();
+    fireEvent.click(confirmButton());
+    await screen.findByRole('alert');
+    expect(stored()).not.toBeNull();
+    expect(here(router)).toBe(CONFIRM);
+  });
+
+  it('QLN-42 Bước 4 là chỗ Bước 5 rơi về khi KHÔNG khôi phục được bản nháp (Đại duyệt 14/12/2026): đường dẫn Bước 4 (khung giờ + nhóm + dịch vụ) mở ra Bước 4 ĐÚNG khung giờ: đúng URL, cổng wizard cho qua, `checks` của Bước 4 gọi một lần, không lời gọi ghi (việc kho → đường dẫn ở `booking-return.test.ts`)', async () => {
+    const path = '/dat-lich/thong-tin?khungGioId=5&nhomId=3&dichVuId=17';
+    const router = renderApp(path);
+    await screen.findByTestId('booking-step-4-body');
+    await waitFor(() => expect(continueButton()).toBeEnabled());
+    expect(here(router)).toBe(path);
+    expect(currentStep()).toBe(4);
+    expect(booking.count('POST', '/booking/checks')).toBe(1);
     expect(booking.bookingWrites()).toEqual([]);
   });
 });
