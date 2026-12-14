@@ -38,6 +38,7 @@ Nhật ký tiến độ riêng của scope #10 (mã nằm trong `apps/api/src/no
 | 01/12/2026 | **Ẩn thông báo tin nhắn khỏi Trung tâm** (Trung `junUTE` với Claude Code, Claude Opus 5.5; chưa commit; theo đổi Q11 của chat, CHỜ Đại duyệt). `center/notification-center.repository.ts`: danh sách, đếm, đếm chưa đọc, chi tiết thêm `NOT LIKE 'TinNhanMoi:%'` (dòng cũ không hiện, chi tiết 404); "đánh dấu tất cả" giữ nguyên (đánh dấu cả dòng ẩn, vô hại). Kế hoạch truy vấn giữ chỉ mục, không filesort (ca EXPLAIN của int-spec qua). `testing/notification-invariants.ts` IVN-05 đếm độc lập cũng bỏ dòng tin nhắn. Web: thanh tab bỏ `-mb-px` và thêm `overflow-y-hidden` (Trung báo thanh tab có thanh cuộn dọc). | TBC-11 (e2e, mới); IVN-05 (sửa) | Pass: int `notification-center*` 2 file, e2e `notification-center`, `booking-notifications` (cùng lượt 37/37 ở TRACKING chat); web `features/notification` 63/63 | Mã nhóm `TinNhan` ở danh mục và liên kết `HoiThoai` ở web còn lại nhưng không còn dòng nào dùng |
 | 10/12/2026 | **Sửa lỗi nhóm A 5** (rà soát mã 10/12; Đại `MaxTrann` với Claude Code, Claude Sonnet 5.5; nhánh `fix/ra-soat-loi-nhom-a`, nền `29ba3ff`, chưa commit; chỉ web). Thông báo "Có giao dịch nạp ví cần xử lý" của Quản trị viên mở `/admin/yeu-cau-rut-tien?tab=nap-vi-chua-cong`; màn tài chính ví đọc tab từ `?tab=` (giá trị `[đề xuất]`), bấm tab thì thay URL (replace). Đối chiếu mã: `HoanCocCanXuLy` gắn `lich_hen_id` nên `buildLink` trả liên kết `LichHen`, không đi nhánh `Vi`; yêu cầu rút tiền không gửi thông báo cho Quản trị viên | WTB-11, WQL-01 | Pass (4 ca đỏ trước, xanh sau; nằm trong lượt 126 file, 1901 ca) | Ô liên kết `Vi` của Quản trị viên trỏ cố định tab nạp ví: thêm loại thông báo ví mới cho Quản trị viên thì phải xem lại |
 | 10/12/2026 | **Sửa lỗi nhóm D 15** (rà soát mã 10/12; Đại `MaxTrann` với Claude Code, Claude Sonnet 5.5; nhánh `fix/ra-soat-loi-nhom-b`, nền `8a99ea1`, chưa commit; API). Trung tâm thông báo đếm trước, trang vượt cuối không đọc danh sách (trước đây `page` rất lớn trả 500) | TTB-02, TTB-03 | Pass (đỏ trước, xanh sau). API: lint, build, unit 537 tệp (10.746 ca), tích hợp module đụng tới 53 tệp (582 ca) trên MySQL 8.4 tạm, e2e route đụng tới 21 tệp (189 ca) | Ca đơn vị TTB-02 cũ hỏi trang 2 khi tổng 7: đổi tổng giả thành 17, thêm ca trang vượt cuối |
+| 14/12/2026 | **notification X3 (#670) phần 2: kiểm tay và tổng kết scope** (Trung `junUTE` kiểm tay; Claude Code, Claude Opus 5.5 soạn tài liệu theo kết quả Trung báo; nhánh `docs/notification-x3-tong-ket`, từ `origin/main` `41607dc`). Chỉ tài liệu, không đổi mã. Trung chạy KTB-01…KTB-12 trên trình duyệt với DB riêng ở máy mình, không dùng DB `clinix`. CI `main` `b089ddf` (run 49246456577) xanh: đơn vị api 10.765 ca, tích hợp 4.000 ca, e2e 1.887 ca, web 11.281 ca, jscpd 2,28% dòng, gitleaks không thấy rò rỉ. D2 (Word 2.4) Đại đã làm xong (Trung báo). Cập nhật PLAN mục 10, bảng mục 2 và 2.1, dòng `docs/TRACKING.md`. | KTB-01…KTB-12 | 12 Pass | CI `main` `41607dc` (run 49268535637) đỏ một ca web WPF6-17 của booking (`payment-flow.test.tsx`), không thuộc scope này; commit liền trước xanh. Epic #655 do nhóm đóng sau khi PR này merge. |
 
 ## 2. Kết quả test theo use case (mã ở PLAN.md mục 7)
 
@@ -53,8 +54,8 @@ Nhật ký tiến độ riêng của scope #10 (mã nằm trong `apps/api/src/no
 | Bảo mật dữ liệu và log | BTB-01…BTB-07 | 7 | B2, B3, B4 | 7 Pass (BTB-02…BTB-05: B2; BTB-01, BTB-05 phần `notification/reminders`, BTB-06 phần nhắc lịch, BTB-07: B3; BTB-06 phần thư hoàn thành: B4 qua EMT-02) |
 | Đồng thời | CTB-01…CTB-07 | 7 | X2 | 7 Pass (X2, 25/11/2026, mỗi ca chạy một mình; 0 lần 1213, 1205, 503) |
 | Giao diện | WTB-01…WTB-17 | 17 | F1, F2, F3 | 17 Pass (WTB-01…WTB-05, WTB-16: F1; WTB-06…WTB-14, WTB-17: F2; WTB-15 và phần Admin của WTB-05: F3; 25/11/2026) |
-| Kiểm tay | KTB-01…KTB-12 | 12 | X3 | chưa chạy |
-| **Tổng** | | **131** | | **119 đã chạy, 119 Pass** |
+| Kiểm tay | KTB-01…KTB-12 | 12 | X3 | 12 Pass (Trung kiểm tay, 14/12/2026) |
+| **Tổng** | | **131** | | **131 đã chạy, 131 Pass** |
 
 Đột biến bắt buộc (PLAN 5.12): 24; **đã chạy đủ 24** (đột biến 8 đến 17 ở X3, 26/11/2026, mức đơn vị và tích hợp; đột biến 22, 23 ở B6, mức đơn vị; đột biến 20, 21 ở B5, 3 biến thể; đột biến 19 ở B4; đột biến 18 ở B1; đột biến 1 đến 7 ở B2, 9 biến thể; đột biến 24 phần thăm dò ở F1, 12 biến thể, phần trang ở F2, 14 biến thể gồm `POST read` hai lần và `dangerouslySetInnerHTML`): đều bị bắt. Bất biến IVN-01 đến IVN-05: đã viết (`notification/testing/notification-invariants.ts`), xanh sau mọi vòng của CTB-01…CTB-07 (X2).
 
@@ -62,20 +63,22 @@ Nhật ký tiến độ riêng của scope #10 (mã nằm trong `apps/api/src/no
 
 Điều kiện: Đại đã đồng ý và chạy `seed:catalog`, `seed:dev-accounts`, `seed:config-dev` (có mốc 2 giờ), `seed:notification-demo` trên DB được phép; hộp thư giả (không SMTP thật); cột "Kết quả" chỉ ghi Pass hay Fail kèm ghi chú thật, không đoán.
 
+**Lần chạy 14/12/2026:** Trung tự kiểm trên DB riêng ở máy mình, không dùng DB `clinix` (nên không cần chờ Đại đồng ý chạy seed): 12/12 Pass.
+
 | Mã | Việc kiểm | Vai trò, màn | Kết quả | Ghi chú |
 |---|---|---|---|---|
-| KTB-01 | Bệnh nhân đặt lịch ở một cửa sổ; cửa sổ kia (cùng Bệnh nhân) thấy chuông tăng trong 30 giây, không tải lại | Bệnh nhân, 2 cửa sổ | chưa chạy | |
-| KTB-02 | Mở một thông báo: số chưa đọc giảm, hàng hết đậm | Bệnh nhân | chưa chạy | |
-| KTB-03 | "Đánh dấu tất cả đã đọc": số về 0, tab "Chưa đọc" rỗng | Bệnh nhân | chưa chạy | |
-| KTB-04 | Lễ tân tiếp đón ⇒ Bác sĩ phụ trách nhận `LichHenDaTiepDon` | Lễ tân, Bác sĩ | chưa chạy | |
-| KTB-05 | Bác sĩ hoàn thành ca khám ⇒ Bệnh nhân nhận thông báo và thư (hộp thư giả) | Bác sĩ, Bệnh nhân | chưa chạy | |
-| KTB-06 | Bác sĩ gửi nghỉ phép ⇒ Bác sĩ nhận thông báo và thư, Quản trị viên chỉ thông báo; duyệt rồi từ chối (yêu cầu khác) cho đủ ba thư | Bác sĩ, Quản trị viên | chưa chạy | |
-| KTB-07 | Lịch mẫu `CLX-<ngày>-NTFD1` (seed) với mốc 2 giờ ⇒ thư nhắc tới hộp thư giả đúng MỘT lần | Bệnh nhân, hộp thư giả | chưa chạy | |
-| KTB-08 | Quản trị viên Toàn hệ thống và Chi nhánh thấy đúng thông báo của mình | Hai Quản trị viên | chưa chạy | |
-| KTB-09 | Hết phiên đăng nhập khi đang thăm dò: không vòng lặp lỗi, về đăng nhập | Bất kỳ | chưa chạy | |
-| KTB-10 | Phóng 125 phần trăm và màn 375 px: chuông, trang, panel dùng được | Bệnh nhân, Quản trị viên | chưa chạy | |
-| KTB-11 | Mất mạng rồi có mạng lại: chuông tiếp tục cập nhật | Bất kỳ | chưa chạy | |
-| KTB-12 | Bàn phím và tiêu điểm ở trang và panel chi tiết | Bất kỳ | chưa chạy | |
+| KTB-01 | Bệnh nhân đặt lịch ở một cửa sổ; cửa sổ kia (cùng Bệnh nhân) thấy chuông tăng trong 30 giây, không tải lại | Bệnh nhân, 2 cửa sổ | Pass | |
+| KTB-02 | Mở một thông báo: số chưa đọc giảm, hàng hết đậm | Bệnh nhân | Pass | |
+| KTB-03 | "Đánh dấu tất cả đã đọc": số về 0, tab "Chưa đọc" rỗng | Bệnh nhân | Pass | |
+| KTB-04 | Lễ tân tiếp đón ⇒ Bác sĩ phụ trách nhận `LichHenDaTiepDon` | Lễ tân, Bác sĩ | Pass | |
+| KTB-05 | Bác sĩ hoàn thành ca khám ⇒ Bệnh nhân nhận thông báo và thư (hộp thư giả) | Bác sĩ, Bệnh nhân | Pass | |
+| KTB-06 | Bác sĩ gửi nghỉ phép ⇒ Bác sĩ nhận thông báo và thư, Quản trị viên chỉ thông báo; duyệt rồi từ chối (yêu cầu khác) cho đủ ba thư | Bác sĩ, Quản trị viên | Pass | |
+| KTB-07 | Lịch mẫu `CLX-<ngày>-NTFD1` (seed) với mốc 2 giờ ⇒ thư nhắc tới hộp thư giả đúng MỘT lần | Bệnh nhân, hộp thư giả | Pass | |
+| KTB-08 | Quản trị viên Toàn hệ thống và Chi nhánh thấy đúng thông báo của mình | Hai Quản trị viên | Pass | |
+| KTB-09 | Hết phiên đăng nhập khi đang thăm dò: không vòng lặp lỗi, về đăng nhập | Bất kỳ | Pass | |
+| KTB-10 | Phóng 125 phần trăm và màn 375 px: chuông, trang, panel dùng được | Bệnh nhân, Quản trị viên | Pass | |
+| KTB-11 | Mất mạng rồi có mạng lại: chuông tiếp tục cập nhật | Bất kỳ | Pass | |
+| KTB-12 | Bàn phím và tiêu điểm ở trang và panel chi tiết | Bất kỳ | Pass | |
 
 ## 3. Quyết định đã chốt
 
@@ -167,7 +170,7 @@ Booking B15: `thong_bao` ghi trong giao dịch của lõi, chỉ nuốt 1062 đ�
 | payment, wallet | B1: chỉ đọc hằng ở file spec; không đổi mã | báo Đại biết khi thêm mã mới ở hai module này | không cần xác nhận |
 | waitlist (sau chat), chat (#11) | thông báo mời, kết quả, tin nhắn mới | chừa chỗ ở danh mục (DMS-13); khi có mã thì khai và (nếu có thư) thêm `MAIL_EVENTS` | `[CHỜ waitlist]` (không chặn); chat **xong** ở chat B6 (27/11/2026): `TinNhanMoi` không thư nên `MAIL_EVENTS` không đổi, ca TBC-07; ghi ở chat D1 (28/11/2026) |
 | search | `PublicHeader` (chuông cho Bệnh nhân đang đặt lịch) | không làm (Q10) | ghi nợ 272 |
-| Đại (GitHub) | nhãn `module:notification`, milestone `notification`, Epic, script sinh issue; seed demo (X3); sửa Word (D2) | Q18: đã đồng ý tên, **phiên kiểm có script tự tạo nhãn và milestone**; Q16: chưa có Excel | nhãn, milestone: phiên kiểm; còn lại chờ |
+| Đại (GitHub) | nhãn `module:notification`, milestone `notification`, Epic, script sinh issue; seed demo (X3); sửa Word (D2) | Q18: đã đồng ý tên, **phiên kiểm có script tự tạo nhãn và milestone**; Q16: chưa có Excel | nhãn, milestone: phiên kiểm; D2 xong (Trung báo 14/12/2026); kiểm tay X3 dùng DB riêng của Trung nên không cần seed lên DB `clinix` |
 
 ## 6. Số đo thật (PLAN.md mục 5.12, task X1; **tiêu chí đặt TRƯỚC khi chạy, không đổi sau khi thấy số**; đo 25/11/2026)
 
