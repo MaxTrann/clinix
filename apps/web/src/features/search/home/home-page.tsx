@@ -1,6 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useSelectedBranch } from '../../../shared/branch-selection';
 import { EmptyState } from '../../../shared/ui/empty-state';
 import { ErrorState } from '../../../shared/ui/error-state';
@@ -23,12 +23,31 @@ import { HeroSuggestions } from './hero-suggestions';
 export const HOME_PREVIEW_SIZE = 8;
 const container = PUBLIC_CONTAINER;
 
+// Nút sắp xếp "bác sĩ nổi bật" nằm trên URL (Đại chốt 14/12/2026, góp ý của người dùng thử: bấm Back từ trang bác sĩ phải về đúng lựa chọn). `kinhNghiem` là mặc định nên không ghi.
+// Khoá `sapXep` trùng tên với khoá của `/bac-si` nhưng là hai trang độc lập với bộ giá trị khác nhau: liên kết đi từ Trang chủ sang `/bac-si` KHÔNG kèm khoá này. Giá trị lạ thì về mặc định.
+const SORT_PARAM = 'sapXep';
+type HomeSort = 'kinhNghiem' | 'danhGiaCao';
+const DEFAULT_HOME_SORT: HomeSort = 'kinhNghiem';
+
 // `handbookSlot`: khối "Cẩm nang sức khỏe" do module article cung cấp, `router/routes.tsx` truyền vào (article F2, T13): `features/*` không import chéo nhau.
 // Không truyền ⇒ trang chủ không có khối nào về cẩm nang (ca `TCH-02`). Khối tự ẩn khi tải, lỗi hay rỗng.
 export function HomePage({ handbookSlot }: { handbookSlot?: ReactNode } = {}) {
   const { selection } = useSelectedBranch();
   const branchId = selection?.chiNhanhId ?? null;
-  const [sort, setSort] = useState<'kinhNghiem' | 'danhGiaCao'>('kinhNghiem');
+  const [params, setParams] = useSearchParams();
+  const sort: HomeSort =
+    params.get(SORT_PARAM) === 'danhGiaCao' ? 'danhGiaCao' : DEFAULT_HOME_SORT;
+  // `replace`: không thêm mục lịch sử cho mỗi lần bấm; các khoá khác trên URL giữ nguyên
+  const setSort = (value: HomeSort) =>
+    setParams(
+      (previous) => {
+        const next = new URLSearchParams(previous);
+        if (value === DEFAULT_HOME_SORT) next.delete(SORT_PARAM);
+        else next.set(SORT_PARAM, value);
+        return next;
+      },
+      { replace: true },
+    );
   const carousel = useRef<HTMLUListElement>(null);
   const overview = useRemote(getOverview, []);
   const groups = useRemote(

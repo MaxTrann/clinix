@@ -1,4 +1,11 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { createAppRoutes } from '../../../../router/routes';
@@ -110,6 +117,65 @@ describe('route "Lịch hẹn của tôi"', () => {
     expect(router.state.historyAction).toBe('REPLACE');
     expect(pageHeading()).toBeNull();
     expect(list.callsTo('/patient/appointments')).toHaveLength(0);
+  });
+});
+
+// Bộ lọc trên URL là lựa chọn không cá nhân (mã trạng thái, `BanThan`, id số, trang): URL không nằm trong phiên, nên quyền vẫn do cổng vai trò và token (Đại chốt 14/12/2026)
+const FILTERED_URL = `${PATIENT_APPOINTMENTS_PATH}?trangThai=DaHuy&hoSoNguoiThanId=BanThan&trang=2`;
+
+describe('URL có bộ lọc và quyền truy cập', () => {
+  it('LHL-35 khách chưa đăng nhập dán URL có bộ lọc ⇒ về /dang-nhap bằng replace, không gọi API; URL cũ nằm trong `state.from` để quay lại sau đăng nhập', async () => {
+    setAuthState({ status: 'unauthenticated' });
+    const router = renderAt(FILTERED_URL);
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/dang-nhap'),
+    );
+    expect(router.state.historyAction).toBe('REPLACE');
+    expect(router.state.location.state).toMatchObject({ from: FILTERED_URL });
+    expect(pageHeading()).toBeNull();
+    expect(list.callsTo('/patient/appointments')).toHaveLength(0);
+  });
+
+  it.each(['LeTan', 'BacSi', 'QuanTriVien'] as const)(
+    'LHL-35 %s mở URL có bộ lọc của Bệnh nhân ⇒ 404 như khi không có bộ lọc, không gọi API danh sách',
+    async (vaiTro) => {
+      signedInAs(vaiTro);
+      renderAt(FILTERED_URL);
+
+      expect(
+        await screen.findByRole('heading', { name: 'Không tìm thấy trang' }),
+      ).toBeInTheDocument();
+      expect(pageHeading()).toBeNull();
+      expect(list.callsTo('/patient/appointments')).toHaveLength(0);
+    },
+  );
+
+  it('LHL-35 Bệnh nhân mở URL có bộ lọc ⇒ bộ lọc có trong yêu cầu; người vào sau bằng đường dẫn trần KHÔNG thấy bộ lọc nào của người trước', async () => {
+    signedInAs('BenhNhan');
+    const first = renderAt(FILTERED_URL);
+    await screen.findByRole('heading', { level: 1, name: LIST_TEXT.title });
+    expect(first.state.location.search).toBe(
+      '?trangThai=DaHuy&hoSoNguoiThanId=BanThan&trang=2',
+    );
+    const firstCall = list.callsTo('/patient/appointments')[0];
+    expect(firstCall.query).toMatchObject({
+      trangThai: 'DaHuy',
+      hoSoNguoiThanId: 'BanThan',
+    });
+
+    // Người trước thoát (gỡ trang, xoá phiên); người sau đăng nhập rồi mở danh sách trần
+    cleanup();
+    resetAuthForTest();
+    list.requests.length = 0;
+    signedInAs('BenhNhan');
+    const second = renderAt(PATIENT_APPOINTMENTS_PATH);
+    await screen.findByRole('heading', { level: 1, name: LIST_TEXT.title });
+    expect(second.state.location.search).toBe('');
+    expect(list.callsTo('/patient/appointments')).toHaveLength(1);
+    expect(list.callsTo('/patient/appointments')[0].query).toEqual({
+      page: '1',
+    });
   });
 });
 

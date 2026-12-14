@@ -663,9 +663,9 @@ describe('chỉ đọc, trợ năng', () => {
     }
   });
 
-  // Từ khoá và bộ lọc là dữ liệu cá nhân (mã lịch, tên người thân): chỉ ở bộ nhớ của trang (Đại duyệt 12/11/2026, câu (e)); URL vào lịch sử trình duyệt,
-  // `Referer` và log truy cập của nginx
-  it('LHL-19 lọc, tìm, chuyển trang KHÔNG ghi `localStorage`, `sessionStorage`, cookie và KHÔNG đổi URL (không có `q` hay bộ lọc trên URL)', async () => {
+  // Từ khoá `q` là dữ liệu cá nhân (mã lịch, tên người thân): chỉ ở bộ nhớ của trang, không lên URL (vào lịch sử trình duyệt, `Referer` và log truy cập của nginx), không kho trình duyệt
+  // (Đại duyệt 12/11/2026, câu (e); giữ nguyên khi Đại chốt 14/12/2026 đưa phần bộ lọc lên URL: thẻ, hồ sơ, bác sĩ, ngày, trang)
+  it('LHL-19 lọc, tìm, chuyển trang KHÔNG ghi `localStorage`, `sessionStorage`, cookie; gõ và áp dụng `q` KHÔNG đổi URL (bộ lọc có trên URL, `q` không)', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     const { api } = renderListPage({
       before: (api) => {
@@ -684,6 +684,12 @@ describe('chỉ đọc, trợ năng', () => {
     fireEvent.change(field('Người khám'), { target: { value: 'BanThan' } });
     fireEvent.change(field('Bác sĩ'), { target: { value: '5' } });
     fireEvent.change(field('Từ ngày'), { target: { value: '2026-10-01' } });
+    await waitFor(() =>
+      expect(currentUrl()).toBe(
+        `${LIST_PATH}?trangThai=HoanThanh&hoSoNguoiThanId=BanThan&bacSiId=5&tuNgay=2026-10-01`,
+      ),
+    );
+    const urlWithoutKeyword = currentUrl();
     typeSearch('nguyen');
     fireEvent.keyDown(searchBox(), { key: 'Enter' });
     await waitFor(() =>
@@ -694,7 +700,8 @@ describe('chỉ đọc, trợ năng', () => {
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
     expect(document.cookie).toBe('');
-    expect(currentUrl()).toBe(LIST_PATH);
+    expect(currentUrl()).toBe(urlWithoutKeyword);
+    expect(currentUrl()).not.toContain('nguyen');
     expect(window.location.search).toBe('');
   });
 

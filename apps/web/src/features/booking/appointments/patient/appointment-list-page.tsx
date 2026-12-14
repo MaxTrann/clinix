@@ -8,8 +8,8 @@ import { useAppointmentList } from './use-appointment-list';
 import { useFilterOptions } from './use-filter-options';
 
 // Trang "Lịch hẹn của tôi" của Bệnh nhân (booking F1; Figma `411:2`): tiêu đề và nút `Đặt lịch khám`, ô tìm và năm bộ lọc, thẻ lọc trạng thái có số đếm,
-// bảng, chuyển trang. h1 luôn hiện, kể cả khi đang tải hay lỗi. Chỉ ĐỌC dữ liệu (GET): không gọi API ghi. Bộ lọc chỉ ở bộ nhớ của trang, không ở URL
-// hay kho trình duyệt. Nút `Chi tiết` vô hiệu tới F2.
+// bảng, chuyển trang. h1 luôn hiện, kể cả khi đang tải hay lỗi. Chỉ ĐỌC dữ liệu (GET): không gọi API ghi. Thẻ trạng thái, năm ô lọc và trang nằm trên URL (Đại chốt 14/12/2026);
+// ô tìm chữ `q` chỉ ở bộ nhớ của trang, không ở URL hay kho trình duyệt. Nút `Chi tiết` vô hiệu tới F2.
 export function AppointmentListPage() {
   const list = useAppointmentList();
   const options = useFilterOptions();

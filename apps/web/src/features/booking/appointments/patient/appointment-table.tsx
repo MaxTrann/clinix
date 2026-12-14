@@ -13,7 +13,13 @@ import { detailLinkSuffix, LIST_TEXT } from './list-messages';
 const HEADER_CELL = 'px-3.5 py-2.5 text-xs font-semibold text-gray-700';
 const BODY_CELL = 'px-3.5 py-3 align-middle';
 
-function AppointmentRow({ appointment }: { appointment: PatientAppointment }) {
+function AppointmentRow({
+  appointment,
+  listSearch,
+}: {
+  appointment: PatientAppointment;
+  listSearch: string;
+}) {
   const { nguoiKham } = appointment;
   return (
     <tr className="border-t border-gray-100">
@@ -48,9 +54,11 @@ function AppointmentRow({ appointment }: { appointment: PatientAppointment }) {
         <StatusChip status={appointment.trangThai} />
       </td>
       <td className={BODY_CELL}>
-        {/* F2 bật liên kết tới trang chi tiết. Tên truy cập kèm mã lịch hẹn để các liên kết `Chi tiết` trong bảng phân biệt được với nhau */}
+        {/* F2 bật liên kết tới trang chi tiết. Tên truy cập kèm mã lịch hẹn để các liên kết `Chi tiết` trong bảng phân biệt được với nhau. `state.listSearch` (chỉ bộ lọc đã kiểm, KHÔNG có `q`)
+            để `Lịch hẹn của tôi` ở trang chi tiết khôi phục đúng bộ lọc và trang (Đại chốt 14/12/2026) */}
         <Link
           to={patientAppointmentDetailPath(appointment.maLichHen)}
+          state={{ listSearch }}
           className="inline-block rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
         >
           {LIST_TEXT.detail}
@@ -67,8 +75,10 @@ function AppointmentRow({ appointment }: { appointment: PatientAppointment }) {
 // ngang trong vùng có tên và nhận Tab. `appointments` đã theo thứ tự API trả (mới nhất trước khi không có `nhom`).
 export function AppointmentTable({
   appointments,
+  listSearch,
 }: {
   appointments: readonly PatientAppointment[];
+  listSearch: string;
 }) {
   const { columns } = LIST_TEXT;
   return (
@@ -108,6 +118,7 @@ export function AppointmentTable({
             <AppointmentRow
               key={appointment.maLichHen}
               appointment={appointment}
+              listSearch={listSearch}
             />
           ))}
         </tbody>

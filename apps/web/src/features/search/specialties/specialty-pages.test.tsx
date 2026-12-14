@@ -1,4 +1,11 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { createAppRoutes } from '../../../router/routes';
@@ -11,6 +18,7 @@ import { fakeMatchMedia } from '../../../test/fake-match-media';
 import { resetAuthForTest } from '../../auth/auth-session';
 import { setAuthState } from '../../auth/auth-store';
 import type { SpecialtyDetail, SpecialtySummary } from '../api/search-types';
+import { DOCTOR_EMPTY_MESSAGE } from '../doctors/doctor-results';
 import { SPECIALTY_EMPTY_MESSAGE } from './specialty-list-page';
 import { FOOTER_SPECIALTY_COUNT } from '../shell/public-footer';
 import { SPECIALTY_NOT_FOUND_MESSAGE } from './specialty-detail-page';
@@ -219,8 +227,8 @@ describe('Trang Chuyên khoa', () => {
     const box = screen.getByRole('searchbox', { name: 'Tìm chuyên khoa' });
     fireEvent.change(box, { target: { value: 't' } });
     fireEvent.change(box, { target: { value: 'tim' } });
-    // Đang tải thì danh sách tạm ẩn: chờ đến khi kết quả cuối (chỉ còn Tim mạch) hiện ra
-    await vi.waitFor(() => {
+    // Đang tải thì danh sách tạm ẩn: chờ đến khi kết quả cuối (chỉ còn Tim mạch) hiện ra. Dùng `waitFor` của Testing Library (không phải `vi.waitFor`) để các cập nhật rơi vào lúc chờ (hẹn giờ 300 ms, ghi URL, tải xong) nằm trong khoảng chờ của nó, không báo thiếu `act`
+    await waitFor(() => {
       expect(screen.getByText('Tim mạch')).toBeInTheDocument();
       expect(screen.queryByText('Nhi khoa')).not.toBeInTheDocument();
     });
@@ -337,5 +345,167 @@ describe('Trang Chi tiết chuyên khoa', () => {
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Đã có lỗi xảy ra');
     expect(screen.queryByText(SPECIALTY_NOT_FOUND_MESSAGE)).toBeNull();
+  });
+});
+
+// Chữ tìm nằm trên URL (Đại chốt 14/12/2026, góp ý của người dùng thử: bấm Back từ trang chi tiết phải về đúng chữ đã tìm). Mã TCK-11 là [đề xuất]. Từ khoá không phải dữ liệu cá nhân.
+// Hook dùng chung `use-url-keyword.ts`: chữ đã chuẩn hoá (cắt hai đầu, tối đa 100 ký tự như API) ghi bằng `replace` sau 300 ms, không ghi từng phím.
+const specialtyQueries = () =>
+  calls
+    .filter((call) => /\/public\/specialties(\?|$)/.test(call.url))
+    .map((call) => new URL(call.url, 'http://x').searchParams.get('q'));
+
+// Chờ URL đã ghi chữ tìm VÀ danh sách đã tải xong theo chữ đó, trong MỘT lần chờ: kết thúc ca ngay khi URL đổi thì lần tải theo chữ mới rơi ngoài `act` và React báo thiếu `act` (chập chờn theo tốc độ máy)
+async function settledAt(
+  router: ReturnType<typeof renderAt>,
+  search: string,
+  q: string | null,
+) {
+  await waitFor(() => {
+    expect(router.state.location.search).toBe(search);
+    expect(specialtyQueries().at(-1)).toBe(q);
+    expect(screen.queryAllByRole('status')).toHaveLength(0);
+  });
+}
+
+describe('Trang Chuyên khoa: chữ tìm trên URL', () => {
+  it('TCK-11 mở thẳng `?q=` ⇒ ô hiện đúng chữ, MỘT lần tải đầu đã mang `q` (không có lần tải `q` rỗng trước), danh sách đúng', async () => {
+    renderAt('/chuyen-khoa?q=tim');
+    expect(await screen.findByText('Tim mạch')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toHaveValue('tim');
+    expect(specialtyQueries()).toEqual(['tim']);
+  });
+
+  it('TCK-11 gõ ⇒ KHÔNG ghi từng phím: ba lần gõ liên tiếp chỉ ghi URL MỘT lần, bằng replace, sau khi ngừng gõ; xoá chữ thì khoá `q` biến mất', async () => {
+    const router = renderAt('/chuyen-khoa');
+    await screen.findByText('Nhi khoa');
+    let changes = 0;
+    let lastKey = router.state.location.key;
+    router.subscribe((state) => {
+      if (state.location.key !== lastKey) {
+        lastKey = state.location.key;
+        changes += 1;
+      }
+    });
+    const box = screen.getByRole('searchbox');
+    fireEvent.change(box, { target: { value: 't' } });
+    fireEvent.change(box, { target: { value: 'ti' } });
+    fireEvent.change(box, { target: { value: 'tim' } });
+    // Chưa ngừng gõ đủ lâu: URL chưa đổi
+    expect(router.state.location.search).toBe('');
+    await settledAt(router, '?q=tim', 'tim');
+    expect(changes).toBe(1);
+    expect(router.state.historyAction).toBe('REPLACE');
+
+    fireEvent.change(box, { target: { value: '' } });
+    await settledAt(router, '', null);
+    expect(router.state.historyAction).toBe('REPLACE');
+    expect(changes).toBe(2);
+  });
+
+  it('TCK-11 chữ được chuẩn hoá: khoảng trắng hai đầu bị cắt; quá 100 ký tự bị cắt còn 100 (cả URL lẫn truy vấn); chữ chỉ toàn khoảng trắng coi như không có', async () => {
+    const router = renderAt('/chuyen-khoa');
+    await screen.findByText('Nhi khoa');
+    const box = screen.getByRole('searchbox');
+
+    fireEvent.change(box, { target: { value: '  tim  ' } });
+    await settledAt(router, '?q=tim', 'tim');
+    expect(specialtyQueries().at(-1)).toBe('tim');
+
+    fireEvent.change(box, { target: { value: 'a'.repeat(150) } });
+    await settledAt(router, `?q=${'a'.repeat(100)}`, 'a'.repeat(100));
+    expect(specialtyQueries().at(-1)).toBe('a'.repeat(100));
+
+    fireEvent.change(box, { target: { value: '   ' } });
+    await settledAt(router, '', null);
+  });
+
+  it('TCK-11 `?q=` chỉ toàn khoảng trắng ⇒ coi như không có: ô trống và không có truy vấn mang `q`', async () => {
+    renderAt('/chuyen-khoa?q=%20%20');
+    await screen.findByText('Nhi khoa');
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(specialtyQueries().filter((q) => q !== null)).toEqual([]);
+  });
+
+  it('TCK-11 `?q=` dài 150 ký tự ⇒ ô và truy vấn chỉ giữ 100 ký tự đầu (API từ chối chữ dài hơn)', async () => {
+    renderAt(`/chuyen-khoa?q=${'b'.repeat(150)}`);
+    await screen.findByRole('searchbox');
+    expect(screen.getByRole('searchbox')).toHaveValue('b'.repeat(100));
+    expect(specialtyQueries().filter((q) => q !== null)).toEqual([
+      'b'.repeat(100),
+    ]);
+  });
+
+  it('TCK-11 các khoá khác trên URL giữ nguyên khi đổi chữ tìm', async () => {
+    const router = renderAt('/chuyen-khoa?tuNguon=zalo');
+    await screen.findByText('Nhi khoa');
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'tim' },
+    });
+    await settledAt(router, '?tuNguon=zalo&q=tim', 'tim');
+  });
+
+  it('TCK-11 chữ tìm chỉ ở URL: không ghi `sessionStorage` và cookie; `localStorage` chỉ có khoá chi nhánh đang chọn', async () => {
+    const router = renderAt('/chuyen-khoa');
+    await screen.findByText('Nhi khoa');
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'tim' },
+    });
+    await settledAt(router, '?q=tim', 'tim');
+    expect(Object.keys(window.localStorage)).toEqual([STORAGE_KEY]);
+    expect(window.sessionStorage.length).toBe(0);
+    expect(document.cookie).toBe('');
+  });
+
+  it.each([
+    ['nút "Quay lại" ở trang chi tiết', 'button'],
+    ['nút Back của trình duyệt', 'navigate'],
+  ])(
+    'TCK-11 tìm, vào chi tiết rồi quay lại bằng %s ⇒ ô còn chữ đã tìm, URL còn `?q=`, danh sách theo chữ đó',
+    async (_name, how) => {
+      const router = renderAt('/chuyen-khoa');
+      await screen.findByText('Nhi khoa');
+      fireEvent.change(screen.getByRole('searchbox'), {
+        target: { value: 'tim' },
+      });
+      await settledAt(router, '?q=tim', 'tim');
+      fireEvent.click(await screen.findByRole('link', { name: /Tim mạch/ }));
+      // Chờ trang chi tiết hiện đủ trong MỘT lần chờ: nút "Quay lại", danh sách bác sĩ (API giả trả rỗng) và danh sách chi nhánh của ô lọc, hai lần tải song song của phần bác sĩ. Chờ từng thứ riêng thì lần cập nhật cuối rơi vào lượt xả thêm của `findBy` (test/setup.ts) và React báo thiếu `act`
+      await waitFor(() => {
+        expect(screen.getByRole('link', { name: 'Quay lại' })).toBeVisible();
+        expect(screen.getByText(DOCTOR_EMPTY_MESSAGE)).toBeVisible();
+        expect(
+          screen.getAllByRole('option', { name: BRANCH.ten }).length,
+        ).toBeGreaterThan(0);
+      });
+      expect(router.state.location.pathname).toMatch(/^\/chuyen-khoa\/\d+$/);
+
+      if (how === 'button') {
+        fireEvent.click(screen.getByRole('link', { name: 'Quay lại' }));
+      } else {
+        await act(async () => {
+          await router.navigate(-1);
+        });
+      }
+      expect(await screen.findByText('Tim mạch')).toBeInTheDocument();
+      expect(router.state.location.pathname).toBe('/chuyen-khoa');
+      expect(router.state.location.search).toBe('?q=tim');
+      expect(screen.getByRole('searchbox')).toHaveValue('tim');
+      expect(specialtyQueries().at(-1)).toBe('tim');
+    },
+  );
+
+  it('TCK-11 "Xoá bộ lọc" làm sạch URL, xoá ô tìm; chỉ MỘT lần tải thêm và không mang `q`', async () => {
+    const router = renderAt('/chuyen-khoa?q=zzz');
+    expect(
+      await screen.findByText(SPECIALTY_EMPTY_MESSAGE),
+    ).toBeInTheDocument();
+    const before = specialtyQueries().length;
+
+    fireEvent.click(screen.getByRole('button', { name: 'Xoá bộ lọc' }));
+    expect(await screen.findByText('Nhi khoa')).toBeInTheDocument();
+    await settledAt(router, '', null);
+    expect(screen.getByRole('searchbox')).toHaveValue('');
+    expect(specialtyQueries().slice(before)).toEqual([null]);
   });
 });
