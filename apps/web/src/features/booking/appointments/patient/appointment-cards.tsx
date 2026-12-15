@@ -44,7 +44,13 @@ function CardLine({
 // Một lịch hẹn dạng thẻ (HD-01; Đại 02/12/2026, dáng theo Make Đại chốt 03/12/2026): ngày và giờ hai dòng cạnh chip trạng thái; bác sĩ · chuyên khoa;
 // người khám với quan hệ ở dòng dưới; giá và cọc; chân thẻ gồm mã lịch và nút `Chi tiết`. Bố cục theo mã Make `PatientAppointmentsPage`; chữ giống
 // bảng và trang Tổng quan. Dữ liệu dài viết liền phải xuống dòng, không đẩy tràn ngang.
-function AppointmentCard({ appointment }: { appointment: PatientAppointment }) {
+function AppointmentCard({
+  appointment,
+  listSearch,
+}: {
+  appointment: PatientAppointment;
+  listSearch: string;
+}) {
   const { nguoiKham, tienCoc } = appointment;
   return (
     <li className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 text-sm break-words">
@@ -96,6 +102,7 @@ function AppointmentCard({ appointment }: { appointment: PatientAppointment }) {
         </p>
         <Link
           to={patientAppointmentDetailPath(appointment.maLichHen)}
+          state={{ listSearch }}
           className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-gray-200 px-4 font-medium text-gray-700 hover:bg-gray-50"
         >
           {LIST_TEXT.detail}
@@ -111,8 +118,10 @@ function AppointmentCard({ appointment }: { appointment: PatientAppointment }) {
 // Danh sách thẻ cho màn dưới 768 px; từ 768 px là bảng (`appointment-table.tsx`). Cùng tên vùng với bảng. Không cuộn ngang nên vùng không nhận Tab.
 export function AppointmentCards({
   appointments,
+  listSearch,
 }: {
   appointments: readonly PatientAppointment[];
+  listSearch: string;
 }) {
   return (
     <div role="region" aria-label={LIST_TEXT.resultsRegion}>
@@ -121,6 +130,7 @@ export function AppointmentCards({
           <AppointmentCard
             key={appointment.maLichHen}
             appointment={appointment}
+            listSearch={listSearch}
           />
         ))}
       </ul>

@@ -13,6 +13,7 @@ import {
   subscribeChatMessages,
   useChatConnectionStatus,
 } from '../realtime/chat-connection';
+import { notifyChatUnreadChanged } from '../unread/chat-unread-signal';
 import { sendErrorMessage } from './chat-format';
 import { CHAT_LIVE_RESYNC_MS, CHAT_REFRESH_MS } from './use-conversation-list';
 
@@ -319,6 +320,9 @@ export function useMessageThread(
       lastMarked.current = latestId;
       markConversationRead(hoiThoaiId, latestId)
         .then(() => {
+          // Máy chủ đã nhận mốc: số ở menu và bong bóng hỏi lại ngay (L-04). KHÔNG phụ thuộc `active`: người dùng đã chuyển hội thoại thì dòng danh sách
+          // của hội thoại này không còn là việc của khung nữa, nhưng số chưa đọc của cả tài khoản vẫn đã đổi trên máy chủ.
+          notifyChatUnreadChanged();
           if (active.current) onRead();
         })
         .catch(() => {

@@ -87,9 +87,15 @@ export function AppointmentResults({
         {data.items.length === 0 ? (
           <EmptyList list={list} />
         ) : asTable ? (
-          <AppointmentTable appointments={data.items} />
+          <AppointmentTable
+            appointments={data.items}
+            listSearch={list.listSearch}
+          />
         ) : (
-          <AppointmentCards appointments={data.items} />
+          <AppointmentCards
+            appointments={data.items}
+            listSearch={list.listSearch}
+          />
         )}
         <ListPagination
           page={list.page}

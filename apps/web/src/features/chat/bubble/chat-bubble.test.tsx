@@ -23,6 +23,7 @@ import { LOGIN_PATH, REGISTER_PATH, type VaiTro } from '../../auth';
 import { resetAuthForTest } from '../../auth/auth-session';
 import { setAuthState } from '../../auth/auth-store';
 import {
+  apiError,
   cleanUpFakeChatApi,
   installFakeChatApi,
   message,
@@ -360,6 +361,59 @@ describe('bong bóng Tin nhắn — Bệnh nhân', () => {
     expect(
       within(panel()).getByRole('heading', { name: 'Lễ tân · Thủ Đức' }),
     ).toBeInTheDocument();
+  });
+
+  it('WCH-21 CBB-14 số trên bong bóng cũng làm mới NGAY sau khi mở hội thoại chưa đọc (`POST …/read` xong ⇒ một lời gọi `/chat/unread-count`, đồng hồ không tiến 30 giây); đánh dấu đọc lỗi thì không làm mới', async () => {
+    setSelectedBranch({ chiNhanhId: '2', nguon: 'NguoiDung' });
+    api.seedBranchStart('2', 'Thủ Đức');
+    api.seed('7', {
+      row: { soTinChuaDoc: 1 },
+      messages: [message({ id: '100', noiDung: 'Chào bạn' })],
+    });
+    api.seed('8', {
+      row: {
+        soTinChuaDoc: 1,
+        doiTac: { vaiTro: 'BacSi', tenHienThi: 'BS. Lê Minh' },
+      },
+      head: { doiTac: { vaiTro: 'BacSi', tenHienThi: 'BS. Lê Minh' } },
+      messages: [message({ id: '200', noiDung: 'Mời bạn tái khám' })],
+    });
+    const unreadCalls = () => api.callsTo('GET', '/chat/unread-count');
+    const readCalls = (id: string) =>
+      api.callsTo('POST', `/chat/conversations/${id}/read`);
+    api.replyNext('GET /chat/unread-count', {
+      body: { soHoiThoaiChuaDoc: 2 },
+    });
+    await renderAt('/');
+    expect(bubble()).toHaveAccessibleName(bubbleLabel(2));
+    fireEvent.click(bubble());
+    await flush();
+    expect(unreadCalls()).toHaveLength(1);
+
+    // Hội thoại 7: đọc xong ⇒ làm mới ngay, số trên bong bóng đổi 2 ⇒ 1
+    api.replyNext('GET /chat/unread-count', { body: { soHoiThoaiChuaDoc: 1 } });
+    fireEvent.click(chip(/BS\. Trần Bình/));
+    await flush();
+    expect(readCalls('7')).toHaveLength(1);
+    expect(unreadCalls()).toHaveLength(2);
+    expect(bubble()).toHaveAccessibleName(bubbleLabel(1));
+    expect(Date.now()).toBe(new Date('2026-11-29T03:00:00.000Z').getTime());
+
+    // Hội thoại 8: đánh dấu đọc lỗi ⇒ không làm mới, số giữ nguyên
+    api.replyNext(
+      'POST /chat/conversations/8/read',
+      apiError(500, 'LOI_HE_THONG'),
+    );
+    fireEvent.click(chip(/BS\. Lê Minh/));
+    await flush();
+    expect(readCalls('8')).toHaveLength(1);
+    expect(unreadCalls()).toHaveLength(2);
+    expect(bubble()).toHaveAccessibleName(bubbleLabel(1));
+
+    // Đóng bảng trước khi hết ca: `afterEach` đặt lại kho bảng nổi khi cây còn gắn và bảng còn mở thì React in cảnh báo act (như CBB-05 đến CBB-08)
+    fireEvent.keyDown(panel(), { key: 'Escape' });
+    await flush();
+    expect(screen.queryByRole('dialog', { name: 'Tin nhắn' })).toBeNull();
   });
 
   it('CBB-09 Esc đóng bảng, trả tiêu điểm về bong bóng', async () => {

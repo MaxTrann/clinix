@@ -1,11 +1,13 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
   waitFor,
   within,
 } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, createMemoryRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import * as api from '../api/search-service';
 import type { DoctorItem, SpecialtySummary } from '../api/search-types';
 import {
@@ -651,4 +653,122 @@ it('UIS-07 (search F14, G3): khối quy trình theo Figma 257:849: nút "Đặt 
     expect(step.querySelector('.size-10')).toHaveClass('rounded-[13.375px]');
     expect(step.querySelector('p')).toHaveClass('leading-relaxed');
   }
+});
+
+// Nút sắp xếp "bác sĩ nổi bật" nằm trên URL (Đại chốt 14/12/2026, góp ý của người dùng thử: bấm Back từ trang bác sĩ phải về đúng lựa chọn). Mã TCH-03 là [đề xuất].
+// `sapXep` của Trang chủ chỉ nhận `kinhNghiem` (mặc định, không ghi) và `danhGiaCao`; `/bac-si` cũng có khoá `sapXep` nhưng bộ giá trị khác và là trang độc lập.
+function openHomeAt(path: string) {
+  const router = createMemoryRouter(
+    [
+      { path: '/', element: <HomePage /> },
+      { path: '/bac-si', element: <p>Trang đội ngũ bác sĩ</p> },
+      { path: '/bac-si/:bacSiId', element: <p>Trang chi tiết bác sĩ</p> },
+    ],
+    { initialEntries: ['/trang-truoc', path], initialIndex: 1 },
+  );
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+const doctorSorts = () =>
+  vi.mocked(api.getDoctors).mock.calls.map((call) => call[0].sapXep);
+
+describe('sắp xếp bác sĩ nổi bật trên URL', () => {
+  it('TCH-03 bấm "Được yêu thích" ghi `?sapXep=danhGiaCao` bằng replace; bấm "Nhiều kinh nghiệm" (mặc định) thì URL sạch', async () => {
+    const router = openHomeAt('/');
+    await screen.findByText('BS. Bác sĩ mẫu');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Được yêu thích' }));
+    await waitFor(() =>
+      expect(router.state.location.search).toBe('?sapXep=danhGiaCao'),
+    );
+    expect(router.state.historyAction).toBe('REPLACE');
+    expect(doctorSorts().at(-1)).toBe('danhGiaCao');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nhiều kinh nghiệm' }));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    expect(router.state.historyAction).toBe('REPLACE');
+    expect(doctorSorts().at(-1)).toBe('kinhNghiem');
+  });
+
+  it('TCH-03 mở thẳng `?sapXep=danhGiaCao` ⇒ lần tải đầu đã sắp theo đánh giá, nút đang chọn đúng', async () => {
+    openHomeAt('/?sapXep=danhGiaCao');
+    await screen.findByText('BS. Bác sĩ mẫu');
+
+    expect(doctorSorts()).toEqual(['danhGiaCao']);
+    expect(
+      screen.getByRole('button', { name: 'Được yêu thích' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByRole('button', { name: 'Nhiều kinh nghiệm' }),
+    ).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it.each([
+    ['giá trị của `/bac-si` (`giaTangDan`)', '/?sapXep=giaTangDan'],
+    ['sai chữ hoa thường (`danhgiacao`)', '/?sapXep=danhgiacao'],
+    ['rỗng', '/?sapXep='],
+    ['`kinhNghiem` viết rõ', '/?sapXep=kinhNghiem'],
+  ])('TCH-03 %s ⇒ về mặc định `kinhNghiem`', async (_name, path) => {
+    openHomeAt(path);
+    await screen.findByText('BS. Bác sĩ mẫu');
+
+    expect(doctorSorts()).toEqual(['kinhNghiem']);
+    expect(
+      screen.getByRole('button', { name: 'Nhiều kinh nghiệm' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('TCH-03 các khoá khác trên URL giữ nguyên khi đổi sắp xếp', async () => {
+    const router = openHomeAt('/?tuNguon=zalo&sapXep=danhGiaCao');
+    await screen.findByText('BS. Bác sĩ mẫu');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Nhiều kinh nghiệm' }));
+    await waitFor(() =>
+      expect(router.state.location.search).toBe('?tuNguon=zalo'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Được yêu thích' }));
+    await waitFor(() =>
+      expect(router.state.location.search).toBe(
+        '?tuNguon=zalo&sapXep=danhGiaCao',
+      ),
+    );
+  });
+
+  it('TCH-03 chọn "Được yêu thích", vào bác sĩ rồi Back ⇒ Trang chủ vẫn đang sắp theo đánh giá', async () => {
+    const router = openHomeAt('/');
+    await screen.findByText('BS. Bác sĩ mẫu');
+    fireEvent.click(screen.getByRole('button', { name: 'Được yêu thích' }));
+    await waitFor(() =>
+      expect(router.state.location.search).toBe('?sapXep=danhGiaCao'),
+    );
+
+    fireEvent.click(screen.getByRole('link', { name: /Bác sĩ mẫu/ }));
+    expect(
+      await screen.findByText('Trang chi tiết bác sĩ'),
+    ).toBeInTheDocument();
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await screen.findByText('BS. Bác sĩ mẫu');
+
+    expect(router.state.location.search).toBe('?sapXep=danhGiaCao');
+    expect(
+      screen.getByRole('button', { name: 'Được yêu thích' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(doctorSorts().at(-1)).toBe('danhGiaCao');
+  });
+
+  it('TCH-03 liên kết đi sang `/bac-si` KHÔNG kéo theo `sapXep` của Trang chủ (hai trang độc lập, hai bộ giá trị)', async () => {
+    openHomeAt('/?sapXep=danhGiaCao');
+    await screen.findByText('BS. Bác sĩ mẫu');
+
+    const doctors = screen.getByRole('region', { name: 'Đội ngũ bác sĩ' });
+    expect(
+      within(doctors).getByRole('link', { name: 'Xem tất cả bác sĩ' }),
+    ).toHaveAttribute('href', '/bac-si');
+    for (const link of within(doctors).getAllByRole('link')) {
+      expect(link.getAttribute('href')).not.toContain('sapXep');
+    }
+  });
 });

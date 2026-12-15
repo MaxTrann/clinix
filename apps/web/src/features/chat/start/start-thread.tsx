@@ -4,14 +4,10 @@ import { LoadingState } from '../../../shared/ui/loading-state';
 import type { StartTarget } from '../api/chat-api';
 import { isNotFound, recipientInactiveReason } from '../workspace/chat-format';
 import { MessageComposer } from '../workspace/message-composer';
-import {
-  OutgoingBubble,
-  ThreadBanner,
-  ThreadHeader,
-} from '../workspace/thread-parts';
+import { OutgoingBubble, ThreadHeader } from '../workspace/thread-parts';
 import { useStartThread } from './use-start-thread';
 
-// Khung trước tin đầu của Bệnh nhân (chat F4; PLAN chat 5.13; WCH-12): đầu khung như hội thoại thật (tên, chip quan hệ, banner với bác sĩ), "Chưa có tin nhắn nào.",
+// Khung trước tin đầu của Bệnh nhân (chat F4; PLAN chat 5.13; WCH-12): đầu khung như hội thoại thật (tên, chip quan hệ), "Chưa có tin nhắn nào.",
 // ô soạn. Gắn `key` theo đích ở nơi dùng. Bác sĩ hay chi nhánh không tồn tại ⇒ 404 với câu `START_NOT_FOUND_MESSAGE` (khác câu "không có quyền xem" của hội thoại).
 
 export const START_NOT_FOUND_MESSAGE =
@@ -77,7 +73,6 @@ export function StartThread({
       )}
       {header && existing === null && (
         <>
-          {header.banner && <ThreadBanner />}
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
             {thread.pending ? (
               <ol aria-label="Tin nhắn" className="flex flex-col gap-2">

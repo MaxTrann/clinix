@@ -1,5 +1,4 @@
 import { MapPin } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { useSelectedBranch } from '../../../shared/branch-selection';
 import { EmptyState } from '../../../shared/ui/empty-state';
@@ -9,6 +8,7 @@ import { searchBranches } from '../api/search-service';
 import type { BranchSummary } from '../api/search-types';
 import { Breadcrumb } from '../breadcrumb';
 import { SearchField } from '../search-field';
+import { useUrlKeyword } from '../use-url-keyword';
 import { selectedFirst } from './selected-first';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { PUBLIC_CONTAINER } from '../layout';
@@ -52,27 +52,18 @@ function BranchCard({
 export function BranchListPage() {
   const { selection } = useSelectedBranch();
   const selectedId = selection?.chiNhanhId ?? null;
-  const [input, setInput] = useState('');
-  const [q, setQ] = useState('');
-
-  // Tự tìm sau 300 ms kể từ lần gõ cuối
-  useEffect(() => {
-    const timer = setTimeout(
-      () => setQ(input.trim()),
-      BRANCH_SEARCH_DEBOUNCE_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [input]);
+  // Chữ tìm nằm trên URL (`?q=`, Đại chốt 14/12/2026): tự tìm sau 300 ms kể từ lần gõ cuối và Back từ chi tiết về đúng chữ đã tìm
+  const {
+    input,
+    setInput,
+    q,
+    clear: clearFilters,
+  } = useUrlKeyword(BRANCH_SEARCH_DEBOUNCE_MS);
 
   const { state, retry } = useRemote(
     (signal) => searchBranches(q, signal),
     [q],
   );
-
-  const clearFilters = () => {
-    setInput('');
-    setQ('');
-  };
 
   return (
     <main className={`${PUBLIC_CONTAINER} py-10`}>

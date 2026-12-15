@@ -14,7 +14,7 @@ import {
 } from './chat-format';
 import { MessageAttachment } from '../attachments/message-attachment';
 import { MessageComposer } from './message-composer';
-import { OutgoingBubble, ThreadBanner, ThreadHeader } from './thread-parts';
+import { OutgoingBubble, ThreadHeader } from './thread-parts';
 import { useMessageThread, type OutgoingMessage } from './use-message-thread';
 
 // Khung tin của MỘT hội thoại (chat F3; PLAN chat 5.13; WCH-08…WCH-11, WCH-15, BCH-04). Gắn `key={hoiThoaiId}` ở nơi dùng.
@@ -89,7 +89,6 @@ export function MessageThread({
       )}
       {state.status === 'ready' && detail && (
         <>
-          {detail.banner && <ThreadBanner />}
           <MessageList
             partnerName={detail.doiTac.tenHienThi}
             messages={state.data.messages}

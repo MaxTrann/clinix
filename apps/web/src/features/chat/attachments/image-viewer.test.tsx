@@ -1,9 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BANNER_TEXT, ThreadBanner } from '../workspace/thread-parts';
 import { MessageAttachment } from './message-attachment';
 
-// Trung yêu cầu 30/11/2026 (mã ca CIV-nn, CBN-nn là [đề xuất]): banner cảnh báo đóng được trong lần xem; bấm ảnh đính kèm để xem phóng to.
+// Trung yêu cầu 30/11/2026 (mã ca CIV-nn là [đề xuất]): bấm ảnh đính kèm để xem phóng to. Hai ca CBN-01, CBN-02 (nút đóng banner) bỏ ngày 14/12/2026 cùng banner (WCH-22).
 const download = vi.hoisted(() => vi.fn());
 vi.mock('../api/chat-api', () => ({ downloadAttachment: download }));
 
@@ -42,22 +41,6 @@ async function renderImage() {
 }
 
 const viewer = () => screen.queryByRole('dialog', { name: 'Ảnh anh-chup.png' });
-
-describe('banner cảnh báo (2.4.20 b3)', () => {
-  it('CBN-01 hiện câu cảnh báo kèm nút "Ẩn cảnh báo"; bấm thì banner biến mất', () => {
-    render(<ThreadBanner />);
-    expect(screen.getByText(BANNER_TEXT)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Ẩn cảnh báo' }));
-    expect(screen.queryByText(BANNER_TEXT)).toBeNull();
-  });
-
-  it('CBN-02 gắn lại (mở lại hội thoại, khung có `key` theo hội thoại) thì banner hiện lại', () => {
-    const { rerender } = render(<ThreadBanner key="1" />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ẩn cảnh báo' }));
-    rerender(<ThreadBanner key="2" />);
-    expect(screen.getByText(BANNER_TEXT)).toBeInTheDocument();
-  });
-});
 
 describe('xem ảnh phóng to', () => {
   it('CIV-01 bấm ảnh ⇒ hộp modal có tên, nền `inert`, tiêu điểm vào nút "Đóng ảnh"; KHÔNG tải lại ảnh', async () => {
