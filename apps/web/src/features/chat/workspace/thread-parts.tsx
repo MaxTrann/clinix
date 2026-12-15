@@ -1,15 +1,14 @@
-import { ArrowLeft, X } from 'lucide-react';
-import { useState, type RefObject } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import type { RefObject } from 'react';
 import type { ChatPartner, Relationship } from '../api/chat-types';
 import { RELATIONSHIP_LABELS } from './chat-format';
 import { PartnerAvatar } from './partner-avatar';
 import type { OutgoingMessage } from './use-message-thread';
 
-// Mảnh giao diện dùng chung của khung tin hội thoại đã có (`MessageThread`, chat F3) và khung trước tin đầu (`StartThread`, chat F4): đầu khung, banner,
+// Mảnh giao diện dùng chung của khung tin hội thoại đã có (`MessageThread`, chat F3) và khung trước tin đầu (`StartThread`, chat F4): đầu khung,
 // bong bóng tin đang gửi hay gửi lỗi. Tách ra để hai khung giống hệt nhau mà không chép mã.
-
-export const BANNER_TEXT =
-  'Chỉ tư vấn sơ bộ, không thay khám trực tiếp, không kê đơn.';
+// Từ 14/12/2026 Đại chốt bỏ banner "Chỉ tư vấn sơ bộ, không thay khám trực tiếp, không kê đơn." (đảo yêu cầu thêm nút đóng của 30/11/2026): API vẫn trả `banner`,
+// web không đọc nữa. Lệch use case 2.4.20 b3; việc sửa use case Đại quyết riêng.
 
 interface ThreadHeaderProps {
   /** `null` khi đầu khung chưa tải xong: tiêu đề tạm "Hội thoại". */
@@ -85,26 +84,6 @@ export function ThreadHeader({
         )}
       </div>
     </header>
-  );
-}
-
-// Banner cảnh báo (2.4.20 b3) có nút đóng (Trung yêu cầu 30/11/2026). Đóng CHỈ trong lần xem này: trạng thái ở bộ nhớ của khung, mà khung được gắn
-// lại theo từng hội thoại (`key`), nên mở lại hội thoại hay tải lại trang thì banner hiện lại; người dùng luôn thấy cảnh báo khi vào hội thoại bác sĩ.
-export function ThreadBanner() {
-  const [dismissed, setDismissed] = useState(false);
-  if (dismissed) return null;
-  return (
-    <div className="flex items-start gap-2 border-b border-warning-line bg-warning-soft py-1 pr-1 pl-3 text-sm text-warning">
-      <p className="min-w-0 flex-1 py-1">{BANNER_TEXT}</p>
-      <button
-        type="button"
-        aria-label="Ẩn cảnh báo"
-        onClick={() => setDismissed(true)}
-        className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-warning-line/40"
-      >
-        <X aria-hidden="true" className="size-4" />
-      </button>
-    </div>
   );
 }
 

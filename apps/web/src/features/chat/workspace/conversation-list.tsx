@@ -5,7 +5,6 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { ApiError } from '../../../shared/api/errors';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import type {
@@ -17,6 +16,7 @@ import {
   FORBIDDEN_MESSAGE,
   KEYWORD_INVALID_MESSAGE,
   isForbidden,
+  isKeywordInvalid,
   RELATIONSHIP_LABELS,
   listTimeLabel,
   replyLabel,
@@ -250,10 +250,8 @@ function ListBody({
       </div>
     );
   if (state.status === 'error') {
-    if (
-      state.error instanceof ApiError &&
-      state.error.maLoi === 'TU_KHOA_KHONG_HOP_LE'
-    )
+    // Từ khoá sai luật nằm ở `loi[].ma` của 400 `DU_LIEU_KHONG_HOP_LE` (không phải `maLoi` ngoài): câu đỏ, không "Thử lại" (thử lại cùng từ khoá vẫn sai)
+    if (isKeywordInvalid(state.error))
       return (
         <p role="alert" className="p-3 text-sm text-danger-strong">
           {KEYWORD_INVALID_MESSAGE}

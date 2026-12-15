@@ -1,8 +1,15 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, createMemoryRouter } from 'react-router';
+import { RouterProvider } from 'react-router/dom';
 import { setApiAuthHooks } from '../../../shared/api/auth-hooks';
+import {
+  PATIENT_APPOINTMENT_DETAIL_ROUTE,
+  PATIENT_APPOINTMENTS_PATH,
+} from '../../../shared/routes/booking-paths';
+import { AppointmentDetailPage } from '../appointments/patient/detail/appointment-detail-page';
 import { AppointmentListPage } from '../appointments/patient/appointment-list-page';
 import { LIST_TEXT } from '../appointments/patient/list-messages';
+import { createFakeAppointmentDetailApi } from './fake-appointment-detail-api';
 import {
   createFakeAppointmentListApi,
   type FakeRequest,
@@ -14,9 +21,11 @@ import { LocationProbe } from './location-probe';
 export interface ListHarnessOptions {
   // Chạy sau khi API giả đã có và trước khi render: đặt dữ liệu, giữ hay làm lỗi yêu cầu đầu tiên
   before?: (api: ReturnType<typeof createFakeAppointmentListApi>) => void;
+  // Đường dẫn kèm query lúc dựng (LHL-26: mở thẳng URL có bộ lọc); mặc định `LIST_PATH`
+  path?: string;
 }
 
-// Đường dẫn trang lúc dựng, và chỗ test đọc URL hiện tại (LHL-19: bộ lọc không được lọt vào URL)
+// Đường dẫn trang lúc dựng, và chỗ test đọc URL hiện tại (LHL-19: `q` không được lọt vào URL; LHL-26: bộ lọc có trên URL)
 export const LIST_PATH = '/benh-nhan/lich-hen-cua-toi';
 
 export const currentUrl = () => screen.getByTestId('url').textContent;
@@ -32,12 +41,43 @@ export function renderListPage(options: ListHarnessOptions = {}) {
   vi.stubGlobal('fetch', vi.fn(api.fetch));
   options.before?.(api);
   const view = render(
-    <MemoryRouter initialEntries={[LIST_PATH]}>
+    <MemoryRouter initialEntries={[options.path ?? LIST_PATH]}>
       <AppointmentListPage />
       <LocationProbe />
     </MemoryRouter>,
   );
   return { api, ...view };
+}
+
+// Danh sách VÀ trang chi tiết THẬT trong một router dữ liệu (LHL-27, LHL-28: bấm `Chi tiết` rồi quay lại). Có một mục lịch sử đứng trước danh sách (mục `/`) để thử `lùi`
+// ra khỏi danh sách. Chi tiết lấy từ API giả của chi tiết (chỉ có lịch `DETAIL_CODE`); danh sách và ba ô chọn lấy từ API giả của danh sách.
+export function renderListJourney(options: ListHarnessOptions = {}) {
+  const detail = createFakeAppointmentDetailApi(
+    async () => new Response('Không có trong API giả', { status: 404 }),
+  );
+  const api = createFakeAppointmentListApi(detail.fetch);
+  setApiAuthHooks({
+    getAccessToken: () => 'token-gia',
+    recoverFromUnauthorized: async () => false,
+  });
+  vi.stubGlobal('fetch', vi.fn(api.fetch));
+  options.before?.(api);
+  const router = createMemoryRouter(
+    [
+      { path: PATIENT_APPOINTMENTS_PATH, element: <AppointmentListPage /> },
+      {
+        path: PATIENT_APPOINTMENT_DETAIL_ROUTE,
+        element: <AppointmentDetailPage />,
+      },
+      { path: '/', element: <p>Trang đứng trước danh sách</p> },
+    ],
+    {
+      initialEntries: ['/', options.path ?? LIST_PATH],
+      initialIndex: 1,
+    },
+  );
+  const view = render(<RouterProvider router={router} />);
+  return { api, detail, router, ...view };
 }
 
 export function cleanUpListPage() {

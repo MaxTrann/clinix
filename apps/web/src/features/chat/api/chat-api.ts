@@ -134,7 +134,6 @@ export function parseConversationDetail(raw: unknown): ConversationDetail {
     loai: readOneOf(row.loai, CONVERSATION_KINDS),
     doiTac: parsePartner(row.doiTac),
     quanHe: readNullableOneOf(row.quanHe, RELATIONSHIPS),
-    banner: readBoolean(row.banner),
     coTheGui: readBoolean(row.coTheGui),
     lyDoKhongGui: readNullableOneOf(row.lyDoKhongGui, [
       'CHAT_NGUOI_NHAN_KHONG_HOAT_DONG',
@@ -303,7 +302,6 @@ export function parseStartHeader(raw: unknown): StartHeader {
     loai: readOneOf(row.loai, CONVERSATION_KINDS),
     doiTac: parsePartner(row.doiTac),
     quanHe: readNullableOneOf(row.quanHe, RELATIONSHIPS),
-    banner: readBoolean(row.banner),
     coTheGui: readBoolean(row.coTheGui),
     lyDoKhongGui: readNullableOneOf(row.lyDoKhongGui, [
       'CHAT_NGUOI_NHAN_KHONG_HOAT_DONG',

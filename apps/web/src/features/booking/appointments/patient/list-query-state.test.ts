@@ -1,89 +1,60 @@
 import { describe, expect, it } from 'vitest';
 import {
-  INITIAL_QUERY,
+  EMPTY_FILTERS,
+  applyFilterChange,
   hasActiveFilters,
-  queryReducer,
-  type ListQueryState,
-  type QueryAction,
+  type ListFilters,
 } from './list-query-state';
 
-// booking F1, mức hàm của LHL-04 (đổi bộ lọc thì về trang 1), LHL-18 (khoảng ngày) và LHL-09 (bộ lọc nào đang áp dụng); PLAN booking mục 7.31 sau khi duyệt.
-const ON_PAGE_3: ListQueryState = { ...INITIAL_QUERY, page: 3 };
+// booking F1, mức hàm của LHL-04 (đổi bộ lọc thì về trang 1) và LHL-09 (bộ lọc nào đang áp dụng); PLAN booking mục 7.31 sau khi duyệt. Từ 14/12/2026 bộ lọc nằm trên URL
+// (`list-url-state.ts`, LHL-25): máy trạng thái `queryReducer` cũ thành hàm thuần `applyFilterChange`; phần "ngày sai thứ tự không áp dụng" (LHL-18) ở test trang.
+const ON_PAGE_3: ListFilters = { ...EMPTY_FILTERS, page: 3 };
 
-describe('booking F1 — máy trạng thái bộ lọc', () => {
-  it.each<[string, QueryAction]>([
-    ['thẻ lọc', { type: 'status', value: 'HoanThanh' }],
-    ['người khám', { type: 'profile', value: 'BanThan' }],
-    ['bác sĩ', { type: 'doctor', value: '5' }],
-    ['chuyên khoa', { type: 'specialty', value: '1' }],
-    ['từ ngày', { type: 'from', value: '2026-10-01' }],
-    ['đến ngày', { type: 'to', value: '2026-10-31' }],
-    ['từ khoá', { type: 'keyword', value: 'abc' }],
-  ])('LHL-04 đổi %s ở trang 3 ⇒ về trang 1', (_name, action) => {
-    const next = queryReducer(ON_PAGE_3, action);
+describe('booking F1 — đổi bộ lọc của "Lịch hẹn của tôi"', () => {
+  it.each<[string, Partial<ListFilters>]>([
+    ['thẻ lọc', { status: 'HoanThanh' }],
+    ['người khám', { profile: 'BanThan' }],
+    ['bác sĩ', { doctor: '5' }],
+    ['chuyên khoa', { specialty: '1' }],
+    ['từ ngày', { from: '2026-10-01' }],
+    ['đến ngày', { to: '2026-10-31' }],
+    ['khoảng ngày', { from: '2026-10-01', to: '2026-10-31' }],
+    ['không đổi gì (từ khoá đã áp dụng đổi)', {}],
+  ])('LHL-04 đổi %s ở trang 3 ⇒ về trang 1', (_name, patch) => {
+    const next = applyFilterChange(ON_PAGE_3, patch);
     expect(next.page).toBe(1);
-    expect(next).not.toBe(ON_PAGE_3);
+    expect(next).toMatchObject(patch);
   });
 
-  it('LHL-04 chỉ chuyển trang mới giữ và đổi trang; cùng trang thì không đổi gì (cùng tham chiếu)', () => {
-    expect(queryReducer(ON_PAGE_3, { type: 'page', value: 5 }).page).toBe(5);
-    const same = queryReducer(ON_PAGE_3, { type: 'page', value: 3 });
-    expect(same).toBe(ON_PAGE_3);
-  });
-
-  it('LHL-04 từ khoá giống từ khoá đã áp dụng ⇒ không đổi gì, không về trang 1', () => {
-    const state: ListQueryState = { ...INITIAL_QUERY, q: 'ab', page: 3 };
-    expect(queryReducer(state, { type: 'keyword', value: 'ab' })).toBe(state);
-  });
-
-  it('LHL-04 `reset` về đúng trạng thái đầu (mọi bộ lọc, ngày, từ khoá, trang)', () => {
-    const busy: ListQueryState = {
+  it('LHL-04 chỉ chuyển trang (có `page`) mới giữ trang mới; các bộ lọc khác giữ nguyên', () => {
+    const busy: ListFilters = {
+      ...ON_PAGE_3,
       status: 'DaHuy',
-      profile: '9',
       doctor: '5',
-      specialty: '1',
-      dateInput: { from: '2026-10-01', to: '2026-10-31' },
-      dates: { from: '2026-10-01', to: '2026-10-31' },
-      q: 'ab',
-      page: 4,
+      from: '2026-10-01',
     };
-    expect(queryReducer(busy, { type: 'reset' })).toEqual(INITIAL_QUERY);
+    expect(applyFilterChange(busy, { page: 5 })).toEqual({ ...busy, page: 5 });
   });
 
-  it('LHL-18 ô ngày sai thứ tự ⇒ GIỮ khoảng đã áp dụng và trang, chỉ đổi chữ trong ô; sửa lại hợp lệ thì áp dụng và về trang 1', () => {
-    let state = queryReducer(ON_PAGE_3, { type: 'from', value: '2026-10-20' });
-    expect(state.dates).toEqual({ from: '2026-10-20', to: '' });
-    state = { ...state, page: 3 };
-
-    const invalid = queryReducer(state, { type: 'to', value: '2026-10-10' });
-    expect(invalid.dateInput).toEqual({ from: '2026-10-20', to: '2026-10-10' });
-    expect(invalid.dates).toEqual({ from: '2026-10-20', to: '' });
-    expect(invalid.page).toBe(3);
-
-    const fixed = queryReducer(invalid, { type: 'to', value: '2026-10-25' });
-    expect(fixed.dates).toEqual({ from: '2026-10-20', to: '2026-10-25' });
-    expect(fixed.page).toBe(1);
+  it('LHL-04 không sửa đối tượng cũ (hàm thuần)', () => {
+    const before = { ...ON_PAGE_3 };
+    applyFilterChange(ON_PAGE_3, { status: 'DaHuy' });
+    expect(ON_PAGE_3).toEqual(before);
   });
 
-  it('LHL-09 hasActiveFilters: từng bộ lọc đang áp dụng đều tính; ô ngày đang sai thứ tự (chưa áp dụng) thì không', () => {
-    expect(hasActiveFilters(INITIAL_QUERY)).toBe(false);
-    expect(hasActiveFilters({ ...INITIAL_QUERY, page: 4 })).toBe(false);
+  it('LHL-09 hasActiveFilters: từng bộ lọc và từ khoá đang áp dụng đều tính; trang thì không', () => {
+    expect(hasActiveFilters(EMPTY_FILTERS, '')).toBe(false);
+    expect(hasActiveFilters({ ...EMPTY_FILTERS, page: 4 }, '')).toBe(false);
     for (const patch of [
       { status: 'DaHuy' },
       { profile: 'BanThan' },
       { doctor: '5' },
       { specialty: '1' },
-      { dates: { from: '2026-10-01', to: '' } },
-      { dates: { from: '', to: '2026-10-01' } },
-      { q: 'ab' },
-    ] as Partial<ListQueryState>[]) {
-      expect(hasActiveFilters({ ...INITIAL_QUERY, ...patch })).toBe(true);
+      { from: '2026-10-01' },
+      { to: '2026-10-01' },
+    ] as Partial<ListFilters>[]) {
+      expect(hasActiveFilters({ ...EMPTY_FILTERS, ...patch }, '')).toBe(true);
     }
-    expect(
-      hasActiveFilters({
-        ...INITIAL_QUERY,
-        dateInput: { from: '2026-10-20', to: '2026-10-10' },
-      }),
-    ).toBe(false);
+    expect(hasActiveFilters(EMPTY_FILTERS, 'ab')).toBe(true);
   });
 });
