@@ -758,7 +758,7 @@ Không có `ALTER`: năm bảng tiền do migration của payment P1 tạo đún
 
 Không có `ALTER`: cột, trạng thái và ràng buộc (`DaRut`, `DaHuy`, cột hủy, `qua_han_luc`, `so_lan_doi_hieu_luc`, cột sinh UNIQUE `dang_mo_chi_nhanh`, `chk_yc_chi_nhanh_xu_ly`, `email_thong_bao.BoQua`) đã có từ migration admin P3 (Q47, Q48). Mục này gom phần SERVICE giữ, đúng mã đã viết ở admin B9, B10, B11, B21, B22 (`apps/api/src/admin/branch-change-requests/`) và C4 (`apps/api/src/notification/`); quy tắc 30 đến 34 ở mục 2 đã cập nhật theo. Câu chữ thông báo là [đề xuất], đối chiếu Figma ở admin X1.
 
-- **Mã sự kiện `thong_bao.loai_su_kien` của yêu cầu thay đổi chi nhánh.** UNIQUE `thong_bao_index_yeu_cau_chi_nhanh` là `(yêu cầu, tài khoản, loại sự kiện)`, nên loại có thể báo LẠI cùng một người mang hậu tố phiên bản `:v{n}`. Bảy mã:
+- **Mã sự kiện `thong_bao.loai_su_kien` của yêu cầu thay đổi chi nhánh.** UNIQUE `thong_bao_index_yeu_cau_chi_nhanh` là `(yêu cầu, tài khoản, loại sự kiện)`, nên loại có thể báo LẠI cùng một người mang hậu tố phiên bản `:v{n}`. Tám mã (mã thứ tám thêm 15/12/2026):
 
   | Mã | Người nhận | Thư | Khi nào |
   |---|---|---|---|
@@ -769,6 +769,7 @@ Không có `ALTER`: cột, trạng thái và ràng buộc (`DaRut`, `DaHuy`, c�
   | `KetQuaDoiHieuLucThayDoiChiNhanh:v{n}` [đề xuất] | người đề xuất | không | dời (tách khỏi mã của bệnh nhân để người đề xuất không nhận thư viết cho bệnh nhân và không bị lần hủy sau tính là "bệnh nhân đã được báo") |
   | `YeuCauThayDoiChiNhanhQuaHan:v{n}` | mọi Quản trị viên Toàn hệ thống đang hoạt động, người đề xuất | không | job đánh dấu quá hạn; `n` = `so_lan_doi_hieu_luc` + 1, nên quá hạn lại sau khi dời là cảnh báo mới |
   | `RutThayDoiChiNhanh` [đề xuất] | Quản trị viên Toàn hệ thống đang hoạt động (trừ chính người rút) | không | rút |
+  | `ThayDoiChiNhanhChoDuyet` [đề xuất] | Quản trị viên Toàn hệ thống đang hoạt động (trừ chính người gửi) | không | gửi yêu cầu mới (bổ sung Q9, 15/12/2026), cùng giao dịch tạo yêu cầu |
 
   Chú thích cột `thong_bao.loai_su_kien` trong `CREATE TABLE` (cả `clinix_mysql.sql` và `clinix.dbml`) mới liệt kê hai mã đầu; bảng trên thay thế.
 - **"Bệnh nhân đã được báo"** (dùng khi hủy và khi dời) = tài khoản đã có thông báo `ThayDoiChiNhanhAnhHuongLichHen:v*` hoặc `DoiHieuLucThayDoiChiNhanh:v*` của yêu cầu. Hủy và dời chuyển thư còn chờ của hai loại này sang `BoQua` TRƯỚC khi xếp thư mới (quy tắc 34); thư kết quả của người đề xuất không bị dừng.

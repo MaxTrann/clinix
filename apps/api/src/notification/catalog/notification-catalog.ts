@@ -413,6 +413,17 @@ export const NOTIFICATION_CATALOG: readonly CatalogEntry[] = [
     nguon: 'admin BranchChangeNotifier (Toàn hệ thống)',
     trangThai: 'CoMa',
   },
+  {
+    ma: 'ThayDoiChiNhanhChoDuyet',
+    coPhienBan: false,
+    nhom: 'ChiNhanh',
+    tieuDe: 'Có yêu cầu thay đổi chi nhánh mới',
+    nguoiNhan: ['QuanTriVien'],
+    coThu: false,
+    lienKet: 'ThayDoiChiNhanh',
+    nguon: 'admin BranchService khi gửi yêu cầu (Toàn hệ thống)',
+    trangThai: 'CoMa',
+  },
 
   // Tin nhắn (chat B6; Q11 của chat): gộp mỗi người tối đa một dòng chưa đọc mỗi hội thoại; mã lưu là `TinNhanMoi:{hoiThoaiId}`; chỉ trong ứng dụng
   {

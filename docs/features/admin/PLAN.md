@@ -1100,6 +1100,9 @@ Ca có `[Qn]` phụ thuộc điểm còn mở — mong đợi là đề xuất. 
 | CN-43 | Cùng điều kiện CN-42: sửa lịch/dịch vụ **áp dụng ngay**; sửa chỉ tên/địa chỉ `[Q3]` | Lịch/dịch vụ ⇒ chặn; tên/địa chỉ ⇒ được | H10 | I |
 | CN-44 | Bỏ dịch vụ còn bác sĩ gán `[Q8]` | `DICH_VU_CON_BAC_SI` kèm danh sách | L14 | I |
 | CN-45 | Hai người gửi yêu cầu cho cùng chi nhánh đồng thời | Một tạo được, một `YEU_CAU_DANG_CHO` (cột sinh UNIQUE bắt cả khi lỡ bỏ khoá — Q47) | H10 | I |
+| CN-46 | Gửi yêu cầu mới `[Q9 bổ sung 15/12/2026]` | Mỗi Admin Toàn hệ thống đang hoạt động một thông báo `ThayDoiChiNhanhChoDuyet`, không thư; tài khoản khoá, Admin chi nhánh không nhận | Q9 | I |
+| CN-46b | Admin Toàn hệ thống tự gửi yêu cầu | Không tự báo mình; Admin Toàn hệ thống khác vẫn nhận | Q9 | I |
+| CN-47 | Sửa áp dụng ngay (không tạo yêu cầu) / gửi thêm bị 409 `YEU_CAU_DANG_CHO` | Không có thông báo chờ duyệt mới (giao dịch hoàn tác cả thông báo) | Q9 | I |
 
 **Duyệt / từ chối**
 

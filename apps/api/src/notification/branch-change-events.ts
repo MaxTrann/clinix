@@ -18,6 +18,9 @@ export const BRANCH_CHANGE_EVENTS = {
   RESCHEDULE_RESULT: 'KetQuaDoiHieuLucThayDoiChiNhanh',
   /** [đề xuất] Admin Toàn hệ thống: người gửi rút yêu cầu đang chờ duyệt (Q3). Chỉ trong ứng dụng. */
   WITHDRAWN: 'RutThayDoiChiNhanh',
+  /** [đề xuất] Admin Toàn hệ thống: Admin chi nhánh vừa gửi yêu cầu mới, đang chờ duyệt (bổ sung Q9, Trung chốt 15/12/2026). Chỉ trong ứng dụng,
+   * cùng cách với `NghiPhepChoDuyet` của nghỉ phép. */
+  PENDING: 'ThayDoiChiNhanhChoDuyet',
 } as const;
 
 type Events = typeof BRANCH_CHANGE_EVENTS;
@@ -25,7 +28,13 @@ export type BranchChangeEventType = Events[keyof Events];
 
 /** Loại có phiên bản phải kèm `version` (số nguyên từ 1); loại khác thì không. */
 export type BranchChangeEvent =
-  | { type: Events['RESULT'] | Events['CANCELLED'] | Events['WITHDRAWN'] }
+  | {
+      type:
+        | Events['RESULT']
+        | Events['CANCELLED']
+        | Events['WITHDRAWN']
+        | Events['PENDING'];
+    }
   | {
       type:
         | Events['AFFECTED']
@@ -35,7 +44,7 @@ export type BranchChangeEvent =
       version: number;
     };
 
-/** Các loại có thêm thư (dòng `email_thong_bao`). Các loại còn lại (quá hạn, rút, kết quả dời hiệu lực) chỉ là thông báo trong ứng dụng (Q9, PLAN 4.2a ý 5). */
+/** Các loại có thêm thư (dòng `email_thong_bao`). Các loại còn lại (quá hạn, rút, kết quả dời hiệu lực, chờ duyệt) chỉ là thông báo trong ứng dụng (Q9, PLAN 4.2a ý 5). */
 export const BRANCH_CHANGE_MAIL_TYPES: readonly BranchChangeEventType[] = [
   BRANCH_CHANGE_EVENTS.RESULT,
   BRANCH_CHANGE_EVENTS.AFFECTED,
