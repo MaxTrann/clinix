@@ -1,7 +1,7 @@
 import { AdminLayout } from '../features/admin/admin-layout';
 import { useChatConnection, useChatUnreadCount } from '../features/chat';
 import { DoctorLayout } from '../features/doctor';
-import { useUnreadCount } from '../features/notification';
+import { NotificationBell, useUnreadCount } from '../features/notification';
 import { PatientLayout, ReceptionLayout } from '../features/patient';
 import {
   ADMIN_NOTIFICATIONS_PATH,
@@ -36,11 +36,16 @@ function useNavWithMessages(items: RoleNavItem[]): RoleNavItem[] {
 }
 
 export function PatientShell() {
+  const notifications = useShellNotifications(PATIENT_NOTIFICATIONS_PATH);
   return (
     <PatientLayout
       {...PATIENT_NAV}
       items={useNavWithMessages(PATIENT_NAV.items)}
-      notifications={useShellNotifications(PATIENT_NOTIFICATIONS_PATH)}
+      // Q14 đổi 15/12/2026: Bệnh nhân có chuông thả xuống (5 thông báo mới nhất). Số chưa đọc vẫn do `useShellNotifications` thăm dò một lần
+      notifications={{
+        ...notifications,
+        bell: <NotificationBell to={notifications.to} />,
+      }}
     />
   );
 }

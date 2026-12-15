@@ -23,6 +23,7 @@ import {
   TermsPage,
 } from '../features/search';
 import { STAFF_ACTIVATION_ROUTES } from '../features/staff-activation';
+import { PublicNotificationBell } from '../features/notification';
 import { NotFoundPage } from '../pages/not-found-page';
 import {
   ABOUT_PATH,
@@ -49,7 +50,13 @@ export function createAppRoutes(
       children: [
         // Khung công khai (search F1): trang chủ, mọi trang công khai sau này và 404. Trang auth và khu vai trò nằm ngoài khung (KC-06).
         {
-          element: <PublicLayout nav={PUBLIC_NAV} />,
+          // Q10 đổi 15/12/2026: chuông của Bệnh nhân ở header công khai, truyền qua khe để `features/search` không import `features/notification`
+          element: (
+            <PublicLayout
+              nav={PUBLIC_NAV}
+              notificationBell={<PublicNotificationBell />}
+            />
+          ),
           children: [
             // Khối "Cẩm nang sức khỏe" (article F2, T13): truyền qua khe để `features/search` không import `features/article`
             {

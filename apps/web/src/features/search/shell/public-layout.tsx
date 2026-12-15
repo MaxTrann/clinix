@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Outlet } from 'react-router';
 import {
   LOGIN_PATH,
@@ -31,10 +31,12 @@ import { usePublicBranches } from './use-public-branches';
 export interface PublicLayoutProps {
   // Cấu hình mục điều hướng do lớp router giữ (router/public-nav.ts): module khác chỉ đặt `to` ở đó
   nav: PublicNavConfig;
+  // Chuông thông báo (Q10 đổi 15/12/2026): router truyền vào, tự ẩn khi không phải Bệnh nhân. Không truyền = không có chuông
+  notificationBell?: ReactNode;
 }
 
 // Khung công khai = header + trang con + footer (PLAN search 5.7). Người đã đăng nhập vẫn xem được trang công khai (KC-03).
-export function PublicLayout({ nav }: PublicLayoutProps) {
+export function PublicLayout({ nav, notificationBell }: PublicLayoutProps) {
   const { user } = useAuth();
   // MỘT hook cho nút Đăng xuất trong menu tài khoản
   const { run, pending, failed } = useLogout();
@@ -111,6 +113,7 @@ export function PublicLayout({ nav }: PublicLayoutProps) {
         bookingItem={nav.bookingItem}
         serviceGroups={serviceGroups}
         loginPath={LOGIN_PATH}
+        notificationBell={user ? notificationBell : undefined}
         branchPicker={
           <BranchPicker
             branches={branchList.branches}

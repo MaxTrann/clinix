@@ -24,6 +24,9 @@ export interface PublicHeaderProps {
   // Bộ chọn chi nhánh, đặt bên trái nút "Đặt lịch khám" (Q19a)
   branchPicker?: ReactNode;
   menuButton?: ReactNode;
+  // Chuông thông báo của người đã đăng nhập (Q10 đổi 15/12/2026). Đứng cạnh nút họ tên ở thanh rộng, cạnh nút "Mở menu" ở thanh hẹp;
+  // không đặt trong ngăn kéo vì hộp thả xuống của chuông không hợp với ngăn kéo cuộn dọc
+  notificationBell?: ReactNode;
 }
 
 // Số đo theo Figma `257:6` (gốc 15px): cao 60px (`h-16`), mục py 7,5px px 11,25px, bo 7,375px, khe 3,75px.
@@ -93,10 +96,11 @@ export function PublicActions({
   loginPath,
   user,
   branchPicker,
+  notificationBell,
   compact = false,
 }: Pick<
   PublicHeaderProps,
-  'bookingItem' | 'loginPath' | 'user' | 'branchPicker'
+  'bookingItem' | 'loginPath' | 'user' | 'branchPicker' | 'notificationBell'
 > & { compact?: boolean }) {
   // Hàng ngang: `min-w-0` (cả hộp này và hộp bọc bộ chọn, menu tài khoản) để nhãn `truncate` co lại khi chật; thiếu nó,
   // `whitespace-nowrap` của nhãn làm bề rộng tối thiểu bằng cả chuỗi và hàng tràn khung (đo 1280 px, search F14 M5).
@@ -127,6 +131,7 @@ export function PublicActions({
           <span className="sr-only"> (chưa được triển khai)</span>
         </button>
       )}
+      {!compact && notificationBell}
       {user ? (
         <AccountMenu
           userName={user.name}
@@ -153,6 +158,7 @@ export function PublicHeader({
   serviceGroups,
   branchPicker,
   menuButton,
+  notificationBell,
 }: PublicHeaderProps) {
   return (
     <header className="border-b border-gray-100 bg-white shadow-sm">
@@ -186,6 +192,7 @@ export function PublicHeader({
             loginPath={loginPath}
             user={user}
             branchPicker={branchPicker}
+            notificationBell={notificationBell}
           />
         )}
         {menuButton && (
@@ -199,6 +206,7 @@ export function PublicHeader({
                 {SHORT_BOOKING_LABEL}
               </Link>
             )}
+            {notificationBell}
             {menuButton}
           </div>
         )}

@@ -30,6 +30,15 @@ export const CENTER_TEXT = {
   chooseHint: 'Chọn một thông báo để xem nội dung đầy đủ',
 } as const;
 
+/** Câu chữ của hộp thả xuống ở chuông (Q14 đổi 15/12/2026; theo `NotificationPanel` của Figma Make, câu chữ `[đề xuất]`). */
+export const BELL_TEXT = {
+  heading: 'Thông báo',
+  panelLabel: 'Thông báo mới nhất',
+  viewAll: 'Xem tất cả',
+  unreadCount: (count: number) => `${count} chưa đọc`,
+  announce: 'Bạn có thông báo mới',
+} as const;
+
 export const FILTER_LABELS: Record<ReadFilter, string> = {
   'tat-ca': 'Tất cả',
   'chua-doc': 'Chưa đọc',
