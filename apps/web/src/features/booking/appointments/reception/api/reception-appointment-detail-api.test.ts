@@ -26,6 +26,7 @@ const DETAIL_KEYS = [
   'lyDoHuy',
   'lyDoKham',
   'maLichHen',
+  'moc',
   'nguoiDat',
   'nguoiKham',
   'thoiGian',
@@ -39,7 +40,7 @@ afterEach(() => {
 });
 
 describe('parseReceptionAppointmentDetail', () => {
-  it('LTC-05 giữ đúng mười tám khoá (WDO-10) và đúng kiểu', () => {
+  it('LTC-05 giữ đúng mười chín khoá (WDO-10, RTL-03) và đúng kiểu', () => {
     const parsed = parseReceptionAppointmentDetail(
       makeReceptionDetail({
         trangThai: 'ChoThanhToan',
@@ -215,5 +216,30 @@ describe('getReceptionAppointment', () => {
     expect(new Headers(init?.headers).get('Authorization')).toBe(
       'Bearer token-gia',
     );
+  });
+});
+
+describe('mốc thời gian Lễ tân', () => {
+  it('RTL-03 đọc đúng mốc API và bỏ khóa thừa của mốc', () => {
+    const moc = {
+      xacNhan: '2026-12-15T06:54:00.000Z',
+      tiepDon: '2026-12-15T06:56:00.000Z',
+      hoanThanh: null,
+    };
+    const raw = { ...makeReceptionDetail(), moc: { ...moc, email: 'extra' } };
+    expect(parseReceptionAppointmentDetail(raw).moc).toEqual(moc);
+  });
+
+  it.each([
+    undefined,
+    null,
+    'invalid',
+    {},
+    { xacNhan: 'invalid', tiepDon: null, hoanThanh: null },
+    { xacNhan: null, tiepDon: 1, hoanThanh: null },
+  ])('RTL-04 mốc thiếu hoặc sai dạng bị từ chối (%j)', (moc) => {
+    expect(() =>
+      parseReceptionAppointmentDetail({ ...makeReceptionDetail(), moc }),
+    ).toThrow(UnexpectedResponseError);
   });
 });

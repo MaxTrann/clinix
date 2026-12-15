@@ -51,7 +51,7 @@ export function parseAdminAppointmentDetail(
   const body = readRecord(raw);
   return {
     ...parseOperationsDetail(body),
-    // `moc` chỉ đọc ở đây (booking B19): bộ đọc chung với Lễ tân KHÔNG đòi khoá này vì giao diện Lễ tân không hiện giờ từng bước
+    // Mỗi bộ đọc chi tiết kiểm `moc` bằng readMilestones để hiển thị giờ từng bước.
     moc: readMilestones(body.moc),
     lichSuTrangThai: readList(body.lichSuTrangThai)
       .map(parseHistoryEntry)

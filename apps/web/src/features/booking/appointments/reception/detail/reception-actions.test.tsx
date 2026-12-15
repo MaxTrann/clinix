@@ -201,7 +201,9 @@ describe('hộp "Hủy lịch hẹn" (Figma 490:2)', () => {
     // F12b: danh sách KHÔNG còn mount cùng trang chi tiết nên không có lần tải lại danh sách (F9: ngăn nằm trên danh sách)
     expect(listQueries(api)).toHaveLength(0);
     // Chi tiết mới (đã huỷ) không còn nút nào
-    await within(page).findByText('Đã hủy');
+    await within(
+      within(page).getByRole('region', { name: DETAIL_TEXT.summary }),
+    ).findByText('Đã hủy');
     expect(
       within(page).queryByRole('group', { name: DETAIL_TEXT.sections.actions }),
     ).toBeNull();
@@ -335,7 +337,9 @@ describe('lời gọi "Tiếp đón bệnh nhân" (LTN-04)', () => {
       expect(statusRegion(ACTION_TEXT.checkIn.done)).toHaveFocus(),
     );
     // Đã tiếp đón: Lễ tân không còn thao tác nào (Q21)
-    await within(page).findByText('Đã tiếp đón');
+    await within(
+      within(page).getByRole('region', { name: DETAIL_TEXT.summary }),
+    ).findByText('Đã tiếp đón');
     expect(
       within(page).queryByRole('group', { name: DETAIL_TEXT.sections.actions }),
     ).toBeNull();
@@ -699,7 +703,9 @@ describe('lỗi khi gửi', () => {
       within(box).getByRole('button', { name: ACTION_TEXT.close }),
     );
     await gone(ACTION_TEXT.cancel.title);
-    await within(page).findByText('Đã tiếp đón');
+    await within(
+      within(page).getByRole('region', { name: DETAIL_TEXT.summary }),
+    ).findByText('Đã tiếp đón');
     expect(
       within(page).queryByRole('group', { name: DETAIL_TEXT.sections.actions }),
     ).toBeNull();
