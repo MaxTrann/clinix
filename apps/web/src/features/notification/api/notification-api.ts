@@ -23,6 +23,8 @@ export const markReadPath = (id: string) =>
 
 /** Cỡ trang của danh sách (PLAN 5.10: 20 dòng; trùng mặc định của API). */
 export const NOTIFICATION_PAGE_SIZE = 20;
+/** Số thông báo mới nhất trong hộp thả xuống của chuông (Q14 đổi 15/12/2026). */
+export const BELL_PREVIEW_SIZE = 5;
 
 const invalid = (): never => {
   throw new UnexpectedResponseError(200);
@@ -101,14 +103,18 @@ export async function getUnreadCount(signal?: AbortSignal): Promise<number> {
 }
 
 export async function getNotifications(
-  { page, filter }: { page: number; filter: ReadFilter },
+  {
+    page,
+    filter,
+    pageSize = NOTIFICATION_PAGE_SIZE,
+  }: { page: number; filter: ReadFilter; pageSize?: number },
   signal?: AbortSignal,
 ): Promise<NotificationPage> {
   return parseNotificationPage(
     await request(NOTIFICATIONS_PATH, {
       query: {
         page,
-        pageSize: NOTIFICATION_PAGE_SIZE,
+        pageSize,
         trangThaiDoc: filter,
       },
       signal,

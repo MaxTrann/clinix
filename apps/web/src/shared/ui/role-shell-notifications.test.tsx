@@ -158,6 +158,25 @@ describe('chuông ở thanh trên', () => {
   });
 });
 
+describe('chuông tuỳ biến (Q14 đổi 15/12/2026)', () => {
+  it('RSN-10 có `bell` ⇒ khung hiện đúng phần tử đó thay cho liên kết; mục menu vẫn có số, vẫn có vùng live', () => {
+    renderShell({
+      ...of(4),
+      bell: <button type="button">Chuông thả xuống</button>,
+    });
+    expect(
+      within(banner()).getByRole('button', { name: 'Chuông thả xuống' }),
+    ).toBeInTheDocument();
+    expect(
+      within(banner()).queryByRole('link', { name: /^Thông báo/ }),
+    ).toBeNull();
+    expect(
+      within(menu()).getByRole('link', { name: 'Thông báo, 4 chưa đọc' }),
+    ).toBeInTheDocument();
+    expect(document.querySelectorAll('[aria-live]')).toHaveLength(1);
+  });
+});
+
 describe('số trên mục menu "Thông báo"', () => {
   it('WTB-05 RSN-07 chỉ mục có `badge` hiện số; tên của liên kết đọc "Thông báo, N chưa đọc"; số 0 thì không có số', () => {
     const { update } = renderShell(of(12));

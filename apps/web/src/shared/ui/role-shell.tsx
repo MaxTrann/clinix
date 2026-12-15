@@ -32,6 +32,9 @@ export interface RoleShellNotifications {
   to: string;
   // Số vừa tăng: vùng `aria-live` đọc "Bạn có thông báo mới"
   announce: boolean;
+  // Q14 đổi 15/12/2026: chuông có hộp thả xuống, do router dựng từ `features/notification` (khung này không import feature nào).
+  // Không truyền = chuông là liên kết tới `to` như trước (Lễ tân, Bác sĩ)
+  bell?: ReactNode;
 }
 
 export interface RoleShellLogout {
@@ -172,25 +175,26 @@ export function RoleShell({
             </button>
           )}
           <div className="flex items-center gap-4">
-            {notifications && (
-              // Q14: chuông là LIÊN KẾT tới trang Thông báo (không hộp thả xuống). Tên truy cập kèm số; số hiển thị ẩn với trình đọc màn hình để không đọc hai lần
-              <Link
-                to={notifications.to}
-                aria-label={unreadLabel(notifications.unread)}
-                className="relative flex size-8 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50"
-              >
-                <Bell className="size-5" aria-hidden="true" />
-                {badge !== null && (
-                  // Chữ trắng trên `danger` (red-600) đạt 4,83:1
-                  <span
-                    aria-hidden="true"
-                    className="absolute -top-1 -right-1 min-w-5 rounded-full bg-danger px-1 text-center text-xs leading-5 font-semibold text-white"
-                  >
-                    {badge}
-                  </span>
-                )}
-              </Link>
-            )}
+            {notifications &&
+              (notifications.bell ?? (
+                // Chuông mặc định là LIÊN KẾT tới trang Thông báo (Q14 ban đầu). Tên truy cập kèm số; số hiển thị ẩn với trình đọc màn hình để không đọc hai lần
+                <Link
+                  to={notifications.to}
+                  aria-label={unreadLabel(notifications.unread)}
+                  className="relative flex size-8 items-center justify-center rounded-lg text-gray-600 hover:bg-gray-50"
+                >
+                  <Bell className="size-5" aria-hidden="true" />
+                  {badge !== null && (
+                    // Chữ trắng trên `danger` (red-600) đạt 4,83:1
+                    <span
+                      aria-hidden="true"
+                      className="absolute -top-1 -right-1 min-w-5 rounded-full bg-danger px-1 text-center text-xs leading-5 font-semibold text-white"
+                    >
+                      {badge}
+                    </span>
+                  )}
+                </Link>
+              ))}
             <button
               type="button"
               disabled={logout.pending}

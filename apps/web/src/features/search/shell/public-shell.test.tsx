@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { fakeMatchMedia } from '../../../test/fake-match-media';
@@ -7,7 +8,7 @@ import { PublicShell } from './public-shell';
 
 afterEach(() => vi.unstubAllGlobals());
 
-function setup(width = 390, loggedIn = false) {
+function setup(width = 390, loggedIn = false, notificationBell?: ReactNode) {
   const media = fakeMatchMedia(width);
   const select = vi.fn();
   const logout = vi.fn();
@@ -27,6 +28,7 @@ function setup(width = 390, loggedIn = false) {
           ]}
           bookingItem={{ label: 'Đặt lịch khám', to: '/dich-vu-kham' }}
           loginPath="/dang-nhap"
+          notificationBell={notificationBell}
           user={
             loggedIn
               ? {
@@ -104,6 +106,29 @@ it('UIS-18 ở 1279 px đầu trang có "Đặt lịch" cạnh "Mở menu" (khá
     ).toBeInTheDocument();
     unmount();
   }
+});
+
+it('PNB-01 chuông thông báo (Q10 đổi 15/12/2026): 1280 px ở thanh trên ngoài điều hướng; 1279 px cạnh "Mở menu", KHÔNG có trong ngăn kéo; không truyền thì không có', () => {
+  const bell = <button type="button">Chuông mẫu</button>;
+  const { media, open, unmount } = setup(1280, true, bell);
+  const header = screen.getByRole('banner');
+  const chuong = within(header).getByRole('button', { name: 'Chuông mẫu' });
+  expect(within(header).getByRole('navigation')).not.toContainElement(chuong);
+
+  act(() => media.resize(1279));
+  const dialog = open();
+  expect(
+    within(screen.getByRole('banner')).getByRole('button', {
+      name: 'Chuông mẫu',
+    }),
+  ).toBeInTheDocument();
+  expect(
+    within(dialog).queryByRole('button', { name: 'Chuông mẫu' }),
+  ).toBeNull();
+  unmount();
+
+  setup(1280, true);
+  expect(screen.queryByRole('button', { name: 'Chuông mẫu' })).toBeNull();
 });
 
 it('KC-08/UIS-02: cửa sổ 1036 px (đo thật, header cần ≥ 1150 px) và 1024 px dùng nút menu, không dựng điều hướng', () => {

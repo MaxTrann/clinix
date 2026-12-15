@@ -83,7 +83,7 @@ afterEach(() => {
 
 describe('chuông và mục "Thông báo" của ba khung', () => {
   it.each(SHELLS)(
-    'WTB-01 WTB-05 NSR-01 %s mở %s: trang Thông báo trong khung; chuông là liên kết có số; mục menu có `to`, sáng, có số; MỘT lời gọi số chưa đọc',
+    'WTB-01 WTB-05 NSR-01 %s mở %s: trang Thông báo trong khung; chuông có số (Bệnh nhân: nút mở hộp thả xuống, khung khác: liên kết); mục menu có `to`, sáng, có số; MỘT lời gọi số chưa đọc',
     async (vaiTro, path, navLabel) => {
       api.unreadCount = 3;
       signedInAs(vaiTro);
@@ -96,10 +96,20 @@ describe('chuông và mục "Thông báo" của ba khung', () => {
         }),
       ).toBeInTheDocument();
       expect(router.state.location.pathname).toBe(path);
-      const bell = await within(screen.getByRole('banner')).findByRole('link', {
-        name: 'Thông báo, 3 chưa đọc',
-      });
-      expect(bell).toHaveAttribute('href', path);
+      // Q14 đổi 15/12/2026: chỉ Bệnh nhân có chuông thả xuống (NBL-nn ở features/notification/bell); Lễ tân, Bác sĩ giữ liên kết
+      if (vaiTro === 'BenhNhan') {
+        const bell = await within(screen.getByRole('banner')).findByRole(
+          'button',
+          { name: 'Thông báo, 3 chưa đọc' },
+        );
+        expect(bell).toHaveAttribute('aria-expanded', 'false');
+      } else {
+        const bell = await within(screen.getByRole('banner')).findByRole(
+          'link',
+          { name: 'Thông báo, 3 chưa đọc' },
+        );
+        expect(bell).toHaveAttribute('href', path);
+      }
       const aside = screen.getByRole('complementary', { name: navLabel });
       const item = within(
         within(aside).getByRole('navigation', { name: 'Menu chính' }),
@@ -121,7 +131,8 @@ describe('chuông và mục "Thông báo" của ba khung', () => {
       level: 1,
       name: 'Trung tâm thông báo',
     });
-    const bell = await within(screen.getByRole('banner')).findByRole('link', {
+    // Bệnh nhân: chuông là nút mở hộp thả xuống (Q14 đổi 15/12/2026)
+    const bell = await within(screen.getByRole('banner')).findByRole('button', {
       name: 'Thông báo, 0 chưa đọc',
     });
     expect(bell.textContent).toBe('');
