@@ -30,7 +30,7 @@ const isMultipart = (context: ExecutionContext): boolean =>
   );
 
 /**
- * Tối đa 4 lượt tải lên đồng thời trên MỘT tiến trình API (giữ bộ nhớ đỉnh trong ngưỡng X1 M8). Đăng ký làm provider của ChatModule nên ba route dùng CHUNG
+ * Tối đa `CHAT_UPLOAD_CONCURRENT` (2) lượt tải lên đồng thời trên MỘT tiến trình API (giữ bộ nhớ đỉnh trong ngưỡng X1 M8). Đăng ký làm provider của ChatModule nên ba route dùng CHUNG
  * một bộ đếm. Quá thì 503 `CHAT_TAI_TEP_DANG_BAN` ngay, chưa đọc thân (TEP-12).
  */
 @Injectable()
