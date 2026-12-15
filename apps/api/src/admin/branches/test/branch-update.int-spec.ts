@@ -145,6 +145,21 @@ describe('B8 sửa chi nhánh — MySQL thật', () => {
       `SELECT CAST(yeu_cau_thay_doi_chi_nhanh_id AS CHAR) AS id, trang_thai AS trangThai, CAST(nguoi_de_xuat_id AS CHAR) AS nguoiDeXuatId,
               noi_dung_truoc AS truoc, noi_dung_sau AS sau FROM yeu_cau_thay_doi_chi_nhanh ORDER BY yeu_cau_thay_doi_chi_nhanh_id`,
     );
+  /** Thông báo "có yêu cầu mới chờ duyệt" (bổ sung Q9), kèm trạng thái thư (luôn null: chỉ trong ứng dụng). */
+  const pendingNotices = (): Promise<
+    {
+      taiKhoanId: string;
+      yeuCauId: string;
+      noiDung: string;
+      email: string | null;
+    }[]
+  > =>
+    db.query(
+      `SELECT CAST(t.tai_khoan_id AS CHAR) AS taiKhoanId, CAST(t.yeu_cau_thay_doi_chi_nhanh_id AS CHAR) AS yeuCauId,
+              t.noi_dung AS noiDung, e.trang_thai AS email
+         FROM thong_bao t LEFT JOIN email_thong_bao e ON e.thong_bao_id = t.thong_bao_id
+        WHERE t.loai_su_kien = 'ThayDoiChiNhanhChoDuyet' ORDER BY t.tai_khoan_id`,
+    );
   const mondayRow = async (branchId: string) =>
     (
       (await db.query(
@@ -497,7 +512,7 @@ describe('B8 sửa chi nhánh — MySQL thật', () => {
       );
       expect(result1.yeuCau).toBeNull();
 
-      await w.book('2026-11-10 08:00'); // Thứ Ba
+      await w.book('2026-11-10 08:00'); // Thứ Ba // Thứ Ba
       const result2 = await service.update(
         system,
         w.proposer.account.taiKhoanId,
@@ -639,6 +654,94 @@ describe('B8 sửa chi nhánh — MySQL thật', () => {
         maLoi: 'YEU_CAU_DANG_CHO',
       });
       expect(await requests()).toHaveLength(1);
+    });
+
+    it('CN-46 gửi yêu cầu ⇒ mỗi Admin Toàn hệ thống đang hoạt động nhận MỘT thông báo ThayDoiChiNhanhChoDuyet (không thư); tài khoản khoá, Admin chi nhánh và chính người gửi thì không', async () => {
+      const w = await world();
+      const sysA = await fx.admin();
+      const sysB = await fx.admin();
+      const lockedSys = await fx.admin(undefined, {
+        trangThai: 'NgungHoatDong',
+      });
+      await w.book(`${NEXT_MONDAY} 08:00`);
+      const result = await service.update(
+        { kind: 'ChiNhanh', chiNhanhId: w.branch.chiNhanhId },
+        w.proposer.account.taiKhoanId,
+        w.branch.chiNhanhId,
+        formOf(await w.view(), (f) => setDay(f, monday())),
+      );
+      const yeuCauId = result.yeuCau?.yeuCauThayDoiChiNhanhId;
+      expect(yeuCauId).toBeDefined();
+      const sent = await pendingNotices();
+      expect(sent).toEqual(
+        [sysA, sysB]
+          .map((a) => a.account.taiKhoanId)
+          .sort((x, y) => Number(x) - Number(y))
+          .map((taiKhoanId) => ({
+            taiKhoanId,
+            yeuCauId,
+            noiDung:
+              'Chi nhánh Chi nhánh A vừa gửi yêu cầu thay đổi lịch hoạt động hoặc dịch vụ khám lúc 07:00 02/11/2026, đang chờ duyệt.',
+            email: null,
+          })),
+      );
+      const receivers = sent.map((n) => n.taiKhoanId);
+      expect(receivers).not.toContain(lockedSys.account.taiKhoanId);
+      expect(receivers).not.toContain(w.proposer.account.taiKhoanId);
+    });
+
+    it('CN-46b Admin Toàn hệ thống tự gửi yêu cầu ⇒ không tự báo chính mình, Admin Toàn hệ thống khác vẫn được báo', async () => {
+      const w = await world();
+      const actor = await fx.admin();
+      const other = await fx.admin();
+      await w.book(`${NEXT_MONDAY} 08:00`);
+      await service.update(
+        system,
+        actor.account.taiKhoanId,
+        w.branch.chiNhanhId,
+        formOf(await w.view(), (f) => setDay(f, monday())),
+      );
+      expect((await pendingNotices()).map((n) => n.taiKhoanId)).toEqual([
+        other.account.taiKhoanId,
+      ]);
+    });
+
+    it('CN-47 không tạo yêu cầu (áp dụng ngay, chỉ đổi tên) hay bị 409 YEU_CAU_DANG_CHO ⇒ không có thông báo chờ duyệt mới', async () => {
+      const w = await world();
+      await fx.admin();
+      // Áp dụng ngay: không có lịch hẹn bị ảnh hưởng
+      await service.update(
+        system,
+        w.proposer.account.taiKhoanId,
+        w.branch.chiNhanhId,
+        formOf(await w.view(), (f) => {
+          f.ten = 'Tên mới';
+          setDay(f, monday());
+        }),
+      );
+      expect(await pendingNotices()).toEqual([]);
+      // Có yêu cầu đang mở rồi gửi thêm ⇒ 409, giao dịch hoàn tác nên chỉ còn thông báo của yêu cầu đầu
+      await w.book('2026-11-10 08:00'); // Thứ Ba
+      await service.update(
+        system,
+        w.proposer.account.taiKhoanId,
+        w.branch.chiNhanhId,
+        formOf(await w.view(), (f) =>
+          setDay(f, { thuTrongTuan: 2, hoatDong: false }),
+        ),
+      );
+      expect(await pendingNotices()).toHaveLength(1);
+      await expect(
+        service.update(
+          system,
+          w.proposer.account.taiKhoanId,
+          w.branch.chiNhanhId,
+          formOf(await w.view(), (f) =>
+            setDay(f, { thuTrongTuan: 3, hoatDong: false }),
+          ),
+        ),
+      ).rejects.toMatchObject({ status: 409, maLoi: 'YEU_CAU_DANG_CHO' });
+      expect(await pendingNotices()).toHaveLength(1);
     });
 
     it('CNB-01 booking giữ khung giờ trước rồi chèn lịch hẹn: B8 chờ khoá, thấy lịch hẹn mới nên tạo yêu cầu thay vì áp dụng', async () => {

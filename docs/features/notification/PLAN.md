@@ -350,6 +350,7 @@ interface CatalogEntry {
 | `KetQuaDoiHieuLucThayDoiChiNhanh` (`:v{n}`) | ChiNhanh | Đã dời hiệu lực thay đổi chi nhánh | Người đề xuất | không | ThayDoiChiNhanh | admin | CoMa |
 | `YeuCauThayDoiChiNhanhQuaHan` (`:v{n}`) | ChiNhanh | Yêu cầu thay đổi chi nhánh quá hạn | Quản trị viên Toàn hệ thống, người đề xuất | không | ThayDoiChiNhanh | admin | CoMa |
 | `RutThayDoiChiNhanh` | ChiNhanh | Yêu cầu thay đổi chi nhánh đã được rút | Quản trị viên Toàn hệ thống | không | ThayDoiChiNhanh | admin | CoMa |
+| `ThayDoiChiNhanhChoDuyet` (thêm 15/12/2026, admin TRACKING mục 16) | ChiNhanh | Có yêu cầu thay đổi chi nhánh mới | Quản trị viên Toàn hệ thống (trừ người gửi) | không | ThayDoiChiNhanh | admin `BranchService` | CoMa |
 
 Chừa chỗ (không có mã, **không** là dòng của danh mục; ghi ở comment `CHO_MODULE` để DMS-13 nhắc): danh sách chờ (lời mời, kết quả; scope #11, thư theo 2.4.75), chat (tin nhắn mới tới Bác sĩ, Lễ tân, Bệnh nhân; 2.4.20, 2.4.21, 2.4.29), "thanh toán cọc thất bại" (nếu Đại muốn: L5). *(Chat D1, 28/11/2026: mục chat đã rời `CHO_MODULE` và là dòng `TinNhanMoi` của danh mục từ chat B6; mã lưu `TinNhanMoi:{hoiThoaiId}`, liên kết `{ kieu: 'HoiThoai', hoiThoaiId }`; ca TBC-07.)*
 

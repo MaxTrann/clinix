@@ -407,6 +407,17 @@ export class BranchRepository {
     return String(result.insertId);
   }
 
+  /** Tài khoản Admin Toàn hệ thống đang hoạt động: người nhận thông báo "có yêu cầu thay đổi chi nhánh mới" (bổ sung Q9). */
+  async activeSystemAdminIds(manager: EntityManager): Promise<string[]> {
+    const rows: { taiKhoanId: string }[] = await manager.query(
+      `SELECT CAST(q.tai_khoan_id AS CHAR) AS taiKhoanId
+         FROM quan_tri_vien q JOIN tai_khoan t ON t.tai_khoan_id = q.tai_khoan_id
+        WHERE q.pham_vi_quan_tri = 'ToanHeThong' AND t.trang_thai = 'DangHoatDong'
+        ORDER BY q.tai_khoan_id`,
+    );
+    return rows.map((row) => row.taiKhoanId);
+  }
+
   private async getRow(
     manager: EntityManager,
     id: string,

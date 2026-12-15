@@ -6,6 +6,8 @@ import {
   isDeadlockError,
   isDuplicateKeyError,
 } from '../../database/mysql-errors.js';
+import { BRANCH_CHANGE_EVENTS } from '../../notification/branch-change-events.js';
+import { BranchChangeNotifier } from '../../notification/branch-change-notifier.js';
 import type { AdminScope } from '../../rbac/admin-scope.js';
 import { BranchAccessPolicy } from '../../rbac/branch-access.policy.js';
 import {
@@ -15,6 +17,7 @@ import {
   type CreateBranchDto,
   type UpdateBranchDto,
 } from './branch.dto.js';
+import { formatVN, humanTime } from '../branch-change-requests/request-time.js';
 import { BranchRepository, type BranchView } from './branch.repository.js';
 import {
   diffBranch,
@@ -79,6 +82,9 @@ export class BranchService {
     // Giá trị mặc định để các test cũ dựng `new BranchService(repo, policy)` vẫn chạy; Nest vẫn tiêm qua `@Inject`
     @Inject(BranchImpactService)
     private readonly impact: BranchImpactService = new BranchImpactService(),
+    // Notifier chỉ ghi DB bằng `manager` của giao dịch, không có phụ thuộc nên mặc định dựng thẳng được (như `impact` ở trên)
+    @Inject(BranchChangeNotifier)
+    private readonly notifier: BranchChangeNotifier = new BranchChangeNotifier(),
   ) {}
 
   list(scope: AdminScope, input: BranchListDto) {
@@ -193,6 +199,12 @@ export class BranchService {
             daLuu.push('dichVuKham');
         } else if (hasImpact) {
           yeuCau = await this.createRequest(manager, id, actorId, diff, now);
+          await this.notifyPendingRequest(manager, {
+            yeuCauId: yeuCau.yeuCauThayDoiChiNhanhId,
+            tenChiNhanh: form.ten,
+            actorId,
+            now,
+          });
         }
 
         const chiNhanh = await this.branches.getInTransaction(manager, id);
@@ -303,6 +315,33 @@ export class BranchService {
       dichVuThem: diff.addedServiceIds,
       dichVuBo: diff.removedServiceIds,
     };
+  }
+
+  /**
+   * Báo mọi Admin Toàn hệ thống đang hoạt động rằng có yêu cầu mới chờ duyệt (bổ sung Q9, Trung chốt 15/12/2026). Chỉ trong ứng dụng.
+   * Ghi CÙNG giao dịch với yêu cầu: yêu cầu bị hoàn tác (409, deadlock) thì không có thông báo "ma". Bỏ chính người gửi
+   * (Admin Toàn hệ thống tự sửa chi nhánh thì không cần tự báo mình), giống lúc rút (B21).
+   */
+  private async notifyPendingRequest(
+    manager: EntityManager,
+    input: {
+      yeuCauId: string;
+      tenChiNhanh: string;
+      actorId: string;
+      now: Date;
+    },
+  ): Promise<void> {
+    // [đề xuất] chữ (chưa có frame Figma riêng)
+    const noiDung = `Chi nhánh ${input.tenChiNhanh} vừa gửi yêu cầu thay đổi lịch hoạt động hoặc dịch vụ khám lúc ${humanTime(formatVN(input.now))}, đang chờ duyệt.`;
+    for (const taiKhoanId of await this.branches.activeSystemAdminIds(manager))
+      if (taiKhoanId !== input.actorId)
+        await this.notifier.notify(manager, {
+          yeuCauId: input.yeuCauId,
+          taiKhoanId,
+          event: { type: BRANCH_CHANGE_EVENTS.PENDING },
+          noiDung,
+          now: input.now,
+        });
   }
 
   private assertCoordinatePair(input: CreateBranchDto): void {

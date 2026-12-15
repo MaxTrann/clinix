@@ -215,7 +215,9 @@ describe('B10 duyệt yêu cầu thay đổi chi nhánh — MySQL thật', () =>
     db.query(
       `SELECT CAST(t.tai_khoan_id AS CHAR) AS taiKhoanId, t.loai_su_kien AS loai, t.noi_dung AS noiDung,
               DATE_FORMAT(t.thoi_diem_tao, '%Y-%m-%d %H:%i:%s') AS thoiDiemTao, e.trang_thai AS email
-         FROM thong_bao t LEFT JOIN email_thong_bao e ON e.thong_bao_id = t.thong_bao_id ORDER BY t.thong_bao_id`,
+         FROM thong_bao t LEFT JOIN email_thong_bao e ON e.thong_bao_id = t.thong_bao_id
+        WHERE t.loai_su_kien <> 'ThayDoiChiNhanhChoDuyet' -- thông báo lúc GỬI yêu cầu có test riêng (branch-update.int-spec, CN-46)
+        ORDER BY t.thong_bao_id`,
     );
   const auditRows = async () =>
     (
