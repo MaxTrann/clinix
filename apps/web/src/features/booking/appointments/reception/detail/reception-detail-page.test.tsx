@@ -103,6 +103,7 @@ describe('mở trang và tải chi tiết', () => {
       DETAIL_TEXT.sections.patient,
       DETAIL_TEXT.sections.appointment,
       DETAIL_TEXT.sections.cost,
+      DETAIL_TEXT.sections.timeline,
       DETAIL_TEXT.sections.actions,
     ]);
     for (const label of [

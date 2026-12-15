@@ -68,6 +68,7 @@ export function makeReceptionDetail(
   return {
     ...makeReceptionAppointment(),
     lyDoKham: 'Đau ngực nhẹ, theo dõi huyết áp',
+    moc: { xacNhan: null, tiepDon: null, hoanThanh: null },
     lyDoHuy: null,
     hanThanhToan: null,
     chuyenDuoc: ['DaHuy'],

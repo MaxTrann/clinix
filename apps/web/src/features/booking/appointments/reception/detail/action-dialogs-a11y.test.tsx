@@ -270,7 +270,9 @@ describe('tiêu điểm', () => {
       within(box).getByRole('button', { name: ACTION_TEXT.cancel.confirm }),
     );
     expect(await within(box).findByRole('alert')).toBeInTheDocument();
-    await within(page).findByText('Đã tiếp đón');
+    await within(
+      within(page).getByRole('region', { name: DETAIL_TEXT.summary }),
+    ).findByText('Đã tiếp đón');
     expect(within(page).queryByRole('button', { name: 'Hủy lịch' })).toBeNull();
 
     fireEvent.click(

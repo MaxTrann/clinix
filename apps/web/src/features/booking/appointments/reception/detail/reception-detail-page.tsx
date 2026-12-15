@@ -10,6 +10,8 @@ import {
 import { DetailFailure } from '../../common/detail-failure';
 import { DetailColumns, DetailPageFrame } from '../../common/detail-frame';
 import { readListSearch } from '../../common/list-search';
+import { buildStepNotes } from '../../common/status-notes';
+import { StatusTimeline } from '../../common/status-timeline';
 import { useOneShotNotice } from '../../common/reschedule-notice-state';
 import { ActionNotice } from './action-notice';
 import { CancelDialog } from './cancel-dialog';
@@ -106,6 +108,12 @@ export function ReceptionDetailPage({ maLichHen }: { maLichHen: string }) {
             side={
               <>
                 <ReceptionCostCard detail={ready.data} />
+                <StatusTimeline
+                  trangThai={ready.data.trangThai}
+                  title={DETAIL_TEXT.sections.timeline}
+                  unknown="upcoming"
+                  notes={buildStepNotes(ready.data.moc)}
+                />
                 <ReceptionActions
                   detail={ready.data}
                   handlers={actions.handlers}

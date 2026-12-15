@@ -2277,3 +2277,7 @@ Cụm 1 độc lập cụm 2 sau P1, P2: nếu thiếu thời gian thì làm B1 
   - **Trạng thái (X4, 15/11/2026, cây `10d2446`):** **Đạt.** X2: 9 mục Đạt, 1 Đạt một phần, 13 nhận xét giao F12; lint, build, test xanh (TRACKING 3.43.5); không secret (`grep`, CI `secrets`); `AI_USAGE_LOG.md`: 40 hàng booking khớp PR và squash trên `origin/main`; hàng 117 của X2 và X4 đã ghi (15/11/2026, Đại cho phép) và PR #421 đã điền ở hàng 114.
 
 **Kết luận X4 (15/11/2026):** module `booking` lõi xong (đặt lịch cọc 0đ, huỷ, tra cứu, cập nhật trạng thái, hai job nền, thông báo, bốn trang theo vai trò); ba việc chờ module khác (B16b, B17, F6) cùng K1, K2 của `search`; Epic 225 giữ mở. Bằng chứng: [`TRACKING.md`](TRACKING.md) 3.43.
+
+### Bổ sung timeline Lễ tân (Đại chốt 15/12/2026)
+
+Chi tiết lịch hẹn Lễ tân hiển thị thẻ Trạng thái lịch hẹn dưới Chi phí & Thanh toán, trước Thao tác. Dùng StatusTimeline và buildStepNotes chung với các vai trò khác. Đọc trường moc có sẵn của GET /reception/appointments/:maLichHen bằng readMilestones. Mốc null của lịch cũ giữ dấu —, bước chưa tới hiện Chưa đến. Không thay đổi hợp đồng API. Kiểm thử hồi quy RTL-01 đến RTL-04 phủ vị trí thẻ, giờ Việt Nam, trạng thái hiện tại, lịch cũ thiếu mốc và từ chối dữ liệu mốc sai dạng.

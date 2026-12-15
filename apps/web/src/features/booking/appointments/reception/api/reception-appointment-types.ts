@@ -5,6 +5,7 @@ import type {
   OperationsAppointmentPage,
 } from '../../common/operations-appointment';
 import type { RefundAmount } from '../../common/refund-types';
+import type { StatusMilestones } from '../../common/status-notes';
 import type { ShiftFilter } from '../../common/shift-filter';
 
 // Kiểu dữ liệu của "Quản lý lịch hẹn" của Lễ tân (booking F8; hợp đồng đọc từ mã backend B3: TRACKING 3.17.1 và 3.28 F8-D).
@@ -23,7 +24,9 @@ export type ReceptionAppointmentPage = OperationsAppointmentPage;
 // mã không phải một trong ba đích của Lễ tân bị bỏ qua ở `reception-actions.tsx`. `conPhaiThu` chỉ ở `DaXacNhan` (còn lại `null`); chuỗi decimal, không tính toán.
 // reschedule F3: cộng HAI cờ đổi lịch mà B5 thêm cho chi tiết của Lễ tân (Quản trị viên không có): `choPhepDoiLich` (Lễ tân đổi hộ được không: vai đổi hộ, trong chi nhánh, không giới hạn số lần, hạn là
 // `thoi_gian + check_in_sau_phut`, được phép khi lịch đang có yêu cầu chờ) và `coYeuCauChoDuyet` (lịch đang có yêu cầu `ChoDuyet`; KHÔNG chặn đổi hộ). Web chỉ đọc hai cờ này để chọn nút, KHÔNG có bộ luật thứ hai.
+// Timeline Lễ tân đọc thêm moc có sẵn từ booking B19.
 export interface ReceptionAppointmentDetail extends OperationsAppointmentDetail {
+  moc: StatusMilestones;
   choPhepDoiLich: boolean;
   coYeuCauChoDuyet: boolean;
 }

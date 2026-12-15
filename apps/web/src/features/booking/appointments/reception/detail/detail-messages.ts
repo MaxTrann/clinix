@@ -17,6 +17,7 @@ export const DETAIL_TEXT = {
     patient: 'Thông tin bệnh nhân',
     appointment: 'Thông tin lịch hẹn',
     cost: 'Chi phí & Thanh toán',
+    timeline: 'Trạng thái lịch hẹn',
     actions: 'Thao tác',
   },
   rows: {
