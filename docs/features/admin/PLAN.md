@@ -799,9 +799,9 @@ D*: đi cùng PR task code ; X1 kiểm tay → X2 tổng kết → X3 (trước 
 
 | ☐ | ID | Việc | Phụ thuộc |
 |---|---|---|---|
-| ☐ | X1 | Chạy tay trên `docker compose` với **Gmail SMTP thật**: tạo nhân sự → nhận email → kích hoạt → đăng nhập; gửi lại liên kết (cả đường gửi lỗi bằng App Password sai); duyệt yêu cầu thay đổi chi nhánh → email bệnh nhân (kể cả lỗi); kiểm hai phạm vi trên giao diện thật; điền kết quả vào `TRACKING.md`; độ phủ test module (mục tiêu ≥ 70% — `docs/PLAN.md` Phase 4) | B*, F*, C* |
-| ☐ | X2 | Tổng kết: D9; kiểm mọi dòng `AI_USAGE_LOG.md`; chuẩn bị phần giải thích luồng cho vấn đáp (phạm vi, giao dịch duyệt/áp dụng, kích hoạt, chặn đổi chi nhánh) | X1 |
-| ☐ | X3 | **Trước khi mở công khai** (ngoài phạm vi TLCN hiện tại): giới hạn request cho `/staff-activation/*` và API admin theo IP/tài khoản; kiểm thử | X2 |
+| ☑ | X1 | Chạy tay trên `docker compose` với **Gmail SMTP thật**: tạo nhân sự → nhận email → kích hoạt → đăng nhập; gửi lại liên kết (cả đường gửi lỗi bằng App Password sai); duyệt yêu cầu thay đổi chi nhánh → email bệnh nhân (kể cả lỗi); kiểm hai phạm vi trên giao diện thật; điền kết quả vào `TRACKING.md`; độ phủ test module (mục tiêu ≥ 70% — `docs/PLAN.md` Phase 4) | B*, F*, C* |
+| ☑ | X2 | Tổng kết: D9; kiểm mọi dòng `AI_USAGE_LOG.md`; chuẩn bị phần giải thích luồng cho vấn đáp (phạm vi, giao dịch duyệt/áp dụng, kích hoạt, chặn đổi chi nhánh) | X1 |
+| ☐ | X3 | **Trước khi mở công khai** (ngoài phạm vi TLCN hiện tại): giới hạn request cho `/staff-activation/*` và API admin theo IP/tài khoản; kiểm thử. **Hoãn (Trung, 16/12/2026), `docs/TECH_DEBT.md` dòng 447** | X2 |
 
 ### 6.8 Việc nào bắt đầu ngay, việc nào phải chờ `auth`
 

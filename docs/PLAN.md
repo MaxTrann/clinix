@@ -54,7 +54,7 @@ nghiệm thu tối thiểu) và use case đã chốt (77 UC, xem repo `TLCN_CLIN
 - [ ] **Đặt lịch (booking) cốt lõi** — luồng quan trọng nhất theo SOW 5.1.2; cần giữ chỗ/transaction chống double-booking (rủi ro đã ghi ở SOW 7.1), kèm test case cho tình huống đặt đồng thời.
 - [ ] Theo dõi / cập nhật trạng thái lịch hẹn.
 - [ ] Khám bệnh: xác nhận hoàn thành ca khám, ghi và xem hồ sơ khám, đánh giá bác sĩ, kiểm duyệt đánh giá (phần khám bệnh của module `doctor`) — kế hoạch và kết quả ở `docs/features/doctor-exam/PLAN.md`, `TRACKING.md`; tick khi task X3 của scope xong.
-- [ ] Chức năng quản trị tối thiểu.
+- [x] Chức năng quản trị tối thiểu — module `admin` (danh mục, chi nhánh và yêu cầu thay đổi, hồ sơ bác sĩ, nhân sự và kích hoạt, tài khoản, cấu hình), kế hoạch và kết quả ở `docs/features/admin/PLAN.md`, `TRACKING.md` (kiểm tay X1 và tổng kết X2 ở mục 17); giải thích luồng ở `docs/features/admin/GIAI_THICH_LUONG.md`. Còn X3 (giới hạn request theo IP), hoãn, ngoài phạm vi TLCN (`docs/TECH_DEBT.md` dòng 447).
 
 Mỗi mục trên, khi làm, luôn kèm 3 việc: viết test (TC2.5); đối chiếu/cập nhật sơ đồ thiết kế nếu
 lệch (TC2.1 — hội đồng đối chiếu ngẫu nhiên ≥ 5 vị trí với mã); ghi `AI_USAGE_LOG.md` nếu có dùng AI.
