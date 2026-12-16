@@ -1,4 +1,5 @@
 import { ChevronRight, RefreshCw } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { type RemoteState, useRemote } from '../../../shared/hooks/use-remote';
 import {
@@ -11,24 +12,18 @@ import {
   SHIFT_LABELS,
   SHIFT_STATUS_LABELS,
 } from '../../../shared/schedule/shift-labels';
-import {
-  formatDate,
-  formatWeekdayDate,
-  todayVn,
-} from '../../../shared/schedule/week';
+import { formatWeekdayDate, todayVn } from '../../../shared/schedule/week';
+import { pageFailureOf } from '../../../shared/ui/error-variant';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { OfflineBanner } from '../../../shared/ui/offline-banner';
+import { PageLoadError } from '../../../shared/ui/page-load-error';
 import {
-  countCompletedThisWeek,
   countPendingLeaves,
   countUnreadConversations,
+  countUpcomingAppointments,
   type DoctorToday,
-  type DoctorUpcoming,
   getDoctorToday,
   getDoctorTodayShifts,
-  getDoctorUpcoming,
-  getLatestLeave,
-  type LatestLeave,
   TODAY_STATES,
   type TodayAppointment,
   type TodayShift,
@@ -41,19 +36,44 @@ import {
 import { OverviewHeading } from '../common/overview-heading';
 import { RemoteBlock } from '../common/remote-block';
 import { StatusBadge } from '../common/status-badge';
-import { formatCount, formatVnDate, formatVnTime } from '../format';
-import { leaveStateLabel, TEXT } from './overview-text';
+import { formatCount, formatVnTime } from '../format';
+import { TEXT } from './overview-text';
 
 // Trang Tổng quan của BÁC SĨ tại `/bac-si-portal`, trang mở đầu của khung Bác sĩ (dashboard F4; PLAN 5.17, 5.20; Q16, Q18, MH11, MH13; T15 đến T20).
-// Bố cục theo Figma 454:2 và mã Make `DoctorDashboard` (chỉnh 01/12/2026, Trung chọn "bố cục + dữ liệu API sẵn"): bốn thẻ số, cột trái "Lịch hẹn hôm nay"
-// và "Lịch sắp tới", cột phải "Ca làm việc hôm nay", "Việc cần chú ý", "Yêu cầu nghỉ gần nhất". Mỗi nguồn một `useRemote`: một nguồn lỗi chỉ làm phần của
-// nó hiện lỗi và "Thử lại"; "Tải lại" gọi lại tất cả. "Hôm nay" là `todayVn()` (giờ Việt Nam; T16). Không tự làm mới, không `setInterval`.
-// LỆCH CỐ Ý so với Make: "ca chưa hoàn tất hồ sơ" chỉ đếm trong lịch HÔM NAY (API không có số của mọi ngày); giữ nút "Tải lại" (R12).
+// Làm lại theo việc cần làm (chốt 16/12/2026): bốn thẻ số của HÔM NAY, khối "Đã tiếp đón" (ca đang chờ bác sĩ), danh sách còn lại chưa đến tiếp đón, dòng
+// lịch 7 ngày tới; cột phải "Ca làm việc hôm nay" và "Việc cần chú ý". Bốn thẻ, hai danh sách và mục "chưa ghi hồ sơ" chung MỘT nguồn. Mỗi nguồn một
+// `useRemote`: một nguồn lỗi chỉ làm phần của nó hiện lỗi và "Thử lại"; MỌI nguồn lỗi hệ thống hay mất mạng thì một màn lỗi lớn. "Hôm nay" là
+// `todayVn()` (giờ Việt Nam; T16). Không tự làm mới, không `setInterval`.
 
-/** Ca đã tiếp đón hay hoàn thành mà chưa có hồ sơ khám */
+/** Ca ĐÃ KHÁM XONG mà chưa có hồ sơ (ca đã tiếp đón chưa khám xong thì không tính) */
 const needsRecord = (item: TodayAppointment) =>
-  (item.trangThai === 'DaTiepDon' || item.trangThai === 'HoanThanh') &&
-  !item.coHoSoKham;
+  item.trangThai === 'HoanThanh' && !item.coHoSoKham;
+
+// Ba số đầu lấy `demTheoTrangThai` của máy chủ (không đếm độ dài mảng, vì trang có trần 100 dòng); số thứ tư phải xem từng dòng.
+const STATS = [
+  {
+    label: TEXT.statToday,
+    tone: 'text-text-primary',
+    // Tổng của BỐN trạng thái (MH11): `ChoThanhToan`, `DaHuy` không cộng vào
+    value: (data: DoctorToday) =>
+      TODAY_STATES.reduce((sum, state) => sum + data.counts[state], 0),
+  },
+  {
+    label: TEXT.statReceived,
+    tone: 'text-indigo-700',
+    value: (data: DoctorToday) => data.counts.DaTiepDon,
+  },
+  {
+    label: TEXT.statCompleted,
+    tone: 'text-emerald-700',
+    value: (data: DoctorToday) => data.counts.HoanThanh,
+  },
+  {
+    label: TEXT.statNoRecord,
+    tone: 'text-orange-700',
+    value: (data: DoctorToday) => data.items.filter(needsRecord).length,
+  },
+];
 
 export function DoctorOverviewPage() {
   const today = todayVn();
@@ -62,11 +82,7 @@ export function DoctorOverviewPage() {
     [today],
   );
   const upcoming = useRemote(
-    (signal) => getDoctorUpcoming(today, signal),
-    [today],
-  );
-  const completed = useRemote(
-    (signal) => countCompletedThisWeek(today, signal),
+    (signal) => countUpcomingAppointments(today, signal),
     [today],
   );
   const unread = useRemote(
@@ -81,19 +97,11 @@ export function DoctorOverviewPage() {
     (signal) => countPendingLeaves(signal),
     [today],
   );
-  const latestLeave = useRemote((signal) => getLatestLeave(signal), [today]);
-  const sources = [
-    appointments,
-    upcoming,
-    completed,
-    unread,
-    shifts,
-    pendingLeaves,
-    latestLeave,
-  ];
+  const sources = [appointments, upcoming, unread, shifts, pendingLeaves];
   const reloadAll = () => {
     for (const source of sources) source.retry();
   };
+  const failure = pageFailureOf(sources.map((source) => source.state));
 
   return (
     <div className="flex flex-col gap-5">
@@ -117,214 +125,243 @@ export function DoctorOverviewPage() {
         }
       />
 
-      <section aria-labelledby="doctor-overview-stats">
-        <h2 id="doctor-overview-stats" className="sr-only">
-          Số liệu
-        </h2>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <KpiCard
-            label={TEXT.statToday}
-            state={appointments.state}
-            onRetry={appointments.retry}
-            // Tổng của BỐN trạng thái (MH11): `ChoThanhToan`, `DaHuy` không cộng vào
-            value={(data) =>
-              TODAY_STATES.reduce((sum, state) => sum + data.counts[state], 0)
-            }
-          />
-          <KpiCard
-            label={TEXT.statUpcoming}
-            state={upcoming.state}
-            onRetry={upcoming.retry}
-            value={(data) => data.total}
-          />
-          <KpiCard
-            label={TEXT.statCompleted}
-            state={completed.state}
-            onRetry={completed.retry}
-            value={(count) => count}
-          />
-          <KpiCard
-            label={TEXT.statUnread}
-            state={unread.state}
-            onRetry={unread.retry}
-            value={(count) => count}
-          />
-        </ul>
-      </section>
+      {failure ? (
+        <PageLoadError error={failure.error} onRetry={reloadAll} />
+      ) : (
+        <>
+          <section aria-labelledby="doctor-overview-stats">
+            <h2 id="doctor-overview-stats" className="sr-only">
+              Số liệu
+            </h2>
+            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {STATS.map(({ label, tone, value }) => (
+                <KpiCard
+                  key={label}
+                  label={label}
+                  tone={tone}
+                  state={appointments.state}
+                  value={value}
+                />
+              ))}
+            </ul>
+          </section>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
-        <div className="flex min-w-0 flex-col gap-5">
-          <RemoteBlock
-            id="doctor-overview-today"
-            title="Lịch hẹn hôm nay"
-            variant="card"
-            action={<SeeAll />}
-            state={appointments.state}
-            onRetry={appointments.retry}
-          >
-            {(data) => <TodayList data={data} />}
-          </RemoteBlock>
-          <RemoteBlock
-            id="doctor-overview-upcoming"
-            title="Lịch sắp tới"
-            variant="card"
-            action={<SeeAll />}
-            state={upcoming.state}
-            onRetry={upcoming.retry}
-          >
-            {(data) => <UpcomingList data={data} />}
-          </RemoteBlock>
-        </div>
-        <div className="flex min-w-0 flex-col gap-5">
-          <RemoteBlock
-            id="doctor-overview-shifts"
-            title="Ca làm việc hôm nay"
-            variant="card"
-            action={
-              <Link to={DOCTOR_SCHEDULE_PATH} className={CARD_ACTION_CLASS}>
-                Xem lịch
-              </Link>
-            }
-            state={shifts.state}
-            onRetry={shifts.retry}
-          >
-            {(data) => <ShiftsBlock shifts={data} />}
-          </RemoteBlock>
-          <AttentionBlock
-            appointments={appointments.state}
-            pendingLeaves={pendingLeaves.state}
-            unread={unread.state}
-            onRetry={() => {
-              appointments.retry();
-              pendingLeaves.retry();
-              unread.retry();
-            }}
-          />
-          <RemoteBlock
-            id="doctor-overview-leave"
-            title="Yêu cầu nghỉ gần nhất"
-            variant="card"
-            action={
-              <Link to={DOCTOR_LEAVE_PATH} className={CARD_ACTION_CLASS}>
-                Xem nghỉ phép
-              </Link>
-            }
-            state={latestLeave.state}
-            onRetry={latestLeave.retry}
-          >
-            {(data) => <LeaveBlock leave={data} />}
-          </RemoteBlock>
-        </div>
-      </div>
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,320px)]">
+            <div className="flex min-w-0 flex-col gap-5">
+              <RemoteBlock
+                id="doctor-overview-received"
+                title={TEXT.received}
+                variant="card"
+                highlight
+                state={appointments.state}
+                onRetry={appointments.retry}
+              >
+                {(data) => <ReceivedList data={data} />}
+              </RemoteBlock>
+              <RemoteBlock
+                id="doctor-overview-later"
+                title={TEXT.later}
+                variant="card"
+                action={
+                  <Link
+                    to={DOCTOR_APPOINTMENTS_PATH}
+                    className={CARD_ACTION_CLASS}
+                  >
+                    Xem tất cả
+                  </Link>
+                }
+                state={appointments.state}
+                onRetry={appointments.retry}
+              >
+                {(data) => <LaterList data={data} />}
+              </RemoteBlock>
+              <UpcomingLine state={upcoming.state} onRetry={upcoming.retry} />
+            </div>
+            <div className="flex min-w-0 flex-col gap-5">
+              <RemoteBlock
+                id="doctor-overview-shifts"
+                title="Ca làm việc hôm nay"
+                variant="card"
+                action={
+                  <Link to={DOCTOR_SCHEDULE_PATH} className={CARD_ACTION_CLASS}>
+                    Xem lịch
+                  </Link>
+                }
+                state={shifts.state}
+                onRetry={shifts.retry}
+              >
+                {(data) => <ShiftsBlock shifts={data} />}
+              </RemoteBlock>
+              <AttentionBlock
+                appointments={appointments.state}
+                pendingLeaves={pendingLeaves.state}
+                unread={unread.state}
+                onRetry={() => {
+                  appointments.retry();
+                  pendingLeaves.retry();
+                  unread.retry();
+                }}
+              />
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
 
-function SeeAll() {
-  return (
-    <Link to={DOCTOR_APPOINTMENTS_PATH} className={CARD_ACTION_CLASS}>
-      Xem tất cả
-    </Link>
-  );
-}
-
-/** Thẻ số (Figma 454:2): số to, nhãn nhỏ dưới; thứ tự đọc "nhãn: số". */
-function KpiCard<T>({
+/** Thẻ số (Figma 454:2): số to, nhãn nhỏ dưới; thứ tự đọc "nhãn: số". Bốn thẻ chung một nguồn nên lỗi và "Thử lại" nằm ở hai khối danh sách. */
+function KpiCard({
   label,
+  tone,
   state,
-  onRetry,
   value,
 }: {
   label: string;
-  state: RemoteState<T>;
-  onRetry: () => void;
-  value: (data: T) => number;
+  tone: string;
+  state: RemoteState<DoctorToday>;
+  value: (data: DoctorToday) => number;
 }) {
   return (
-    <li className="flex flex-col rounded-[15px] border border-gray-200 bg-white px-5 py-4">
+    <li className="flex min-w-0 flex-col rounded-[15px] border border-gray-200 bg-white px-5 py-4">
       <h3 className="order-2 mt-2 text-xs font-normal text-gray-500">
         {label}
       </h3>
-      {state.status === 'error' ? (
-        <div className="order-1">
-          <ErrorState error={state.error} onRetry={onRetry} />
-        </div>
-      ) : (
-        <p className="order-1 text-3xl leading-none font-bold text-text-primary tabular-nums">
-          {state.status === 'ready' ? formatCount(value(state.data)) : '…'}
-        </p>
-      )}
+      <p
+        className={`order-1 text-3xl leading-none font-bold tabular-nums ${tone}`}
+      >
+        {state.status === 'ready' && formatCount(value(state.data))}
+        {state.status === 'loading' && '…'}
+        {state.status === 'error' && (
+          <>
+            <span aria-hidden="true">—</span>
+            <span className="sr-only">{TEXT.statUnavailable}</span>
+          </>
+        )}
+      </p>
     </li>
   );
 }
 
-/** Một dòng lịch: giờ (hay ngày và giờ) | người khám, chuyên khoa | trạng thái | "Xem chi tiết" (Figma 454:2). */
+/**
+ * Một dòng lịch: giờ | người khám, chuyên khoa; phần phải (`children`: chip, nút). Đủ chỗ thì một hàng, hẹp (điện thoại, hai cột) thì phần phải
+ * xuống dòng riêng nên không tràn ngang và tên không bị ép còn vài chữ.
+ */
 function AppointmentRow({
   item,
-  withDate = false,
+  children,
 }: {
   item: TodayAppointment;
-  withDate?: boolean;
+  children: ReactNode;
 }) {
   return (
-    <li className="flex items-center gap-4 px-[15px] py-2">
-      <span className="flex w-14 shrink-0 flex-col text-sm text-gray-700 tabular-nums">
-        {withDate && (
-          <span className="text-xs text-gray-500">
-            {formatVnDate(item.thoiGian).slice(0, 5)}
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-[15px] py-3">
+      <div className="flex min-w-[200px] flex-1 items-center gap-4">
+        <span className="w-14 shrink-0 text-sm font-semibold text-gray-700 tabular-nums">
+          {formatVnTime(item.thoiGian)}
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col border-l border-gray-200 pl-4">
+          <span className="text-sm font-medium break-words text-text-primary">
+            {item.hoTen}
           </span>
-        )}
-        {formatVnTime(item.thoiGian)}
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col border-l border-gray-200 pl-4">
-        <span className="truncate text-sm font-medium text-text-primary">
-          {item.hoTen}
+          <span className="text-xs break-words text-gray-500">
+            {item.chuyenKhoa}
+          </span>
         </span>
-        <span className="truncate text-xs text-gray-500">
-          {item.chuyenKhoa}
-        </span>
-      </span>
-      {!withDate && <StatusBadge state={item.trangThai} />}
-      <Link
-        to={doctorAppointmentDetailPath(item.maLichHen)}
-        className={CARD_ACTION_CLASS}
-        aria-label={`${TEXT.viewDetail} lịch ${formatVnTime(item.thoiGian)} của ${item.hoTen}`}
-      >
-        {TEXT.viewDetail}
-      </Link>
+      </div>
+      <div className="ml-auto flex items-center gap-3">{children}</div>
     </li>
   );
 }
 
-function TodayList({ data }: { data: DoctorToday }) {
-  if (data.items.length === 0)
-    return (
-      <p role="status" className="py-4 text-center text-sm text-gray-500">
-        {TEXT.todayEmpty}
-      </p>
-    );
+function EmptyLine({ text }: { text: string }) {
+  return (
+    <p role="status" className="py-4 text-center text-sm text-gray-500">
+      {text}
+    </p>
+  );
+}
+
+/** Ca đang chờ bác sĩ: bệnh nhân đã tiếp đón. */
+function ReceivedList({ data }: { data: DoctorToday }) {
+  const items = data.items.filter((item) => item.trangThai === 'DaTiepDon');
+  if (items.length === 0) return <EmptyLine text={TEXT.receivedEmpty} />;
   return (
     <ul className="-m-[15px] flex flex-col divide-y divide-gray-100">
-      {data.items.map((item) => (
-        <AppointmentRow key={item.maLichHen} item={item} />
+      {items.map((item) => (
+        <AppointmentRow key={item.maLichHen} item={item}>
+          <span
+            className={`rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap ${
+              item.coHoSoKham
+                ? 'bg-emerald-50 text-emerald-700'
+                : 'bg-gray-100 text-gray-700'
+            }`}
+          >
+            {item.coHoSoKham ? TEXT.recorded : TEXT.notRecorded}
+          </span>
+          {/* Nút dẫn tới trang chi tiết; không ghi "Ghi hồ sơ khám" vì nghe như ca đã khám xong */}
+          <Link
+            to={doctorAppointmentDetailPath(item.maLichHen)}
+            className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-cyan-200 bg-cyan-50 px-4 text-[13px] font-semibold whitespace-nowrap text-brand-strong transition-colors hover:border-brand-strong hover:bg-brand-strong hover:text-white"
+            aria-label={`${TEXT.openCase} lịch ${formatVnTime(item.thoiGian)} của ${item.hoTen}`}
+          >
+            {TEXT.openCase}
+            <ChevronRight aria-hidden="true" className="size-4" />
+          </Link>
+        </AppointmentRow>
       ))}
     </ul>
   );
 }
 
-function UpcomingList({ data }: { data: DoctorUpcoming }) {
-  if (data.items.length === 0)
-    return (
-      <p role="status" className="py-4 text-center text-sm text-gray-500">
-        {TEXT.upcomingEmpty}
-      </p>
+/** Lịch đã xác nhận, bệnh nhân chưa đến tiếp đón. Cả ngày không có lịch thì nói thẳng là chưa có lịch nào. */
+function LaterList({ data }: { data: DoctorToday }) {
+  const items = data.items.filter((item) => item.trangThai === 'DaXacNhan');
+  if (items.length === 0) {
+    const total = TODAY_STATES.reduce(
+      (sum, state) => sum + data.counts[state],
+      0,
     );
+    return <EmptyLine text={total === 0 ? TEXT.todayEmpty : TEXT.laterEmpty} />;
+  }
   return (
     <ul className="-m-[15px] flex flex-col divide-y divide-gray-100">
-      {data.items.map((item) => (
-        <AppointmentRow key={item.maLichHen} item={item} withDate />
+      {items.map((item) => (
+        <AppointmentRow key={item.maLichHen} item={item}>
+          <StatusBadge state={item.trangThai} />
+          <Link
+            to={doctorAppointmentDetailPath(item.maLichHen)}
+            className={CARD_ACTION_CLASS}
+            aria-label={`${TEXT.viewDetail} lịch ${formatVnTime(item.thoiGian)} của ${item.hoTen}`}
+          >
+            {TEXT.viewDetail}
+          </Link>
+        </AppointmentRow>
       ))}
     </ul>
+  );
+}
+
+/** "N lịch trong 7 ngày tới. Xem lịch hẹn"; nguồn lỗi thì báo lỗi kèm "Thử lại", không im lặng. */
+function UpcomingLine({
+  state,
+  onRetry,
+}: {
+  state: RemoteState<number>;
+  onRetry: () => void;
+}) {
+  if (state.status === 'error')
+    return <ErrorState error={state.error} onRetry={onRetry} />;
+  return (
+    <p className="text-sm text-gray-600">
+      {`${state.status === 'ready' ? formatCount(state.data) : '…'} lịch trong 7 ngày tới. `}
+      <Link
+        to={DOCTOR_APPOINTMENTS_PATH}
+        className="inline-flex min-h-11 items-center font-medium text-brand-strong underline"
+      >
+        Xem lịch hẹn
+      </Link>
+    </p>
   );
 }
 
@@ -362,8 +399,8 @@ function ShiftsBlock({ shifts }: { shifts: readonly TodayShift[] }) {
 }
 
 /**
- * "Việc cần chú ý" (Figma 454:2): ca chưa hoàn tất hồ sơ (hôm nay), yêu cầu nghỉ chờ duyệt, hội thoại có tin chưa đọc. Mỗi mục là liên kết tới màn xử lý;
- * mục bằng 0 không hiện. Gộp ba nguồn: nguồn nào lỗi thì cả khối báo lỗi, "Thử lại" gọi lại cả ba.
+ * "Việc cần chú ý" (Figma 454:2): ca đã khám chưa ghi hồ sơ (hôm nay, khớp thẻ số), yêu cầu nghỉ chờ duyệt, hội thoại có tin chưa đọc. Mỗi mục là liên
+ * kết tới màn xử lý; mục bằng 0 không hiện. Gộp ba nguồn: nguồn nào lỗi thì cả khối báo lỗi, "Thử lại" gọi lại cả ba.
  */
 function AttentionBlock({
   appointments,
@@ -405,7 +442,7 @@ function AttentionBlock({
         const items = [
           {
             count: records,
-            text: `${formatCount(records)} ca khám chưa hoàn tất hồ sơ`,
+            text: `${formatCount(records)} ca đã khám chưa ghi hồ sơ`,
             to: DOCTOR_APPOINTMENTS_PATH,
           },
           {
@@ -445,36 +482,5 @@ function AttentionBlock({
         );
       }}
     </RemoteBlock>
-  );
-}
-
-function LeaveBlock({ leave }: { leave: LatestLeave | null }) {
-  if (leave === null)
-    return (
-      <p role="status" className="py-2 text-center text-sm text-gray-500">
-        {TEXT.leaveEmpty}
-      </p>
-    );
-  const range =
-    leave.tuNgay === leave.denNgay
-      ? formatDate(leave.tuNgay)
-      : `${formatDate(leave.tuNgay)} – ${formatDate(leave.denNgay)}`;
-  const kind =
-    leave.hinhThuc === 'TheoCa' && leave.ca !== null
-      ? SHIFT_LABELS[leave.ca]
-      : 'Cả ngày';
-  return (
-    <div className="flex flex-col gap-1.5 text-sm">
-      <div className="flex items-start justify-between gap-2">
-        <span className="font-medium text-text-primary">{range}</span>
-        <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
-          {leaveStateLabel(leave.trangThai)}
-        </span>
-      </div>
-      <span className="text-gray-600">{kind}</span>
-      <span className="line-clamp-2 break-words text-gray-600">
-        {leave.lyDo}
-      </span>
-    </div>
   );
 }

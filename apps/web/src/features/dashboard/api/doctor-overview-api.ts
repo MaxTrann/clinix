@@ -9,11 +9,11 @@ import {
   isRecord,
   unexpectedShape as fail,
 } from './read-helpers';
-import { addDays, weekStartOf } from '../../../shared/schedule/week';
+import { addDays } from '../../../shared/schedule/week';
 
 // Các nguồn của trang Tổng quan BÁC SĨ (dashboard F4; PLAN 5.15 dòng 7 đến 10, 5.17; T15, Q19): chỉ GHÉP API đã có, không route mới.
-// Bố cục theo Figma 454:2 và mã Make `DoctorDashboard` (01/12/2026, Trung chọn "bố cục + dữ liệu API sẵn"): thêm lịch 7 ngày tới, hoàn thành tuần này,
-// tin nhắn chưa đọc (`GET /chat/unread-count`, cùng nguồn với huy hiệu menu) và yêu cầu nghỉ gần nhất.
+// Làm lại theo việc cần làm (chốt 16/12/2026): lịch hôm nay, số lịch 7 ngày tới, ca làm việc, yêu cầu nghỉ chờ duyệt và hội thoại chưa đọc
+// (`GET /chat/unread-count`, cùng nguồn với huy hiệu menu).
 // Mỗi hàm gọi qua client chung `request`, chỉ gửi bộ lọc của chính trang (KHÔNG `bacSiId`, `chiNhanhId`: chủ sở hữu lấy từ token ở máy chủ, W5),
 // chỉ đọc đúng các khoá cần (thiếu hay sai kiểu ⇒ lỗi của khối đó; khoá thừa bỏ qua) và chỉ GIỮ các trường trang hiện, nên SĐT, ngày sinh, lý do khám
 // của người khám không đi vào giao diện (5.20).
@@ -72,8 +72,8 @@ function parseItem(value: unknown): TodayAppointment {
 }
 
 /**
- * MỘT lời gọi cho thẻ "Lịch hôm nay", danh sách "Lịch hẹn hôm nay" và "ca chưa hoàn tất hồ sơ": `demTheoTrangThai` cho bốn số (MH11), `items` gồm đúng
- * bốn trạng thái đó. `pageSize=100` là trần: một bác sĩ có vài chục lịch mỗi ngày.
+ * MỘT lời gọi cho bốn thẻ số, khối "Đã tiếp đón", danh sách còn lại và mục "chưa ghi hồ sơ": `demTheoTrangThai` cho số theo trạng thái (MH11), `items`
+ * gồm đúng bốn trạng thái đó. `pageSize=100` là trần: một bác sĩ có vài chục lịch mỗi ngày.
  */
 export async function getDoctorToday(
   today: string,
@@ -176,50 +176,18 @@ export async function countPendingLeaves(signal: AbortSignal): Promise<number> {
   return body.total;
 }
 
-// ── Lịch sắp tới 7 ngày: `GET /doctor/appointments` (ngày mai tới hôm nay + 7, chỉ `DaXacNhan`, sớm trước) ──
+// ── Số lịch trong 7 ngày tới: `GET /doctor/appointments` (ngày mai tới hôm nay + 7, chỉ `DaXacNhan`) ──
 
-/** Số mục hiện ở khối "Lịch sắp tới" (mã Make: 3). */
-export const UPCOMING_LIMIT = 3;
-
-export interface DoctorUpcoming {
-  total: number;
-  items: TodayAppointment[];
-}
-
-export async function getDoctorUpcoming(
+/** Trang chỉ hiện một dòng "N lịch trong 7 ngày tới" nên chỉ cần `total`: `pageSize=1` để máy chủ trả ít dòng nhất. */
+export async function countUpcomingAppointments(
   today: string,
   signal: AbortSignal,
-): Promise<DoctorUpcoming> {
+): Promise<number> {
   const body = await request<unknown>('/doctor/appointments', {
     query: {
       tuNgay: addDays(today, 1),
       denNgay: addDays(today, 7),
       trangThai: 'DaXacNhan',
-      sapXep: 'CuNhat',
-      pageSize: UPCOMING_LIMIT,
-    },
-    signal,
-  });
-  if (!isRecord(body) || !isCount(body.total) || !Array.isArray(body.items))
-    fail();
-  return {
-    total: body.total,
-    items: body.items.slice(0, UPCOMING_LIMIT).map(parseItem),
-  };
-}
-
-// ── Hoàn thành tuần này (thứ Hai tới Chủ nhật của tuần chứa hôm nay): chỉ cần `total` ──
-
-export async function countCompletedThisWeek(
-  today: string,
-  signal: AbortSignal,
-): Promise<number> {
-  const start = weekStartOf(today);
-  const body = await request<unknown>('/doctor/appointments', {
-    query: {
-      tuNgay: start,
-      denNgay: addDays(start, 6),
-      trangThai: 'HoanThanh',
       pageSize: 1,
     },
     signal,
@@ -236,47 +204,4 @@ export async function countUnreadConversations(
   const body = await request<unknown>('/chat/unread-count', { signal });
   if (!isRecord(body) || !isCount(body.soHoiThoaiChuaDoc)) fail();
   return body.soHoiThoaiChuaDoc;
-}
-
-// ── Yêu cầu nghỉ gần nhất: `GET /doctor/leave-requests?pageSize=1` (máy chủ sắp mới nhất trước) ──
-
-export interface LatestLeave {
-  trangThai: string;
-  /** `CaNgay` hay `TheoCa` */
-  hinhThuc: string;
-  tuNgay: string;
-  denNgay: string;
-  ca: ShiftCode | null;
-  lyDo: string;
-}
-
-export async function getLatestLeave(
-  signal: AbortSignal,
-): Promise<LatestLeave | null> {
-  const body = await request<unknown>('/doctor/leave-requests', {
-    query: { pageSize: 1 },
-    signal,
-  });
-  if (!isRecord(body) || !Array.isArray(body.items)) fail();
-  const item: unknown = body.items[0];
-  if (item === undefined) return null;
-  if (!isRecord(item)) fail();
-  const { trangThai, hinhThuc, tuNgay, denNgay, ca, lyDo } = item;
-  if (
-    typeof trangThai !== 'string' ||
-    typeof hinhThuc !== 'string' ||
-    typeof tuNgay !== 'string' ||
-    typeof denNgay !== 'string' ||
-    !(ca === null || (typeof ca === 'string' && SHIFT_CODES.includes(ca))) ||
-    typeof lyDo !== 'string'
-  )
-    fail();
-  return {
-    trangThai,
-    hinhThuc,
-    tuNgay,
-    denNgay,
-    ca: ca as ShiftCode | null,
-    lyDo,
-  };
 }

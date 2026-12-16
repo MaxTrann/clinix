@@ -20,6 +20,7 @@ import {
   patientAppointmentDetailPath,
 } from '../../../shared/routes/booking-paths';
 import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
+import { ERROR_VARIANTS } from '../../../shared/ui/error-variant';
 import { createFakeAuthApi } from '../../../test/fake-auth-api';
 import { fakeMatchMedia } from '../../../test/fake-match-media';
 import { resetAuthForTest, restoreSession } from '../../auth/auth-session';
@@ -31,8 +32,8 @@ import {
 import { PATIENT_TEXT as TEXT } from './overview-text';
 
 // dashboard F5 — trang Tổng quan Bệnh nhân qua ROUTER THẬT (khung Bệnh nhân, `RequireAuth`, `lazy`) với API giả: DBN-01…DBN-08, DNV-03, DNV-04, DNV-06…DNV-08
-// (PLAN dashboard 7.10, 7.12, mức GỌN); bố cục theo Figma 408:2 và mã Make (01/12/2026): DBN-09, DBN-10 là `[đề xuất]`. Dữ liệu giả theo ĐÚNG hình dạng
-// của các API thật (13 khoá một lịch, 7 khoá ví, 7 khoá một người thân), tự viết ở đây.
+// (PLAN dashboard 7.10, 7.12, mức GỌN). Làm lại theo việc cần làm (chốt 16/12/2026): DBN-09, DBN-10, DBN-13, DBN-14, DBN-15 và MLB (màn lỗi lớn) là
+// `[đề xuất]`. Dữ liệu giả theo ĐÚNG hình dạng của các API thật (13 khoá một lịch, 7 khoá ví, 7 khoá một người thân), tự viết ở đây.
 // Đồng hồ giả chỉ thay `Date`: 04/12/2026 10:00 giờ Việt Nam (Thứ 6). DNV-05 phủ ở `features/auth` (LP-78, AU-74, BRT-08).
 
 const NOW = new Date('2026-12-04T10:00:00+07:00');
@@ -90,6 +91,10 @@ const upcoming = (
     VangMat: 0,
   },
 });
+const pendingPage = (items: unknown[]) => ({
+  ...upcoming(items.length, items as typeof THREE),
+  pageSize: 100,
+});
 const wallet = (soDuKhaDung: string, soTienDangGiu: string) => ({
   soDuKhaDung,
   soTienDangGiu,
@@ -135,10 +140,14 @@ const json = (body: unknown, status = 200) =>
     headers: { 'Content-Type': 'application/json' },
   });
 
+type Reply = () => Response | Promise<Response>;
 let api: ReturnType<typeof createFakeAuthApi>;
 let urls: string[];
-// Lời gọi "Lịch sử" (`nhom=LichSu`) trả riêng: cùng đường dẫn với "Sắp tới" nên không xếp chung hàng `failNext`
-let answerHistory: () => Response;
+// "Lịch sử" (`nhom=LichSu`) và "chờ thanh toán" (`trangThai=ChoThanhToan`) trả riêng: cùng đường dẫn với "Sắp tới" nên không xếp chung hàng `failNext`
+let answerHistory: Reply;
+let answerPending: Reply;
+// Khi khác `null`: MỌI nguồn của trang đều trả cái này (cả hồ sơ người thân, vốn do bộ giả của patient trả)
+let outage: Reply | null;
 
 async function signIn(vaiTro: VaiTro = 'BenhNhan') {
   vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
@@ -151,6 +160,8 @@ async function signIn(vaiTro: VaiTro = 'BenhNhan') {
   });
   urls = [];
   answerHistory = () => json(history(8));
+  answerPending = () => json(pendingPage([THREE[0]]));
+  outage = null;
   // Hồ sơ người khám (DNV-07) và người thân gọi /api/profile, /api/patient/relatives: bọc bộ giả của patient quanh bộ giả auth
   const profile = createFakeProfileApi(api.fetch, {}, RELATIVES);
   const seen = urls;
@@ -159,8 +170,15 @@ async function signIn(vaiTro: VaiTro = 'BenhNhan') {
     vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       seen.push(url);
-      if (url.includes('/patient/appointments') && url.includes('nhom=LichSu'))
-        return Promise.resolve(answerHistory());
+      const { pathname, searchParams } = new URL(url, 'http://web.invalid');
+      if (outage && SOURCES.some((path) => pathname.endsWith(path)))
+        return Promise.resolve(outage());
+      if (pathname.endsWith('/patient/appointments')) {
+        if (searchParams.get('nhom') === 'LichSu')
+          return Promise.resolve(answerHistory());
+        if (searchParams.get('trangThai') === 'ChoThanhToan')
+          return Promise.resolve(answerPending());
+      }
       return profile.fetch(input, init);
     }),
   );
@@ -174,10 +192,16 @@ async function signIn(vaiTro: VaiTro = 'BenhNhan') {
 
 function answer({
   appointments = upcoming(3),
+  pending = [THREE[0]],
   balance = wallet('1250000.00', '50000.00'),
-}: { appointments?: unknown; balance?: unknown } = {}) {
+}: {
+  appointments?: unknown;
+  pending?: unknown[];
+  balance?: unknown;
+} = {}) {
   api.failNext('/patient/appointments', () => json(appointments));
   api.failNext('/patient/wallet', () => json(balance));
+  answerPending = () => json(pendingPage(pending));
 }
 
 function renderAt(path: string) {
@@ -202,27 +226,44 @@ const callsTo = (path: string) =>
     );
 const findRegion = (name: string) => screen.findByRole('region', { name });
 const region = (name: string) => screen.getByRole('region', { name });
-const UPCOMING = 'Lịch hẹn sắp tới';
-const STATS = 'Số liệu';
-/** Thẻ số theo nhãn */
-const stat = (label: string) => {
-  const found = within(within(region(STATS)).getByRole('list'))
+/** Dòng của lối tắt theo tên */
+const shortcut = (label: string) => {
+  const found = within(region(TEXT.shortcutsTitle))
     .getAllByRole('listitem')
-    .find((item) => item.textContent?.includes(label));
-  if (!found) throw new Error(`Không có thẻ ${label}`);
+    .find((item) => item.textContent?.startsWith(label));
+  if (!found) throw new Error(`Không có lối tắt ${label}`);
   return found;
 };
-const statValue = (label: string) =>
-  (stat(label).textContent ?? '').replace(label, '');
-// Bốn nguồn đã về: không thẻ số nào còn "…"
+const shortcutValue = (label: string) =>
+  (shortcut(label).textContent ?? '').replace(label, '');
+// Năm nguồn đã về: không còn dấu "…" và chữ "Đang tải" nào
 async function ready() {
-  await findRegion(STATS);
-  await waitFor(() =>
-    expect(within(region(STATS)).queryByText('…')).toBeNull(),
-  );
+  await findRegion(TEXT.shortcutsTitle);
+  await waitFor(() => {
+    const text = screen.getByRole('main').textContent ?? '';
+    expect(text).not.toContain('…');
+    expect(text).not.toContain('Đang tải');
+  });
 }
-const cards = () =>
-  within(within(region(UPCOMING)).getByRole('list')).getAllByRole('listitem');
+/** Thẻ lớn của "Lịch khám gần nhất" */
+const nextCard = () =>
+  within(within(region(TEXT.nextTitle)).getByRole('list')).getByRole(
+    'listitem',
+  );
+/** Các dòng của "Lịch khác" */
+const otherRows = () =>
+  within(within(region(TEXT.othersTitle)).getByRole('list')).getAllByRole(
+    'listitem',
+  );
+const notice = async () =>
+  (await screen.findByText(TEXT.pendingTitle)).closest(
+    '[role="status"]',
+  ) as HTMLElement;
+const bigError = () =>
+  screen.queryByRole('heading', {
+    level: 2,
+    name: /đang gặp sự cố|Không kết nối được/,
+  });
 
 afterEach(() => {
   cleanup();
@@ -256,12 +297,13 @@ describe('dashboard F5 — trang mở đầu và điều hướng', () => {
     expect(
       within(aside).getByRole('link', { name: 'Về trang chủ' }),
     ).toBeInTheDocument();
-    // "Sắp tới" (3 mục) và "Lịch sử" (chỉ lấy số đếm) là HAI lời gọi cùng đường dẫn
+    // "Sắp tới" (3 mục), "chờ thanh toán" (khung nhắc cọc) và "Lịch sử" (chỉ lấy số đếm) là BA lời gọi cùng đường dẫn
     const appointmentCalls = callsTo('/patient/appointments');
-    expect(appointmentCalls).toHaveLength(2);
+    expect(appointmentCalls).toHaveLength(3);
     expect(appointmentCalls).toEqual(
       expect.arrayContaining([
         { nhom: 'SapToi', pageSize: '3' },
+        { nhom: 'SapToi', trangThai: 'ChoThanhToan', pageSize: '100' },
         { nhom: 'LichSu', pageSize: '1' },
       ]),
     );
@@ -319,127 +361,202 @@ describe('dashboard F5 — trang mở đầu và điều hướng', () => {
 });
 
 describe('dashboard F5 — lịch hẹn sắp tới', () => {
-  it.each([
-    [2, null],
-    [3, null],
-    [7, 'Còn 4 lịch khác trong Lịch hẹn của tôi.'],
-  ] as const)(
-    'DBN-01: `total` = %i ⇒ số ở thẻ "Lịch sắp tới", tối đa 3 thẻ lịch có "Chi tiết" tới trang chi tiết, "Xem tất cả"; dòng "Còn … lịch khác" chỉ khi hơn 3',
-    async (total, moreText) => {
+  it.each([1, 2, 3, 7])(
+    'DBN-01: `total` = %i ⇒ một thẻ lớn cho lịch gần nhất, tối đa 2 dòng "Lịch khác", "Xem tất cả (N)" đúng MỘT chỗ',
+    async (total) => {
       await signIn();
       answer({ appointments: upcoming(total) });
       renderAt('/benh-nhan');
       await ready();
-      expect(statValue(TEXT.statUpcoming)).toBe(String(total));
-      const block = region(UPCOMING);
-      expect(cards()).toHaveLength(Math.min(total, 3));
-      const details = within(block).getAllByRole('link', {
-        name: /^Chi tiết lịch /,
-      });
-      expect(details.map((link) => link.getAttribute('href'))).toEqual(
-        THREE.slice(0, details.length).map((item) =>
-          patientAppointmentDetailPath(item.maLichHen),
-        ),
-      );
       expect(
-        within(block).getByRole('link', { name: 'Xem tất cả' }),
-      ).toHaveAttribute('href', PATIENT_APPOINTMENTS_PATH);
-      const more = within(block).queryByRole('link', {
-        name: 'Lịch hẹn của tôi',
+        within(nextCard()).getByRole('link', { name: /^Chi tiết lịch / }),
+      ).toHaveAttribute('href', patientAppointmentDetailPath('LH-P1'));
+      const shown = Math.min(total, 3);
+      if (shown === 1)
+        expect(
+          screen.queryByRole('region', { name: TEXT.othersTitle }),
+        ).toBeNull();
+      else
+        expect(
+          otherRows().map((row) =>
+            within(row).getByRole('link').getAttribute('href'),
+          ),
+        ).toEqual(
+          THREE.slice(1, shown).map((item) =>
+            patientAppointmentDetailPath(item.maLichHen),
+          ),
+        );
+      const seeAll = screen.getByRole('link', {
+        name: `Xem tất cả (${total})`,
       });
-      if (moreText) {
-        expect(more).toHaveAttribute('href', PATIENT_APPOINTMENTS_PATH);
-        expect(more?.parentElement).toHaveTextContent(moreText);
-      } else expect(more).toBeNull();
+      expect(seeAll).toHaveAttribute('href', PATIENT_APPOINTMENTS_PATH);
+      expect(
+        region(shown === 1 ? TEXT.nextTitle : TEXT.othersTitle),
+      ).toContainElement(seeAll);
+      expect(screen.queryByText(/lịch khác trong/)).toBeNull();
     },
   );
 
-  it('DBN-01, UICD-09: mỗi thẻ có thứ và ngày, giờ Việt Nam, nhãn trạng thái, chức danh và bác sĩ · chuyên khoa, người khám · quan hệ, giá khám · cọc, mã lịch', async () => {
+  it('DBN-01, UICD-09: thẻ lớn đủ thứ ngày, giờ, trạng thái, bác sĩ · chuyên khoa, người khám · quan hệ, giá · cọc, mã lịch; dòng "Lịch khác" gọn', async () => {
     await signIn();
-    answer();
+    answer({
+      appointments: upcoming(3, [THREE[1], THREE[2], THREE[0]]),
+    });
     renderAt('/benh-nhan');
     await ready();
-    const [first, second, third] = cards();
-    expect(first).toHaveTextContent('Thứ 6, 04/12/2026');
-    expect(first).toHaveTextContent('14:00');
-    expect(first).toHaveTextContent('Chờ thanh toán');
-    expect(second).toHaveTextContent('Thứ 7, 05/12/2026');
-    expect(second).toHaveTextContent('08:30');
-    expect(second).toHaveTextContent('ThS.BS Nguyễn Văn An · Nội tổng quát');
-    expect(second).toHaveTextContent('Bệnh nhân mẫu · Bản thân');
-    expect(second).toHaveTextContent('Giá khám 300.000đ · Cọc yêu cầu 50.000đ');
-    expect(second).toHaveTextContent('LH-A1');
-    expect(second).toHaveTextContent('Đã xác nhận');
-    expect(third).toHaveTextContent('Bé Na · Người thân');
-    expect(third).toHaveTextContent('Đã tiếp đón');
-    expect(third).toHaveTextContent('BS.CKII Trần Thị Bình · Nhi');
-    // Chi nhánh và dịch vụ không thuộc thẻ
-    const text = region(UPCOMING).textContent ?? '';
+    const card = nextCard();
+    for (const text of [
+      'Thứ 7, 05/12/2026',
+      '08:30',
+      'Đã xác nhận',
+      'ThS.BS Nguyễn Văn An · Nội tổng quát',
+      'Bệnh nhân mẫu · Bản thân',
+      'Giá khám 300.000đ · Cọc yêu cầu 50.000đ',
+      'LH-A1',
+    ])
+      expect(card).toHaveTextContent(text);
+    expect(otherRows().map((row) => row.textContent)).toEqual([
+      '09:00 06/12BS.CKII Trần Thị Bình · Bé NaĐã tiếp đónChi tiết',
+      '14:00 04/12ThS.BS Nguyễn Văn An · Bệnh nhân mẫuChờ thanh toánChi tiết',
+    ]);
+    // Dòng không có nút trả tiền; nút đó ở khung nhắc cọc
+    expect(
+      within(region(TEXT.othersTitle)).queryByRole('link', {
+        name: TEXT.payNow,
+      }),
+    ).toBeNull();
+    // Chi nhánh và dịch vụ không thuộc trang
+    const text = screen.getByRole('main').textContent ?? '';
     for (const hidden of ['Chi nhánh A', 'Khám tổng quát'])
       expect(text).not.toContain(hidden);
   });
 
-  it('DBN-02, UICD-09: lịch chờ thanh toán có hạn ⇒ khung nhắc cọc và dòng "Chờ thanh toán trước 10:15 04/12", "Thanh toán ngay" tới trang thanh toán; KHÔNG đếm ngược; không có hạn ⇒ không dòng đó', async () => {
-    const intervals = vi.spyOn(globalThis, 'setInterval');
+  it('UICD-09: thẻ lớn của người thân ghi "Người thân"', async () => {
     await signIn();
-    answer({
-      appointments: upcoming(2, [
-        THREE[0],
-        appointment({ maLichHen: 'LH-P2', trangThai: 'ChoThanhToan' }),
-      ]),
-    });
+    answer({ appointments: upcoming(1, [THREE[2]]), pending: [] });
     renderAt('/benh-nhan');
     await ready();
-    const notice = screen
-      .getByText(TEXT.pendingTitle)
-      .closest('[role="status"]') as HTMLElement;
-    expect(notice).toHaveTextContent(
+    expect(nextCard()).toHaveTextContent('Bé Na · Người thân');
+  });
+
+  it('DBN-02: khung nhắc cọc và thẻ lớn ghi hạn, "Thanh toán ngay" tới trang thanh toán; KHÔNG đếm ngược', async () => {
+    const intervals = vi.spyOn(globalThis, 'setInterval');
+    await signIn();
+    answer();
+    renderAt('/benh-nhan');
+    await ready();
+    const box = await notice();
+    expect(box).toHaveTextContent(
       'Lịch ThS.BS Nguyễn Văn An lúc 14:00 ngày 04/12/2026 sẽ tự hủy nếu chưa thanh toán trước 10:15 04/12.',
     );
     expect(
-      within(notice).getByRole('link', { name: TEXT.payNow }),
+      within(box).getByRole('link', { name: TEXT.payNow }),
     ).toHaveAttribute('href', bookingPaymentPath('LH-P1'));
-    const [withDeadline, withoutDeadline] = cards();
-    expect(withDeadline).toHaveTextContent('Chờ thanh toán trước 10:15 04/12');
-    expect(withoutDeadline).not.toHaveTextContent('Chờ thanh toán trước');
-    // Cả hai lịch chờ thanh toán có nút "Thanh toán ngay" trên thẻ
-    for (const [card, code] of [
-      [withDeadline, 'LH-P1'],
-      [withoutDeadline, 'LH-P2'],
-    ] as const)
-      expect(
-        within(card).getByRole('link', { name: TEXT.payNow }),
-      ).toHaveAttribute('href', bookingPaymentPath(code));
+    expect(nextCard()).toHaveTextContent('Chờ thanh toán trước 10:15 04/12');
+    expect(
+      within(nextCard()).getByRole('link', { name: TEXT.payNow }),
+    ).toHaveAttribute('href', bookingPaymentPath('LH-P1'));
     const before = intervals.mock.calls.length;
     await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(withDeadline).toHaveTextContent('Chờ thanh toán trước 10:15 04/12');
+    expect(box).toHaveTextContent('10:15 04/12');
     // Không bộ hẹn giờ lặp nào do trang tạo (thăm dò huy hiệu menu của khung có sẵn từ trước nên đo SAU khi trang đã dựng)
     expect(intervals.mock.calls.length).toBe(before);
   });
 
-  it('DBN-04: không lịch sắp tới; ví 0 ⇒ khung rỗng kèm nút "Đặt lịch khám", không "Xem tất cả", không khung nhắc cọc, ví "0đ" không dòng đang giữ', async () => {
+  it('DBN-02: lịch chờ thanh toán không có hạn ⇒ thẻ không ghi dòng hạn, vẫn có "Thanh toán ngay"', async () => {
+    const noDeadline = appointment({
+      maLichHen: 'LH-P2',
+      trangThai: 'ChoThanhToan',
+    });
     await signIn();
-    answer({ appointments: upcoming(0, []), balance: wallet('0.00', '0.00') });
+    answer({ appointments: upcoming(1, [noDeadline]), pending: [noDeadline] });
+    renderAt('/benh-nhan');
+    await ready();
+    expect(nextCard()).not.toHaveTextContent('Chờ thanh toán trước');
+    expect(
+      within(nextCard()).getByRole('link', { name: TEXT.payNow }),
+    ).toHaveAttribute('href', bookingPaymentPath('LH-P2'));
+  });
+
+  it('DBN-13 [đề xuất]: lịch giữ chỗ đứng THỨ TƯ (ngoài ba lịch đầu) vẫn được nhắc cọc', async () => {
+    const fourth = appointment({
+      maLichHen: 'LH-P4',
+      trangThai: 'ChoThanhToan',
+      thoiGian: vn('2026-12-09', '10:00'),
+      hanThanhToan: vn('2026-12-04', '10:20'),
+    });
+    await signIn();
+    answer({
+      appointments: upcoming(4, [
+        appointment({}),
+        THREE[2],
+        appointment({ maLichHen: 'LH-C9' }),
+      ]),
+      pending: [fourth],
+    });
+    renderAt('/benh-nhan');
+    await ready();
+    const box = await notice();
+    expect(box).toHaveTextContent('lúc 10:00 ngày 09/12/2026');
+    expect(
+      within(box).getByRole('link', { name: TEXT.payNow }),
+    ).toHaveAttribute('href', bookingPaymentPath('LH-P4'));
+    expect(screen.queryByText('LH-P4')).toBeNull();
+  });
+
+  it('DBN-14 [đề xuất]: nhiều lịch chờ cọc ⇒ nhắc lịch có HẠN sớm nhất (không theo thứ tự trả về); bỏ mục không có hạn hay không phải chờ thanh toán', async () => {
+    const item = (maLichHen: string, trangThai: string, deadline: unknown) =>
+      appointment({ maLichHen, trangThai, hanThanhToan: deadline });
+    await signIn();
+    answer({
+      pending: [
+        item('LH-KHONG-HAN', 'ChoThanhToan', null),
+        item('LH-TRE', 'ChoThanhToan', vn('2026-12-04', '10:25')),
+        item('LH-SOM', 'ChoThanhToan', vn('2026-12-04', '10:05')),
+        item('LH-XN', 'DaXacNhan', vn('2026-12-04', '10:01')),
+      ],
+    });
+    renderAt('/benh-nhan');
+    await ready();
+    expect(
+      within(await notice()).getByRole('link', { name: TEXT.payNow }),
+    ).toHaveAttribute('href', bookingPaymentPath('LH-SOM'));
+  });
+
+  it('DBN-10 [đề xuất]: không lịch chờ thanh toán ⇒ không khung nhắc cọc, không nút "Thanh toán ngay" nào', async () => {
+    await signIn();
+    answer({ appointments: upcoming(2, [THREE[1], THREE[2]]), pending: [] });
+    renderAt('/benh-nhan');
+    await ready();
+    expect(screen.queryByText(TEXT.pendingTitle)).toBeNull();
+    expect(screen.queryByRole('link', { name: TEXT.payNow })).toBeNull();
+  });
+
+  it('DBN-04: không lịch sắp tới; ví 0 ⇒ khung rỗng kèm nút "Đặt lịch khám", không "Xem tất cả", không "Lịch khác", không khung nhắc cọc, ví "0đ" không dòng đang giữ', async () => {
+    await signIn();
+    answer({
+      appointments: upcoming(0, []),
+      pending: [],
+      balance: wallet('0.00', '0.00'),
+    });
     renderAt('/benh-nhan');
     expect(await screen.findByText(TEXT.upcomingEmpty)).toBeInTheDocument();
     await ready();
-    const block = region(UPCOMING);
+    const block = region(TEXT.nextTitle);
     expect(
       within(block).getByRole('link', { name: 'Đặt lịch khám' }),
     ).toHaveAttribute('href', BOOKING_PATH);
-    expect(
-      within(block).queryByRole('link', { name: 'Xem tất cả' }),
-    ).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Xem tất cả/ })).toBeNull();
+    expect(screen.queryByRole('region', { name: TEXT.othersTitle })).toBeNull();
     expect(screen.queryByText(TEXT.pendingTitle)).toBeNull();
-    expect(statValue(TEXT.statUpcoming)).toBe('0');
-    expect(statValue(TEXT.statWallet)).toBe('0đ');
+    expect(shortcutValue(TEXT.shortcutWallet)).toBe('0đ');
   });
 });
 
-describe('dashboard F5 — thẻ số', () => {
+describe('dashboard F5 — lối tắt', () => {
   it.each([
     ['nhỏ', '5000.00', '1.50', '5.000đ', 'Đang giữ 1,5đ'],
-    ['0', '0.00', '0.00', '0đ', null],
+    ['0', '0.00', '0.00', '0đ', ''],
     [
       'rất lớn (hơn 2^53)',
       '123456789012345678.00',
@@ -454,23 +571,20 @@ describe('dashboard F5 — thẻ số', () => {
       answer({ balance: wallet(available, held) });
       renderAt('/benh-nhan');
       await ready();
-      const card = stat(TEXT.statWallet);
-      expect(within(card).getByText(availableText)).toBeInTheDocument();
-      if (heldText) expect(card).toHaveTextContent(heldText);
-      else expect(card).not.toHaveTextContent('Đang giữ');
+      expect(shortcutValue(TEXT.shortcutWallet)).toBe(availableText + heldText);
     },
   );
 
-  it('DBN-09 [đề xuất]: "Lượt khám hoàn thành" = `demTheoTrangThai.HoanThanh` của nhóm "Lịch sử"; "Hồ sơ người thân" chỉ đếm hồ sơ còn hiệu lực', async () => {
+  it('DBN-09 [đề xuất]: "Lịch sử khám" = `demTheoTrangThai.HoanThanh` của nhóm "Lịch sử"; "Hồ sơ người khám" chỉ đếm người thân còn hiệu lực', async () => {
     await signIn();
     answer();
     renderAt('/benh-nhan');
     await ready();
-    expect(statValue(TEXT.statCompleted)).toBe('8');
-    expect(statValue(TEXT.statRelatives)).toBe('2');
+    expect(shortcutValue(TEXT.shortcutHistory)).toBe('8 lượt');
+    expect(shortcutValue(TEXT.shortcutProfiles)).toBe('2 người thân');
   });
 
-  it('DBN-05, DNV-08: "Đặt lịch khám" tới `BOOKING_PATH`; bốn thẻ số tới Lịch hẹn của tôi, Hồ sơ người khám, Ví của tôi; "Xem tất cả" tới Lịch hẹn của tôi', async () => {
+  it('DBN-05, DNV-08: "Đặt lịch khám" tới `BOOKING_PATH`; lối tắt tới Ví của tôi, Hồ sơ người khám, Lịch hẹn của tôi', async () => {
     expect(BOOKING_PATH).toBe('/dat-lich');
     expect(PATIENT_WALLET_PATH).toBe('/benh-nhan/vi-cua-toi');
     expect(PATIENT_APPOINTMENTS_PATH).toBe('/benh-nhan/lich-hen-cua-toi');
@@ -479,44 +593,61 @@ describe('dashboard F5 — thẻ số', () => {
     answer({ appointments: upcoming(7) });
     renderAt('/benh-nhan');
     await ready();
-    const main = screen.getByRole('main');
     expect(
-      within(main).getAllByRole('link', { name: 'Đặt lịch khám' })[0],
+      within(screen.getByRole('main')).getAllByRole('link', {
+        name: 'Đặt lịch khám',
+      })[0],
     ).toHaveAttribute('href', BOOKING_PATH);
     const hrefOf = (label: string) =>
-      within(stat(label)).getByRole('link').getAttribute('href');
-    expect(hrefOf(TEXT.statUpcoming)).toBe(PATIENT_APPOINTMENTS_PATH);
-    expect(hrefOf(TEXT.statCompleted)).toBe(PATIENT_APPOINTMENTS_PATH);
-    expect(hrefOf(TEXT.statRelatives)).toBe(PATIENT_PROFILE_PATH);
-    expect(hrefOf(TEXT.statWallet)).toBe(PATIENT_WALLET_PATH);
-    expect(
-      within(main).getByRole('link', { name: 'Xem tất cả' }),
-    ).toHaveAttribute('href', PATIENT_APPOINTMENTS_PATH);
+      within(shortcut(label)).getByRole('link').getAttribute('href');
+    expect(hrefOf(TEXT.shortcutWallet)).toBe(PATIENT_WALLET_PATH);
+    expect(hrefOf(TEXT.shortcutProfiles)).toBe(PATIENT_PROFILE_PATH);
+    expect(hrefOf(TEXT.shortcutHistory)).toBe(PATIENT_APPOINTMENTS_PATH);
+  });
+
+  it('DBN-15 [đề xuất]: không còn dãy bốn thẻ số', async () => {
+    await signIn();
+    answer();
+    renderAt('/benh-nhan');
+    await ready();
+    expect(screen.queryByRole('region', { name: 'Số liệu' })).toBeNull();
+    const text = screen.getByRole('main').textContent ?? '';
+    for (const removed of [
+      'Lịch sắp tới',
+      'Lượt khám hoàn thành',
+      'Hồ sơ người thân',
+      'Số dư ví',
+    ])
+      expect(text).not.toContain(removed);
   });
 });
 
 describe('dashboard F5 — lỗi từng nguồn (DBN-06)', () => {
-  it('W2: ví lỗi 500 ⇒ CHỈ thẻ ví báo lỗi, thẻ lịch vẫn còn; "Thử lại" CHỈ gọi lại ví', async () => {
+  const serverError = () =>
+    json({ maLoi: 'LOI_HE_THONG', thongBao: 'Lỗi' }, 500);
+
+  it('W2: ví lỗi 500 ⇒ CHỈ dòng ví báo lỗi, lịch và lối tắt khác vẫn còn; "Thử lại" CHỈ gọi lại ví', async () => {
     await signIn();
     api.failNext('/patient/appointments', () => json(upcoming(3)));
-    api.failNext('/patient/wallet', () =>
-      json({ maLoi: 'LOI_HE_THONG', thongBao: 'Lỗi' }, 500),
-    );
+    api.failNext('/patient/wallet', serverError);
     renderAt('/benh-nhan');
-    await findRegion(STATS);
+    await findRegion(TEXT.shortcutsTitle);
     const alert = await waitFor(() =>
-      within(stat(TEXT.statWallet)).getByRole('alert'),
+      within(shortcut(TEXT.shortcutWallet)).getByRole('alert'),
     );
-    await screen.findByText('LH-A1');
+    await screen.findByText('LH-P1');
     expect(screen.getAllByRole('alert')).toHaveLength(1);
+    expect(bigError()).toBeNull();
     api.failNext('/patient/wallet', () => json(wallet('10000.00', '0.00')));
     fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
-    await waitFor(() => expect(statValue(TEXT.statWallet)).toBe('10.000đ'));
+    await waitFor(() =>
+      expect(shortcutValue(TEXT.shortcutWallet)).toBe('10.000đ'),
+    );
     expect(callsTo('/patient/wallet')).toHaveLength(2);
-    expect(callsTo('/patient/appointments')).toHaveLength(2);
+    expect(callsTo('/patient/appointments')).toHaveLength(3);
   });
 
-  it('W2: lịch hẹn sắp tới mất mạng ⇒ khối lịch và thẻ "Lịch sắp tới" báo lỗi, ví vẫn có số; khung trang còn', async () => {
+  it('W2: lịch sắp tới mất mạng ⇒ khối "Lịch khám gần nhất" báo lỗi, ví vẫn có số; khung trang còn', async () => {
     await signIn();
     api.failNext('/patient/appointments', () =>
       Promise.reject(new TypeError('Failed to fetch')),
@@ -524,17 +655,35 @@ describe('dashboard F5 — lỗi từng nguồn (DBN-06)', () => {
     api.failNext('/patient/wallet', () => json(wallet('1250000.00', '0.00')));
     renderAt('/benh-nhan');
     expect(
-      await within(await findRegion(UPCOMING)).findByText(
+      await within(await findRegion(TEXT.nextTitle)).findByText(
         NETWORK_ERROR_MESSAGE,
       ),
     ).toBeInTheDocument();
-    await waitFor(() => expect(statValue(TEXT.statWallet)).toBe('1.250.000đ'));
-    expect(
-      within(stat(TEXT.statUpcoming)).getByRole('alert'),
-    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(shortcutValue(TEXT.shortcutWallet)).toBe('1.250.000đ'),
+    );
+    expect(bigError()).toBeNull();
     expect(
       screen.getByRole('heading', { level: 1, name: /^Xin chào, / }),
     ).toBeInTheDocument();
+  });
+
+  it('nguồn "chờ thanh toán" lỗi ⇒ nói rõ chưa kiểm tra được, có "Thử lại" CHỈ gọi lại nguồn đó', async () => {
+    await signIn();
+    answer();
+    answerPending = serverError;
+    renderAt('/benh-nhan');
+    await ready();
+    const alert = await screen.findByRole('alert');
+    expect(screen.getByText(TEXT.pendingUnknown)).toBeInTheDocument();
+    expect(screen.queryByText(TEXT.pendingTitle)).toBeNull();
+    answerPending = () => json(pendingPage([THREE[0]]));
+    const before = callsTo('/patient/appointments').length;
+    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    expect(await screen.findByText(TEXT.pendingTitle)).toBeInTheDocument();
+    expect(screen.queryByText(TEXT.pendingUnknown)).toBeNull();
+    expect(callsTo('/patient/appointments')).toHaveLength(before + 1);
+    expect(callsTo('/patient/wallet')).toHaveLength(1);
   });
 
   it.each([
@@ -559,43 +708,60 @@ describe('dashboard F5 — lỗi từng nguồn (DBN-06)', () => {
       upcoming(1, [appointment({ chucDanhBacSi: null })]),
     ],
   ] as const)(
-    'thiếu hay sai kiểu khoá cần của lịch sắp tới (%s) ⇒ lỗi của khối lịch, thẻ ví vẫn có số',
+    'thiếu hay sai kiểu khoá cần của lịch sắp tới (%s) ⇒ lỗi của khối lịch, ví vẫn có số',
     async (_case, body) => {
       await signIn();
       answer({ appointments: body });
       renderAt('/benh-nhan');
       expect(
-        await within(await findRegion(UPCOMING)).findByRole('alert'),
+        await within(await findRegion(TEXT.nextTitle)).findByRole('alert'),
       ).toBeInTheDocument();
       await waitFor(() =>
-        expect(statValue(TEXT.statWallet)).toContain('1.250.000đ'),
+        expect(shortcutValue(TEXT.shortcutWallet)).toContain('1.250.000đ'),
       );
     },
   );
 
-  it('sai kiểu khoá cần của ví và của lịch sử ⇒ CHỈ hai thẻ đó báo lỗi; thẻ người thân và thẻ lịch vẫn có số', async () => {
+  it('sai kiểu khoá cần của lịch chờ cọc ⇒ lỗi ở chỗ khung nhắc, lịch vẫn hiện', async () => {
+    await signIn();
+    answer();
+    answerPending = () => json({ items: [appointment({ maLichHen: 1 })] });
+    renderAt('/benh-nhan');
+    await ready();
+    expect(await screen.findByText(TEXT.pendingUnknown)).toBeInTheDocument();
+    expect(nextCard()).toHaveTextContent('LH-P1');
+  });
+
+  it('sai kiểu khoá cần của ví và của lịch sử ⇒ CHỈ hai dòng đó báo lỗi; người thân và lịch vẫn có số', async () => {
     await signIn();
     answer({ balance: { ...wallet('0.00', '0.00'), soDuKhaDung: 1000 } });
     answerHistory = () =>
       json({ ...history(1), demTheoTrangThai: { HoanThanh: '1' } });
     renderAt('/benh-nhan');
-    await findRegion(STATS);
+    await findRegion(TEXT.shortcutsTitle);
     await waitFor(() => {
-      expect(within(stat(TEXT.statWallet)).getByRole('alert')).toBeTruthy();
-      expect(within(stat(TEXT.statCompleted)).getByRole('alert')).toBeTruthy();
+      expect(
+        within(shortcut(TEXT.shortcutWallet)).getByRole('alert'),
+      ).toBeTruthy();
+      expect(
+        within(shortcut(TEXT.shortcutHistory)).getByRole('alert'),
+      ).toBeTruthy();
     });
-    await waitFor(() => expect(statValue(TEXT.statRelatives)).toBe('2'));
-    expect(await screen.findByText('LH-A1')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(shortcutValue(TEXT.shortcutProfiles)).toBe('2 người thân'),
+    );
+    expect(await screen.findByText('LH-P1')).toBeInTheDocument();
   });
 
   it('UICD-11: mã chức danh lạ hiện nguyên mã trên thẻ, trang không báo lỗi', async () => {
     await signIn();
     answer({
       appointments: upcoming(1, [appointment({ chucDanhBacSi: 'ChucDanhLa' })]),
+      pending: [],
     });
     renderAt('/benh-nhan');
     await ready();
-    expect(cards()[0]).toHaveTextContent('ChucDanhLa Nguyễn Văn An');
+    expect(nextCard()).toHaveTextContent('ChucDanhLa Nguyễn Văn An');
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -608,7 +774,7 @@ describe('dashboard F5 — lỗi từng nguồn (DBN-06)', () => {
     answerHistory = () => json({ ...history(8), khac: [] });
     renderAt('/benh-nhan');
     await ready();
-    expect(screen.getByText('LH-A1')).toBeInTheDocument();
+    expect(screen.getByText('LH-P1')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -631,6 +797,67 @@ describe('dashboard F5 — lỗi từng nguồn (DBN-06)', () => {
   });
 });
 
+describe('dashboard F5 — màn lỗi lớn (mọi nguồn hỏng)', () => {
+  const serverError = () =>
+    json({ maLoi: 'LOI_HE_THONG', thongBao: 'Lỗi' }, 500);
+
+  it.each([
+    ['500', serverError, ERROR_VARIANTS.system.title],
+    [
+      'mất mạng',
+      () => Promise.reject(new TypeError('Failed to fetch')),
+      ERROR_VARIANTS.connection.title,
+    ],
+  ])(
+    'MLB-04 [đề xuất] (%s): một màn lỗi trong vùng nội dung, còn lời chào; "Về trang chủ"; "Thử lại" gọi lại cả năm nguồn và phục hồi',
+    async (_case, failure, title) => {
+      await signIn();
+      outage = failure;
+      renderAt('/benh-nhan');
+      expect(
+        await screen.findByRole('heading', { level: 2, name: title }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole('alert')).toHaveLength(1);
+      expect(
+        screen.queryByRole('region', { name: TEXT.shortcutsTitle }),
+      ).toBeNull();
+      expect(
+        screen.getByRole('heading', { level: 1, name: /^Xin chào, / }),
+      ).toBeInTheDocument();
+      expect(
+        within(screen.getByRole('main')).getByRole('link', {
+          name: 'Về trang chủ',
+        }),
+      ).toHaveAttribute('href', '/');
+      const counts = () => SOURCES.map((path) => callsTo(path).length);
+      const [appointments, walletCalls, relativeCalls] = counts();
+      outage = null;
+      fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+      await ready();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(counts()).toEqual([
+        appointments + 3,
+        walletCalls + 1,
+        relativeCalls + 1,
+      ]);
+    },
+  );
+
+  it('MLB-05 [đề xuất]: còn MỘT nguồn chạy được thì không có màn lỗi lớn', async () => {
+    await signIn();
+    api.failNext('/patient/appointments', serverError);
+    api.failNext('/patient/wallet', serverError);
+    answerPending = serverError;
+    answerHistory = serverError;
+    renderAt('/benh-nhan');
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(4));
+    expect(bigError()).toBeNull();
+    await waitFor(() =>
+      expect(shortcutValue(TEXT.shortcutProfiles)).toBe('2 người thân'),
+    );
+  });
+});
+
 describe('dashboard F5 — riêng tư và trợ năng', () => {
   it('DBN-07 (W5): lời gọi không mang `benhNhanId`; không kho trình duyệt, không `console`; đăng xuất thì không còn số cũ', async () => {
     const logs = [
@@ -645,6 +872,7 @@ describe('dashboard F5 — riêng tư và trợ năng', () => {
     answer();
     const router = renderAt('/benh-nhan');
     await ready();
+    await screen.findByText(TEXT.pendingTitle);
     for (const path of SOURCES)
       for (const params of callsTo(path)) {
         expect(params).not.toHaveProperty('benhNhanId');
@@ -661,44 +889,31 @@ describe('dashboard F5 — riêng tư và trợ năng', () => {
     expect(screen.queryByText('LH-A1')).toBeNull();
   });
 
-  it('DBN-08: một h1; hai vùng có tên truy cập; thẻ số và thẻ lịch là danh sách; liên kết và nút nhận focus, vùng bấm tối thiểu 44 px; thẻ lịch một cột ở màn hẹp', async () => {
+  it('DBN-08: một h1; ba vùng có tên truy cập; lịch và lối tắt là danh sách; liên kết và nút nhận focus, vùng bấm tối thiểu 44 px; một cột ở màn hẹp', async () => {
     await signIn();
     answer({ appointments: upcoming(7) });
     renderAt('/benh-nhan');
     await ready();
+    await screen.findByText(TEXT.pendingTitle);
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     const main = screen.getByRole('main');
-    // Thẻ số: 2 cột ở màn hẹp, 4 cột từ `lg` (mã Make); thẻ lịch: 1 cột ở màn hẹp
-    expect(within(region(STATS)).getByRole('list').className).toMatch(
-      /(^|\s)grid-cols-2(\s|$)/,
-    );
-    const cardList = within(region(UPCOMING)).getByRole('list');
-    expect(cardList.className).toMatch(/^grid /);
-    expect(cardList.className).not.toMatch(/(^|\s)grid-cols-/);
+    for (const name of [TEXT.nextTitle, TEXT.othersTitle, TEXT.shortcutsTitle])
+      expect(within(region(name)).getByRole('list')).toBeInTheDocument();
+    // Lưới lịch và lối tắt: một cột ở màn hẹp, hai cột từ `lg`
+    const grid = region(TEXT.shortcutsTitle).parentElement;
+    expect(grid?.className).toMatch(/(^|\s)grid-cols-1(\s|$)/);
     const controls = [
       ...within(main).getAllByRole('link'),
       screen.getByRole('button', { name: 'Tải lại' }),
     ];
-    // Đặt lịch khám, khung nhắc cọc, 4 thẻ số, Xem tất cả, thẻ lịch (Thanh toán ngay + Chi tiết, Chi tiết, Chi tiết), "Lịch hẹn của tôi", Tải lại
-    expect(controls).toHaveLength(13);
+    // Đặt lịch khám, khung nhắc cọc, thẻ lớn (Thanh toán ngay + Chi tiết), Xem tất cả, hai dòng "Chi tiết", ba lối tắt, Tải lại
+    expect(controls).toHaveLength(11);
     for (const control of controls) {
-      expect(control.className).toMatch(/(^|\s)min-h-11(\s|$)/);
+      // `min-h-14` (lối tắt) cao hơn mức tối thiểu `min-h-11`
+      expect(control.className).toMatch(/(^|\s)min-h-(11|14)(\s|$)/);
       control.focus();
       expect(control).toHaveFocus();
     }
-  });
-});
-
-describe('dashboard F5 — bố cục Figma 408:2', () => {
-  it('DBN-10 [đề xuất]: không lịch chờ thanh toán ⇒ không khung nhắc cọc; thẻ lịch không có nút "Thanh toán ngay"', async () => {
-    await signIn();
-    answer({ appointments: upcoming(2, [THREE[1], THREE[2]]) });
-    renderAt('/benh-nhan');
-    await ready();
-    expect(screen.queryByText(TEXT.pendingTitle)).toBeNull();
-    expect(
-      within(region(UPCOMING)).queryByRole('link', { name: TEXT.payNow }),
-    ).toBeNull();
   });
 });
 
@@ -720,7 +935,7 @@ describe('dashboard TQ-06 — nút đầu trang theo bề ngang', () => {
   const hasClass = (element: Element | null, name: string) =>
     element?.classList.contains(name) ?? false;
 
-  it('DBN-11 [đề xuất]: 390 px ⇒ "Đặt lịch khám" rộng hết hàng, đứng dưới lời chào và trước "Tải lại"; "Tải lại" ở dòng riêng vẫn gọi lại cả bốn nguồn', async () => {
+  it('DBN-11 [đề xuất]: 390 px ⇒ "Đặt lịch khám" rộng hết hàng, đứng dưới lời chào và trước "Tải lại"; "Tải lại" ở dòng riêng vẫn gọi lại cả năm nguồn', async () => {
     fakeMatchMedia(390);
     await signIn();
     answer();
@@ -744,10 +959,10 @@ describe('dashboard TQ-06 — nút đầu trang theo bề ngang', () => {
     const [appointments, walletCalls, relativeCalls] = counts();
     answer();
     fireEvent.click(reload);
-    // `/patient/appointments` phục vụ HAI nguồn (sắp tới và lịch sử)
+    // `/patient/appointments` phục vụ BA nguồn (sắp tới, chờ thanh toán, lịch sử)
     await waitFor(() =>
       expect(counts()).toEqual([
-        appointments + 2,
+        appointments + 3,
         walletCalls + 1,
         relativeCalls + 1,
       ]),

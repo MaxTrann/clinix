@@ -8,7 +8,7 @@ import {
 
 // Các nguồn của trang Tổng quan BỆNH NHÂN (dashboard F5; PLAN 5.15 dòng 12 đến 14, 5.18; T15, Q19): chỉ GHÉP API đã có, không route mới.
 // Không gửi `benhNhanId` (chủ sở hữu lấy từ token ở máy chủ, W5). Chỉ đọc khoá cần và chỉ GIỮ trường trang hiện.
-// Chỉnh theo Figma 408:2 (Trung yêu cầu 01/12/2026): thẻ lịch có giá và tiền cọc; thêm hai nguồn số cho dãy thẻ: lượt khám hoàn thành, hồ sơ người thân.
+// Chỉnh theo Figma 408:2 (Trung yêu cầu 01/12/2026): thẻ lịch có giá và tiền cọc. Từ 16/12/2026 lượt khám hoàn thành và hồ sơ người thân nằm ở "Lối tắt".
 
 const DECIMAL = /^-?\d+(?:\.\d+)?$/;
 const isDecimal = (value: unknown): value is string =>
@@ -98,6 +98,38 @@ export async function getUpcomingAppointments(
     total: body.total,
     items: body.items.slice(0, UPCOMING_LIMIT).map(parseUpcoming),
   };
+}
+
+// ── Lịch chờ thanh toán cọc: `GET /patient/appointments?nhom=SapToi&trangThai=ChoThanhToan` ──
+// Nguồn RIÊNG cho khung nhắc cọc: lịch giữ chỗ có thể đứng sau ba lịch sắp tới đầu nên không tìm trong danh sách ở trên được. Máy chủ sắp theo
+// GIỜ HẸN, không theo hạn thanh toán, nên xin một trang đủ lớn rồi chọn ở đây lịch có hạn SỚM NHẤT (lịch sắp tự hủy trước).
+
+const PENDING_PAGE_SIZE = 100;
+
+export async function getUrgentPayment(
+  signal: AbortSignal,
+): Promise<UpcomingAppointment | null> {
+  const body = await request<unknown>('/patient/appointments', {
+    query: {
+      nhom: 'SapToi',
+      trangThai: 'ChoThanhToan',
+      pageSize: PENDING_PAGE_SIZE,
+    },
+    signal,
+  });
+  if (!isRecord(body) || !Array.isArray(body.items)) fail();
+  let urgent: UpcomingAppointment | null = null;
+  let earliest = Number.POSITIVE_INFINITY;
+  for (const item of body.items.map(parseUpcoming)) {
+    if (item.trangThai !== 'ChoThanhToan' || item.hanThanhToan === null)
+      continue;
+    const deadline = Date.parse(item.hanThanhToan);
+    if (deadline < earliest) {
+      earliest = deadline;
+      urgent = item;
+    }
+  }
+  return urgent;
 }
 
 // ── Ví của tôi: `GET /patient/wallet` ──

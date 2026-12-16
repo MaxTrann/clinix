@@ -20,6 +20,8 @@ interface RemoteBlockProps<T> {
   hideTitle?: boolean;
   /** `card`: khối là một thẻ có thanh đầu (tiêu đề + `action`). */
   variant?: 'plain' | 'card';
+  /** Thẻ nổi bật (viền và nền đầu thẻ xanh nhạt): khối "Đã tiếp đón" của Bác sĩ (chỉ biến thể `card`) */
+  highlight?: boolean;
   /** Liên kết phụ ở góc phải thanh đầu thẻ (chỉ biến thể `card`) */
   action?: ReactNode;
   state: RemoteState<T>;
@@ -32,6 +34,7 @@ export function RemoteBlock<T>({
   title,
   hideTitle = false,
   variant = 'plain',
+  highlight = false,
   action,
   state,
   onRetry,
@@ -50,9 +53,15 @@ export function RemoteBlock<T>({
     return (
       <section
         aria-labelledby={id}
-        className="flex min-w-0 flex-col overflow-hidden rounded-[15px] border border-gray-100 bg-white shadow-sm"
+        className={`flex min-w-0 flex-col overflow-hidden rounded-[15px] bg-white shadow-sm ${
+          highlight ? 'border-2 border-cyan-200' : 'border border-gray-100'
+        }`}
       >
-        <div className="flex min-h-[48px] items-center justify-between gap-3 border-b border-gray-100 px-[15px] py-0.5">
+        <div
+          className={`flex min-h-[48px] items-center justify-between gap-3 border-b border-gray-100 px-[15px] py-0.5${
+            highlight ? ' bg-cyan-50' : ''
+          }`}
+        >
           <h2 id={id} className={CARD_TITLE_CLASS}>
             {title}
           </h2>
