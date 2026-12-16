@@ -274,3 +274,6 @@ Nút chính là `Tiếp tục thanh toán lịch đang giữ chỗ`: 1280 px gi�
 5. Chiều cao, khoảng cách và đệm dùng px (`min-h-[48px]`, `min-h-[44px]`, `gap-[12px]`, `px-[12px]`): chữ gốc của web là 15 px nên các lớp theo rem nhỏ hơn 6,25%.
 6. Hai nút có cùng viền 1 px (nút chính viền `border-brand-strong`): có viền ở một nút thì flex chia đều vẫn lệch 2 px (đo ở app thật lần đầu, đã sửa và đo lại bằng 0).
 7. Một nút thì `max-w-[280px]` ở **mọi** cỡ màn hình (trước đó chỉ từ 640 px); ở 390 px là 280 px thay vì 310 px.
+
+
+- 16/12/2026: Đại test local WALLET_002 bước 1: đăng nhập sau khi mở Ví lại về Trang chủ. Xác định RequireAuth giữ state.from đúng nhưng returnPathFor chỉ chấp nhận booking/chat, bỏ Ví. Bổ sung allowlist đúng PATIENT_WALLET_PATH, giữ query/hash, cho dạng hoa thường/dấu / cuối như router; không mở cả namespace hoặc đổi đường mặc định/vai nhân sự. WVI-R01 thất bại trước sửa (nhận / thay vì Ví), sau sửa 22/22 ca return-to và return-flow đạt, gồm WVI-R02 qua createAppRoutes thật với API giả. ESLint 3 file và build web đạt; build còn cảnh báo chunk/dynamic import. Chỉ sửa local, chưa commit/push/PR/staging, không đổi DB Payment.

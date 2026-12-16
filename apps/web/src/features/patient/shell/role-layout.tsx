@@ -7,6 +7,7 @@ import {
 import {
   LOGOUT_FAILED_MESSAGE,
   ROLE_LABELS,
+  homeDestinationFor,
   useAuth,
   useLogout,
   type VaiTro,
@@ -46,6 +47,7 @@ export function RoleLayout({
       navLabel={navLabel}
       userName={user.hoTen}
       userSubtitle={ROLE_LABELS[vaiTro]}
+      homePath={homeDestinationFor(user.vaiTro).to}
       items={items}
       footerItems={footerItems}
       notifications={notifications}

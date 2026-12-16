@@ -35,6 +35,7 @@ import { LoadingState } from '../shared/ui/loading-state';
 import { createRoleRoutes } from './role-routes';
 import { PUBLIC_NAV } from './public-nav';
 import { RootLayout } from './root-layout';
+import { PublicHomeEntry } from './public-home-entry';
 import { RouteErrorElement } from './route-error-element';
 
 // `protectedChildren`: route cần đăng nhập, mọi vai trò. Route theo vai trò nằm ở role-routes.tsx.
@@ -61,7 +62,11 @@ export function createAppRoutes(
             // Khối "Cẩm nang sức khỏe" (article F2, T13): truyền qua khe để `features/search` không import `features/article`
             {
               index: true,
-              element: <HomePage handbookSlot={<HomeHandbookSection />} />,
+              element: (
+                <PublicHomeEntry>
+                  <HomePage handbookSlot={<HomeHandbookSection />} />
+                </PublicHomeEntry>
+              ),
             },
             { path: 'chi-nhanh', element: <BranchListPage /> },
             { path: 'chi-nhanh/:id', element: <BranchDetailPage /> },

@@ -1,4 +1,5 @@
 import { BOOKING_PATH } from '../../shared/routes/booking-paths';
+import { PATIENT_WALLET_PATH } from '../../shared/routes/wallet-paths';
 import {
   CHAT_BUBBLE_OPEN_HASH,
   PATIENT_CHAT_PATH,
@@ -87,6 +88,12 @@ function isPatientChatPath(path: string): boolean {
   return path.split(/[?#]/, 1)[0] === PATIENT_CHAT_PATH;
 }
 
+// payment: chỉ nhận trang Ví, không mở cả namespace hoặc route tài chính của nhân sự.
+function isPatientWalletPath(path: string): boolean {
+  const pathname = path.split(/[?#]/, 1)[0].toLowerCase().replace(/\/+$/, '');
+  return pathname === PATIENT_WALLET_PATH;
+}
+
 // Bệnh nhân đăng nhập xong (không có `from` hợp lệ) về TRANG CHỦ công khai, không vào cổng `/benh-nhan` (Trung yêu cầu 30/11/2026, thay F1-D cho riêng Bệnh nhân).
 // Các vai khác vẫn về trang của vai. Gõ thẳng `/benh-nhan` hay mục "Trang của tôi" ở menu tài khoản vẫn vào cổng như cũ (`homePathFor` không đổi).
 export const PATIENT_AFTER_LOGIN_PATH = '/';
@@ -110,13 +117,16 @@ function isChatBubbleReturn(path: string): boolean {
 }
 
 // Đích sau khi đăng nhập: `from` chỉ được dùng khi hợp lệ VÀ hợp vai (Bệnh nhân vào `/dat-lich/...`, trang Tin nhắn của mình, hay trang vừa
-// bấm bong bóng Tin nhắn); còn lại Bệnh nhân về trang chủ công khai, vai khác về trang của vai.
+// bấm bong bóng Tin nhắn, hoặc trang Ví của mình); còn lại Bệnh nhân về trang chủ công khai, vai khác về trang của vai.
 export function returnPathFor(vaiTro: VaiTro, state: unknown): string {
   if (vaiTro !== 'BenhNhan') return homePathFor(vaiTro);
   const from = readReturnTo(state);
   if (
     from !== null &&
-    (isBookingPath(from) || isPatientChatPath(from) || isChatBubbleReturn(from))
+    (isBookingPath(from) ||
+      isPatientChatPath(from) ||
+      isChatBubbleReturn(from) ||
+      isPatientWalletPath(from))
   ) {
     return from;
   }

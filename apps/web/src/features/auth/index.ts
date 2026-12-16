@@ -34,6 +34,7 @@ export {
   ROLE_LABELS,
   VERIFY_EMAIL_PATH,
   homePathFor,
+  homeDestinationFor,
 } from './roles';
 export type { VaiTro } from './roles';
 // admin F10: trang kích hoạt nhân sự (công khai) đặt mật khẩu bằng đúng validator, câu chữ, ô nhập và khung thành công của

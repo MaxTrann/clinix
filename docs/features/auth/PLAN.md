@@ -691,3 +691,11 @@ Thứ tự PR gợi ý: P1 → P3 → A1 → A3/A4 → A8 → A2 → A5/A6 → A
 - Không còn thẻ `[CHỜ …]`; mọi `[ĐỒNG BỘ TL]` đã làm; 2.4, `docs/database/*` và Figma khớp với mã.
 - `docker compose up --build` chạy ba service; gửi và nhận được cả hai loại email OTP qua Gmail SMTP thật.
 - Lint/build/test xanh; không secret; `AI_USAGE_LOG.md` đầy đủ; X3 được ghi nhận là việc còn lại trước khi mở công khai.
+
+
+### Đồng bộ điều hướng nhân sự — Đại chốt 16/12/2026
+
+- Logo trong portal Admin (hai phạm vi), Bác sĩ, Lễ tân và liên kết thoát các màn lỗi 403/404/500 cùng về Tổng quan: `/admin`, `/bac-si-portal`, `/le-tan`. Nhãn liên kết màn lỗi: "Về Tổng quan". Dùng `homeDestinationFor` làm nguồn đích chung; không đổi `homePathFor` của luồng đăng nhập.
+- Nhân sự mở trực tiếp `/` được chuyển bằng `replace` về portal sau khi khôi phục phiên; Bệnh nhân/khách vẫn xem Trang chủ. Điều khoản, Chính sách, Cẩm nang và các trang công khai khác giữ khả năng xem.
+- Khối lỗi nhỏ trong trang giữ "Thử lại"; quyền truy cập API và cách phân biệt 403/404 không đổi.
+- Hồi quy RHN-01…06 [đề xuất] trong `router/role-home-navigation.test.tsx`: URL trực tiếp/lịch sử, chờ phiên, Bệnh nhân/khách, 403/404/500, logo từng role/hai phạm vi Admin, các trang công khai khác. Mở PR sau khi Đại tự test local và xác nhận.
