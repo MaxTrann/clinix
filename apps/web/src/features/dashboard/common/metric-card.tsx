@@ -68,6 +68,11 @@ export function MetricCard({
           {note && (
             <p className="order-3 mt-0.5 text-[11px] text-text-muted">{note}</p>
           )}
+          {warning && (
+            <p className="order-4 mt-0.5 text-[11px] font-medium text-danger">
+              {warning}
+            </p>
+          )}
         </div>
       </li>
     );

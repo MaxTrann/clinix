@@ -3,18 +3,23 @@ import type { DateTimeBounds } from '../filter/date-range.rules.js';
 
 // Số lịch hẹn theo NGÀY KHÁM `lich_hen.thoi_gian` (PLAN dashboard 5.6 (1), (3); Q1, Q4). Chỉ đọc; chạy trong `runReadOnly` của service.
 //  - "Lịch khám" = bốn trạng thái đã chốt lịch: `DaXacNhan`, `DaTiepDon`, `HoanThanh`, `VangMat` (không `ChoThanhToan`, `DaHuy`, `DaDoiLich`).
+//  - Lịch `DaHuy` đếm RIÊNG (`daHuy`), cũng theo ngày khám (16/12/2026): thẻ "Lịch hẹn" của Quản trị viên là "lịch khám" cộng lịch đã huỷ.
+//    `ChoThanhToan` (chưa chốt) và `DaDoiLich` (lịch cũ, lịch mới đã được đếm) không vào số nào. Lịch hết hạn giữ chỗ cũng là `DaHuy` nên có đếm.
 //  - Mẫu số vắng mặt = lịch ĐÃ CÓ KẾT QUẢ: `VangMat`, `DaTiepDon`, `HoanThanh` (lịch `DaXacNhan` chưa tới giờ thì chưa biết có đến hay không).
 //  - Lọc nửa mở `thoi_gian >= ? AND thoi_gian < ?` (không bọc cột bằng `DATE(...)`, luật AR-05 của booking), mốc là chuỗi giờ Việt Nam.
 //  - Chi nhánh: `? IS NULL OR chi_nhanh_id = ?` (NULL = xem tất cả). Câu là HẰNG, giá trị luôn đi qua tham số. X1 được đổi hình dạng câu để dùng chỉ mục.
 const APPOINTMENT_METRICS_SQL = `
   SELECT
-    COUNT(*) AS lichKham,
+    COALESCE(SUM(lh.trang_thai IN ('DaXacNhan', 'DaTiepDon', 'HoanThanh', 'VangMat')), 0) AS lichKham,
     COALESCE(SUM(lh.trang_thai = 'HoanThanh'), 0) AS hoanThanh,
     COALESCE(SUM(lh.trang_thai = 'VangMat'), 0) AS vangMat,
-    COALESCE(SUM(lh.trang_thai IN ('VangMat', 'DaTiepDon', 'HoanThanh')), 0) AS coKetQua
+    COALESCE(SUM(lh.trang_thai IN ('VangMat', 'DaTiepDon', 'HoanThanh')), 0) AS coKetQua,
+    COALESCE(SUM(lh.trang_thai = 'DaHuy'), 0) AS daHuy,
+    COALESCE(SUM(lh.trang_thai = 'DaXacNhan'), 0) AS choTiepDon,
+    COALESCE(SUM(lh.trang_thai = 'DaTiepDon'), 0) AS daTiepDon
   FROM lich_hen lh
   WHERE lh.thoi_gian >= ? AND lh.thoi_gian < ?
-    AND lh.trang_thai IN ('DaXacNhan', 'DaTiepDon', 'HoanThanh', 'VangMat')
+    AND lh.trang_thai IN ('DaXacNhan', 'DaTiepDon', 'HoanThanh', 'VangMat', 'DaHuy')
     AND (? IS NULL OR lh.chi_nhanh_id = ?)`;
 
 export interface AppointmentMetrics {
@@ -25,14 +30,15 @@ export interface AppointmentMetrics {
   vangMat: number;
   /** Mẫu số của tỉ lệ vắng mặt: vắng mặt + đã tiếp đón + hoàn thành */
   coKetQua: number;
+  /** Lịch đã huỷ có ngày khám trong khoảng (không nằm trong `lichKham`) */
+  daHuy: number;
+  /** `DaXacNhan`: đã chốt lịch, chưa được tiếp đón */
+  choTiepDon: number;
+  /** `DaTiepDon`: đã tiếp đón, chưa hoàn thành */
+  daTiepDon: number;
 }
 
-interface MetricsRow {
-  lichKham: number | string;
-  hoanThanh: number | string;
-  vangMat: number | string;
-  coKetQua: number | string;
-}
+type MetricsRow = Record<keyof AppointmentMetrics, number | string>;
 
 /** Đếm lịch có `thoi_gian` trong `[tu, denKe)`; `chiNhanhId` NULL là mọi chi nhánh. `SUM` của MySQL trả DECIMAL (chuỗi) nên đổi sang số. */
 export async function countAppointments(
@@ -52,6 +58,9 @@ export async function countAppointments(
     hoanThanh: Number(row?.hoanThanh ?? 0),
     vangMat: Number(row?.vangMat ?? 0),
     coKetQua: Number(row?.coKetQua ?? 0),
+    daHuy: Number(row?.daHuy ?? 0),
+    choTiepDon: Number(row?.choTiepDon ?? 0),
+    daTiepDon: Number(row?.daTiepDon ?? 0),
   };
 }
 

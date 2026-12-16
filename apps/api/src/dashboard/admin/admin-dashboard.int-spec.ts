@@ -133,7 +133,7 @@ async function errorOf(promise: Promise<unknown>): Promise<AppException> {
 }
 
 describe('dashboard B1 — số liệu lịch hẹn trên bộ D0', () => {
-  it('DVM-01, DKG-01, DHN-01, DCH-01, DXH-01, DCD-01: tất cả, chi nhánh A, chi nhánh B đúng bảng 7.0', async () => {
+  it('DTH-01, DVM-01, DKG-01, DHN-01, DCH-01, DXH-01, DCD-01: tất cả, chi nhánh A, chi nhánh B đúng bảng 7.0', async () => {
     const w = await dfx.d0();
     const all = await service.overview(ALL, D0_RANGE);
     const s1 = await serviceOf(w, 'd1');
@@ -155,7 +155,13 @@ describe('dashboard B1 — số liệu lịch hẹn trên bộ D0', () => {
       boLoc: { ...D0_RANGE, chiNhanhId: null },
       capNhatLuc: D0_NOW.toISOString(),
       homNay: { ngay: '2026-12-04', lichKham: 3, hoanThanh: 1 },
-      trongKhoang: { lichKham: 7, hoanThanh: 3 },
+      trongKhoang: {
+        lichKham: 7,
+        hoanThanh: 3,
+        daHuy: 3,
+        choTiepDon: 1,
+        daTiepDon: 1,
+      },
       vangMat: { tuSo: 2, mauSo: 6, phanTram: 33.3 },
       khungGio: { tuSo: 7, mauSo: 12, phanTram: 58.3 },
       tienCoc: { soKhoan: 6, tongTien: '710000.00' },
@@ -212,7 +218,13 @@ describe('dashboard B1 — số liệu lịch hẹn trên bộ D0', () => {
     expect(a).toMatchObject({
       boLoc: { chiNhanhId: w.branchA },
       homNay: { lichKham: 3, hoanThanh: 1 },
-      trongKhoang: { lichKham: 5, hoanThanh: 2 },
+      trongKhoang: {
+        lichKham: 5,
+        hoanThanh: 2,
+        daHuy: 2,
+        choTiepDon: 1,
+        daTiepDon: 1,
+      },
       vangMat: { tuSo: 1, mauSo: 4, phanTram: 25 },
       khungGio: { tuSo: 5, mauSo: 8, phanTram: 62.5 },
     });
@@ -229,7 +241,13 @@ describe('dashboard B1 — số liệu lịch hẹn trên bộ D0', () => {
     expect(b).toMatchObject({
       boLoc: { chiNhanhId: w.branchB },
       homNay: { lichKham: 0, hoanThanh: 0 },
-      trongKhoang: { lichKham: 2, hoanThanh: 1 },
+      trongKhoang: {
+        lichKham: 2,
+        hoanThanh: 1,
+        daHuy: 1,
+        choTiepDon: 0,
+        daTiepDon: 0,
+      },
       vangMat: { tuSo: 1, mauSo: 2, phanTram: 50 },
       khungGio: { tuSo: 2, mauSo: 4, phanTram: 50 },
     });
@@ -251,6 +269,14 @@ describe('dashboard B1 — số liệu lịch hẹn trên bộ D0', () => {
     expect(after.vangMat).toStrictEqual({ tuSo: 2, mauSo: 6, phanTram: 33.3 });
     // Đối chứng: chỉ `DaXacNhan` vào "lịch khám" (7 + 1)
     expect(after.trongKhoang.lichKham).toBe(8);
+    // DTH-01: thêm huỷ và đã xác nhận đổi đúng hai số; chờ thanh toán và đã đổi lịch không vào số nào
+    expect(after.trongKhoang).toStrictEqual({
+      lichKham: 8,
+      hoanThanh: 3,
+      daHuy: 4,
+      choTiepDon: 2,
+      daTiepDon: 1,
+    });
     // Đối chứng: thêm một lịch vắng mặt thì cả tử và mẫu đổi
     await addAppointments(w, {
       doctor: 'd1',
@@ -271,7 +297,13 @@ describe('dashboard B1 — số liệu lịch hẹn trên bộ D0', () => {
       tuNgay: '2026-12-08',
       denNgay: '2026-12-09',
     });
-    expect(upcoming.trongKhoang).toStrictEqual({ lichKham: 2, hoanThanh: 0 });
+    expect(upcoming.trongKhoang).toStrictEqual({
+      lichKham: 2,
+      hoanThanh: 0,
+      daHuy: 0,
+      choTiepDon: 2,
+      daTiepDon: 0,
+    });
     expect(upcoming.vangMat).toStrictEqual({
       tuSo: 0,
       mauSo: 0,
@@ -282,7 +314,78 @@ describe('dashboard B1 — số liệu lịch hẹn trên bộ D0', () => {
       denNgay: '2027-03-31',
     });
     expect(empty.vangMat).toStrictEqual({ tuSo: 0, mauSo: 0, phanTram: null });
-    expect(empty.trongKhoang).toStrictEqual({ lichKham: 0, hoanThanh: 0 });
+    expect(empty.trongKhoang).toStrictEqual({
+      lichKham: 0,
+      hoanThanh: 0,
+      daHuy: 0,
+      choTiepDon: 0,
+      daTiepDon: 0,
+    });
+  });
+});
+
+describe('dashboard 16/12/2026 — lịch đã huỷ, chờ tiếp đón, đã tiếp đón', () => {
+  it('DTH-02: theo NGÀY KHÁM, 00:00:00 ngày đầu và 23:59:59 ngày cuối đều vào; ngày liền trước và liền sau không vào', async () => {
+    const w = await dfx.d0();
+    // Mỗi ngày một lịch đã huỷ, một đã xác nhận, một đã tiếp đón; chỉ hai ngày giữa nằm trong khoảng
+    const days = [
+      ['2027-01-09', '23:59:57', '23:59:58', '23:59:59'],
+      ['2027-01-10', '00:00:00', '00:00:01', '00:00:02'],
+      ['2027-01-11', '23:59:57', '23:59:58', '23:59:59'],
+      ['2027-01-12', '00:00:00', '00:00:01', '00:00:02'],
+    ] as const;
+    for (const [ngay, huy, xacNhan, tiepDon] of days)
+      await addAppointments(w, {
+        doctor: 'd1',
+        ngay,
+        items: [
+          [huy, 'DaHuy'],
+          [xacNhan, 'DaXacNhan'],
+          [tiepDon, 'DaTiepDon'],
+        ],
+      });
+    const inside = await service.overview(ALL, {
+      tuNgay: '2027-01-10',
+      denNgay: '2027-01-11',
+    });
+    expect(inside.trongKhoang).toStrictEqual({
+      lichKham: 4,
+      hoanThanh: 0,
+      daHuy: 2,
+      choTiepDon: 2,
+      daTiepDon: 2,
+    });
+  });
+
+  it('DTH-03: khoảng chỉ có lịch đã huỷ ⇒ `coDuLieu` true; chi nhánh khác không thấy lịch huỷ đó', async () => {
+    const w = await dfx.d0();
+    // Hai lịch đã huỷ của bác sĩ chi nhánh B; tháng 02/2027 không có lịch đặt mới, giao dịch hay hoàn tiền nào
+    await addAppointments(w, {
+      doctor: 'd2',
+      ngay: '2027-02-01',
+      items: [
+        ['08:00', 'DaHuy'],
+        ['08:30', 'DaHuy'],
+      ],
+    });
+    const range = { tuNgay: '2027-02-01', denNgay: '2027-02-02' };
+    const b = await service.overview(branchScope(w.branchB), range);
+    expect(b.trongKhoang).toStrictEqual({
+      lichKham: 0,
+      hoanThanh: 0,
+      daHuy: 2,
+      choTiepDon: 0,
+      daTiepDon: 0,
+    });
+    expect(b.coDuLieu).toBe(true);
+    const a = await service.overview(branchScope(w.branchA), range);
+    expect(a.trongKhoang.daHuy).toBe(0);
+    expect(a.coDuLieu).toBe(false);
+    expect((await service.overview(ALL, range)).trongKhoang.daHuy).toBe(2);
+    expect(
+      (await service.overview(ALL, { ...range, chiNhanhId: w.branchA }))
+        .trongKhoang.daHuy,
+    ).toBe(0);
   });
 });
 
@@ -1097,6 +1200,12 @@ describe('dashboard — khoảng ngày kết thúc ở 9999-12-31 (rà soát m�
       tuNgay: '9999-12-31',
       denNgay: '9999-12-31',
     });
-    expect(result.trongKhoang).toEqual({ lichKham: 1, hoanThanh: 1 });
+    expect(result.trongKhoang).toEqual({
+      lichKham: 1,
+      hoanThanh: 1,
+      daHuy: 0,
+      choTiepDon: 0,
+      daTiepDon: 0,
+    });
   });
 });

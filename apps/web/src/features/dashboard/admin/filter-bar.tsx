@@ -17,7 +17,7 @@ import {
 // của Trung 02/12/2026). Khác Make có chủ đích: hàng ô ngày có nút "Áp dụng" (Make gọi ngay khi gõ) để kiểm khoảng TẠI CHỖ trước khi gọi (thiếu, đảo ngược,
 // quá 366 ngày: lỗi thì không gọi API, DWB-04); thêm nút "Tải lại" (T9: không tự làm mới).
 // Nơi dùng gắn `key` theo bộ lọc hiện tại nên ô ngày nháp tự về đúng giá trị khi bộ lọc đổi từ nơi khác; áp dụng xong thì hàng ô ngày tự đóng (dựng lại).
-// Màn hẹp (dưới 640 px): bốn nút kỳ xếp lưới 2×2 để không bị cắt chữ "Năm nay" ở 375 px.
+// Màn hẹp (dưới 640 px): bốn nút kỳ xếp lưới 2×2 để không bị cắt chữ ở 375 px.
 // Trả về hai phần tử cạnh nhau (hàng điều khiển và hàng ô ngày) để nơi dùng đặt chung một hàng `flex-wrap` với tiêu đề, hàng ô ngày xuống dòng riêng.
 
 export interface FilterBarProps {
