@@ -455,6 +455,8 @@ WHERE h.trang_thai = 'ThatBai' AND NOT EXISTS (SELECT 1 FROM lich_su_hoan_tien s
 
 **`GET /reception/dashboard`** (B3) · không query. `{ "ngay", "chiNhanh": { "id", "ten" }, "lichKham", "choTiepDon", "daTiepDon", "hoanThanh", "vangMat", "yeuCauDoiLichChoDuyet" }` với `lichKham = choTiepDon + daTiepDon + hoanThanh + vangMat` (`choTiepDon` là `DaXacNhan`).
 
+**16/12/2026:** thân thêm khoá thứ chín `quaGioTiepDon` (số lịch `DaXacNhan` hôm nay đã hết cửa sổ tiếp đón, do máy chủ đếm); xem 5.16.
+
 ### 5.8 Mã lỗi và câu chữ (web chọn theo `maLoi`; chữ `[đề xuất]`)
 
 | `maLoi` / tình huống | HTTP | Khi | Chữ hiện |
@@ -568,6 +570,30 @@ Nguyên tắc (Q15 đến Q20): **chỉ đọc**; mỗi trang **tối đa 4 đ�
 **Use case có sẵn mà ba trang dùng lại** (tìm theo TÊN; dự án không dùng Use Case ID; số là của file gốc): Lễ tân: "Xem danh sách lịch hẹn" (2.4.35), "Cập nhật trạng thái lịch hẹn" (2.4.34), "Xử lý yêu cầu đổi lịch ngoài chính sách" (2.4.31), "Trung tâm thông báo" (2.4.59), "Nhắn tin với bệnh nhân" (2.4.29). Bác sĩ: "Xem danh sách lịch hẹn được phân công" (2.4.26), "Xem lịch làm việc bác sĩ" (2.4.24), "Tạo yêu cầu xin nghỉ phép" (2.4.25), "Trung tâm thông báo", "Nhắn tin với bệnh nhân". Bệnh nhân: "Tra cứu danh sách / lịch sử lịch hẹn" (2.4.12), "Đặt lịch khám" (2.4.8), "Nạp tiền vào ví" (2.4.13), "Thanh toán lịch khám" (2.4.14), "Trung tâm thông báo", "Nhắn tin với bác sĩ" và "Nhắn tin với lễ tân" (2.4.20, 2.4.21). Hiện **chưa có use case "Tổng quan"** cho ba vai trò (L12): nháp ở Phụ lục C.
 
 ### 5.16 Tổng quan Lễ tân (B3 máy chủ, F3 web)
+
+> **Cập nhật 16/12/2026 (Đại chốt sau khi xem phác thảo trước và sau; Trung đồng ý theo lời Đại; PR 3/3). Phần nào khác đoạn dưới hay 5.7, 5.12, 5.15, 5.20 thì theo phần này. Đổi web và API, không đổi DB.**
+> - **Lễ tân làm việc ngay trên trang:** bảng lịch hôm nay có ba tab "Chờ tiếp đón" (mặc định), "Đã tiếp đón", "Cả ngày" kèm số; ô tìm "mã lịch, tên, số điện thoại"; cột Giờ, Người khám (kèm SĐT người đặt), Bác sĩ / Chuyên khoa, "Còn phải thu" ("Đã đủ" khi bằng 0), Thao tác, mũi tên sang chi tiết. Tab "Cả ngày" cho biết trạng thái của lịch không còn chờ. Tab lên URL (`?tab=da-tiep-don`, `?tab=ca-ngay`), **từ khoá không lên URL**. Màn dưới 768 px: danh sách thẻ, không tràn ngang.
+> - **Cột thao tác theo máy chủ trả** (web không so giờ, không có ma trận thứ hai) `[đề xuất]`:
+>
+> | `thaoTac` | Khi nào | Web hiện |
+> |---|---|---|
+> | `ThuTienTiepDon` | trong cửa sổ `[giờ hẹn − check_in_truoc_phut, giờ hẹn + check_in_sau_phut]`, còn phải thu | nút "Thu tiền & tiếp đón" (mở nguyên hộp `CashCollectDialog` của payment) |
+> | `TiepDon` | trong cửa sổ, đã đủ | nút "Tiếp đón" (cùng lời gọi đổi trạng thái của trang chi tiết) |
+> | `ChuaDenGio` | chưa tới cửa sổ | chữ "Tiếp đón từ HH:mm", không nút |
+> | `QuaGio` | hết cửa sổ | chữ "Quá giờ tiếp đón"; ghi vắng mặt ở trang chi tiết |
+>
+> - **Không tự làm mới.** Sau mỗi thao tác (thành công hay bị từ chối) và khi đóng hộp thu tiền, tải lại cả số và bảng; trong lúc tải lại giữ dữ liệu đang hiện nhưng **mọi nút trên dòng bị khoá** (`aria-disabled`, vẫn giữ tiêu điểm) cho tới khi có dữ liệu mới; tải lại lỗi thì bỏ dòng cũ, hiện lỗi và nút "Thử lại". Mở hộp thu tiền thì xoá câu báo của lần tiếp đón trước.
+> - **"Quá giờ tiếp đón" chỉ tạm thời:** job B13 (`NoShowJob`, 5 phút một lần) tự đánh Vắng mặt khi ca làm việc đã kết thúc; ca không có giờ kết thúc thì dòng ở lại cho tới khi Lễ tân xử lý.
+> - **Bố cục:** cột "Việc cần xử lý", "Thao tác nhanh" nằm bên phải từ 1280 px; hẹp hơn thì xuống dưới bảng.
+> - **Thẻ số:** "Lịch còn hiệu lực hôm nay" (dòng phụ "Gồm N vắng mặt · không gồm lịch chờ thanh toán, đã hủy"), "Chờ tiếp đón", "Đã tiếp đón" (thay "Chờ khám" ở mọi chỗ của trang), "Đã hoàn thành".
+> - **"Việc cần xử lý":** "N lịch quá giờ tiếp đón" và yêu cầu đổi lịch đang chờ; bỏ hai mục "chờ tiếp đón", "đang chờ khám" (đã có ở tab) và mục "vắng mặt" (đã ở dòng phụ). "Thao tác nhanh" giữ.
+> - **API đổi** (cả hai thay đổi chỉ THÊM):
+>   - `GET /reception/dashboard` thêm `quaGioTiepDon`; câu đếm thêm chạy trong cùng `runReadOnly`, mốc `now` cắt tới giây, dùng đúng ma trận trạng thái (`LeTan`, `DaXacNhan` → `VangMat` được phép). Một lần gọi thành bốn câu SELECT.
+>   - `GET /reception/appointments` nhận thêm `kemThaoTac=true` (giá trị khác là 400 `DU_LIEU_KHONG_HOP_LE`; route Quản trị viên không nhận khoá này). Khi có: mỗi dòng thêm `conPhaiThu` (chuỗi decimal; `null` ở lịch chờ thanh toán, đã hủy, vắng mặt, đã đổi), `thaoTac` (chỉ ở `DaXacNhan`), `tiepDonTu` (chỉ khi `ChuaDenGio`); số dư và thao tác tính trong cùng ảnh đọc, số câu SELECT không tăng theo số dòng. **Không gửi khoá này thì phản hồi giữ nguyên mười một khoá** (trang Quản lý lịch hẹn không đổi).
+>   - `payment` chỉ THÊM `rootsOf` và `remainingToCollectMany` (bản gộp của `rootOf`, `remainingToCollect`); không đổi hàm cũ, không đổi `collect-cash`, `cash-preview`.
+> - **Lỗi:** số lỗi hệ thống hay mất mạng (bảng phụ thuộc ngày của số) thì một màn lỗi lớn như 5.17; chỉ bảng lỗi thì hộp nhỏ trong khối bảng; lỗi nghiệp vụ (403) giữ hộp nhỏ từng khối.
+> - **Riêng tư (thay câu "B3 chỉ trả số tổng hợp" của 5.20 ở phần web):** `GET /reception/dashboard` vẫn chỉ trả số, tên chi nhánh, ngày; tên và SĐT người khám đến từ `GET /reception/appointments` (Lễ tân đã xem được ở trang Quản lý lịch hẹn, chỉ chi nhánh của mình).
+> - **Figma:** bảng và cột thao tác **khác** frame `477:2`. Chưa sửa Figma. Word 2.4 **chưa** theo thay đổi này.
 
 **B3: `GET /reception/dashboard`.** Hợp đồng giữ **đúng 5.7** (không query; thân `{ ngay, chiNhanh: { id, ten }, lichKham, choTiepDon, daTiepDon, hoanThanh, vangMat, yeuCauDoiLichChoDuyet }`, `lichKham = choTiepDon + daTiepDon + hoanThanh + vangMat`; id là chuỗi; `Cache-Control: no-store` bằng `@Header`). Quyền ở 5.3 (khách 401; Bệnh nhân, Bác sĩ, Quản trị viên 403 `KHONG_DU_QUYEN`; Lễ tân bị khoá hay đổi chi nhánh có hiệu lực ở request sau; khoá lạ 400 `TRUONG_KHONG_DUOC_PHEP`). **Tên route nằm trong `DashboardModule` của B1** (T14). Hai câu chỉ đọc trong **một** `runReadOnly`, `H` từ **một** `nowVN()` (T14; không `NOW()`, không `DATE(` bọc cột):
 
@@ -999,6 +1025,14 @@ Yêu cầu: đổi lịch chờ duyệt cho L5, L10, N1 và một yêu cầu t�
 | DLW-02 | W | số và liên kết | đủ năm số, hai liên kết đúng đích |
 | DLW-03 | W | đang tải, lỗi, "Tải lại", toàn 0; thiếu một khoá cần, thêm một khoá thừa | đúng trạng thái; thiếu khoá cần ⇒ lỗi, khoá thừa không làm vỡ |
 | DLW-04 | W | 375 px, bàn phím | không tràn ngang; tới được mọi liên kết |
+| DLT-07 | I | **16/12/2026** `[đề xuất]`: biên của `quaGioTiepDon` (đúng mốc cuối cửa sổ, quá một giây, chi nhánh khác) | đúng mốc cuối chưa tính là quá giờ; chỉ đếm chi nhánh của Lễ tân |
+| DLT-08 | E | **16/12/2026** `[đề xuất]`: số dòng `QuaGio` của danh sách so với `quaGioTiepDon` | bằng nhau |
+| TQLT-01, TQLT-02 | U | **16/12/2026** `[đề xuất]`: bốn thao tác ở các mốc biên (lệch một giây), còn phải thu 0 và khác 0 | đúng theo ma trận trạng thái |
+| TQLT-03…TQLT-09 | I | **16/12/2026** `[đề xuất]`: số còn phải thu và thao tác từng dòng; khoá của phản hồi; phạm vi chi nhánh; lịch đã đổi chuỗi; số câu SQL | đúng; không tham số thì giữ mười một khoá; số câu không tăng theo số dòng |
+| TQLT-10, TQLT-11 | E | **16/12/2026** `[đề xuất]`: giá trị `kemThaoTac`, vai trò, chi nhánh | 400, 401, 403 đúng mã; Lễ tân B không thấy lịch chi nhánh A |
+| TQLT-12 | U | **16/12/2026** `[đề xuất]`: controller chỉ gọi đường có thao tác khi `kemThaoTac=true` | đúng hàm, đúng tham số |
+| PMM-01…PMM-04 | I | **16/12/2026** `[đề xuất]`: bản gộp số còn phải thu của payment | khớp bản đơn; ba câu SELECT; chuỗi vòng vẫn ném lỗi |
+| DLW-05…DLW-18 | W | **16/12/2026** `[đề xuất]`: bảng và bốn trạng thái thao tác; tab và URL; tìm; tiếp đón (bấm đúp, bị từ chối); thu tiền; lỗi hết và lỗi một phần; màn hẹp; tải lại giữ dữ liệu; khoá nút tới khi có dữ liệu mới; tải lại lỗi sau khi ghi; xoá câu báo cũ | như 5.16 (khối cập nhật 16/12/2026) |
 
 ### 7.9 Kiểm tay trình duyệt (DKT) — X2 (DKT-01 đến DKT-04), X3 (DKT-05 đến DKT-10) (125 phần trăm và 375 px; không dùng DB `clinix` khi chưa được Đại đồng ý)
 

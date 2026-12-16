@@ -3,6 +3,7 @@ import { DataSource, type EntityManager } from 'typeorm';
 import { runReadOnly } from '../../common/transaction/read-only-tx.js';
 import { BranchAccessPolicy } from '../../rbac/branch-access.policy.js';
 import type { AdminScope } from '../../rbac/admin-scope.js';
+import type { Paged } from '../../common/paging/paged.js';
 import { dayBounds } from './list-query.rules.js';
 import type { ListOrder } from './list-query.sql.js';
 import { toOperationsItem } from './operations-appointment.mapper.js';
@@ -15,6 +16,7 @@ import {
   OperationsAppointmentsRepository,
   type OperationsAppointmentDetailRow,
   type OperationsAppointmentFilter,
+  type OperationsAppointmentRowWithId,
 } from './operations-appointments.repository.js';
 
 /**
@@ -39,6 +41,50 @@ export class OperationsAppointmentsService {
     query: OperationsAppointmentsQuery,
     order: ListOrder,
   ): Promise<OperationsAppointmentsPage> {
+    return this.paged(scope, query, async (manager, filter) => {
+      const rows = await this.appointments.findPage(
+        manager,
+        filter,
+        order,
+        query.pageSize,
+        query.offset,
+      );
+      return rows.map(toOperationsItem);
+    });
+  }
+
+  /** Cùng danh sách với `list` nhưng mỗi hàng kèm `lichHenId`, và `toItems` được đọc thêm trong CÙNG ảnh chụp (bảng Tổng quan Lễ tân). */
+  async listWithIds<Item>(
+    scope: AdminScope,
+    query: OperationsAppointmentsQuery,
+    order: ListOrder,
+    toItems: (
+      manager: EntityManager,
+      rows: OperationsAppointmentRowWithId[],
+    ) => Promise<Item[]>,
+  ): Promise<Paged<Item>> {
+    return this.paged(scope, query, async (manager, filter) =>
+      toItems(
+        manager,
+        await this.appointments.findPageWithId(
+          manager,
+          filter,
+          order,
+          query.pageSize,
+          query.offset,
+        ),
+      ),
+    );
+  }
+
+  private paged<Item>(
+    scope: AdminScope,
+    query: OperationsAppointmentsQuery,
+    readItems: (
+      manager: EntityManager,
+      filter: OperationsAppointmentFilter,
+    ) => Promise<Item[]>,
+  ): Promise<Paged<Item>> {
     const { from, to } = dayBounds(query.tuNgay, query.denNgay);
     const filter: OperationsAppointmentFilter = {
       chiNhanhId: this.policy.branchFilter(scope, query.chiNhanhId),
@@ -54,22 +100,9 @@ export class OperationsAppointmentsService {
     return runReadOnly(this.dataSource, async (manager) => {
       const total = await this.appointments.count(manager, filter);
       // Chỉ lấy trang khi `offset < total`: `page` rất lớn (DTO không chặn trên) không bao giờ gửi `OFFSET` khổng lồ cho MySQL, nơi nó báo lỗi 1064 ra 500
-      const rows =
-        query.offset < total
-          ? await this.appointments.findPage(
-              manager,
-              filter,
-              order,
-              query.pageSize,
-              query.offset,
-            )
-          : [];
-      return {
-        items: rows.map(toOperationsItem),
-        total,
-        page: query.page,
-        pageSize: query.pageSize,
-      };
+      const items =
+        query.offset < total ? await readItems(manager, filter) : [];
+      return { items, total, page: query.page, pageSize: query.pageSize };
     });
   }
 

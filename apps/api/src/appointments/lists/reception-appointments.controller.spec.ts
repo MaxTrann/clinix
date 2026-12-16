@@ -13,6 +13,7 @@ import { ROLES_KEY } from '../../auth/decorators/roles.decorator.js';
 import { ParseAppointmentCodePipe } from '../appointment-code.pipe.js';
 import {
   OperationsAppointmentsQueryDto,
+  ReceptionAppointmentsQueryDto,
   type OperationsAppointmentsPage,
   type ReceptionAppointmentDetail,
 } from './operations-appointments.dto.js';
@@ -39,11 +40,15 @@ const DETAIL_RESULT = {
 function setup() {
   const list = vi.fn((..._args: unknown[]) => Promise.resolve(EMPTY_PAGE));
   const detail = vi.fn((..._args: unknown[]) => Promise.resolve(DETAIL_RESULT));
+  const listWithActions = vi.fn((..._args: unknown[]) =>
+    Promise.resolve(EMPTY_PAGE),
+  );
   const controller = new ReceptionAppointmentsController({
     list,
+    listWithActions,
     detail,
   } as unknown as ReceptionAppointmentsService);
-  return { controller, list, detail };
+  return { controller, list, listWithActions, detail };
 }
 
 const queryOf = (values: Partial<OperationsAppointmentsQueryDto> = {}) =>
@@ -137,6 +142,25 @@ describe('ReceptionAppointmentsController', () => {
       offset: 50,
     });
     expect(result).toBe(EMPTY_PAGE);
+  });
+
+  it('TQLT-12: `kemThaoTac=true` đi tới `listWithActions` với đúng tài khoản và bộ lọc; không gửi thì đi `list` như cũ', async () => {
+    const { controller, list, listWithActions } = setup();
+    await controller.list(USER, queryOf({ q: 'abc' }));
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(listWithActions).not.toHaveBeenCalled();
+
+    const query = Object.assign(new ReceptionAppointmentsQueryDto(), {
+      q: 'abc',
+      kemThaoTac: 'true' as const,
+    });
+    await controller.list(USER, query);
+    expect(list).toHaveBeenCalledTimes(1);
+    expect(listWithActions).toHaveBeenCalledTimes(1);
+    expect(listWithActions.mock.calls[0]?.[0]).toBe('77');
+    expect(listWithActions.mock.calls[0]?.[1]).toStrictEqual(
+      list.mock.calls[0]?.[1],
+    );
   });
 
   it('DSV-09 chi tiết: mã lịch đi nguyên vào service cùng tài khoản; kết quả trả nguyên', async () => {

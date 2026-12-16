@@ -1,5 +1,6 @@
 import { request } from '../../../shared/api/client';
 import { UnexpectedResponseError } from '../../../shared/api/errors';
+import { isDecimalAmount } from '../../../shared/money/format-vnd';
 import { isCount, isIsoDateTime, isRecord } from './read-helpers';
 
 // Lời gọi `GET /reception/dashboard` (dashboard F3; hợp đồng PLAN 5.7, máy chủ là B3). Route KHÔNG nhận tham số: web không gửi chi nhánh hay ngày,
@@ -16,6 +17,8 @@ export interface ReceptionDashboard {
   hoanThanh: number;
   vangMat: number;
   yeuCauDoiLichChoDuyet: number;
+  /** Lịch còn chờ tiếp đón đã hết cửa sổ, do máy chủ đếm */
+  quaGioTiepDon: number;
 }
 
 const COUNT_KEYS = [
@@ -25,6 +28,7 @@ const COUNT_KEYS = [
   'hoanThanh',
   'vangMat',
   'yeuCauDoiLichChoDuyet',
+  'quaGioTiepDon',
 ] as const;
 
 /**
@@ -53,6 +57,7 @@ function parseReceptionDashboard(value: unknown): ReceptionDashboard | null {
     hoanThanh: counts.hoanThanh ?? 0,
     vangMat: counts.vangMat ?? 0,
     yeuCauDoiLichChoDuyet: counts.yeuCauDoiLichChoDuyet ?? 0,
+    quaGioTiepDon: counts.quaGioTiepDon ?? 0,
   };
 }
 
@@ -65,13 +70,30 @@ export async function getReceptionDashboard(
   return parsed;
 }
 
-// ── Lịch hẹn hôm nay của chi nhánh: `GET /reception/appointments` (dashboard, chỉnh theo Figma 477:2 ngày 01/12/2026) ──
-// Ngày là `ngay` máy chủ trả ở `/reception/dashboard` (không tự tính ở trình duyệt); chi nhánh lấy từ token ở máy chủ. Bốn trạng thái như số "Lịch khám hôm nay"
-// (không gồm chờ thanh toán, đã hủy). Máy chủ sắp giờ tăng dần. `pageSize=100` là trần của API: chi nhánh đông hơn thì "Xem tất cả".
+// ── Lịch hẹn hôm nay của chi nhánh: `GET /reception/appointments?kemThaoTac=true` (làm lại 16/12/2026) ──
+// Ngày là `ngay` máy chủ trả ở `/reception/dashboard` (không tự tính ở trình duyệt); chi nhánh lấy từ token ở máy chủ. Mỗi dòng kèm số còn phải thu và VIỆC LÀM ĐƯỢC do
+// máy chủ tính bằng ma trận trạng thái: web không tự tính cửa sổ tiếp đón, không có ma trận thứ hai. Máy chủ sắp giờ tăng dần. `pageSize=100` là trần của API.
 
 export const TODAY_LIST_LIMIT = 100;
 
-export interface ReceptionTodayItem {
+export type ReceptionTab = 'cho-tiep-don' | 'da-tiep-don' | 'ca-ngay';
+
+/** Trạng thái của từng tab; "Cả ngày" đúng bốn trạng thái của thẻ "Lịch còn hiệu lực hôm nay" (không gồm chờ thanh toán, đã hủy). */
+const TAB_STATES: Record<ReceptionTab, string> = {
+  'cho-tiep-don': 'DaXacNhan',
+  'da-tiep-don': 'DaTiepDon',
+  'ca-ngay': 'DaXacNhan,DaTiepDon,HoanThanh,VangMat',
+};
+
+const ROW_ACTIONS = [
+  'ThuTienTiepDon',
+  'TiepDon',
+  'ChuaDenGio',
+  'QuaGio',
+] as const;
+export type ReceptionRowAction = (typeof ROW_ACTIONS)[number];
+
+export interface ReceptionRow {
   maLichHen: string;
   /** ISO 8601 UTC */
   thoiGian: string;
@@ -81,14 +103,23 @@ export interface ReceptionTodayItem {
   nguoiKham: string;
   /** SĐT của người đặt (hồ sơ người thân không trả SĐT, DSV-08) */
   soDienThoai: string;
+  /** Chuỗi decimal; `null` khi trạng thái không có số phải thu */
+  conPhaiThu: string | null;
+  /** Chỉ ở lịch chờ tiếp đón */
+  thaoTac: ReceptionRowAction | null;
+  /** ISO 8601 UTC, chỉ khi `ChuaDenGio` */
+  tiepDonTu: string | null;
 }
 
-export interface ReceptionToday {
+export interface ReceptionRows {
   total: number;
-  items: ReceptionTodayItem[];
+  items: ReceptionRow[];
 }
 
-function parseTodayItem(value: unknown): ReceptionTodayItem {
+const isRowAction = (value: unknown): value is ReceptionRowAction =>
+  ROW_ACTIONS.some((action) => action === value);
+
+function parseRow(value: unknown): ReceptionRow {
   if (
     !isRecord(value) ||
     !isRecord(value.nguoiKham) ||
@@ -103,6 +134,9 @@ function parseTodayItem(value: unknown): ReceptionTodayItem {
     chuyenKhoa,
     nguoiKham,
     nguoiDat,
+    conPhaiThu,
+    thaoTac,
+    tiepDonTu,
   } = value;
   if (
     typeof maLichHen !== 'string' ||
@@ -111,7 +145,14 @@ function parseTodayItem(value: unknown): ReceptionTodayItem {
     typeof bacSi !== 'string' ||
     typeof chuyenKhoa !== 'string' ||
     typeof nguoiKham.hoTen !== 'string' ||
-    typeof nguoiDat.soDienThoai !== 'string'
+    typeof nguoiDat.soDienThoai !== 'string' ||
+    !(
+      conPhaiThu === null ||
+      (typeof conPhaiThu === 'string' && isDecimalAmount(conPhaiThu))
+    ) ||
+    !(thaoTac === null || isRowAction(thaoTac)) ||
+    !(tiepDonTu === null || isIsoDateTime(tiepDonTu)) ||
+    (thaoTac === 'ChuaDenGio' && tiepDonTu === null)
   )
     throw new UnexpectedResponseError(200);
   return {
@@ -122,23 +163,31 @@ function parseTodayItem(value: unknown): ReceptionTodayItem {
     chuyenKhoa,
     nguoiKham: nguoiKham.hoTen,
     soDienThoai: nguoiDat.soDienThoai,
+    conPhaiThu,
+    thaoTac,
+    tiepDonTu,
   };
 }
 
-export async function getReceptionToday(
+/** `keyword` rỗng là không tìm; từ khoá KHÔNG lên URL của trang (có thể là tên, số điện thoại). */
+export async function getReceptionRows(
   ngay: string,
+  tab: ReceptionTab,
+  keyword: string,
   signal: AbortSignal,
-): Promise<ReceptionToday> {
+): Promise<ReceptionRows> {
   const body = await request<unknown>('/reception/appointments', {
     query: {
       tuNgay: ngay,
       denNgay: ngay,
-      trangThai: 'DaXacNhan,DaTiepDon,HoanThanh,VangMat',
+      trangThai: TAB_STATES[tab],
+      kemThaoTac: 'true',
       pageSize: TODAY_LIST_LIMIT,
+      ...(keyword === '' ? {} : { q: keyword }),
     },
     signal,
   });
   if (!isRecord(body) || !isCount(body.total) || !Array.isArray(body.items))
     throw new UnexpectedResponseError(200);
-  return { total: body.total, items: body.items.map(parseTodayItem) };
+  return { total: body.total, items: body.items.map(parseRow) };
 }

@@ -37,6 +37,14 @@ export interface PaymentSummaryPort {
   amountRefundable(em: EntityManager, lichHenId: string): Promise<string>;
   /** Số còn phải thu, chuỗi decimal ≥ 0. */
   remainingToCollect(em: EntityManager, lichHenId: string): Promise<string>;
+  /**
+   * Số còn phải thu của NHIỀU lịch, khoá là `lichHenId` (bảng Tổng quan Lễ tân): cùng luật với `remainingToCollect` nhưng số câu SQL không tăng theo số lịch.
+   * Mọi id đều phải là lịch có thật; danh sách rỗng ⇒ map rỗng, không đọc DB.
+   */
+  remainingToCollectMany(
+    em: EntityManager,
+    lichHenIds: readonly string[],
+  ): Promise<Map<string, string>>;
   /** Chỉ ĐỌC, trong giao dịch của người gọi (cùng ảnh chụp với hàng `lich_hen`); `null` khi chưa có module `payment` (L17). */
   findPayment(
     em: EntityManager,
@@ -98,5 +106,21 @@ export class NoopPaymentSummaryPort
         'NoopPaymentSummaryPort: lịch hẹn không tồn tại (người gọi phải khoá lịch hẹn trước khi hỏi số còn phải thu)',
       );
     return row.giaSnapshot;
+  }
+
+  /** Như trên, gộp một câu cho nhiều lịch. */
+  async remainingToCollectMany(
+    em: EntityManager,
+    lichHenIds: readonly string[],
+  ): Promise<Map<string, string>> {
+    this.warnOnce();
+    if (lichHenIds.length === 0) return new Map();
+    const rows = await em.query<{ id: string; giaSnapshot: string }[]>(
+      `SELECT CAST(lich_hen_id AS CHAR) AS id, CAST(gia_snapshot AS CHAR) AS giaSnapshot FROM lich_hen WHERE lich_hen_id IN (${lichHenIds.map(() => '?').join(', ')})`,
+      [...lichHenIds],
+    );
+    if (rows.length !== new Set(lichHenIds).size)
+      throw new Error('NoopPaymentSummaryPort: lịch hẹn không tồn tại');
+    return new Map(rows.map((row) => [row.id, row.giaSnapshot]));
   }
 }

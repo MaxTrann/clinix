@@ -5,11 +5,12 @@ import {
 } from '../../auth/decorators/current-user.decorator.js';
 import { Roles } from '../../auth/decorators/roles.decorator.js';
 import { ParseAppointmentCodePipe } from '../appointment-code.pipe.js';
-// Import GIÁ TRỊ (không `import type`) cho OperationsAppointmentsQueryDto: ValidationPipe cần metadata của lớp lúc chạy, nếu không query không được kiểm
+// Import GIÁ TRỊ (không `import type`) cho ReceptionAppointmentsQueryDto: ValidationPipe cần metadata của lớp lúc chạy, nếu không query không được kiểm
 import {
-  OperationsAppointmentsQueryDto,
+  ReceptionAppointmentsQueryDto,
   type OperationsAppointmentsPage,
   type ReceptionAppointmentDetail,
+  type ReceptionAppointmentRowsPage,
 } from './operations-appointments.dto.js';
 import { ReceptionAppointmentsService } from './reception-appointments.service.js';
 
@@ -32,10 +33,10 @@ export class ReceptionAppointmentsController {
   @Header('Cache-Control', 'no-store')
   async list(
     @CurrentUser() user: AuthenticatedUser,
-    @Query() query: OperationsAppointmentsQueryDto,
-  ): Promise<OperationsAppointmentsPage> {
+    @Query() query: ReceptionAppointmentsQueryDto,
+  ): Promise<OperationsAppointmentsPage | ReceptionAppointmentRowsPage> {
     // Chuyển TƯỜNG MINH từng giá trị; `offset` là getter của DTO nên phải lấy ra tại đây
-    return this.service.list(user.accountId, {
+    const input = {
       trangThai: query.trangThai,
       chiNhanhId: query.chiNhanhId,
       chuyenKhoaId: query.chuyenKhoaId,
@@ -48,7 +49,10 @@ export class ReceptionAppointmentsController {
       page: query.page,
       pageSize: query.pageSize,
       offset: query.offset,
-    });
+    };
+    return query.kemThaoTac === 'true'
+      ? this.service.listWithActions(user.accountId, input)
+      : this.service.list(user.accountId, input);
   }
 
   // Chi tiết MỘT lịch. 200, hoặc 404 `KHONG_TIM_THAY` cùng thân cho mọi lý do không xem được (sai dạng do pipe; ngoài chi nhánh, không tồn tại do service).

@@ -5,8 +5,8 @@ import {
   ADMIN_LEAVE_APPROVALS_PATH,
 } from './admin/pending-list';
 
-// dashboard F1 — ranh giới module web (PLAN dashboard 1.2; T10, T15): `features/dashboard` chỉ import `shared/` và `features/admin`, `features/auth`
-// QUA `index.ts`; không module nào khác import `features/dashboard` (router ghép route qua `index.ts`). Không `fetch` ngoài client chung, không kho trình duyệt.
+// dashboard F1 — ranh giới module web (PLAN dashboard 1.2; T10, T15): `features/dashboard` chỉ import `shared/` và `features/admin`, `features/auth`,
+// `features/booking`, `features/payment` (hai cái sau từ 16/12/2026: Tổng quan Lễ tân tiếp đón và thu tiền ngay trên dòng) QUA `index.ts`; không module nào khác import `features/dashboard` (router ghép route qua `index.ts`). Không `fetch` ngoài client chung, không kho trình duyệt.
 const SOURCES = import.meta.glob(['./**/*.{ts,tsx}', '!./**/*.test.{ts,tsx}'], {
   query: '?raw',
   import: 'default',
@@ -18,7 +18,7 @@ const OTHER_FEATURES = import.meta.glob(
 ) as Record<string, string>;
 
 const IMPORT_PATTERN = /(?:from|import)\s*\(?\s*['"](\.[^'"]*)['"]/g;
-const MAY_IMPORT = ['admin', 'auth'];
+const MAY_IMPORT = ['admin', 'auth', 'booking', 'payment'];
 
 /** Các import của `file` (đường dẫn tương đối trong `features/dashboard/`) đi vào feature khác mà không qua `index.ts` của feature được phép. */
 function forbiddenImports(file: string, source: string): string[] {
@@ -39,7 +39,7 @@ function forbiddenImports(file: string, source: string): string[] {
 }
 
 describe('dashboard F1 — ranh giới module', () => {
-  it('chỉ import shared/ và admin, auth qua index.ts (đối chứng: import sâu hay feature khác bị bắt)', () => {
+  it('chỉ import shared/ và admin, auth, booking, payment qua index.ts (đối chứng: import sâu hay feature khác bị bắt)', () => {
     expect(Object.keys(SOURCES).length).toBeGreaterThan(6);
     expect(
       forbiddenImports('./admin/x.tsx', "import { A } from '../../admin';"),
@@ -57,7 +57,13 @@ describe('dashboard F1 — ranh giới module', () => {
       ),
     ).toHaveLength(1);
     expect(
-      forbiddenImports('./admin/x.tsx', "import { A } from '../../booking';"),
+      forbiddenImports('./admin/x.tsx', "import { A } from '../../wallet';"),
+    ).toHaveLength(1);
+    expect(
+      forbiddenImports(
+        './admin/x.tsx',
+        "import { A } from '../../booking/appointments/common/status-tabs';",
+      ),
     ).toHaveLength(1);
     expect(
       Object.entries(SOURCES).flatMap(([file, source]) =>

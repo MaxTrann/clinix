@@ -3,6 +3,7 @@ import {
   CA_LAM_VIEC,
   TRANG_THAI_LICH_HEN,
 } from '../../admin/entities/enums.js';
+import type { ReceptionRowAction } from './reception-row-action.js';
 import type { StatusMilestones } from './status-milestones.mapper.js';
 import type {
   CaLamViec,
@@ -65,6 +66,16 @@ export class OperationsAppointmentsQueryDto extends PageQueryDto {
   q?: string;
 }
 
+/**
+ * Query của `GET /reception/appointments`: thêm `kemThaoTac=true` (bảng Tổng quan Lễ tân, 16/12/2026) để mỗi dòng kèm số còn phải thu và việc làm được. Không gửi thì phản hồi
+ * như cũ; route Quản trị viên không có tham số này (400).
+ */
+export class ReceptionAppointmentsQueryDto extends OperationsAppointmentsQueryDto {
+  @IsOptional()
+  @IsIn(['true'])
+  kemThaoTac?: 'true';
+}
+
 /** Đầu vào của service: giá trị lấy từ DTO (getter `offset` mất khi chuyển đối tượng thường nên controller lấy ra). */
 export interface OperationsAppointmentsQuery {
   trangThai?: readonly TrangThaiLichHen[];
@@ -87,6 +98,16 @@ export interface OperationsAppointmentsQuery {
  */
 export interface OperationsAppointmentItem extends ItemCore {
   nguoiDat: { hoTen: string; soDienThoai: string };
+}
+
+/** Dòng danh sách của Lễ tân khi có `kemThaoTac=true`: mười một khoá của dòng thường cộng ba khoá. */
+export interface ReceptionAppointmentRowItem extends OperationsAppointmentItem {
+  /** Chuỗi decimal; chỉ ở `DaXacNhan`, `DaTiepDon`, `HoanThanh`, trạng thái khác `null` */
+  conPhaiThu: string | null;
+  /** Chỉ ở `DaXacNhan`; `null` ở trạng thái khác hoặc khi chưa có `cau_hinh_he_thong` */
+  thaoTac: ReceptionRowAction | null;
+  /** ISO 8601 UTC, chỉ khi `thaoTac` là `ChuaDenGio` */
+  tiepDonTu: string | null;
 }
 
 /** Phần chi tiết DÙNG CHUNG cho Lễ tân và Quản trị viên: mười một khoá của dòng cộng bốn khoá (Q32; `moc` thêm ở booking B19). `lyDoHuy` là chữ tự do của Lễ tân hay Quản trị viên (Q27: chỉ nhân sự được thấy). */
@@ -112,3 +133,4 @@ export interface ReceptionAppointmentDetail extends OperationsAppointmentDetail 
 }
 
 export type OperationsAppointmentsPage = Paged<OperationsAppointmentItem>;
+export type ReceptionAppointmentRowsPage = Paged<ReceptionAppointmentRowItem>;

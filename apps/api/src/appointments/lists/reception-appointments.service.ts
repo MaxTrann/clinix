@@ -17,13 +17,24 @@ import {
   allowedTargets,
   type TransitionContext,
 } from '../state/appointment-state.matrix.js';
-import { toOperationsDetail } from './operations-appointment.mapper.js';
+import {
+  toOperationsDetail,
+  toReceptionRowItem,
+} from './operations-appointment.mapper.js';
 import type {
   OperationsAppointmentsPage,
   OperationsAppointmentsQuery,
   ReceptionAppointmentDetail,
+  ReceptionAppointmentRowsPage,
 } from './operations-appointments.dto.js';
 import { OperationsAppointmentsService } from './operations-appointments.service.js';
+
+/** Trạng thái còn nghĩa để hỏi số còn phải thu trên một dòng danh sách (lịch hủy, vắng mặt, chờ thanh toán thì không). */
+const STATES_WITH_BALANCE: ReadonlySet<string> = new Set([
+  'DaXacNhan',
+  'DaTiepDon',
+  'HoanThanh',
+]);
 
 /**
  * Danh sách và chi tiết lịch hẹn cho LỄ TÂN (task B3; PLAN booking 5.8, 5.9, Q32, Q34; TRACKING 3.17). Phần truy vấn là của `OperationsAppointmentsService` (dùng chung với Quản trị viên, B4);
@@ -58,6 +69,35 @@ export class ReceptionAppointmentsService {
   ): Promise<OperationsAppointmentsPage> {
     const scope = await this.receptionScope(accountId);
     return this.operations.list(scope, query, 'ASC');
+  }
+
+  /**
+   * Cùng danh sách với `list`, mỗi dòng thêm `conPhaiThu`, `thaoTac`, `tiepDonTu` (bảng Tổng quan Lễ tân). MỘT mốc giờ cho cả trang để hai dòng cùng giờ hẹn không khác nhau;
+   * số còn phải thu hỏi GỘP trong cùng ảnh chụp với trang nên số câu SELECT không tăng theo số dòng. Đây chỉ là gợi ý hiển thị: lúc bấm, route thu tiền và tiếp đón kiểm lại dưới khoá.
+   */
+  async listWithActions(
+    accountId: string,
+    query: OperationsAppointmentsQuery,
+  ): Promise<ReceptionAppointmentRowsPage> {
+    const scope = await this.receptionScope(accountId);
+    const config = await this.configs.get();
+    const now = toSecond(nowVN());
+    return this.operations.listWithIds(
+      scope,
+      query,
+      'ASC',
+      async (manager, rows) => {
+        const owed = await this.payments.remainingToCollectMany(
+          manager,
+          rows
+            .filter((row) => STATES_WITH_BALANCE.has(row.trangThai))
+            .map((row) => row.lichHenId),
+        );
+        return rows.map((row) =>
+          toReceptionRowItem(row, owed.get(row.lichHenId) ?? null, config, now),
+        );
+      },
+    );
   }
 
   /**

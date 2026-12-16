@@ -146,6 +146,18 @@ export class FakePaymentSummaryPort implements PaymentSummaryPort {
     return this.remainingCall.call(...args);
   }
 
+  /** Bản gộp dùng CHUNG câu trả lời của `remaining()` cho từng id, nên các ca đặt số không cần đổi. */
+  async remainingToCollectMany(
+    ...[em, lichHenIds]: Parameters<
+      PaymentSummaryPort['remainingToCollectMany']
+    >
+  ): Promise<Map<string, string>> {
+    const owed = new Map<string, string>();
+    for (const id of lichHenIds)
+      owed.set(id, await this.remainingCall.call(em, id));
+    return owed;
+  }
+
   findPayment(
     ...args: Parameters<PaymentSummaryPort['findPayment']>
   ): Promise<PaymentView | null> {
