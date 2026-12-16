@@ -1,24 +1,21 @@
-// Câu chữ của trang Tổng quan Bác sĩ (dashboard F4; PLAN 5.17, 5.20; chỉnh theo Figma 454:2 ngày 01/12/2026). Tách khỏi file component để test dùng lại mà không phá fast refresh.
+// Câu chữ của trang Tổng quan Bác sĩ (dashboard F4; PLAN 5.17, 5.20; làm lại theo việc cần làm, chốt 16/12/2026). Tách khỏi file component để test
+// dùng lại mà không phá fast refresh. "Đã tiếp đón" (không phải "Chờ khám": bệnh nhân có thể đang được khám).
 export const TEXT = {
   todayEmpty: 'Hôm nay bạn chưa có lịch hẹn nào.',
-  upcomingEmpty: 'Chưa có lịch hẹn sắp tới.',
+  receivedEmpty: 'Chưa có bệnh nhân đã tiếp đón.',
+  laterEmpty: 'Không còn lịch nào chờ tiếp đón.',
   shiftsEmpty: 'Hôm nay không có ca làm việc.',
   attentionEmpty: 'Không có việc cần chú ý.',
-  leaveEmpty: 'Chưa có yêu cầu nghỉ nào.',
   unknownHours: 'Chưa xác định giờ',
   statToday: 'Lịch hôm nay',
-  statUpcoming: 'Lịch sắp tới 7 ngày',
-  statCompleted: 'Hoàn thành tuần này',
-  statUnread: 'Tin nhắn chưa đọc',
+  statReceived: 'Đã tiếp đón',
+  statCompleted: 'Đã hoàn thành hôm nay',
+  statNoRecord: 'Đã khám, chưa ghi hồ sơ',
+  statUnavailable: 'Không tải được số liệu',
+  received: 'Đã tiếp đón',
+  later: 'Còn lại trong ngày (chưa đến tiếp đón)',
   viewDetail: 'Xem chi tiết',
+  openCase: 'Mở ca khám',
+  recorded: 'Đã ghi hồ sơ',
+  notRecorded: 'Chưa có hồ sơ',
 } as const;
-
-/** Nhãn trạng thái yêu cầu nghỉ (mã của `GET /doctor/leave-requests`); mã lạ ⇒ chính chữ "Không rõ". */
-const LEAVE_STATE = new Map<string, string>([
-  ['ChoDuyet', 'Chờ duyệt'],
-  ['DaDuyet', 'Đã duyệt'],
-  ['TuChoi', 'Từ chối'],
-  ['DaHuy', 'Đã hủy'],
-]);
-export const leaveStateLabel = (code: string): string =>
-  LEAVE_STATE.get(code) ?? 'Không rõ';

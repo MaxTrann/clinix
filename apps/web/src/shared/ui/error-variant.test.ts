@@ -9,6 +9,8 @@ import {
 import {
   ERROR_VARIANTS,
   errorVariantOf,
+  isSystemFailure,
+  pageFailureOf,
   pageMessageFor,
 } from './error-variant';
 
@@ -87,5 +89,61 @@ describe('pageMessageFor', () => {
     expect(timeout).toMatch(/quá nhiều thời gian/);
     expect(pageMessageFor(new Error('bất kỳ'))).toBe(system);
     expect(pageMessageFor(null)).toBe(system);
+  });
+});
+
+// MLB-06, MLB-07 [đề xuất] (chốt 16/12/2026): lỗi nào đủ nặng để thay cả vùng nội dung bằng màn lỗi lớn.
+const apiError = (status: number, maLoi: string) =>
+  new ApiError(status, { maLoi, thongBao: 'x' });
+
+describe('isSystemFailure', () => {
+  it('MLB-06 mất mạng, quá thời gian, 5xx, LOI_HE_THONG, phản hồi lạ là lỗi hệ thống hay kết nối', () => {
+    for (const error of [
+      new NetworkError(),
+      new TimeoutError(),
+      new UnexpectedResponseError(200),
+      apiError(500, 'LOI_HE_THONG'),
+      apiError(503, 'MA_LA'),
+      apiError(400, 'LOI_HE_THONG'),
+    ])
+      expect(isSystemFailure(error)).toBe(true);
+  });
+
+  it('MLB-06 lỗi nghiệp vụ (4xx theo maLoi), yêu cầu đã huỷ và lỗi lạ thì KHÔNG', () => {
+    for (const value of [
+      apiError(400, 'DU_LIEU_KHONG_HOP_LE'),
+      apiError(401, 'PHIEN_HET_HAN'),
+      apiError(403, 'KHONG_DU_QUYEN'),
+      apiError(404, 'KHONG_TIM_THAY'),
+      apiError(429, 'QUA_NHIEU_YEU_CAU'),
+      new RequestAbortedError(),
+      new Error('x'),
+      null,
+      undefined,
+    ])
+      expect(isSystemFailure(value)).toBe(false);
+  });
+});
+
+describe('pageFailureOf', () => {
+  const failed = (error: unknown) => ({ status: 'error' as const, error });
+  const offline = new NetworkError();
+
+  it('MLB-07 MỌI nguồn hỏng vì hệ thống hay kết nối ⇒ lỗi của nguồn đầu', () => {
+    expect(
+      pageFailureOf([failed(offline), failed(apiError(500, 'LOI_HE_THONG'))]),
+    ).toEqual({ error: offline });
+  });
+
+  it('MLB-07 còn một nguồn đang tải, đã có dữ liệu hay lỗi nghiệp vụ, hoặc không có nguồn nào ⇒ null', () => {
+    for (const other of [
+      { status: 'loading' as const },
+      { status: 'ready' as const, data: 0 },
+      failed(apiError(403, 'KHONG_DU_QUYEN')),
+    ]) {
+      expect(pageFailureOf([failed(offline), other])).toBeNull();
+      expect(pageFailureOf([other, failed(offline)])).toBeNull();
+    }
+    expect(pageFailureOf([])).toBeNull();
   });
 });

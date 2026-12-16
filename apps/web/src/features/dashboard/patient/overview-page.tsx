@@ -1,6 +1,5 @@
 import {
   CalendarCheck,
-  CalendarDays,
   ChevronRight,
   CircleCheck,
   Clock,
@@ -26,12 +25,15 @@ import {
 } from '../../../shared/routes/booking-paths';
 import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
 import { formatWeekdayDate, todayVn } from '../../../shared/schedule/week';
+import { pageFailureOf } from '../../../shared/ui/error-variant';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { OfflineBanner } from '../../../shared/ui/offline-banner';
+import { PageLoadError } from '../../../shared/ui/page-load-error';
 import {
   getCompletedCount,
   getRelativeCount,
   getUpcomingAppointments,
+  getUrgentPayment,
   getWalletBalance,
   type UpcomingAppointment,
   type UpcomingPage,
@@ -47,15 +49,20 @@ import {
   formatVnTimeDayMonth,
   formatVnWeekdayDate,
 } from '../format';
-import { heldNote, PATIENT_TEXT as TEXT } from './overview-text';
+import {
+  heldNote,
+  PATIENT_TEXT as TEXT,
+  relativeCountText,
+  visitCountText,
+} from './overview-text';
 
 // Trang Tổng quan của BỆNH NHÂN tại `/benh-nhan`, trang mở đầu của khung Bệnh nhân (dashboard F5; PLAN 5.18, 5.20; Q17, Q18, MH12, MH13; T15 đến T20).
-// Bố cục theo Figma 408:2 và mã Make `pages/patient/PatientOverview.tsx`, `AppointmentParts.tsx` (chỉnh 01/12/2026 theo yêu cầu của Trung): lời chào,
-// khung vàng nhắc lịch chờ cọc, dãy bốn thẻ số, lưới thẻ lịch sắp tới. LỆCH CỐ Ý so với Make (ghi ở TRACKING): không khối "Lịch sử khám" (cần API tổng hợp
-// mới, L14); hiện tối đa 3 lịch (Q17; Make 4); không đếm ngược hạn cọc (DBN-02); không nút "Hủy lịch" trên thẻ (luồng hủy ở trang chi tiết, module booking);
-// không dòng "x/y lịch đang hoạt động" (web không có cấu hình giới hạn); giữ nút "Tải lại" (R12); không dòng chú thích dữ liệu demo.
-// BỐN nguồn độc lập, mỗi nguồn một `useRemote`: lỗi một nguồn chỉ làm hỏng phần của nó; "Thử lại" từng phần; "Tải lại" gọi lại tất cả.
-// Hạn thanh toán chỉ hiện mốc giờ, KHÔNG đếm ngược (không `setInterval`); không tự làm mới. Nút "Đặt lịch khám" dẫn vào luồng đặt lịch, nơi quy tắc khoá có sẵn chặn (5.20).
+// Làm lại theo việc cần làm (chốt 16/12/2026): lời chào, khung vàng nhắc lịch chờ cọc, "Lịch khám gần nhất" (thẻ lớn), "Lịch khác" (dạng dòng) và
+// "Lối tắt" (ví, hồ sơ người khám, lịch sử khám); bỏ dãy bốn thẻ số. Không đếm ngược hạn cọc (DBN-02); không nút "Hủy lịch" trên thẻ (luồng hủy ở
+// trang chi tiết, module booking). Khung nhắc cọc lấy từ nguồn lọc RIÊNG nên thấy cả lịch giữ chỗ đứng sau ba lịch đầu.
+// NĂM nguồn độc lập, mỗi nguồn một `useRemote`: lỗi một nguồn chỉ làm hỏng phần của nó; "Thử lại" từng phần; "Tải lại" gọi lại tất cả; MỌI nguồn
+// lỗi hệ thống hay mất mạng thì một màn lỗi lớn. Hạn thanh toán chỉ hiện mốc giờ (không `setInterval`); không tự làm mới. Nút "Đặt lịch khám" dẫn vào
+// luồng đặt lịch, nơi quy tắc khoá có sẵn chặn (5.20).
 
 const PRIMARY_BASE =
   'inline-flex items-center justify-center gap-2 rounded-[13px] bg-brand px-5 py-2 text-[15px] font-semibold text-white hover:bg-brand-hover';
@@ -71,22 +78,15 @@ const FILLED_CLASS =
 export function PatientOverviewPage() {
   const today = todayVn();
   const upcoming = useRemote((signal) => getUpcomingAppointments(signal), []);
+  const pending = useRemote((signal) => getUrgentPayment(signal), []);
   const wallet = useRemote((signal) => getWalletBalance(signal), []);
   const completed = useRemote((signal) => getCompletedCount(signal), []);
   const relatives = useRemote((signal) => getRelativeCount(signal), []);
+  const sources = [upcoming, pending, wallet, completed, relatives];
   const reloadAll = () => {
-    upcoming.retry();
-    wallet.retry();
-    completed.retry();
-    relatives.retry();
+    for (const source of sources) source.retry();
   };
-  const pending =
-    upcoming.state.status === 'ready'
-      ? upcoming.state.data.items.find(
-          (item) =>
-            item.trangThai === 'ChoThanhToan' && item.hanThanhToan !== null,
-        )
-      : undefined;
+  const failure = pageFailureOf(sources.map((source) => source.state));
   // Khung nút của `OverviewHeading` chỉ rộng theo nội dung, nên ở màn hẹp hai nút đứng ngoài nó, ngay dưới lời chào
   const inOneRow = useMediaQuery(HEADER_ROW_QUERY);
   const reloadButton = (
@@ -133,92 +133,79 @@ export function PatientOverviewPage() {
         )}
       </div>
 
-      {pending && <PendingNotice item={pending} />}
-
-      <section aria-labelledby="patient-overview-stats">
-        <h2 id="patient-overview-stats" className="sr-only">
-          Số liệu
-        </h2>
-        <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatCard
-            label={TEXT.statUpcoming}
-            icon={CalendarDays}
-            tone="cyan"
-            to={PATIENT_APPOINTMENTS_PATH}
-            state={upcoming.state}
-            onRetry={upcoming.retry}
-            value={(data) => formatCount(data.total)}
-          />
-          <StatCard
-            label={TEXT.statCompleted}
-            icon={CircleCheck}
-            tone="green"
-            to={PATIENT_APPOINTMENTS_PATH}
-            state={completed.state}
-            onRetry={completed.retry}
-            value={formatCount}
-          />
-          <StatCard
-            label={TEXT.statRelatives}
-            icon={Users}
-            tone="violet"
-            to={PATIENT_PROFILE_PATH}
-            state={relatives.state}
-            onRetry={relatives.retry}
-            value={formatCount}
-          />
-          <StatCard
-            label={TEXT.statWallet}
-            icon={Wallet}
-            tone="amber"
-            to={PATIENT_WALLET_PATH}
-            state={wallet.state}
-            onRetry={wallet.retry}
-            value={(data) => formatVnd(data.soDuKhaDung)}
-            note={(data) =>
-              /^0+(\.0+)?$/.test(data.soTienDangGiu)
-                ? undefined
-                : heldNote(formatVnd(data.soTienDangGiu))
-            }
-          />
-        </ul>
-      </section>
-
-      <section
-        aria-labelledby="patient-overview-upcoming"
-        className="flex flex-col gap-3"
-      >
-        <div className="flex items-center justify-between gap-3">
-          <h2
-            id="patient-overview-upcoming"
-            className="text-[16.875px] leading-[26px] font-semibold text-text-primary"
-          >
-            Lịch hẹn sắp tới
-          </h2>
-          {/* "Xem tất cả" khi có ít nhất một lịch (mã Make `PatientOverview.tsx`) */}
-          {upcoming.state.status === 'ready' &&
-            upcoming.state.data.total > 0 && (
-              <Link
-                to={PATIENT_APPOINTMENTS_PATH}
-                className="inline-flex min-h-11 items-center gap-1 text-[13px] font-medium text-brand-strong hover:underline"
+      {failure ? (
+        <PageLoadError error={failure.error} onRetry={reloadAll} />
+      ) : (
+        <>
+          <PendingSection state={pending.state} onRetry={pending.retry} />
+          <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)]">
+            <Appointments state={upcoming.state} onRetry={upcoming.retry} />
+            <section
+              aria-labelledby="patient-overview-shortcuts"
+              className="flex min-w-0 flex-col gap-3"
+            >
+              <h2
+                id="patient-overview-shortcuts"
+                className={SECTION_TITLE_CLASS}
               >
-                Xem tất cả
-                <ChevronRight aria-hidden="true" className="size-4" />
-              </Link>
-            )}
-        </div>
-        {upcoming.state.status === 'loading' && (
-          <LoadingState message={LOADING_TEXT} />
-        )}
-        {upcoming.state.status === 'error' && (
-          <ErrorState error={upcoming.state.error} onRetry={upcoming.retry} />
-        )}
-        {upcoming.state.status === 'ready' && (
-          <UpcomingList data={upcoming.state.data} />
-        )}
-      </section>
+                {TEXT.shortcutsTitle}
+              </h2>
+              <ul className="divide-y divide-gray-100 overflow-hidden rounded-[15px] border border-gray-200 bg-white">
+                <Shortcut
+                  label={TEXT.shortcutWallet}
+                  icon={Wallet}
+                  to={PATIENT_WALLET_PATH}
+                  state={wallet.state}
+                  onRetry={wallet.retry}
+                  value={(data) => formatVnd(data.soDuKhaDung)}
+                  note={(data) =>
+                    /^0+(\.0+)?$/.test(data.soTienDangGiu)
+                      ? undefined
+                      : heldNote(formatVnd(data.soTienDangGiu))
+                  }
+                />
+                <Shortcut
+                  label={TEXT.shortcutProfiles}
+                  icon={Users}
+                  to={PATIENT_PROFILE_PATH}
+                  state={relatives.state}
+                  onRetry={relatives.retry}
+                  value={(count) => relativeCountText(formatCount(count))}
+                />
+                <Shortcut
+                  label={TEXT.shortcutHistory}
+                  icon={CircleCheck}
+                  to={PATIENT_APPOINTMENTS_PATH}
+                  state={completed.state}
+                  onRetry={completed.retry}
+                  value={(count) => visitCountText(formatCount(count))}
+                />
+              </ul>
+            </section>
+          </div>
+        </>
+      )}
     </div>
   );
+}
+
+/** Khung nhắc cọc. Nguồn lỗi thì nói rõ là chưa kiểm tra được (im lặng thì người dùng tưởng không có lịch nào chờ cọc). */
+function PendingSection({
+  state,
+  onRetry,
+}: {
+  state: RemoteState<UpcomingAppointment | null>;
+  onRetry: () => void;
+}) {
+  if (state.status === 'error')
+    return (
+      <div>
+        <p className="text-sm text-gray-700">{TEXT.pendingUnknown}</p>
+        <ErrorState error={state.error} onRetry={onRetry} />
+      </div>
+    );
+  if (state.status !== 'ready' || state.data === null) return null;
+  return <PendingNotice item={state.data} />;
 }
 
 /** Khung vàng nhắc lịch chờ thanh toán cọc gần nhất (Figma 408:169). */
@@ -253,41 +240,145 @@ function PendingNotice({ item }: { item: UpcomingAppointment }) {
   );
 }
 
-type StatTone = 'cyan' | 'green' | 'violet' | 'amber';
-// Lớp HẰNG (Tailwind chỉ sinh lớp viết nguyên văn trong mã)
-const STAT_TONE: Record<StatTone, string> = {
-  cyan: 'bg-cyan-50 text-cyan-600',
-  green: 'bg-green-50 text-green-600',
-  violet: 'bg-violet-50 text-violet-600',
-  amber: 'bg-amber-50 text-amber-600',
-};
+const SECTION_TITLE_CLASS =
+  'text-[16.875px] leading-[26px] font-semibold text-text-primary';
 
-/** Thẻ số là liên kết (Figma 408:188): biểu tượng màu, mũi tên, số đậm, nhãn. Mỗi thẻ tự hiện "đang tải" hay lỗi kèm "Thử lại" của nguồn mình. */
-function StatCard<T>({
-  label,
-  icon: Icon,
-  tone,
+/** Lịch khám gần nhất (thẻ lớn) và các lịch còn lại (dạng dòng). "Xem tất cả (N)" đứng ở khối "Lịch khác", không có khối đó thì ở khối trên. */
+function Appointments({
+  state,
+  onRetry,
+}: {
+  state: RemoteState<UpcomingPage>;
+  onRetry: () => void;
+}) {
+  const data = state.status === 'ready' ? state.data : undefined;
+  const [next, ...others] = data?.items ?? [];
+  const seeAll =
+    data && data.total > 0 ? (
+      <Link
+        to={PATIENT_APPOINTMENTS_PATH}
+        className="inline-flex min-h-11 shrink-0 items-center text-[13px] font-medium text-brand-strong hover:underline"
+      >
+        {`Xem tất cả (${formatCount(data.total)})`}
+      </Link>
+    ) : null;
+  return (
+    <div className="flex min-w-0 flex-col gap-[18px]">
+      <section
+        aria-labelledby="patient-overview-next"
+        className="flex flex-col gap-3"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="patient-overview-next" className={SECTION_TITLE_CLASS}>
+            {TEXT.nextTitle}
+          </h2>
+          {others.length === 0 && seeAll}
+        </div>
+        {state.status === 'loading' && <LoadingState message={LOADING_TEXT} />}
+        {state.status === 'error' && (
+          <ErrorState error={state.error} onRetry={onRetry} />
+        )}
+        {data &&
+          (next ? (
+            <ul>
+              <AppointmentCard item={next} />
+            </ul>
+          ) : (
+            <UpcomingEmpty />
+          ))}
+      </section>
+      {others.length > 0 && (
+        <section
+          aria-labelledby="patient-overview-others"
+          className="flex flex-col gap-2"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2
+              id="patient-overview-others"
+              className="text-[15px] font-semibold text-text-primary"
+            >
+              {TEXT.othersTitle}
+            </h2>
+            {seeAll}
+          </div>
+          <ul className="divide-y divide-gray-100 rounded-[15px] border border-gray-200 bg-white">
+            {others.map((item) => (
+              <AppointmentRow key={item.maLichHen} item={item} />
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** Một lịch dạng dòng: giờ ngày, bác sĩ · người khám, trạng thái, "Chi tiết". Hẹp thì phần sau xuống dòng. */
+function AppointmentRow({ item }: { item: UpcomingAppointment }) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
+      <span className="shrink-0 text-[13px] font-semibold text-text-primary tabular-nums">
+        {formatVnTimeDayMonth(item.thoiGian)}
+      </span>
+      <span className="min-w-0 flex-1 basis-40 text-[13px] break-words text-gray-700">
+        {`${doctorNameWithTitle(item.chucDanhBacSi, item.bacSi)} · ${item.nguoiKham.hoTen}`}
+      </span>
+      <span className="ml-auto flex items-center gap-3">
+        <span
+          className={`text-xs font-medium whitespace-nowrap ${item.trangThai === 'ChoThanhToan' ? 'text-amber-800' : 'text-gray-600'}`}
+        >
+          {appointmentStateLabel(item.trangThai)}
+        </span>
+        <Link
+          to={patientAppointmentDetailPath(item.maLichHen)}
+          className="inline-flex min-h-11 items-center text-[13px] font-medium text-brand-strong hover:underline"
+          aria-label={`${TEXT.detail} lịch ${item.maLichHen}`}
+        >
+          {TEXT.detail}
+        </Link>
+      </span>
+    </li>
+  );
+}
+
+function UpcomingEmpty() {
+  return (
+    <div
+      role="status"
+      className="flex flex-col items-start gap-1.5 rounded-[15px] border border-gray-200 bg-white p-4"
+    >
+      <p className="text-[15px] font-semibold text-text-primary">
+        {TEXT.upcomingEmpty}
+      </p>
+      <p className="text-sm text-gray-600">{TEXT.upcomingEmptyHint}</p>
+      <Link to={BOOKING_PATH} className={`${PRIMARY_CLASS} mt-3`}>
+        Đặt lịch khám
+      </Link>
+    </div>
+  );
+}
+
+/** Một lối tắt: biểu tượng, tên, con số (và dòng phụ), mũi tên. Nguồn của nó lỗi thì dòng này báo lỗi, các dòng khác vẫn dùng được. */
+function Shortcut<T>({
   to,
+  icon: Icon,
+  label,
   state,
   onRetry,
   value,
   note,
 }: {
-  label: string;
-  icon: LucideIcon;
-  tone: StatTone;
   to: string;
+  icon: LucideIcon;
+  label: string;
   state: RemoteState<T>;
   onRetry: () => void;
   value: (data: T) => string;
   note?: (data: T) => string | undefined;
 }) {
-  const card =
-    'flex h-full flex-col rounded-[15px] border border-gray-200 bg-white p-4';
   if (state.status === 'error')
     return (
-      <li className={card} aria-label={label}>
-        <p className="mb-2 text-[13px] text-gray-700">{label}</p>
+      <li className="px-4 py-3">
+        <p className="text-[13px] text-gray-700">{label}</p>
         <ErrorState error={state.error} onRetry={onRetry} />
       </li>
     );
@@ -296,71 +387,29 @@ function StatCard<T>({
     <li>
       <Link
         to={to}
-        className={`${card} min-h-11 hover:border-cyan-300 hover:shadow-sm`}
+        className="flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-gray-50"
       >
-        <span className="flex items-center justify-between">
-          <span
-            aria-hidden="true"
-            className={`flex size-[34px] items-center justify-center rounded-[13px] ${STAT_TONE[tone]}`}
-          >
-            <Icon className="size-[19px]" />
-          </span>
-          <ChevronRight aria-hidden="true" className="size-4 text-gray-400" />
-        </span>
-        {/* Thứ tự đọc "nhãn: số" (đổi chỗ hiển thị bằng `order`) */}
-        <span className="mt-3 flex flex-col">
-          <span className="order-2 text-[13px] text-gray-700">{label}</span>
-          <span className="order-1 text-[22.5px] leading-[30px] font-bold break-all text-text-primary">
+        <Icon
+          aria-hidden="true"
+          className="size-4 shrink-0 text-brand-strong"
+        />
+        <span className="shrink-0 text-[13px] text-gray-700">{label}</span>
+        <span className="flex min-w-0 flex-1 flex-col items-end text-right">
+          <span className="text-[13px] font-semibold break-words text-text-primary">
             {state.status === 'ready' ? value(state.data) : '…'}
           </span>
           {noteText && (
-            <span className="order-3 mt-0.5 text-[11px] text-gray-600">
+            <span className="text-[11px] break-words text-gray-600">
               {noteText}
             </span>
           )}
         </span>
+        <ChevronRight
+          aria-hidden="true"
+          className="size-4 shrink-0 text-gray-400"
+        />
       </Link>
     </li>
-  );
-}
-
-function UpcomingList({ data }: { data: UpcomingPage }) {
-  if (data.total === 0)
-    return (
-      <div
-        role="status"
-        className="flex flex-col items-start gap-1.5 rounded-[15px] border border-gray-200 bg-white p-4"
-      >
-        <p className="text-[15px] font-semibold text-text-primary">
-          {TEXT.upcomingEmpty}
-        </p>
-        <p className="text-sm text-gray-600">{TEXT.upcomingEmptyHint}</p>
-        <Link to={BOOKING_PATH} className={`${PRIMARY_CLASS} mt-3`}>
-          Đặt lịch khám
-        </Link>
-      </div>
-    );
-  const more = data.total - data.items.length;
-  return (
-    <>
-      <ul className="grid gap-3 lg:grid-cols-2">
-        {data.items.map((item) => (
-          <AppointmentCard key={item.maLichHen} item={item} />
-        ))}
-      </ul>
-      {more > 0 && (
-        <p className="text-sm text-gray-600">
-          {`Còn ${formatCount(more)} lịch khác trong `}
-          <Link
-            to={PATIENT_APPOINTMENTS_PATH}
-            className="inline-flex min-h-11 items-center font-medium text-brand-strong underline"
-          >
-            Lịch hẹn của tôi
-          </Link>
-          .
-        </p>
-      )}
-    </>
   );
 }
 
