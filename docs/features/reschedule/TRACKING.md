@@ -3964,3 +3964,7 @@ Cùng quy tắc với ba trang lịch hẹn (booking TRACKING mục 11): mỗi �
 **Còn lại:** ở 390 px, riêng Quản trị viên (thanh bên thu gọn chiếm chỗ, ô còn 243 px) chữ gợi ý mới thiếu khoảng 9 px nên mất chữ "r" cuối; Lễ tân đủ chỗ. Figma và đặc tả 2.4, nếu có vẽ hay nhắc nút "Tìm", do Đại đồng bộ.
 
 **Kiểm** (11/12/2026): `tsc`, eslint, prettier (file đã sửa, giữ CRLF), build sạch. Cả bộ web chạy hai lượt, mỗi lượt 650 file, 10988/10989 đạt; ca đỏ khác nhau giữa hai lượt và đều ở file không đụng (AP-67 vì một cảnh báo `act(...)` của `MyAvatarProvider`; WPF6-40 quá giờ 5 giây), chạy riêng đều đạt. 5/5 đột biến web bị bắt, file đã khôi phục. App thật trên MySQL 8.4 tạm với dữ liệu seed mẫu, Chrome chạy ẩn giữ thanh cuộn, đo 390, 640, 1024, 1280, 1366, 1536, 1745, 1920 px: không trang nào cuộn ngang. Mã ca mới [đề xuất]: WXD-139, WXD-140; harness `submitSearch` nay là phím Enter (đổi tên ca WXD-59, WXD-65). Ảnh: `ra_soat\that_2.png`, `that_2_le_tan.png` (repo tài liệu).
+
+## 10. Đóng scope đổi lịch (16/12/2026)
+
+Trung (`junUTE`) nhận phần việc D2 của Đại và báo ngày 16/12/2026: Word 2.4.9, 2.4.30, 2.4.31 đã sửa phần lớn. Ô cuối của PLAN mục 10 đã tick; Epic #633 đóng bằng PR `docs/dong-epic-con-lai`.

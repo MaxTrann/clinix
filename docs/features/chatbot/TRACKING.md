@@ -1085,3 +1085,7 @@ Kho trình duyệt trong các lượt trên: `localStorage` và `sessionStorage`
 
 - **Model Groq mặc định (28/11/2026):** đã đổi sang `openai/gpt-oss-120b` (mục 3.12). Còn lại: kiểm lại bằng 10 đến 15 câu mới; điều tra HTTP 400 của Groq `120b` (có nên ghi thân lỗi); đổi mặc định `AI_GROQ_PER_MINUTE` theo M7; sửa luật đối chiếu loại nhầm V3, V4, V5, V7 (lượt `120b`: G01 bị V7, G05 bị V4; lượt `20b`: V3, V4, V5).
 - **Mục 6.2.5 vẫn `[chưa đo]`:** ba lượt bộ 30 câu đã chạy ngày 28/11/2026 nhưng chỉ có tóm tắt ở mục 3.12; số đo đầy đủ, chấm tay CB2, CB3 (Đại và Trung) và KTL-01, KTL-04 trên staging ghi ở PR tổng kết X2 sau.
+
+### 6.10 Đóng scope chatbot (16/12/2026)
+
+Trung (`junUTE`) nhận phần việc của Đại và báo ngày 16/12/2026: đã kiểm trên **staging** với nhà cung cấp AI thật và Trợ lý hoạt động ổn. Các ca KTL-01, KTL-04, KTL-04b, KTL-05, bộ 30 câu và phần kiểm log, DB thật (RTU-06, WTL-10) được ghi là **Đạt theo xác nhận này**. Số đo chi tiết không được đưa vào repo nên bảng 6.2.5, M7 và nợ 357 vẫn là `[cần điền]`, không suy đoán số. M5 của Groq KHÔNG ĐẠT ở cả ba lượt (6.1) là kết quả đã biết; Trung chấp nhận đóng scope với kết quả đó, tiêu chí không đổi. Word 2.4.7, 2.4.76, 2.4.77 đã sửa phần lớn. PLAN mục 10 đã tick; Epic #731 đóng bằng PR `docs/dong-epic-con-lai`.

@@ -6076,3 +6076,21 @@ Nửa "Lịch hẹn của tôi" của PR 2 trên 3. Nửa Chuyên khoa, Chi nhá
 
 Kiểm thử RTL-01 đến RTL-04 được bổ sung cho thời gian từ API, bước hiện tại, vị trí thẻ, lịch cũ thiếu mốc và phản hồi sai dạng. Các kiểm thử hành động cũ tìm chip trạng thái trong thẻ Tóm tắt lịch hẹn để phân biệt với nhãn của timeline. Bộ Lễ tân, timeline chung và chi tiết Admin đạt 35 tệp, 712 ca.
 Kiểm tra cuối: npm run build (TypeScript và Vite), npm run lint, Prettier các file thay đổi và git diff --check đều đạt.
+
+## 15. Bổ sung các ca còn chưa chạy để chuẩn bị đóng Epic #225 (16/12/2026; Trung `junUTE` nhận phần của Đại, với Claude Code, Claude Opus 5.5; nhánh `docs/dong-epic-con-lai` từ `main` `a086f4c`)
+
+Test mới, chạy trên MySQL 8.4 thật ở máy local:
+
+| Mã | File | Kết quả |
+|---|---|---|
+| DT-12 | `apps/api/src/appointments/create/create-appointment.branch-change.concurrency.int-spec.ts` | 3/3 Pass. Bên admin là giao dịch giả lập giữ `bac_si` X rồi đổi `chi_nhanh_id` (dịch vụ thật của admin chặn đổi khi bác sĩ có ca, nên không dựng được cảnh đua bằng nó). 30 vòng tự do: 4 lần tạo trước (lịch mang chi nhánh cũ), 26 lần đổi trước (409 `KHUNG_GIO_KHONG_HOP_LE`, không ghi gì); 0 lỗi 1213, 1205 hay lỗi lạ. Chi nhánh đích phải có dịch vụ của bác sĩ, nếu không thì `BAC_SI_KHONG_KHA_DUNG` đến trước (lần chạy đầu đỏ vì điều này) |
+| DT-14 | `apps/api/src/appointments/state/cross-stress.concurrency.int-spec.ts` | 1/1 Pass. 100 vòng × 7 việc (tạo ô 1, tạo ô 2, huỷ A, huỷ B, hết hạn A, `confirmPaid` A, Vắng mặt B); INV-01…INV-05 đúng sau mọi vòng; 0 lỗi 1213, 1205, 503 hay lỗi lạ. Mỗi thao tác đều có lúc thắng (ví dụ `confirmPaid` Confirmed 16, hết hạn Expired 28, Vắng mặt NoShowed 40) |
+| BB-01, BB-02, BB-04 | `apps/api/test/booking-privacy-errors.e2e-spec.ts` | 4/4 Pass. Log của luồng đặt, huỷ, Vắng mặt và 409 không chứa lý do khám, lý do huỷ, họ tên, SĐT (đối chứng: bộ bắt log thấy cảnh báo `MySQL 1205`); 503 `HE_THONG_DANG_BAN` khi `benh_nhan` bị giữ khoá, 500 `LOI_HE_THONG` khi lỗi lạ: thân chỉ `maLoi`, `thongBao`, `requestId`, không SQL hay stack; UNIQUE ⇒ 409, khoá ngoại ⇒ 404 |
+| BB-03 | `apps/api/src/appointments/appointment-code-generator.spec.ts` (thêm 3 ca) | 22/22 Pass. 32^5 mã mỗi ngày; 2.000 mã liên tiếp không có cặp kề ±1; phân bố đều ở từng vị trí |
+| BB-05 | `apps/web/src/features/booking/browser-storage.test.ts` | 3/3 Pass. Quét tĩnh toàn bộ mã web: chỉ `payment/return/booking-return.ts` (ngoại lệ Đại duyệt 14/12/2026, `sessionStorage`, có xoá) và `shared/branch-selection/selected-branch-store.ts` (id chi nhánh) dùng kho trình duyệt. Phần chạy thật ở Bước 5 là XNS-08, QLN-57 |
+| QB-02, QB-08, QB-09 | `apps/api/test/booking-route-matrix.e2e-spec.ts` | 3/3 Pass ở cả 27 route của module, kể cả 10 route đổi lịch. Đột biến: bỏ `no-store` ở `GET /reception/reschedule-requests/:id` ⇒ ca đỏ đúng chỗ (đã trả mã về) |
+
+**Chưa xong, nên Epic #225 CHƯA đóng và bảng mục 2 chưa đổi số:**
+- Lượt chạy lại toàn bộ e2e `booking-*` (phần theo từng route của QB-01, QB-03, QB-04, QB-05, QB-10) và int `doctor-appointments` (DSB-08, ca HDK-01 có `ho_so_kham` thật) bị dừng giữa chừng, chưa có dòng tổng kết: `[cần điền]` sau khi chạy lại.
+- Kiểm tay trên trình duyệt WZ-08, WZ-09, WZ-10, WZ-14, LHL-22: chưa chạy (`[cần điền]`).
+- Khi hai việc trên xong: đổi 21 mã sang Pass (hoặc Fail), tính lại hàng Tổng bằng script, tick PLAN mục 10 và đóng #225.
