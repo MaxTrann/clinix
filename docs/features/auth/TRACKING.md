@@ -635,3 +635,14 @@ số dưới đây của e2e được lọc lại từ chính `coverage-summary.
 |---|---|---|---|
 | 101 | Các bước tạo mật khẩu ứng dụng trên giao diện Google | Người dùng làm thật khi tạo App Password cho X1 | Mục "Mật khẩu ứng dụng" **không** nằm trong trang "Xác minh 2 bước" với tài khoản dùng khoá truy cập, lời nhắc Google và số điện thoại; phải vào thẳng `https://myaccount.google.com/apppasswords`, đặt tên ứng dụng, Google hiện 16 ký tự một lần. Đã sửa `DEV_SETUP.md` bước 3 |
 | 107 | Google có nhận App Password dạng có dấu cách (4 nhóm) không | Bước X1-2 (người dùng tự sửa `.env`, thư E1 là phép thử) | Google **nhận** dạng 4 nhóm cách nhau một dấu cách: E1, E2, E3, E4 đều gửi được với dạng này. Đã sửa `DEV_SETUP.md` bước 5 (vẫn khuyên gõ liền vì bộ che log) |
+
+
+## 16/12/2026 — Đồng bộ điểm về trang chính theo vai trò (local, chờ Đại test)
+
+- Đại chốt nhân sự về Tổng quan riêng từ logo, màn lỗi 403/404/500 và URL `/`; Bệnh nhân/khách giữ Trang chủ. Thay phạm vi KC-03 cũ đối với nhân sự; các trang công khai khác giữ khả năng xem.
+- Thêm `homeDestinationFor`, `HomeLink`, `PublicHomeEntry`; truyền đích logo qua props để `RoleShell` giữ thuần hiển thị; logo Admin về `/admin` cho cả hai phạm vi. Lỗi nhỏ trong trang giữ thao tác Thử lại.
+- Thêm RHN-01…06 [đề xuất] (27 phép chạy), đã bắt lỗi trước sửa. Kiểm tra hồi quy đầy đủ đang chạy; kết quả được bổ sung sau. Không sửa DB và chưa mở PR, chờ Đại tự test local.
+
+- **Kết quả kiểm tra 16/12/2026:** full web `npm test -- --maxWorkers=4 --testTimeout=15000` chạy đủ 664 file, 11.445 phép kiểm: ban đầu 11.434 đạt, 11 lỗi, cộng một file không nạp được vì thiếu nguồn API trong container. Đồng bộ các kỳ vọng cũ AU-72/AU-73, PL-09, WS-50, WTL-01 và fixture phiên của App/router; giữ Bệnh nhân Back về `/`, Lễ tân Back về `/le-tan`.
+- Bổ sung vào **container test** hai file có sẵn của API (password vectors, system-config-params), không sửa nguồn API. Lượt xác nhận cuối nạp sẵn module lazy qua setup/cấu hình tạm để tách thời gian biên dịch Docker khỏi thời gian chờ UI: **17 file, 331/331 đạt**, gồm tất cả file từng lỗi, RHN-01…06, 403/404/500, RoleShell và quay lại Ví. File setup tạm trong checkout đã gỡ; không đổi vite.config.ts hay thời gian chờ test trong repo.
+- TypeScript, ESLint và `npm run build` đạt; có cảnh báo act trong test và cảnh báo chunk/dynamic import của Vite. Chỉ xác nhận tự động local, chưa có CI/PR; chờ Đại tự test local rồi mới mở PR.

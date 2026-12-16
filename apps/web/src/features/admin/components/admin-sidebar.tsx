@@ -1,4 +1,4 @@
-import { NavLink, useLocation } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { AvatarImage } from '../../../shared/avatar/avatar-image';
 import { useMyAvatar } from '../../../shared/avatar/my-avatar-context';
 import { ADMIN_NOTIFICATIONS_PATH } from '../../../shared/routes/notification-paths';
@@ -227,12 +227,16 @@ export function AdminSidebar({ adminMe, unread }: AdminSidebarProps) {
 
   return (
     <aside className={styles.sidebar} aria-label="Điều hướng Admin">
-      <div className={styles.brand}>
+      <Link
+        to={ROLE_HOME_PATHS.QuanTriVien}
+        aria-label="CLINIX – Tổng quan"
+        className={styles.brand}
+      >
         <span className={styles.brandMark}>
           <img src={BRAND_ICON_SRC} alt="" />
         </span>
         <span className={styles.brandName}>CLINIX</span>
-      </div>
+      </Link>
 
       <div className={styles.profileSection}>
         <div className={styles.profileCard}>

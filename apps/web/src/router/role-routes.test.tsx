@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { createMemoryRouter, type RouteObject } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import {
@@ -146,7 +153,7 @@ describe('khung Bệnh nhân', () => {
     expect(within(footer).getAllByRole('link')).toHaveLength(1);
     expect(within(footer).queryByRole('button')).toBeNull();
 
-    // Không chuyển hướng nên Back về đúng trang trước (`/`)
+    // Bệnh nhân vẫn được quay về Trang chủ công khai.
     await act(() => router.navigate(-1));
     expect(router.state.location.pathname).toBe('/');
   });
@@ -416,9 +423,9 @@ describe('khung Lễ tân', () => {
     ).toHaveLength(1);
     expect(within(aside).queryByText(/\d/)).toBeNull();
 
-    // Không chuyển hướng nên Back về đúng trang trước (`/`)
+    // 16/12/2026: Back tới `/` cũng phải đưa nhân sự về Tổng quan của mình.
     await act(() => router.navigate(-1));
-    expect(router.state.location.pathname).toBe('/');
+    await waitFor(() => expect(router.state.location.pathname).toBe('/le-tan'));
   });
 
   it('PL-09b KG-02 mở thẳng /le-tan/tra-cuu-benh-nhan không bị chuyển hướng, có trang tra cứu', async () => {

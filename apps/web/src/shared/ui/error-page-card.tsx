@@ -1,6 +1,7 @@
 import { SearchX, ShieldAlert, type LucideIcon } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
+import { HomeLink } from './home-link';
 
 // Thẻ giữa trang cho các màn lỗi cả trang (doctor UX1, G4): icon, tiêu đề, một câu, nút. 404, 403 và màn 500 (`ServerErrorCard`, doctor UX4) dùng chung.
 // Tailwind với token chuẩn, không CSS Module (FG-06), không viền focus riêng (FG-05: lớp base lo). Tiêu đề GIỮ chữ cũ vì nhiều test của các module
@@ -76,9 +77,7 @@ function PageActions() {
   const location = useLocation();
   return (
     <>
-      <Link to="/" className={PRIMARY_BUTTON}>
-        Về trang chủ
-      </Link>
+      <HomeLink className={PRIMARY_BUTTON} />
       {location.key !== 'default' && (
         <button
           type="button"

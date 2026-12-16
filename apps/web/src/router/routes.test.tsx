@@ -33,6 +33,7 @@ function stubPublicApi() {
 }
 
 describe('routes', () => {
+  beforeEach(() => resetAuthForTest());
   afterEach(() => vi.unstubAllGlobals());
 
   it('LP-60 (F3) mở thẳng route lazy: hiện loading, không màn trắng, không cảnh báo HydrateFallback', async () => {
@@ -49,7 +50,8 @@ describe('routes', () => {
     warn.mockRestore();
   });
 
-  it('WS-50 / hiện trang chủ CLINIX', () => {
+  it('WS-50 khách mở / hiện trang chủ CLINIX', () => {
+    setAuthState({ status: 'unauthenticated', user: null });
     stubPublicApi();
     renderAt('/', createAppRoutes());
     expect(

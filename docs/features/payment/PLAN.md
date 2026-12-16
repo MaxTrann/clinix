@@ -1126,3 +1126,8 @@ Theo AGENTS mục 5 và CONTRIBUTING: nhánh `feat/payment-<việc>` hay `feat/w
 - `lint`, `build`, `test`, `test:int`, `test:e2e` (api) và `lint`, `build`, `test` (web) xanh; `jscpd` ≤ 3% và `gitleaks` do CI đo; bộ quét QTT, BDT, HDT, IVT xanh; mọi `[ĐỒNG BỘ TL]` và danh sách D2 xong hoặc có người nhận; **ba file `docs/database/*` khớp nhau và khớp migration** (`schema-parity` xanh).
 - Số đo M1 đến M16 ghi ở TRACKING mục 6 với tiêu chí đặt trước; bốn cổng của `booking` hết là `Noop` (TRACKING booking mục 7 cập nhật; TECH_DEBT 145 đến 148 đóng hoặc cập nhật); ca booking ở TECH_DEBT 148 chạy lại xanh với cổng thật; `lock-order.int-spec.ts` hết miễn.
 - Thêm **đúng một dòng** vào `docs/TRACKING.md`; thêm các dòng `docs/TECH_DEBT.md`; `AI_USAGE_LOG.md` đủ.
+
+
+### Bổ sung kiểm quay lại Ví sau đăng nhập (16/12/2026)
+
+WALLET_002 bước 1: khách mở `/benh-nhan/vi-cua-toi` được đưa tới đăng nhập, đăng nhập đúng Bệnh nhân thì quay về đúng Ví. Đăng nhập không có trang đích vẫn về `/`. Chỉ thêm đúng trang Ví vào allowlist, giữ kiểm đường dẫn nội bộ và vai trò. Hai mã kiểm bổ sung [đề xuất]: WVI-R01 (đường dẫn/query/hash, ranh giới đường dẫn, vai khác, đường ngoài), WVI-R02 (router thật: khách mở Ví, đăng nhập, quay lại và Back không vào lại trang đăng nhập).

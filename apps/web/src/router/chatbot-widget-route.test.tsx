@@ -104,10 +104,11 @@ describe('khung chat gắn ở RootLayout (WTL-01)', () => {
     stubPublicApi();
     for (const role of ['BacSi', 'LeTan', 'QuanTriVien'] as const) {
       setAuth(role);
-      renderAt('/');
+      // 16/12/2026: `/` chuyển nhân sự về portal; Điều khoản vẫn là trang công khai.
+      renderAt('/dieu-khoan-su-dung');
       expect(
         screen.getByRole('heading', {
-          name: 'Đặt lịch khám đúng bác sĩ, đúng giờ',
+          name: 'Điều khoản sử dụng',
         }),
       ).toBeInTheDocument();
       expect(screen.queryByRole('button', LAUNCHER)).toBeNull();

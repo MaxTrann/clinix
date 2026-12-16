@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { HomeLink } from './home-link';
 import {
   ErrorPageCard,
   PRIMARY_BUTTON,
@@ -15,7 +15,7 @@ import {
 // `role="alert"` bọc phần chữ (không bọc nút); focus vào tiêu đề để trình đọc màn hình và bàn phím biết trang đã đổi.
 interface ServerErrorCardProps {
   error: unknown;
-  // Không truyền thì không có nút "Thử lại" (chỉ còn "Về trang chủ")
+  // Không truyền thì chỉ còn liên kết về Tổng quan nhân sự hoặc Trang chủ Bệnh nhân/khách
   onRetry?: () => void;
 }
 
@@ -36,9 +36,7 @@ export function ServerErrorCard({ error, onRetry }: ServerErrorCardProps) {
               Thử lại
             </button>
           )}
-          <Link to="/" className={onRetry ? SECONDARY_BUTTON : PRIMARY_BUTTON}>
-            Về trang chủ
-          </Link>
+          <HomeLink className={onRetry ? SECONDARY_BUTTON : PRIMARY_BUTTON} />
         </>
       }
     />

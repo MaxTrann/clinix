@@ -7,6 +7,7 @@ import {
 import {
   LOGOUT_FAILED_MESSAGE,
   ROLE_LABELS,
+  homeDestinationFor,
   useAuth,
   useLogout,
 } from '../../auth';
@@ -33,6 +34,7 @@ export function DoctorLayout({ items, notifications }: DoctorLayoutProps) {
       navLabel="Điều hướng Bác sĩ"
       userName={user.hoTen}
       userSubtitle={ROLE_LABELS.BacSi}
+      homePath={homeDestinationFor(user.vaiTro).to}
       items={items}
       notifications={notifications}
       logout={{

@@ -153,6 +153,7 @@ export function LogoutAlert({
 export interface RoleShellSidebarProps {
   userName: string;
   userSubtitle: string;
+  homePath: string;
   items: RoleNavItem[];
   footerItems: RoleNavItem[];
   // Nút "Đóng menu" của ngăn kéo, đặt ở góc phải khối logo; màn rộng không có
@@ -164,6 +165,7 @@ export interface RoleShellSidebarProps {
 export function RoleShellSidebar({
   userName,
   userSubtitle,
+  homePath,
   items,
   footerItems,
   closeButton,
@@ -180,8 +182,10 @@ export function RoleShellSidebar({
         }
       >
         <Link
-          to="/"
-          aria-label="CLINIX – Trang chủ"
+          to={homePath}
+          aria-label={
+            homePath === '/' ? 'CLINIX – Trang chủ' : 'CLINIX – Tổng quan'
+          }
           className="flex w-fit items-center gap-2 rounded-[0.625rem]"
         >
           <BrandMark className="size-7" />

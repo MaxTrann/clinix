@@ -49,6 +49,8 @@ export interface RoleShellProps {
   navLabel: string;
   userName: string;
   userSubtitle: string;
+  // Logo: Trang chủ công khai của Bệnh nhân, Tổng quan riêng của nhân sự.
+  homePath?: string;
   items: RoleNavItem[];
   // Mục dưới cùng của thanh bên (Bệnh nhân có "Về trang chủ", Lễ tân và Bác sĩ không có)
   footerItems?: RoleNavItem[];
@@ -64,6 +66,7 @@ export function RoleShell({
   navLabel,
   userName,
   userSubtitle,
+  homePath = '/',
   items,
   footerItems = [],
   logout,
@@ -96,6 +99,7 @@ export function RoleShell({
   const sidebarProps = {
     userName,
     userSubtitle,
+    homePath,
     items,
     footerItems,
     unread: notifications?.unread,
