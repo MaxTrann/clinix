@@ -41,6 +41,8 @@ const ALLOWED_EXTERNAL = [
   /^(\.\.\/)+pricing\/money\.js$/,
   /^(\.\.\/)+auth\/decorators\/(roles|current-user)\.decorator\.js$/,
   /^(\.\.\/)+appointments\/reception-branch\.js$/,
+  // Làm lại Tổng quan Lễ tân (16/12/2026): đúng file ma trận trạng thái (hàm thuần) để đếm lịch quá giờ, không viết luật giờ lần hai
+  /^(\.\.\/)+appointments\/state\/appointment-state\.matrix\.js$/,
 ];
 const PACKAGE_IMPORT =
   /^(@nestjs\/|typeorm$|class-validator$|class-transformer$)/;
@@ -146,6 +148,13 @@ describe('dashboard B1 — kiến trúc (DQP-05)', () => {
       forbiddenImports(
         'reception/x.ts',
         "import { A } from '../../appointments/lists/reception-appointments.service.js';",
+      ),
+    ).toHaveLength(1);
+    // Chỉ đúng file ma trận: file khác cùng thư mục `state/` vẫn bị chặn
+    expect(
+      forbiddenImports(
+        'reception/x.ts',
+        "import { A } from '../../appointments/state/check-in.js';",
       ),
     ).toHaveLength(1);
     expect(

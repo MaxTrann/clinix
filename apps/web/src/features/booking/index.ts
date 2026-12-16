@@ -12,3 +12,7 @@ export { ADMIN_APPOINTMENT_ROUTES } from './appointments/admin/admin-appointment
 export { DOCTOR_APPOINTMENT_ROUTES } from './appointments/doctor/doctor-appointment-routes';
 // reschedule F5: route con "Yêu cầu đổi lịch" của trang "Duyệt yêu cầu"; `router/role-routes.tsx` truyền vào `createAdminApprovalsRoutes` của doctor (doctor không được import booking, WHT-10).
 export { ADMIN_RESCHEDULE_REQUEST_ROUTES } from './appointments/admin/reschedule-requests/admin-request-routes';
+// Tổng quan Lễ tân (dashboard, làm lại 16/12/2026): tiếp đón ngay trên dòng dùng LẠI lời gọi và câu lỗi của trang chi tiết; ô tìm dùng lại nhịp gõ của trang danh sách.
+export { changeReceptionStatus } from './appointments/reception/api/reception-status-api';
+export { describeStatusFailure } from './appointments/reception/detail/status-failure';
+export { useKeywordBox } from './appointments/common/use-keyword-box';

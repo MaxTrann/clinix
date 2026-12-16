@@ -15,6 +15,8 @@ export interface ReceptionDashboard {
   vangMat: number;
   /** Yêu cầu đổi lịch ngoài chính sách đang chờ duyệt của chi nhánh, mọi thời điểm */
   yeuCauDoiLichChoDuyet: number;
+  /** Lịch `DaXacNhan` hôm nay đã hết cửa sổ tiếp đón (thuộc `choTiepDon`); chưa có cấu hình thì 0 */
+  quaGioTiepDon: number;
 }
 
 /** Khoá của phản hồi (sắp theo bảng chữ cái), để test so danh sách trắng. */
@@ -25,6 +27,7 @@ export const RECEPTION_DASHBOARD_KEYS = [
   'hoanThanh',
   'lichKham',
   'ngay',
+  'quaGioTiepDon',
   'vangMat',
   'yeuCauDoiLichChoDuyet',
 ] as const;

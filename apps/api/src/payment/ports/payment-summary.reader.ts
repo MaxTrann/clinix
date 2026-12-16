@@ -92,6 +92,49 @@ ORDER BY thoi_diem_tao ASC, giao_dich_thanh_toan_id ASC`,
     );
   }
 
+  /**
+   * Bản GỘP của `remainingToCollect` cho nhiều lịch (bảng Tổng quan Lễ tân): BA câu SELECT dù bao nhiêu lịch (giá, chuỗi, khoản thu). Cùng luật với bản đơn: giá là
+   * `gia_snapshot` của CHÍNH lịch đó, đã thu là mọi khoản `ThanhCong` của lịch GỐC; không có lịch ⇒ lỗi. Danh sách rỗng ⇒ không gọi SQL.
+   */
+  async remainingToCollectMany(
+    em: EntityManager,
+    lichHenIds: readonly string[],
+  ): Promise<Map<string, string>> {
+    const owed = new Map<string, string>();
+    if (lichHenIds.length === 0) return owed;
+    const marks = (ids: readonly string[]) => ids.map(() => '?').join(', ');
+    const prices = await em.query<{ id: string; gia: string }[]>(
+      `SELECT CAST(lich_hen_id AS CHAR) AS id, gia_snapshot AS gia FROM lich_hen WHERE lich_hen_id IN (${marks(lichHenIds)})`,
+      [...lichHenIds],
+    );
+    const priceOf = new Map(prices.map((row) => [row.id, money(row.gia)]));
+    const rootOf = await this.chain.rootsOf(em, lichHenIds);
+    const rootIds = [...new Set(rootOf.values())];
+    const payments =
+      rootIds.length === 0
+        ? []
+        : await em.query<{ rootId: string; soTien: string }[]>(
+            `SELECT CAST(lich_hen_id AS CHAR) AS rootId, so_tien AS soTien
+FROM giao_dich_thanh_toan
+WHERE lich_hen_id IN (${marks(rootIds)}) AND loai = 'ThanhToanLichHen' AND trang_thai = 'ThanhCong'`,
+            rootIds,
+          );
+    const paidOf = new Map<string, string>();
+    for (const { rootId, soTien } of payments)
+      paidOf.set(rootId, addMoney(paidOf.get(rootId) ?? ZERO, soTien));
+    for (const id of lichHenIds) {
+      const price = priceOf.get(id);
+      const rootId = rootOf.get(id);
+      if (price === undefined || rootId === undefined)
+        throw new Error('PaymentSummaryReader: lịch hẹn không tồn tại');
+      owed.set(
+        id,
+        PaymentSummaryReader.remaining(price, paidOf.get(rootId) ?? ZERO),
+      );
+    }
+    return owed;
+  }
+
   /** `null` CHỈ khi không có lịch (Q21): chưa có giao dịch nào ⇒ đối tượng `{ daThu: "0.00", conPhaiThu: gia, giaoDich: [] }`. */
   async findPayment(
     em: EntityManager,

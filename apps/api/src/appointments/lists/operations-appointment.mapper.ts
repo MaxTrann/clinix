@@ -1,8 +1,11 @@
+import { windowOf, type StatusConfig } from '../state/status-config.js';
 import { toItemCore } from './list-item.mapper.js';
+import { receptionRowState } from './reception-row-action.js';
 import { toMilestones } from './status-milestones.mapper.js';
 import type {
   OperationsAppointmentDetail,
   OperationsAppointmentItem,
+  ReceptionAppointmentRowItem,
 } from './operations-appointments.dto.js';
 import type {
   OperationsAppointmentDetailRow,
@@ -21,6 +24,26 @@ export function toOperationsItem(
       hoTen: row.nguoiDatHoTen,
       soDienThoai: row.nguoiDatSoDienThoai,
     },
+  };
+}
+
+/** Dòng của bảng Tổng quan Lễ tân: dòng chung cộng số còn phải thu (người gọi đã đọc) và việc làm được tại mốc `now`. */
+export function toReceptionRowItem(
+  row: OperationsAppointmentRow,
+  conPhaiThu: string | null,
+  config: StatusConfig | null,
+  now: Date,
+): ReceptionAppointmentRowItem {
+  const window = windowOf(config, now, row.thoiGian);
+  const state =
+    row.trangThai === 'DaXacNhan' && window !== undefined && conPhaiThu !== null
+      ? receptionRowState(window, conPhaiThu)
+      : null;
+  return {
+    ...toOperationsItem(row),
+    conPhaiThu,
+    thaoTac: state?.thaoTac ?? null,
+    tiepDonTu: state?.tiepDonTu?.toISOString() ?? null,
   };
 }
 

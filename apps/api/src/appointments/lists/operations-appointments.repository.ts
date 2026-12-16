@@ -60,6 +60,11 @@ export interface OperationsAppointmentDetailRow
   lyDoHuy: string | null;
 }
 
+/** Hàng của câu trang kèm `lichHenId` (bảng Tổng quan Lễ tân hỏi số còn phải thu theo id); như ở chi tiết, id không bao giờ ra JSON. */
+export interface OperationsAppointmentRowWithId extends OperationsAppointmentRow {
+  lichHenId: string;
+}
+
 // Người đặt: tài khoản của `benh_nhan_id`. Người khám có thể là hồ sơ người thân nên `q` khớp cả hai họ tên; SĐT chỉ của người đặt (đúng cái hiện trên dòng).
 const KEYWORD_TARGETS: KeywordTargets = {
   nameColumns: ['hs.ho_ten', 'tbn.ho_ten'],
@@ -68,6 +73,9 @@ const KEYWORD_TARGETS: KeywordTargets = {
 
 const PAGE_COLUMNS = `${ITEM_COLUMNS},
   tbn.ho_ten AS nguoiDatHoTen, tbn.so_dien_thoai AS nguoiDatSoDienThoai`;
+
+const PAGE_WITH_ID_COLUMNS = `${PAGE_COLUMNS},
+  lh.lich_hen_id AS lichHenId`;
 
 // Chi tiết: `lich_hen_id` chỉ để gọi cổng; `ly_do_kham` là chữ tự do của Bệnh nhân (Q9), `ly_do_huy` của Lễ tân hay Quản trị viên (Q27)
 const DETAIL_COLUMNS = `${PAGE_COLUMNS},
@@ -83,6 +91,21 @@ function filterOf(filter: OperationsAppointmentFilter) {
   addKeywordFilter(clauses, filter.keyword, KEYWORD_TARGETS);
   // Chỉ nối `khung_gio`, `lich_lam_viec` khi lọc theo ca: không lọc thì câu SQL như cũ
   return fromWhere(clauses, filter.ca === null ? '' : SHIFT_JOINS);
+}
+
+function selectPage<Row>(
+  em: EntityManager,
+  columns: string,
+  filter: OperationsAppointmentFilter,
+  order: ListOrder,
+  limit: number,
+  offset: number,
+): Promise<Row[]> {
+  const { sql, params } = filterOf(filter);
+  return em.query<Row[]>(
+    `${columns} ${sql}\n${ORDER_BY[order]} LIMIT ? OFFSET ?`,
+    [...params, limit, offset],
+  );
 }
 
 /** Hai câu của danh sách và câu chi tiết; người gọi truyền `manager` của MỘT lần gọi `runReadOnly` nên các câu cùng ảnh chụp (P9). */
@@ -109,11 +132,18 @@ export class OperationsAppointmentsRepository {
     limit: number,
     offset: number,
   ): Promise<OperationsAppointmentRow[]> {
-    const { sql, params } = filterOf(filter);
-    return em.query<OperationsAppointmentRow[]>(
-      `${PAGE_COLUMNS} ${sql}\n${ORDER_BY[order]} LIMIT ? OFFSET ?`,
-      [...params, limit, offset],
-    );
+    return selectPage(em, PAGE_COLUMNS, filter, order, limit, offset);
+  }
+
+  /** Cùng trang với `findPage`, mỗi hàng thêm `lichHenId`. */
+  async findPageWithId(
+    em: EntityManager,
+    filter: OperationsAppointmentFilter,
+    order: ListOrder,
+    limit: number,
+    offset: number,
+  ): Promise<OperationsAppointmentRowWithId[]> {
+    return selectPage(em, PAGE_WITH_ID_COLUMNS, filter, order, limit, offset);
   }
 
   /**

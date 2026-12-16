@@ -128,7 +128,7 @@ describe('GET /reception/dashboard — tham số, header, hình dạng', () => {
       expect(res.headers['cache-control']).toBe('no-store');
   });
 
-  it('DLT-02 (qua HTTP): đúng tám khoá của hợp đồng 5.7; id là chuỗi; không khoá nào khác ở mọi tầng', async () => {
+  it('DLT-02 (qua HTTP): đúng chín khoá (hợp đồng 5.7 và `quaGioTiepDon`); id là chuỗi; không khoá nào khác ở mọi tầng', async () => {
     const w = await world();
     const body = bodyOf(await get(PATH, w.receptionA));
     expect(Object.keys(body).sort()).toStrictEqual([
@@ -202,5 +202,88 @@ describe('GET /reception/dashboard — đối chiếu và phạm vi', () => {
       lichKham: 0,
       yeuCauDoiLichChoDuyet: 1,
     });
+  });
+});
+
+// Làm lại Tổng quan Lễ tân (16/12/2026): `GET /reception/appointments?kemThaoTac=true` qua HTTP thật, lớp thanh toán thật của AppModule.
+describe('GET /reception/appointments?kemThaoTac=true — bảng của Tổng quan', () => {
+  const LIST = '/reception/appointments';
+  const day = `tuNgay=${TODAY}&denNgay=${TODAY}`;
+  interface Row {
+    maLichHen: string;
+    conPhaiThu?: string | null;
+    thaoTac?: string | null;
+    tiepDonTu?: string | null;
+  }
+  const rowsOf = async (query: string, token: string) => {
+    const res = await get(`${LIST}?${query}`, token);
+    expect(res.status).toBe(200);
+    expect(res.headers['cache-control']).toBe('no-store');
+    return (res.body as { items: Row[] }).items;
+  };
+
+  it('DLT-08: số dòng `QuaGio` của danh sách bằng `quaGioTiepDon` của route tổng quan, cả hai chi nhánh', async () => {
+    const w = await world();
+    await dfx.fx.systemConfig();
+    for (const token of [w.receptionA, w.receptionB]) {
+      const rows = await rowsOf(`${day}&kemThaoTac=true`, token);
+      expect(bodyOf(await get(PATH, token)).quaGioTiepDon).toBe(
+        rows.filter((row) => row.thaoTac === 'QuaGio').length,
+      );
+    }
+    // Đối chứng: chi nhánh A thật sự có một lịch quá giờ (L5) nên phép so không xanh vì cùng bằng 0
+    expect(bodyOf(await get(PATH, w.receptionA)).quaGioTiepDon).toBe(1);
+  });
+
+  it('TQLT-10: không gửi `kemThaoTac` thì dòng không có ba khoá mới; giá trị khác "true" là 400; route Quản trị viên không nhận tham số này', async () => {
+    const w = await world();
+    await dfx.fx.systemConfig();
+    const plain = await rowsOf(day, w.receptionA);
+    const enriched = await rowsOf(`${day}&kemThaoTac=true`, w.receptionA);
+    expect(plain.length).toBeGreaterThan(0);
+    for (const key of ['conPhaiThu', 'thaoTac', 'tiepDonTu']) {
+      expect(plain.every((row) => !(key in row))).toBe(true);
+      expect(enriched.every((row) => key in row)).toBe(true);
+    }
+    expect(enriched.map((row) => row.maLichHen)).toStrictEqual(
+      plain.map((row) => row.maLichHen),
+    );
+    for (const value of ['false', '1', '', 'TRUE', 'true&kemThaoTac=true'])
+      expectErrorResponse(
+        await get(`${LIST}?kemThaoTac=${value}`, w.receptionA),
+        400,
+        'DU_LIEU_KHONG_HOP_LE',
+      );
+    const admin = expectErrorResponse(
+      await get('/admin/appointments?kemThaoTac=true', w.adminTokens[0]),
+      400,
+      'DU_LIEU_KHONG_HOP_LE',
+    );
+    expect(admin.loi).toStrictEqual([
+      { truong: 'kemThaoTac', ma: 'TRUONG_KHONG_DUOC_PHEP' },
+    ]);
+  });
+
+  it('TQLT-11: sai vai trò với `kemThaoTac=true` là 401 hoặc 403; Lễ tân chi nhánh B không thấy lịch của A', async () => {
+    const w = await world();
+    expectErrorResponse(
+      await get(`${LIST}?kemThaoTac=true`),
+      401,
+      'CHUA_DANG_NHAP',
+    );
+    for (const token of [w.patientToken, w.doctorToken, ...w.adminTokens])
+      expectErrorResponse(
+        await get(`${LIST}?kemThaoTac=true`, token),
+        403,
+        'KHONG_DU_QUYEN',
+      );
+    const a = await rowsOf(`${day}&kemThaoTac=true`, w.receptionA);
+    const b = await rowsOf(
+      `${day}&kemThaoTac=true&chiNhanhId=${w.branchA}`,
+      w.receptionB,
+    );
+    const ofA = new Set(a.map((row) => row.maLichHen));
+    expect(ofA.size).toBeGreaterThan(0);
+    expect(b.some((row) => ofA.has(row.maLichHen))).toBe(false);
   });
 });

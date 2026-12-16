@@ -10,9 +10,10 @@ export const EMPTY_RECEPTION_DASHBOARD = {
   hoanThanh: 0,
   vangMat: 0,
   yeuCauDoiLichChoDuyet: 0,
+  quaGioTiepDon: 0,
 } as const;
 
-/** `GET /reception/appointments` rỗng: bảng "Lịch hẹn hôm nay" của trang Tổng quan Lễ tân (chỉnh theo Figma 477:2 ngày 01/12/2026) gọi khi mở `/le-tan`. */
+/** `GET /reception/appointments` rỗng: bảng lịch hôm nay của trang Tổng quan Lễ tân gọi khi mở `/le-tan`. */
 export const EMPTY_RECEPTION_APPOINTMENTS = {
   items: [],
   total: 0,

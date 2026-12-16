@@ -24,6 +24,34 @@ const PENDING_RESCHEDULE_SQL = `
 const BRANCH_NAME_SQL =
   'SELECT ten FROM chi_nhanh WHERE chi_nhanh_id = ? LIMIT 1';
 
+// Giờ hẹn của các lịch CÒN CHỜ tiếp đón hôm nay, kèm hai số phút của cửa sổ (`cau_hinh_he_thong` có đúng một dòng `id = 1`). Chưa có cấu hình ⇒ không dòng nào.
+const WAITING_WINDOWS_SQL = `
+  SELECT lh.thoi_gian AS thoiGian, c.check_in_truoc_phut AS truocPhut, c.check_in_sau_phut AS sauPhut
+  FROM lich_hen lh
+  JOIN cau_hinh_he_thong c ON c.id = 1
+  WHERE lh.chi_nhanh_id = ?
+    AND lh.thoi_gian >= ? AND lh.thoi_gian < ?
+    AND lh.trang_thai = 'DaXacNhan'`;
+
+export interface WaitingWindow {
+  thoiGian: Date;
+  truocPhut: number;
+  sauPhut: number;
+}
+
+/** Dữ liệu cửa sổ tiếp đón của từng lịch `DaXacNhan` hôm nay; luật "quá giờ" nằm ở ma trận trạng thái, service hỏi ở đó (không viết luật giờ trong SQL). */
+export async function findWaitingWindows(
+  manager: EntityManager,
+  bounds: DateTimeBounds,
+  chiNhanhId: string,
+): Promise<WaitingWindow[]> {
+  return manager.query(WAITING_WINDOWS_SQL, [
+    chiNhanhId,
+    bounds.tu,
+    bounds.denKe,
+  ]);
+}
+
 export interface ReceptionTodayCounts {
   /** `DaXacNhan`: đã xác nhận, chưa tới quầy */
   choTiepDon: number;

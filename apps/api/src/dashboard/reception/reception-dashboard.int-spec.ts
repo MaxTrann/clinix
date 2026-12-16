@@ -89,7 +89,7 @@ describe('dashboard B3 — số liệu của Lễ tân trên bộ D0', () => {
   it('DLT-02: Lễ tân A và Lễ tân B đúng bảng 7.0 (A: 3, 1, 1, 1, 0; đổi lịch 2 — B: toàn 0; đổi lịch 1)', async () => {
     const w = await world();
     const a = await service.overview(w.receptionistA.account.taiKhoanId);
-    // So TOÀN BỘ phản hồi: đúng tám khoá của hợp đồng 5.7
+    // So TOÀN BỘ phản hồi: đúng chín khoá (tám của hợp đồng 5.7 và `quaGioTiepDon`; D0 không có cấu hình cửa sổ nên là 0)
     expect(a).toStrictEqual({
       ngay: '2026-12-04',
       chiNhanh: { id: w.branchA, ten: await branchName(w.branchA) },
@@ -99,6 +99,7 @@ describe('dashboard B3 — số liệu của Lễ tân trên bộ D0', () => {
       hoanThanh: 1,
       vangMat: 0,
       yeuCauDoiLichChoDuyet: 2,
+      quaGioTiepDon: 0,
     });
     // B: lịch hôm nay của A (L5, L7, L8) KHÔNG lọt sang B (đột biến 12: bỏ lọc chi nhánh thì B thấy 3)
     expect(await service.overview(w.receptionistB)).toStrictEqual({
@@ -110,6 +111,7 @@ describe('dashboard B3 — số liệu của Lễ tân trên bộ D0', () => {
       hoanThanh: 0,
       vangMat: 0,
       yeuCauDoiLichChoDuyet: 1,
+      quaGioTiepDon: 0,
     });
   });
 
@@ -176,6 +178,28 @@ describe('dashboard B3 — số liệu của Lễ tân trên bộ D0', () => {
   );
 });
 
+describe('dashboard — số lịch quá giờ tiếp đón', () => {
+  it('DLT-07: chỉ lịch `DaXacNhan` hôm nay ĐÃ HẾT cửa sổ (đúng mốc cuối còn tính là trong cửa sổ, +1 giây mới quá giờ); không tính lịch đã tiếp đón, lịch chưa tới, chi nhánh khác', async () => {
+    const w = await world();
+    await dfx.fx.systemConfig();
+    // Lịch chờ lúc 13:30, chưa tới giờ: không tính
+    await addD1Appointments(w, '2026-12-04', 'CaChieu', [
+      ['13:30', 'DaXacNhan'],
+    ]);
+    const receptionist = w.receptionistA.account.taiKhoanId;
+    const overdue = async (now: string) => {
+      vi.setSystemTime(new Date(`2026-12-04T${now}+07:00`));
+      return (await service.overview(receptionist)).quaGioTiepDon;
+    };
+    // L5 hẹn 08:00, cửa sổ đóng lúc 08:15 (15 phút sau); L7 (đã tiếp đón, 08:30) không bao giờ tính
+    expect(await overdue('08:15:00')).toBe(0);
+    expect(await overdue('08:15:01')).toBe(1);
+    expect(await overdue('13:45:00')).toBe(1);
+    expect(await overdue('13:45:01')).toBe(2);
+    expect((await service.overview(w.receptionistB)).quaGioTiepDon).toBe(0);
+  });
+});
+
 describe('dashboard B3 — phạm vi và chỉ đọc', () => {
   it('DLT-06: Lễ tân A đổi sang chi nhánh B giữa hai request ⇒ request sau trả số của B (phạm vi đọc DB mỗi lần)', async () => {
     const w = await world();
@@ -221,14 +245,14 @@ describe('dashboard B3 — phạm vi và chỉ đọc', () => {
       seen.filter((sql) => /^\s*START TRANSACTION/i.test(sql)),
     ).toHaveLength(1);
     expect(seen.filter((sql) => /^\s*COMMIT/i.test(sql))).toHaveLength(1);
-    // Ba câu nằm GIỮA mở và đóng giao dịch: tên chi nhánh, lịch hôm nay theo trạng thái, đổi lịch chờ duyệt
+    // Bốn câu nằm GIỮA mở và đóng giao dịch: tên chi nhánh, lịch hôm nay theo trạng thái, đổi lịch chờ duyệt, giờ hẹn các lịch còn chờ
     // (câu đọc phạm vi của `ReceptionScopeService` chạy trước, ngoài giao dịch, như mọi route của Lễ tân)
     const start = seen.findIndex((sql) => /^\s*START TRANSACTION/i.test(sql));
     const end = seen.findIndex((sql) => /^\s*COMMIT/i.test(sql));
     const inside = seen
       .slice(start + 1, end)
       .filter((sql) => !/^\s*SET TRANSACTION/i.test(sql));
-    expect(inside).toHaveLength(3);
+    expect(inside).toHaveLength(4);
     for (const sql of seen.filter(
       (s) => !/^\s*(SET TRANSACTION|START TRANSACTION|COMMIT)\b/i.test(s),
     )) {

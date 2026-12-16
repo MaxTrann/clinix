@@ -73,4 +73,40 @@ export class PaymentChain {
     );
     return resolveRoot(rows);
   }
+
+  /**
+   * Bản GỘP của `rootOf` cho nhiều lịch: MỘT câu đệ quy dù hỏi bao nhiêu lịch (bảng Tổng quan Lễ tân: số câu SELECT không tăng theo số dòng). Cùng cách dừng và
+   * cùng lỗi vòng, quá sâu (`resolveRoot` chạy cho TỪNG chuỗi). Id không có lịch thì không có trong kết quả. Danh sách rỗng ⇒ không gọi SQL.
+   */
+  async rootsOf(
+    em: EntityManager,
+    lichHenIds: readonly string[],
+  ): Promise<Map<string, string>> {
+    const roots = new Map<string, string>();
+    if (lichHenIds.length === 0) return roots;
+    const marks = lichHenIds.map(() => '?').join(', ');
+    const rows: (ChainRow & { batDau: string })[] = await em.query(
+      `WITH RECURSIVE chain (bat_dau, lich_hen_id, lich_hen_truoc_id, depth) AS (
+         SELECT lich_hen_id, lich_hen_id, lich_hen_truoc_id, 0 FROM lich_hen WHERE lich_hen_id IN (${marks})
+         UNION ALL
+         SELECT chain.bat_dau, lh.lich_hen_id, lh.lich_hen_truoc_id, chain.depth + 1
+           FROM lich_hen lh JOIN chain ON lh.lich_hen_id = chain.lich_hen_truoc_id
+          WHERE chain.depth < ?
+       )
+       SELECT CAST(bat_dau AS CHAR) AS batDau, CAST(lich_hen_id AS CHAR) AS lichHenId, CAST(lich_hen_truoc_id AS CHAR) AS lichHenTruocId
+         FROM chain ORDER BY bat_dau, depth`,
+      [...lichHenIds, MAX_CHAIN_DEPTH],
+    );
+    const chains = new Map<string, ChainRow[]>();
+    for (const row of rows) {
+      const chain = chains.get(row.batDau);
+      if (chain === undefined) chains.set(row.batDau, [row]);
+      else chain.push(row);
+    }
+    for (const [batDau, chain] of chains) {
+      const root = resolveRoot(chain);
+      if (root !== null) roots.set(batDau, root);
+    }
+    return roots;
+  }
 }
