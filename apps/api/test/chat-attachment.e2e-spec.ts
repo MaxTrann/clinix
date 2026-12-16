@@ -6,7 +6,10 @@ import {
   type RefreshHarness,
 } from './../src/auth/testing/refresh-http-helpers.js';
 import { ChatAttachmentInspector } from './../src/chat/attachments/chat-attachment.inspector.js';
-import { CHAT_FILE_MAX_BYTES } from './../src/chat/chat.constants.js';
+import {
+  CHAT_FILE_MAX_BYTES,
+  CHAT_UPLOAD_CONCURRENT,
+} from './../src/chat/chat.constants.js';
 import type { ChatActor } from './../src/chat/core/chat-access.policy.js';
 import {
   clearStore,
@@ -306,7 +309,7 @@ describe('chat B4 — tải tệp', () => {
 });
 
 describe('chat B4 — giới hạn tải đồng thời (TEP-12)', () => {
-  it('TEP-12: đang có 4 lượt tải (ở cả ba route) ⇒ lượt thứ năm 503 CHAT_TAI_TEP_DANG_BAN; 4 lượt kia vẫn xong 201; sau đó tải lại được; gửi chữ (JSON) không bị chặn', async () => {
+  it('TEP-12: đang có CHAT_UPLOAD_CONCURRENT (2) lượt tải ⇒ lượt kế tiếp (route khác: ba route chung một bộ đếm) 503 CHAT_TAI_TEP_DANG_BAN; các lượt kia vẫn xong 201; sau đó tải lại được; gửi chữ (JSON) không bị chặn', async () => {
     const inspector = h.app.get(ChatAttachmentInspector);
     const gate = deferred();
     const real = inspector.prepare.bind(inspector);
@@ -321,19 +324,22 @@ describe('chat B4 — giới hạn tải đồng thời (TEP-12)', () => {
       .post(toDoctor())
       .set('Authorization', `Bearer ${token}`)
       .send({ noiDung: 'Mở', maGui: newSendId() });
+    // Các lượt đang giữ chỗ đi qua route chi nhánh và route hội thoại; lượt bị từ chối đi route bác sĩ
     const paths = [
-      toDoctor(),
-      toDoctor(),
       `/chat/branches/${w.branchA}/messages`,
       `/chat/conversations/${(opened.body as SentBody).hoiThoaiId}/messages`,
-    ];
+    ].slice(0, CHAT_UPLOAD_CONCURRENT);
+    expect(paths).toHaveLength(CHAT_UPLOAD_CONCURRENT);
     const pending = paths.map((path) =>
       upload(path, token, { data: pdf(), name: 'a.pdf' }).then((r) => r),
     );
-    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(4), {
-      timeout: 10_000,
-      interval: 20,
-    });
+    await vi.waitFor(
+      () => expect(spy).toHaveBeenCalledTimes(CHAT_UPLOAD_CONCURRENT),
+      {
+        timeout: 10_000,
+        interval: 20,
+      },
+    );
 
     const busy = await upload(toDoctor(), token, {
       data: pdf(),
@@ -347,15 +353,15 @@ describe('chat B4 — giới hạn tải đồng thời (TEP-12)', () => {
     expect(textWhileBusy.status).toBe(201);
 
     gate.resolve();
-    expect((await Promise.all(pending)).map((r) => r.status)).toEqual([
-      201, 201, 201, 201,
-    ]);
+    expect((await Promise.all(pending)).map((r) => r.status)).toEqual(
+      paths.map(() => 201),
+    );
     const after = await upload(toDoctor(), token, {
       data: pdf(),
       name: 'c.pdf',
     });
     expect(after.status).toBe(201);
-    expect((await storedKeys(root)).length).toBe(5);
+    expect((await storedKeys(root)).length).toBe(CHAT_UPLOAD_CONCURRENT + 1);
   });
 });
 

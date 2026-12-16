@@ -18,8 +18,11 @@ const DOCTOR_MEMBER_SQL = `SELECT m.tai_khoan_id AS taiKhoanId
   FROM tai_khoan_hoi_thoai m
  WHERE m.hoi_thoai_id = ? AND m.tai_khoan_id <> ?
  LIMIT 1`;
+// `FOR SHARE` (chat X2, CCH-08): giữ khoá đọc trên tài khoản bên kia tới khi giao dịch gửi commit. Không khoá thì Quản trị viên khoá tài khoản xen vào giữa câu
+// kiểm này và câu ghi thông báo (lọc `trang_thai = 'DangHoatDong'`, READ COMMITTED đọc bản mới) ⇒ tin được lưu mà không có thông báo ("nửa vời", 45/50 vòng).
+// Có khoá thì lượt khoá tài khoản (`FOR UPDATE` trên `tai_khoan`) chờ lượt gửi xong, hoặc chạy trước và lượt gửi trả 409. Không chu trình: khoá tài khoản không đụng bảng chat.
 const ACCOUNT_STATUS_SQL =
-  'SELECT trang_thai AS trangThai FROM tai_khoan WHERE tai_khoan_id = ?';
+  'SELECT trang_thai AS trangThai FROM tai_khoan WHERE tai_khoan_id = ? FOR SHARE';
 // UNIQUE (nguoi_gui_id, ma_gui)
 const FIND_BY_SEND_ID_SQL = `SELECT tin_nhan_id AS tinNhanId, hoi_thoai_id AS hoiThoaiId, noi_dung AS noiDung, thoi_diem_gui AS thoiDiemGui,
        tep_dinh_kem IS NOT NULL AS coTep

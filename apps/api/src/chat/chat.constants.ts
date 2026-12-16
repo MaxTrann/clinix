@@ -48,8 +48,11 @@ export const CHAT_ERROR_CODES = {
 
 /** Tệp đính kèm (chat B4; PLAN 5.8, Q6): một tệp mỗi tin, tối đa 10 MB đầu vào (bằng CHECK `tep_dung_luong` của schema). */
 export const CHAT_FILE_MAX_BYTES = 10 * 1024 * 1024;
-/** Tối đa 4 lượt tải lên đồng thời trên một tiến trình API; quá thì 503 `CHAT_TAI_TEP_DANG_BAN`. */
-export const CHAT_UPLOAD_CONCURRENT = 4;
+/**
+ * Tối đa 2 lượt tải lên đồng thời trên một tiến trình API; quá thì 503 `CHAT_TAI_TEP_DANG_BAN`. Giảm từ 4 (Trung chốt 15/12/2026 sau X1 M8: bốn ảnh 10 MB cùng
+ * lúc làm bộ nhớ tăng 489 đến 557 MB, vượt ngưỡng 300 MB; mỗi ảnh khoảng 100 đến 140 MB khi sharp giải mã và nén lại).
+ */
+export const CHAT_UPLOAD_CONCURRENT = 2;
 /** Hạn giờ xử lý một lượt tải lên, tính từ lúc nhận xong `multipart`. */
 export const CHAT_UPLOAD_DEADLINE_MS = 45_000;
 /** Job dọn chỉ xoá tệp không dòng nào tham chiếu VÀ cũ hơn 24 giờ (tệp đang chờ giao dịch gửi chắc chắn mới hơn nhiều). */
