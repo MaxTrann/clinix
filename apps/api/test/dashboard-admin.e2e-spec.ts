@@ -114,7 +114,13 @@ describe('GET /admin/dashboard — quyền và phạm vi', () => {
     expect(res.status).toBe(200);
     expect(bodyOf(res)).toMatchObject({
       boLoc: { chiNhanhId: w.branchA },
-      trongKhoang: { lichKham: 5, hoanThanh: 2 },
+      trongKhoang: {
+        lichKham: 5,
+        hoanThanh: 2,
+        daHuy: 2,
+        choTiepDon: 1,
+        daTiepDon: 1,
+      },
       vangMat: { tuSo: 1, mauSo: 4 },
     });
     expect(bodyOf(await get(RANGE, w.b)).boLoc.chiNhanhId).toBe(w.branchB);
@@ -137,11 +143,23 @@ describe('GET /admin/dashboard — quyền và phạm vi', () => {
     const w = await world();
     const all = bodyOf(await get(RANGE, w.toan));
     expect(all.boLoc.chiNhanhId).toBeNull();
-    expect(all.trongKhoang).toStrictEqual({ lichKham: 7, hoanThanh: 3 });
+    expect(all.trongKhoang).toStrictEqual({
+      lichKham: 7,
+      hoanThanh: 3,
+      daHuy: 3,
+      choTiepDon: 1,
+      daTiepDon: 1,
+    });
     const b = await get(`${RANGE}&chiNhanhId=${w.branchB}`, w.toan);
     expect(bodyOf(b)).toMatchObject({
       boLoc: { chiNhanhId: w.branchB },
-      trongKhoang: { lichKham: 2, hoanThanh: 1 },
+      trongKhoang: {
+        lichKham: 2,
+        hoanThanh: 1,
+        daHuy: 1,
+        choTiepDon: 0,
+        daTiepDon: 0,
+      },
       khungGio: { tuSo: 2, mauSo: 4 },
     });
     const missing = await get(`${RANGE}&chiNhanhId=999999999`, w.toan);
@@ -269,6 +287,9 @@ describe('GET /admin/dashboard — riêng tư', () => {
       'ngay',
       'lichKham',
       'hoanThanh',
+      'daHuy',
+      'choTiepDon',
+      'daTiepDon',
       'tuSo',
       'mauSo',
       'phanTram',
@@ -337,7 +358,13 @@ describe('GET /admin/dashboard — riêng tư', () => {
     expect(res.status).toBe(200);
     const body = bodyOf(res);
     expect(body).toMatchObject({
-      trongKhoang: { lichKham: 0, hoanThanh: 0 },
+      trongKhoang: {
+        lichKham: 0,
+        hoanThanh: 0,
+        daHuy: 0,
+        choTiepDon: 0,
+        daTiepDon: 0,
+      },
       vangMat: { tuSo: 0, mauSo: 0, phanTram: null },
       khungGio: { tuSo: 0, mauSo: 0, phanTram: null },
       tienCoc: { soKhoan: 0, tongTien: '0.00' },

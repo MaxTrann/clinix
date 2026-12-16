@@ -70,11 +70,14 @@ const METRIC_OPTIONS = [
 export function TrendChart({
   trend,
   initialMetric = 'tienKham',
+  badge,
   className = '',
 }: {
   trend: AdminDashboard['xuHuong'];
   /** Nút được chọn lúc đầu; mặc định "Tiền khám đã thu" như Figma */
   initialMetric?: TrendMetric;
+  /** Nhãn đứng đầu dòng chú thích khi biểu đồ vẽ khoảng KHÁC khoảng đã chọn (ví dụ "30 ngày gần nhất") */
+  badge?: string;
   /** Lớp đặt chỗ trong lưới của trang (ví dụ `lg:col-span-7`) */
   className?: string;
 }) {
@@ -98,7 +101,14 @@ export function TrendChart({
           <h2 id={titleId} className="text-sm font-semibold text-text-primary">
             {view.title}
           </h2>
-          <p className="mt-0.5 text-xs text-text-muted">{view.note(per)}</p>
+          <p className="mt-0.5 text-xs text-text-muted">
+            {badge && (
+              <span className="font-semibold text-brand-strong">
+                {badge} ·{' '}
+              </span>
+            )}
+            {view.note(per)}
+          </p>
         </div>
         <ToggleGroup
           label="Số liệu của biểu đồ"

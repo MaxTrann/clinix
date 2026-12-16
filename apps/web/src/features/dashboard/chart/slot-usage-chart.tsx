@@ -17,9 +17,12 @@ const TICKS = [0, 25, 50, 75, 100];
 
 export function SlotUsageChart({
   usage,
+  badge,
   className = '',
 }: {
   usage: AdminDashboard['khungGioTheoNgay'];
+  /** Nhãn đứng đầu dòng chú thích khi biểu đồ vẽ khoảng KHÁC khoảng đã chọn (ví dụ "30 ngày gần nhất") */
+  badge?: string;
   className?: string;
 }) {
   const titleId = useId();
@@ -55,6 +58,9 @@ export function SlotUsageChart({
           Tỷ lệ sử dụng khung giờ
         </h2>
         <p className="mt-0.5 text-xs text-text-muted">
+          {badge && (
+            <span className="font-semibold text-brand-strong">{badge} · </span>
+          )}
           Khung giờ đã đặt trên khung giờ đã phát ra theo lịch làm việc {per},
           trừ ca nghỉ phép đã duyệt.
         </p>

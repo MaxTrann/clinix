@@ -4,13 +4,16 @@ import { addDays } from '../../../shared/schedule/week';
 // không đọc đồng hồ, nên test chạy được ở mọi ngày. Ngày là chuỗi `YYYY-MM-DD`; cộng trừ ngày qua `shared/schedule/week` (UTC thuần, không lệch múi giờ máy).
 // URL là NGUỒN DUY NHẤT của bộ lọc (T11): tải lại hay quay lại trang không mất bộ lọc.
 
-export const DEFAULT_RANGE_DAYS = 30;
 export const MAX_RANGE_DAYS = 366;
+/** Khoảng chọn ngắn hơn chừng này ngày thì hai biểu đồ theo ngày quá ít điểm (16/12/2026). */
+export const SHORT_RANGE_DAYS = 7;
+/** Số ngày của nút "30 ngày", cũng là cửa sổ hai biểu đồ đó vẽ khi khoảng chọn ngắn. */
+export const CHART_WINDOW_DAYS = 30;
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const BRANCH_ID = /^[1-9]\d{0,18}$/;
 
-/** Bộ lọc đọc từ URL. `tuNgay`, `denNgay` là `null` khi URL không có (máy chủ tự dùng 30 ngày mặc định). */
+/** Bộ lọc đọc từ URL. `tuNgay`, `denNgay` là `null` khi URL không có (trang dùng `defaultRange`, tức hôm nay). */
 export interface DashboardFilter {
   tuNgay: string | null;
   denNgay: string | null;
@@ -100,42 +103,52 @@ export function filterToSearch(filter: DashboardFilter): URLSearchParams {
   return params;
 }
 
-/** Khoảng mặc định: 30 ngày kết thúc ở hôm nay, gồm cả hôm nay (khớp mặc định của API). */
+/** `days` ngày kết thúc ở `denNgay`, tính cả hai đầu. */
+export function lastDays(
+  denNgay: string,
+  days: number,
+): { tuNgay: string; denNgay: string } {
+  return { tuNgay: addDays(denNgay, -(days - 1)), denNgay };
+}
+
+/**
+ * Khoảng mặc định của TRANG là hôm nay (Đại chốt 16/12/2026, đổi Q7). API vẫn mặc định 30 ngày khi không nhận ngày nào, nên trang LUÔN gửi đủ hai ngày.
+ */
 export function defaultRange(today: string): {
   tuNgay: string;
   denNgay: string;
 } {
-  return { tuNgay: addDays(today, -(DEFAULT_RANGE_DAYS - 1)), denNgay: today };
+  return lastDays(today, 1);
 }
 
-/** Bốn nút chọn nhanh kỳ của Figma `507:2` (làm sớm mục "làm sau" của PLAN 6.5, quyết định của Trung 28/11/2026). Chỉ điền hai ô ngày. */
+/** Bốn nút chọn nhanh kỳ (16/12/2026: thêm "Hôm nay", bỏ "Năm nay"). Chỉ điền hai ô ngày. */
 export const PERIOD_PRESETS = [
+  { key: 'hom-nay', label: 'Hôm nay' },
   { key: '7-ngay', label: '7 ngày' },
   { key: '30-ngay', label: '30 ngày' },
   { key: 'thang-nay', label: 'Tháng này' },
-  { key: 'nam-nay', label: 'Năm nay' },
 ] as const;
 
 export type PeriodPreset = (typeof PERIOD_PRESETS)[number]['key'];
 
-/** Khoảng của một nút kỳ, luôn kết thúc ở hôm nay ("Năm nay" tối đa 366 ngày nên vẫn hợp lệ). */
+/** Khoảng của một nút kỳ, luôn kết thúc ở hôm nay. Ngày mùng 1, "Tháng này" trùng "Hôm nay": nút đứng trước ("Hôm nay") được tô sáng. */
 export function presetRange(
   preset: PeriodPreset,
   today: string,
 ): { tuNgay: string; denNgay: string } {
   switch (preset) {
-    case '7-ngay':
-      return { tuNgay: addDays(today, -6), denNgay: today };
-    case '30-ngay':
+    case 'hom-nay':
       return defaultRange(today);
+    case '7-ngay':
+      return lastDays(today, 7);
+    case '30-ngay':
+      return lastDays(today, CHART_WINDOW_DAYS);
     case 'thang-nay':
       return { tuNgay: `${today.slice(0, 8)}01`, denNgay: today };
-    case 'nam-nay':
-      return { tuNgay: `${today.slice(0, 5)}01-01`, denNgay: today };
   }
 }
 
-/** Nút kỳ đang khớp khoảng hiện tại (để tô sáng); URL không có ngày là khoảng mặc định 30 ngày. */
+/** Nút kỳ đang khớp khoảng hiện tại (để tô sáng); URL không có ngày là khoảng mặc định (hôm nay). */
 export function activePreset(
   range: { tuNgay: string; denNgay: string },
   today: string,

@@ -204,6 +204,9 @@ export class AdminDashboardService {
       trongKhoang: {
         lichKham: result.trongKhoang.lichKham,
         hoanThanh: result.trongKhoang.hoanThanh,
+        daHuy: result.trongKhoang.daHuy,
+        choTiepDon: result.trongKhoang.choTiepDon,
+        daTiepDon: result.trongKhoang.daTiepDon,
       },
       vangMat: toRatio(result.trongKhoang.vangMat, result.trongKhoang.coKetQua),
       khungGio: toRatio(result.slots.daDat, result.slots.phatRa),
@@ -228,8 +231,10 @@ export class AdminDashboardService {
         rutTien: scope.kind === 'ToanHeThong' ? result.pending.rutTien : null,
       },
       // A1 (MH2): khung giờ đã phát ra và số chờ duyệt KHÔNG tính là "có dữ liệu" (chúng có mà không cần lịch hay giao dịch nào trong khoảng)
+      // Khoảng chỉ có lịch đã huỷ vẫn là "có dữ liệu", nếu không trang báo trống trong khi thẻ "Đã hủy" khác 0 (16/12/2026)
       coDuLieu:
         result.trongKhoang.lichKham > 0 ||
+        result.trongKhoang.daHuy > 0 ||
         xuHuong.diem.some((point) => point.soLuong > 0) ||
         result.tienCoc.soKhoan > 0 ||
         fees.soKhoan > 0 ||

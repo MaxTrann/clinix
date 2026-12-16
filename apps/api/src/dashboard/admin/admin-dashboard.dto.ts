@@ -33,7 +33,17 @@ export interface AdminDashboard {
   capNhatLuc: string;
   /** Hôm nay theo giờ Việt Nam: KHÔNG theo bộ lọc ngày, CÓ theo chi nhánh (Q4) */
   homNay: { ngay: string; lichKham: number; hoanThanh: number };
-  trongKhoang: { lichKham: number; hoanThanh: number };
+  /**
+   * Lịch theo NGÀY KHÁM trong khoảng. `lichKham` = đã xác nhận + đã tiếp đón + hoàn thành + vắng mặt; `daHuy` đếm riêng, không nằm trong `lichKham`;
+   * `choTiepDon` là lịch đã xác nhận chưa tiếp đón; `daTiepDon` là lịch đã tiếp đón chưa hoàn thành (16/12/2026)
+   */
+  trongKhoang: {
+    lichKham: number;
+    hoanThanh: number;
+    daHuy: number;
+    choTiepDon: number;
+    daTiepDon: number;
+  };
   /** Vắng mặt trên lịch đã có kết quả (Q1) */
   vangMat: Ratio;
   /** Khung đã đặt trên khung đã phát ra, trừ nghỉ phép đã duyệt (Q2) */
@@ -57,7 +67,7 @@ export interface AdminDashboard {
     thayDoiChiNhanh: number;
     rutTien: number | null;
   };
-  /** `false` khi trong khoảng không có lịch khám, lịch đặt mới, khoản tiền khám (gồm cọc) hay khoản hoàn nào (A1, MH2) */
+  /** `false` khi trong khoảng không có lịch khám, lịch đã huỷ, lịch đặt mới, khoản tiền khám (gồm cọc) hay khoản hoàn nào (A1, MH2) */
   coDuLieu: boolean;
 }
 

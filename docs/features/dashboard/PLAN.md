@@ -230,7 +230,7 @@ Cột "Nguyên văn" chép từ 2.4 (Phụ lục A). "Hiện trạng" là kết 
 | **Q4** | "Trong ngày" hiểu thế nào? | Theo đề xuất: **thẻ Hôm nay và tổng trong khoảng** | 5.6 (3) |
 | **Q5** | Biểu đồ xu hướng đếm gì? | Theo đề xuất: **lịch đặt mới theo ngày đặt, bỏ dòng do đổi lịch, gồm lịch đã huỷ hay hết hạn; cột theo ngày khi khoảng tối đa 62 ngày, theo tuần khi dài hơn** | 5.6 (6) |
 | **Q6** | Chi nhánh thấy gì ở "chờ duyệt"? | Theo đề xuất: **ba loại xem được, ẩn rút tiền**; đếm mọi yêu cầu đang chờ, không theo bộ lọc ngày | 5.6 (7) |
-| **Q7** | Bộ lọc thời gian? | Theo đề xuất: **mặc định 30 ngày tính cả hôm nay, gồm hai đầu, tối đa 366 ngày, cho ngày tương lai** | 5.5 |
+| **Q7** | Bộ lọc thời gian? | Theo đề xuất: **mặc định 30 ngày tính cả hôm nay, gồm hai đầu, tối đa 366 ngày, cho ngày tương lai**. **Đổi ngày 16/12/2026 (Đại chốt; Trung đồng ý theo lời Đại):** trang Tổng quan Quản trị viên mở ở **"Hôm nay"**; API giữ mặc định 30 ngày khi không nhận ngày nào | 5.5, 5.11 |
 | **Q8** | Vẽ biểu đồ bằng gì? | Theo đề xuất: **SVG hay CSS tự vẽ, không thêm thư viện**, kèm bảng số | 5.11 |
 | **Q9** | Lễ tân có dashboard không? | **KHÁC đề xuất: có bản rút gọn** (đề xuất là không làm) | L2; B3, F3 |
 | **Q10** | Chỉ mục? | Theo đề xuất: **đo trước, không đạt thì nêu đúng cột và hỏi** | 5.10, 5.14 |
@@ -372,6 +372,7 @@ Không bảng, không cột, không migration, không entity mới. Câu truy v�
 
 - `tuNgay`, `denNgay`: ngày lịch `YYYY-MM-DD` theo giờ Việt Nam, **gồm hai đầu**. Cột `DATETIME` lọc nửa mở `[tuNgay 00:00:00, ngày kế của denNgay 00:00:00)`; cột `DATE` (`lich_lam_viec.ngay`) lọc `>= tuNgay AND <= denNgay`.
 - Không gửi: `denNgay` = hôm nay, `tuNgay` = hôm nay trừ 29 ngày.
+- Web Quản trị viên (16/12/2026): URL không có ngày thì trang gửi `tuNgay = denNgay = hôm nay`, nên mặc định 30 ngày ở trên chỉ còn cho lời gọi không gửi ngày.
 - Chỉ gửi một đầu, hoặc `denNgay` trước `tuNgay` ⇒ 400 `KHOANG_NGAY_KHONG_HOP_LE`. Quá **366** ngày (tính cả hai đầu) ⇒ 400 `KHOANG_NGAY_QUA_DAI`. Ngày không có thật ⇒ 400 `NGAY_KHONG_HOP_LE`.
 - Ngày tương lai được phép (khung giờ sắp tới và lịch đã đặt trước).
 - Cấm bọc cột bằng `DATE(...)` trong `WHERE`; không dùng `NOW()`.
@@ -401,6 +402,8 @@ WHERE llv.ngay >= :tuNgay AND llv.ngay <= :denNgay [AND llv.chi_nhanh_id = :cn]
 
 **(3) Lịch khám và ca hoàn thành (Q4).** "Lịch khám" = lịch theo `thoi_gian` có `trang_thai` trong (`DaXacNhan`, `DaTiepDon`, `HoanThanh`, `VangMat`). "Ca hoàn thành" = `HoanThanh` trong tập đó. Hai bộ số: **Hôm nay** (`thoi_gian` trong ngày hôm nay, **không** theo bộ lọc ngày, **có** theo chi nhánh) và **Trong khoảng**.
 
+**Bổ sung 16/12/2026:** bộ số **Trong khoảng** thêm ba số, cùng theo ngày khám và cùng chi nhánh: `daHuy` (`DaHuy`, gồm cả lịch hết hạn giữ chỗ), `choTiepDon` (`DaXacNhan`), `daTiepDon` (`DaTiepDon`). `DaHuy` **không** vào "lịch khám". Thẻ "Lịch hẹn" của Quản trị viên = `lichKham + daHuy`, tức năm nhóm Chờ tiếp đón, Đã tiếp đón, Hoàn thành, Vắng mặt, Đã hủy; `ChoThanhToan` (chưa chốt) và `DaDoiLich` (lịch cũ, lịch mới đã được đếm) không tính. Đếm trong chính câu đếm lịch sẵn có, không thêm câu.
+
 **(4) Cọc (Q3).** `giao_dich_thanh_toan` có `loai = 'ThanhToanLichHen'`, `phuong_thuc = 'Vi'`, `trang_thai = 'ThanhCong'`, `so_tien > 0`, `thoi_diem_tao` trong khoảng: **số khoản** và **tổng tiền** (VND). Loại: dòng 0đ, tiền mặt tại quầy, nạp ví. `[kn]` theo chi nhánh của lịch gốc (`giao_dich_thanh_toan.lich_hen_id`). Lịch bị huỷ vẫn tính vì tiền đã thu (hoàn đếm riêng).
 
 **(5) Đã hoàn và khoản đang lỗi (Q3; T7).** Đã hoàn: `lich_su_hoan_tien.trang_thai = 'ThanhCong'` (cả `TuDong` và `DacBiet`), `thoi_diem` trong khoảng: số khoản và tổng tiền **đã vào ví**. Khoản đang lỗi: số khoản thanh toán có dòng hoàn mới nhất là `ThatBai`, **tại thời điểm xem** (không theo bộ lọc ngày), có theo chi nhánh:
@@ -424,7 +427,7 @@ WHERE h.trang_thai = 'ThatBai' AND NOT EXISTS (SELECT 1 FROM lich_su_hoan_tien s
 | Thay đổi chi nhánh | `yeu_cau_thay_doi_chi_nhanh` | `chi_nhanh_id` | có | có (ghi chú "Quản trị viên Toàn hệ thống duyệt") | `/admin/thong-tin-phong-kham?tab=chi-nhanh` (phương án lùi ở T10) |
 | Rút tiền | `yeu_cau_rut_tien` | không có | có (MH1) | **ẩn** (`null`) | `/admin/yeu-cau-rut-tien` |
 
-**(8) Không có dữ liệu (A1; MH2).** `coDuLieu = false` khi trong khoảng: không lịch nào theo `thoi_gian`, không điểm xu hướng nào lớn hơn 0, không khoản cọc, không khoản hoàn.
+**(8) Không có dữ liệu (A1; MH2).** `coDuLieu = false` khi trong khoảng: không lịch nào theo `thoi_gian` (lịch đã huỷ cũng tính là có dữ liệu, 16/12/2026), không điểm xu hướng nào lớn hơn 0, không khoản cọc, không khoản hoàn.
 
 **(9) Bổ sung B4 (02/12/2026; Q23 đến Q25, mở một phần L10).** (a) **Tiền khám đã thu** = Σ `giao_dich_thanh_toan.so_tien` có `loai = 'ThanhToanLichHen'`, `trang_thai = 'ThanhCong'`, `so_tien > 0`, MỌI phương thức (ví và `TienMatTaiQuay`), `thoi_diem_tao` trong `[tu, denKe)`; chi nhánh của lịch gốc (MH6); KHÔNG trừ hoàn; tách riêng phần tiền mặt. Tổng của khoảng cộng các ngày bằng số nguyên xu (`addMoney`). (b) **Lượt khám hoàn thành theo ngày**: lịch `HoanThanh` theo `thoi_gian` (cùng tập với thẻ). (c) **Dịch vụ dùng nhiều**: nhóm theo `lich_hen.dich_vu_kham_id` (dịch vụ đã lưu lúc đặt), theo lượt khám (b) hay theo tiền (a), tối đa 6, hoà theo tên rồi id. (d) **Khung giờ theo ngày**: đúng câu Q2 thêm ngày của ca vào nhóm; điểm tuần cộng tử, mẫu rồi mới tính phần trăm; cộng mọi điểm bằng thẻ tổng. Mọi chuỗi dùng chung một cách chia điểm (`trendBuckets`, Q5, T8). `coDuLieu` thêm điều kiện "có khoản tiền khám".
 
@@ -437,7 +440,7 @@ WHERE h.trang_thai = 'ThatBai' AND NOT EXISTS (SELECT 1 FROM lich_su_hoan_tien s
   "boLoc": { "tuNgay": "2026-12-01", "denNgay": "2026-12-07", "chiNhanhId": null },
   "capNhatLuc": "2026-12-04T03:00:00.000Z",
   "homNay": { "ngay": "2026-12-04", "lichKham": 3, "hoanThanh": 1 },
-  "trongKhoang": { "lichKham": 7, "hoanThanh": 3 },
+  "trongKhoang": { "lichKham": 7, "hoanThanh": 3, "daHuy": 3, "choTiepDon": 1, "daTiepDon": 1 },
   "vangMat": { "tuSo": 2, "mauSo": 6, "phanTram": 33.3 },
   "khungGio": { "tuSo": 7, "mauSo": 12, "phanTram": 58.3 },
   "tienCoc": { "soKhoan": 6, "tongTien": "710000.00" },
@@ -448,7 +451,7 @@ WHERE h.trang_thai = 'ThatBai' AND NOT EXISTS (SELECT 1 FROM lich_su_hoan_tien s
 }
 ```
 
-(`diem` thật có đủ bảy phần tử.) Chi nhánh: `boLoc.chiNhanhId` là chi nhánh được gán, `choDuyet.rutTien = null`.
+(`diem` thật có đủ bảy phần tử.) Chi nhánh: `boLoc.chiNhanhId` là chi nhánh được gán, `choDuyet.rutTien = null`. **16/12/2026:** `trongKhoang` thêm `daHuy`, `choTiepDon`, `daTiepDon` (số, định nghĩa ở 5.6 (3)); không thêm khoá cấp cao.
 
 **`GET /reception/dashboard`** (B3) · không query. `{ "ngay", "chiNhanh": { "id", "ten" }, "lichKham", "choTiepDon", "daTiepDon", "hoanThanh", "vangMat", "yeuCauDoiLichChoDuyet" }` với `lichKham = choTiepDon + daTiepDon + hoanThanh + vangMat` (`choTiepDon` là `DaXacNhan`).
 
@@ -490,10 +493,20 @@ Không bảng tổng hợp, không bộ nhớ đệm ở bản đầu. Khoảng 
 
 ### 5.11 Giao diện Quản trị viên (F1, F2)
 
-> **Cập nhật 02/12/2026 (quyết định của Trung, cần báo Đại; dòng 02/12/2026 ở TRACKING):** trang bám Figma `507:2` và Make. Bỏ ba thẻ "Lịch khám trong kỳ", "Lịch khám hôm nay", "Ca hoàn thành hôm nay" và khối "Hôm nay" (số vẫn có trong API: `trongKhoang.lichKham`, `homNay`); còn sáu thẻ: hàng 1 tiền khám, lượt hoàn thành, vắng mặt, khung giờ; hàng 2 cọc, đã hoàn. Biểu đồ là ĐƯỜNG SVG tự vẽ, hai nút "Tiền khám đã thu", "Số lượt khám"; bỏ chuỗi "Lịch đặt mới" (Q5: `xuHuong.diem[].soLuong` vẫn trả nhưng không hiện). Bỏ nút "Xem bảng số" ở cả hai biểu đồ; bảng số vẫn có nhưng chỉ cho trình đọc màn hình (`sr-only`, DBD-02). Các gạch đầu dòng dưới đây khác phần này thì theo phần này.
+> **Cập nhật 02/12/2026 (quyết định của Trung, cần báo Đại; dòng 02/12/2026 ở TRACKING):** trang bám Figma `507:2` và Make. Bỏ ba thẻ "Lịch khám trong kỳ", "Lịch khám hôm nay", "Ca hoàn thành hôm nay" và khối "Hôm nay" (số vẫn có trong API: `trongKhoang.lichKham`, `homNay`); còn sáu thẻ: hàng 1 tiền khám, lượt hoàn thành, vắng mặt, khung giờ; hàng 2 cọc, đã hoàn *(số thẻ, tên thẻ và nút kỳ đã đổi ngày 16/12/2026, xem ghi chú ngay dưới)*. Biểu đồ là ĐƯỜNG SVG tự vẽ, hai nút "Tiền khám đã thu", "Số lượt khám"; bỏ chuỗi "Lịch đặt mới" (Q5: `xuHuong.diem[].soLuong` vẫn trả nhưng không hiện). Bỏ nút "Xem bảng số" ở cả hai biểu đồ; bảng số vẫn có nhưng chỉ cho trình đọc màn hình (`sr-only`, DBD-02). Các gạch đầu dòng dưới đây khác phần này thì theo phần này.
+
+> **Cập nhật 16/12/2026 (Đại chốt sau khi xem phác thảo trước và sau; Trung đồng ý theo lời Đại). Phần nào khác ghi chú 02/12 hay các gạch đầu dòng thì theo phần này.**
+> - **Nút kỳ:** "Hôm nay" (mặc định khi mở trang), "7 ngày", "30 ngày", "Tháng này"; bỏ "Năm nay". Ô chọn khoảng ngày và URL giữ như cũ (T11).
+> - **Hàng 1, bốn thẻ theo ngày khám:** "Lịch hẹn hôm nay" hay "trong kỳ" (năm nhóm ở 5.6 (3); dòng phụ "Chờ tiếp đón X · Đã tiếp đón Y"), "Đã hoàn thành" ("trên N lịch"), "Đã hủy", "Vắng mặt" (số ca; dòng phụ "Tỷ lệ … (a/b lịch đã có kết quả)", định nghĩa Q1 không đổi).
+> - **Hàng 2, ba thẻ tiền:** "Tổng tiền đã thu" ("Trong đó cọc qua ví … · chưa trừ hoàn"), "Thu tại quầy" (số lượt), "Đã hoàn vào ví" (số khoản, thêm số khoản đang lỗi khi lớn hơn 0).
+> - **Bỏ** thẻ "Tiền cọc thu trong kỳ" và thẻ "Tỷ lệ sử dụng khung giờ" (biểu đồ cùng tên vẫn còn; `khungGio` vẫn trong API).
+> - **Biểu đồ tròn** đổi thành "Tình trạng lịch hẹn": Hoàn thành, Đã tiếp đón, Chờ tiếp đón, Đã hủy, Vắng mặt; ghi **số ca**, tổng bằng thẻ "Lịch hẹn".
+> - **Khoảng chọn dưới 7 ngày:** biểu đồ xu hướng và khung giờ vẽ 30 ngày kết thúc ở ngày cuối đã chọn, nhãn "30 ngày gần nhất" (thêm "tính đến dd/mm/yyyy" khi ngày đó không phải hôm nay). Web gọi thêm cùng endpoint; lần gọi này lỗi thì hai biểu đồ vẽ theo khoảng đã chọn kèm một câu báo và "Thử lại", phần còn lại không đổi; "Tải lại" gọi cả hai; khoảng từ 7 ngày không gọi thêm.
+> - Ghi "Đã tiếp đón", **không** ghi "Chờ khám" (bệnh nhân có thể đang được khám). "Dịch vụ được sử dụng nhiều" và "Việc cần xử lý" giữ nguyên.
+> - **Số cột** (đo trên app thật): hàng 1 một cột, từ 640 px hai cột, từ 1280 px bốn cột. Hàng 2 một cột dưới 1024 px, hai cột đến 1279 px, ba cột từ 1280 px: ba cột sớm hơn thì số tiền dài tràn khỏi thẻ.
 
 - Tiêu đề "Tổng quan"; dòng phạm vi (Chi nhánh: tên chi nhánh).
-- **Bộ lọc:** "Từ ngày", "Đến ngày" (`input type="date"`), "Chi nhánh" chỉ khi Toàn hệ thống (mặc định "Tất cả chi nhánh"), nút "Áp dụng" và "Tải lại". Kiểm tại chỗ trước khi gọi (thiếu, đảo ngược, quá 366 ngày). Giá trị ở URL (T11). Chi nhánh: **không** gửi `chiNhanhId`. *(Đã làm ở F1, 28/11/2026: hai ô ngày dùng `DateField` dùng chung, dd/mm/yyyy, vì luật UX1-61 cấm `input type="date"` ngoài nó; thêm bốn nút kỳ "7 ngày", "30 ngày", "Tháng này", "Năm nay" của Figma `507:2`, làm sớm mục "làm sau" ở 6.5 theo quyết định của Trung; bố cục bám Figma `507:2`, nội dung theo hợp đồng 5.7, khác Figma ghi ở TRACKING.)*
+- **Bộ lọc:** "Từ ngày", "Đến ngày" (`input type="date"`), "Chi nhánh" chỉ khi Toàn hệ thống (mặc định "Tất cả chi nhánh"), nút "Áp dụng" và "Tải lại". Kiểm tại chỗ trước khi gọi (thiếu, đảo ngược, quá 366 ngày). Giá trị ở URL (T11). Chi nhánh: **không** gửi `chiNhanhId`. *(Đã làm ở F1, 28/11/2026: hai ô ngày dùng `DateField` dùng chung, dd/mm/yyyy, vì luật UX1-61 cấm `input type="date"` ngoài nó; thêm bốn nút kỳ "7 ngày", "30 ngày", "Tháng này", "Năm nay" của Figma `507:2` (16/12/2026 đổi thành "Hôm nay", "7 ngày", "30 ngày", "Tháng này"), làm sớm mục "làm sau" ở 6.5 theo quyết định của Trung; bố cục bám Figma `507:2`, nội dung theo hợp đồng 5.7, khác Figma ghi ở TRACKING.)*
 - **Khối "Hôm nay":** hai thẻ (lịch khám, ca hoàn thành).
 - **Khối "Trong khoảng đã chọn":** thẻ lịch khám, ca hoàn thành, tỉ lệ vắng mặt, tỉ lệ sử dụng khung giờ (phần trăm lớn, dòng "x trên y"; mẫu 0 hiện "—" và "Chưa đủ dữ liệu"), cọc (tổng, số khoản), đã hoàn (tổng, số khoản, số khoản đang lỗi). Thẻ là danh sách có tiêu đề để trình đọc màn hình đọc được.
 - **Biểu đồ "Xu hướng đăng ký khám" (F2):** cột bằng SVG co theo khung, trục ghi ngày hay tuần, số lớn nhất ở trục; `role="img"` kèm tên tóm tắt (tổng số, ngày cao nhất); **bảng số** cùng dữ liệu mở bằng nút "Xem bảng số" (bàn phím tới được). Mọi giá trị bằng 0: không chia cho 0, hiện trục và thông báo. Không chỉ dùng màu để phân biệt.
@@ -922,9 +935,9 @@ Yêu cầu: đổi lịch chờ duyệt cho L5, L10, N1 và một yêu cầu t�
 
 | Mã | Kịch bản | Kết quả mong đợi |
 |---|---|---|
-| DWB-01 | mở `/admin` | "Tổng quan"; một lời gọi với khoảng mặc định; mục thanh bên sáng |
+| DWB-01 | mở `/admin` | "Tổng quan"; khoảng mặc định là hôm nay (16/12/2026), gửi đủ hai ngày; mục thanh bên sáng |
 | DWB-02 | đang tải; 500; mất mạng; quá giờ; bấm "Thử lại" | trạng thái đúng; gọi lại |
-| DWB-03 | `coDuLieu` `false` | thông báo A1; số 0 và "—"; khối chờ duyệt còn |
+| DWB-03 | `coDuLieu` `false` | thông báo A1; số 0 và "Chưa đủ dữ liệu"; khối chờ duyệt còn |
 | DWB-04 | đổi ngày rồi "Áp dụng"; thiếu, đảo, quá 366 ngày | gọi đúng tham số; lỗi tại chỗ, không gọi |
 | DWB-05 | Toàn hệ thống và Chi nhánh | ô chi nhánh chỉ ở Toàn hệ thống; Chi nhánh không gửi `chiNhanhId` |
 | DWB-06 | thẻ số với `phanTram` có và `null`; tiền lớn | hiện đúng số máy chủ trả, "x trên y", "—"; định dạng VND |
@@ -933,6 +946,15 @@ Yêu cầu: đổi lịch chờ duyệt cho L5, L10, N1 và một yêu cầu t�
 | DWB-09 | 404 chi nhánh; 403 | thông báo và đường về; trang không đủ quyền |
 | DWB-10 | mở URL có tham số; tải lại | bộ lọc khôi phục từ URL; tham số hỏng thì dùng mặc định |
 | DWB-11 | bấm liên kết thay đổi chi nhánh | trang Thông tin phòng khám mở tab Chi nhánh; mở không tham số vẫn ở tab chung. Nếu dùng phương án lùi (T10): chỉ khẳng định liên kết tới trang, không tham số |
+| DWB-21 | mở trang không tham số; các nút kỳ (16/12/2026) | "Hôm nay" sáng; bốn nút, không còn "Năm nay" |
+| DWB-22 | bảy thẻ số từ phản hồi API | đúng tên, thứ tự và số; khoản hoàn đang lỗi vẫn hiện |
+| DWB-23 | "Tình trạng lịch hẹn" | năm nhóm ghi số ca, tổng bằng thẻ "Lịch hẹn"; không có "Chờ khám" |
+| DWB-24 | đổi kỳ; biên 6 và 7 ngày | chỉ khoảng dưới 7 ngày mới gọi thêm 30 ngày |
+| DWB-25 | khoảng ngắn đã qua, có lọc chi nhánh | lần gọi phụ là 30 ngày kết thúc ở ngày cuối, cùng chi nhánh; nhãn ghi rõ; thẻ giữ khoảng đã chọn |
+| DWB-26 | lần gọi phụ lỗi; "Thử lại"; "Tải lại" | phần còn lại nguyên vẹn, có câu báo; "Thử lại" chỉ gọi lần phụ; "Tải lại" gọi cả hai |
+| DWB-27 | đang chờ lần phụ; đổi bộ lọc rồi phản hồi muộn mới về | chưa vẽ hai biểu đồ; phản hồi muộn không đè |
+
+**API, thêm 16/12/2026** (int-spec trên D0): DTH-01 ba số `daHuy`, `choTiepDon`, `daTiepDon` đúng theo chi nhánh, lịch chờ thanh toán và đã đổi lịch không vào số nào; DTH-02 biên 00:00:00 ngày đầu, 23:59:59 ngày cuối, ngày liền trước và liền sau; DTH-03 khoảng chỉ có lịch đã huỷ thì `coDuLieu = true`, chi nhánh khác không thấy.
 
 ### 7.7 Biểu đồ (DBD) — F2
 

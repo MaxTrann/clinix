@@ -51,7 +51,17 @@ export interface AdminDashboard {
   boLoc: { tuNgay: string; denNgay: string; chiNhanhId: string | null };
   capNhatLuc: string;
   homNay: { ngay: string; lichKham: number; hoanThanh: number };
-  trongKhoang: { lichKham: number; hoanThanh: number };
+  /**
+   * Theo ngày khám. `lichKham` = đã xác nhận + đã tiếp đón + hoàn thành + vắng mặt; `daHuy` đếm riêng; `choTiepDon` là đã xác nhận chưa tiếp đón;
+   * `daTiepDon` là đã tiếp đón chưa hoàn thành (16/12/2026)
+   */
+  trongKhoang: {
+    lichKham: number;
+    hoanThanh: number;
+    daHuy: number;
+    choTiepDon: number;
+    daTiepDon: number;
+  };
   vangMat: Ratio;
   khungGio: Ratio;
   tienCoc: MoneyTotal;
@@ -71,6 +81,11 @@ export interface AdminDashboard {
   };
   coDuLieu: boolean;
 }
+
+/** Số "Lịch hẹn" của khoảng: lịch khám cộng lịch đã huỷ. Thẻ số và biểu đồ tròn cùng dùng hàm này nên không lệch nhau. */
+export const appointmentTotal = (
+  counts: AdminDashboard['trongKhoang'],
+): number => counts.lichKham + counts.daHuy;
 
 export interface BranchOption {
   chiNhanhId: string;
@@ -96,6 +111,11 @@ function isAdminDashboard(value: unknown): value is AdminDashboard {
   ];
   return (
     keys.every((key) => isRecord(value[key])) &&
+    // API cũ chưa có ba số này thì thẻ sẽ hiện "NaN": coi là khác hình dạng
+    ['daHuy', 'choTiepDon', 'daTiepDon'].every(
+      (key) =>
+        typeof (value.trongKhoang as Record<string, unknown>)[key] === 'number',
+    ) &&
     // Biểu đồ (F2, F6) và khối dịch vụ duyệt các mảng này: thiếu mảng thì báo lỗi thay vì làm vỡ trang
     isRecord(value.xuHuong) &&
     Array.isArray(value.xuHuong.diem) &&
@@ -108,7 +128,7 @@ function isAdminDashboard(value: unknown): value is AdminDashboard {
   );
 }
 
-/** Tổng quan theo bộ lọc. Không gửi ngày khi URL không có: máy chủ dùng 30 ngày kết thúc ở hôm nay theo đồng hồ của máy chủ. */
+/** Tổng quan theo bộ lọc. Ngày `null` thì không gửi (API tự dùng 30 ngày); trang Tổng quan luôn truyền đủ hai ngày, mặc định là hôm nay. */
 export async function getAdminDashboard(
   filter: DashboardFilter,
   signal: AbortSignal,
