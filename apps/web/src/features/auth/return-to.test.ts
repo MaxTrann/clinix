@@ -15,6 +15,31 @@ const PATIENT_HOME = '/';
 const BOOKING_URL = '/dat-lich/thong-tin?khungGioId=5';
 
 describe('booking F3 — safeReturnPath và returnPathFor', () => {
+  it('WVI-R01 [đề xuất] quay lại Ví sau đăng nhập, giữ query/hash và chỉ nhận đúng trang của Bệnh nhân', () => {
+    const wallet = '/benh-nhan/vi-cua-toi';
+    for (const from of [
+      wallet,
+      `${wallet}?tab=rut-tien#chi-tiet`,
+      `${wallet}/`,
+      '/BENH-NHAN/VI-CUA-TOI',
+    ]) {
+      expect(returnPathFor('BenhNhan', { from })).toBe(from);
+    }
+    for (const from of [
+      `${wallet}-gia`,
+      `${wallet}/khong-ton-tai`,
+      `${wallet}/../../admin`,
+      '//evil.com/benh-nhan/vi-cua-toi',
+      '/admin',
+    ])
+      expect(returnPathFor('BenhNhan', { from })).toBe(PATIENT_HOME);
+    for (const vaiTro of ['BacSi', 'LeTan', 'QuanTriVien'] as VaiTro[]) {
+      expect(returnPathFor(vaiTro, { from: wallet })).toBe(
+        ROLE_HOME_PATHS[vaiTro],
+      );
+    }
+  });
+
   it('BRT-01 nhận đường dẫn nội bộ đúng nguyên văn (kể cả query và hash) và đúng gốc /dat-lich', () => {
     expect(safeReturnPath(BOOKING_URL)).toBe(BOOKING_URL);
     expect(safeReturnPath('/dat-lich/thong-tin?khungGioId=5#x')).toBe(

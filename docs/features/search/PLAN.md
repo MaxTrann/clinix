@@ -407,7 +407,7 @@ Mọi truy vấn đếm (`soBacSi`, con số trang chủ, `giaKhamTu`) dùng **c
 - `PublicLayout` = `PublicHeader` + `<Outlet />` + `PublicFooter`, có `errorElement` riêng `[đề xuất]`. `router/routes.tsx`: bọc trang chủ và mọi trang công khai của module bằng `PublicLayout`;
   trang auth (`AUTH_PAGE_ROUTES`) và khu vai trò **giữ nguyên** (không có header công khai — Figma auth không có) — KC-06.
 - Mục điều hướng là dữ liệu `{ label, to? }` khai ở lớp `router/` (`router/public-nav.ts` `[đề xuất]`, cùng nếp patient Q21d): module sau (bài viết, liên hệ) chỉ đặt `to`, không sửa `features/search/`.
-- Trạng thái đăng nhập: `useAuth()`; đăng xuất dùng `useLogout()` của auth F5 (chưa merge thì gọi `logout()` trực tiếp rồi đổi sau); người đã đăng nhập vào `/` **không** bị chuyển đi (giữ hành vi `HomePage` hiện tại — KC-03).
+- Trạng thái đăng nhập: `useAuth()`; đăng xuất dùng `useLogout()` của auth F5 (chưa merge thì gọi `logout()` trực tiếp rồi đổi sau); Bệnh nhân và khách mở `/` vẫn xem Trang chủ (KC-03). **Đại chốt 16/12/2026:** Admin (cả hai phạm vi), Bác sĩ, Lễ tân mở `/` được chuyển bằng `replace` về Tổng quan đúng vai trò; chờ khôi phục phiên trước khi chọn đích. Các trang công khai khác vẫn được xem. Logo trong portal nhân sự và nút về trang chính trên màn lỗi dùng cùng đích Tổng quan; Bệnh nhân/khách giữ Trang chủ.
 - "Chi nhánh đang chọn" (Q6, Q7): khởi tạo **một lần** khi `PublicLayout` gắn — đọc kho lưu; chưa có ⇒ tải danh sách chi nhánh; có ≥ 1 chi nhánh đủ toạ độ và trình duyệt có Geolocation ⇒ xin vị trí
   (`timeout` 10 s, `maximumAge` 10 phút `[đề xuất]`) ⇒ `nearestBranch` (hàm thuần) ⇒ lưu `nguon: 'DinhVi'`; từ chối/lỗi/không có ⇒ lưu "Toàn quốc". Bộ lọc chi nhánh của trang TCCN ghi vào kho chung;
   bộ lọc chi nhánh của TCBS chỉ **khởi tạo** từ kho chung (Q7d). **`[đề xuất]` Từ 14/12/2026** bộ lọc, ngày khám và trang của ba trang danh sách bác sĩ nằm trên URL: `chiNhanhId` vắng = đi theo kho chung, `chiNhanhId=tat-ca` = người dùng chủ động chọn "Tất cả chi nhánh", `ngay` chỉ nhận dải 7 ngày; đổi ở đó vẫn không ghi ngược kho chung (TRACKING mục 18).
@@ -652,7 +652,7 @@ Loại: **U** = unit, **I** = tích hợp MySQL thật (`*.int-spec.ts`), **E** 
 |---|---|---|---|---|
 | KC-01 | Header: thứ tự mục như Figma; mục đang mở có `aria-current="page"`; mục chưa có trang là nút vô hiệu "Chưa được triển khai" | Đúng `[Q19c]` | Khung | C |
 | KC-02 | Khách vãng lai: "Đăng nhập" ⇒ `/dang-nhap`. Đã đăng nhập: nút họ tên ⇒ "Trang của tôi" (`homePathFor`) và "Đăng xuất" (qua `useLogout()` của auth F5, hoặc `logout()` khi F5 chưa merge; gọi một lần, không hỏi) | Đúng `[Q19b]` | Khung; auth G5 | C |
-| KC-03 | Người đã đăng nhập mở `/` | Không bị chuyển đi (giữ hành vi `HomePage` cũ) | Khung; TCCN tác nhân Bệnh nhân | C |
+| KC-03 | Bệnh nhân đã đăng nhập mở `/` | Vẫn xem Trang chủ; nhân sự về Tổng quan theo quyết định 16/12/2026 (RHN-01…06 [đề xuất]) | Khung; TCCN tác nhân Bệnh nhân | C |
 | KC-04 | Nút "Đặt lịch khám" | Mở luồng chọn nhóm dịch vụ (TCBS b1) `[Q19d]` | TCBS b1 | C |
 | KC-05 | Chân trang: liên hệ từ `/public/clinic-info` (trường `null` ⇒ ẩn dòng), danh sách chuyên khoa từ API, giờ của chi nhánh đang chọn / ẩn khi "Toàn quốc"; API lỗi ⇒ chân trang vẫn hiện phần tĩnh | Đúng `[Q19e]` | Khung | C |
 | KC-06 | Trang auth (`/dang-nhap`…), `/admin`, `/benh-nhan`, `/le-tan`, `/bac-si-portal` | **Không** có header/footer công khai; hành vi cũ giữ nguyên (`routes.test.tsx` vẫn xanh) | Ràng buộc nhóm 03/11/2026 | C |

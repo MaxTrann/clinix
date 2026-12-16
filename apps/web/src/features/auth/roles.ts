@@ -21,6 +21,15 @@ export const ROLE_LABELS: Record<VaiTro, string> = {
   QuanTriVien: 'Quản trị viên',
 };
 
+// 16/12/2026: logo và nút thoát màn lỗi của nhân sự về Tổng quan; Bệnh nhân/khách về Trang chủ công khai.
+export function homeDestinationFor(vaiTro?: VaiTro) {
+  const staff = vaiTro !== undefined && vaiTro !== 'BenhNhan';
+  return {
+    to: staff ? ROLE_HOME_PATHS[vaiTro] : '/',
+    label: staff ? 'Về Tổng quan' : 'Về trang chủ',
+  };
+}
+
 export function homePathFor(vaiTro: VaiTro): string {
   return ROLE_HOME_PATHS[vaiTro];
 }

@@ -103,6 +103,22 @@ afterEach(() => {
 });
 
 describe('booking F3 — quay lại đúng URL sau đăng nhập', () => {
+  it('WVI-R02 [đề xuất] khách mở Ví rồi đăng nhập trở lại đúng Ví, giữ query/hash', async () => {
+    const wallet = '/benh-nhan/vi-cua-toi?tab=rut-tien#chi-tiet';
+    const router = renderAt({ initialEntries: ['/', wallet], initialIndex: 1 });
+    await screen.findByRole('heading', { name: 'Đăng nhập' });
+    expect(router.state.location.state).toEqual({ from: wallet });
+    await logIn();
+    await screen.findByRole('heading', { name: 'Ví CLINIX' });
+    expect(here(router)).toBe(wallet);
+    expect(router.state.historyAction).toBe('REPLACE');
+    expect(booking.bookingWrites()).toEqual([]);
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+  });
+
   it('BRT-06 RequireAuth chưa đăng nhập ⇒ /dang-nhap với state.from đủ đường dẫn, query, hash; thay mục lịch sử', async () => {
     const router = renderAt({
       initialEntries: ['/', `${BOOKING_URL}#x`],
