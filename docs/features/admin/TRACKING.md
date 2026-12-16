@@ -52,6 +52,8 @@ chỗ nào phát sinh vấn đề). Giữ vĩnh viễn trong repo, không xoá s
 | 03/11/2026 | B7 (#59) xác minh bổ sung: chạy test tích hợp và HTTP trên MySQL thật | CN-01…15; PQ-01…08/11/13 (phần MySQL/HTTP) | VERIFIED local | MySQL 8.4 container riêng `clinix-b7-verify` (cổng 33316, DB `clinix_b7_test`, mật khẩu chỉ dùng cho test), đã xóa sau khi chạy; không chạm `clinix-db-1`. `branch.int-spec.ts` 6/6 pass, `test/admin-branches.e2e-spec.ts` 5/5 pass. Còn: D1 Word, CI/PR/review/merge |
 | 05/11/2026 | B12 — phần SOẠN TRƯỚC, tách PR riêng theo search Q15: `apps/api/src/pricing/` (`surcharge.calculator.ts`: `pickApplicableRule`, `computeSurcharge`, `computeExamPrice`; `money.ts`: `addMoney` cộng chuỗi decimal bằng BigInt, không số thực). Quy tắc nhóm Q21 "tắt mốc cao ⇒ rơi xuống mốc thấp hơn còn hiệu lực, không về 0" cài thành hàm có tên + test. Đặt ở `pricing/` (không phải `admin/doctors/surcharge.calculator.ts` như PLAN admin 5.1) để `search` và `booking` import mà không phụ thuộc module admin | BS-01 | Một phần | `vitest run src/pricing` 21/21, `tsc --noEmit`, `oxlint` sạch. Chưa có: truy vấn đọc `phu_phi_bac_si`, list/get hồ sơ bác sĩ (phần còn lại của B12). Ghi D6 (quy tắc phụ phí vào `docs/database/*`) chưa làm |
 | 10/12/2026 | **Sửa lỗi nhóm B 10** (rà soát mã 10/12; Đại `MaxTrann` với Claude Code, Claude Sonnet 5.5; nhánh `fix/ra-soat-loi-nhom-b`, nền `8a99ea1`, chưa commit; chỉ web). Xử lý mục cuối của trang cuối thì tự lùi về trang cuối còn dữ liệu: một hook chung `shared/hooks/use-clamp-page.ts`, `AdminPagination` nhận `rowCount` (`AdminTable`, tab dịch vụ, tab nhóm dịch vụ) và khối yêu cầu thay đổi chi nhánh. Màn đã tự xử lý từ trước (lịch hẹn, thông báo, bài viết, lịch sử, nhận xét) không đổi | WA-07, AF6B-11 | Pass (đỏ trước, xanh sau). cả bộ web 648 tệp xanh (10.946 ca), eslint, `tsc`, build đạt | Nhóm B 6 đến 10 thuộc phần của Trung theo phiếu rà soát: cần Trung review |
+| 16/12/2026 | **X1** (#526): kiểm tay trên `docker compose` với Gmail SMTP thật (tạo nhân sự, nhận thư, kích hoạt, đăng nhập; gửi lại liên kết, kể cả App Password sai; duyệt yêu cầu thay đổi chi nhánh và thư bệnh nhân, kể cả lỗi; hai phạm vi trên giao diện thật) do Trung và Đại chạy; đo độ phủ module | NS-44, SE-A11, SD-05 và các luồng X1 | Pass | Kết quả và số đo ở mục 17 |
+| 16/12/2026 | **X2** (#527): tổng kết D9, rà nhật ký AI, viết `GIAI_THICH_LUONG.md`; X3 (#528) hoãn | — | — | Chi tiết ở mục 17 |
 
 ## 2. Kết quả test theo use case
 
@@ -6465,3 +6467,42 @@ Lỗi Trung phát hiện: Admin chi nhánh gửi yêu cầu đổi lịch hoạt
 - Test mới (PLAN mục test chi nhánh): CN-46, CN-46b, CN-47. Ba file test tích hợp cũ so khớp TOÀN BỘ `thong_bao` (`branch-change-request`, `-approve`, `-stop`) nay bỏ qua mã mới trong câu đọc, vì đã có test riêng.
 - Tài liệu: `docs/database/clinix_quy_tac_nghiep_vu.md` (bảng mã sự kiện mục admin D6, không đổi schema), `docs/features/notification/PLAN.md` (bảng danh mục).
 - Kiểm (máy local, MySQL 8.4): API `lint`, `build` đạt; unit `src/notification`, `src/admin/branches`, `src/admin/branch-change-requests`, `src/appointments/notifications` 483/483 (gồm DMS-01…DMS-05 của danh mục); tích hợp 10 file bị ảnh hưởng (`branch-update`, `branch`, `doctor-update`, cả thư mục `branch-change-requests/test`, `notification-catalog`, `branch-change-notifier`) 124/124. Lượt đầu đỏ 2 ca (CN-39, CN-62) vì chi tiết yêu cầu (B9) liệt kê mọi thông báo của yêu cầu nên có thêm dòng mới; `tongHop` thư không đổi, web chỉ đọc `tongHop`, nên sửa kỳ vọng test chứ không lọc mã. Đột biến: bỏ lời gọi notifier ⇒ CN-46, CN-46b, CN-47 đều đỏ; đã trả lại. Chưa chạy e2e và cả bộ (CI chạy).
+
+## 17. Hoàn tất module: kiểm tay X1, tổng kết X2, hoãn X3 (16/12/2026; Trung và Claude Code (Claude Opus 5.5) viết)
+
+Nhánh `test/admin-x1-x2-tong-ket` trên `origin/main` `2f8868f`. Không đổi mã chạy; chỉ đo độ phủ và cập nhật tài liệu.
+
+### 17.1 X1 (#526): kiểm tay
+
+Trung và Đại đã chạy tay đủ các mục của X1 trên `docker compose` với Gmail SMTP thật; Trung xác nhận ngày 16/12/2026 là tất cả đạt:
+
+| Mục X1 | Kết quả |
+|---|---|
+| Tạo nhân sự → nhận thư Gmail → kích hoạt → đăng nhập (NS-44: thư đúng mẫu, liên kết dùng được, không có mật khẩu trong thư) | Pass |
+| Gửi lại liên kết kích hoạt, gồm đường gửi lỗi bằng App Password sai | Pass |
+| Duyệt yêu cầu thay đổi chi nhánh → thông báo và thư cho bệnh nhân, gồm đường lỗi | Pass |
+| Hai phạm vi (Admin Toàn hệ thống, Admin Chi nhánh) trên giao diện thật | Pass |
+| SE-A11 (`.env.example` đủ biến, không giá trị thật; gitleaks xanh), SD-05 (`seed:dev-accounts` đăng nhập được từng vai trò) | Pass |
+
+### 17.2 X1: độ phủ test (mục tiêu ≥ 70%, `docs/PLAN.md` Phase 4)
+
+Đo trên máy local (MySQL 8.4 của `docker compose`, DB `*_test`), v8, chỉ tính mã (bỏ `*spec.ts` và `testing/`):
+
+| Phần | Bộ test | Câu | Nhánh | Hàm | Dòng |
+|---|---|---|---|---|---|
+| API `src/admin`, đơn vị | 66 file, 1101/1101 ca | 55,97% | 59,24% | 54,43% | 56,43% |
+| API `src/admin`, tích hợp | 32 file, 407/407 ca (2027 giây) | 83,14% | 74,63% | 74,93% | 83,51% |
+| **API `src/admin`, gộp đơn vị + tích hợp** | | **93,51%** | **91,40%** | **90,20%** | **93,79%** |
+| **Web `features/admin`** | 74 file, 1599/1599 ca | **94,88%** | **91,72%** | **94,74%** | **95,44%** |
+
+Gộp bằng `istanbul-lib-coverage` từ hai tệp `coverage-final.json`. Chưa tính e2e (`apps/api/test`), nên số thật có thể cao hơn. Cả hai phần vượt 70%.
+
+### 17.3 X2 (#527): tổng kết
+
+- **D9:** đánh dấu "Chức năng quản trị tối thiểu" ở `docs/PLAN.md`; thêm một dòng vào `docs/TRACKING.md`; `docs/TECH_DEBT.md` thêm dòng 447 (X3), 448 (Q7: chưa có cách ghi "vẫn tiếp nhận theo lịch cũ") và 449 (SMTP hết giờ chờ thì liên kết mới bị thu hồi dù thư có thể đã tới). Phần "ảnh cục bộ" của D9 đã lỗi thời: ảnh chuyển sang Cloudinary (Q13), nợ ảnh nằm ở mục "P7" của `TECH_DEBT`.
+- **Nhật ký AI:** `TRUNG_AI_USAGE_LOG.md` điền số PR và mã commit squash cho 186 dòng còn ghi `[cần điền]`/"chưa commit", đối chiếu theo nhánh, issue được đóng và file mà commit đổi; dòng 209 (`docs/usability/`) giữ "Chưa commit" vì không có trong `main`. `AI_USAGE_LOG.md` của Đại: rà các dòng có nhắc admin thấy 5 dòng còn `[cần điền]` (181, 183, 195, 196, 201); không sửa file của Đại, Đại tự điền.
+- **Vấn đáp:** [`GIAI_THICH_LUONG.md`](GIAI_THICH_LUONG.md): phạm vi, giao dịch duyệt và áp dụng, kích hoạt, chặn đổi chi nhánh.
+
+### 17.4 X3 (#528): hoãn
+
+Trung chọn hoãn (16/12/2026): giới hạn request theo IP cho `/staff-activation/*` và API admin là việc "trước khi mở công khai", ngoài phạm vi TLCN; làm cùng auth X3 (#42). Ghi `docs/TECH_DEBT.md` dòng 447. Issue #528 đóng tay ở trạng thái "not planned".
