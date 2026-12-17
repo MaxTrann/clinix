@@ -56,6 +56,7 @@ export const GROUP_LABELS: Record<NotificationGroup | 'Khac', string> = {
   LichHen: 'Lịch hẹn',
   DoiLich: 'Đổi lịch',
   NghiPhep: 'Nghỉ phép',
+  LichLamViec: 'Lịch làm việc',
   Vi: 'Ví',
   ChiNhanh: 'Chi nhánh',
   // chat F1
@@ -66,8 +67,11 @@ export const GROUP_LABELS: Record<NotificationGroup | 'Khac', string> = {
 /** Chữ của nút liên kết trong panel, theo kiểu `[đề xuất]`. */
 export const LINK_LABELS = {
   LichHen: 'Xem lịch hẹn',
+  // 17/12/2026 `[đề xuất]`
+  YeuCauDoiLich: 'Xem yêu cầu',
   Vi: 'Xem ví',
   NghiPhep: 'Xem nghỉ phép',
+  LichLamViec: 'Xem lịch làm việc',
   ThayDoiChiNhanh: 'Xem trang liên quan',
   // chat F1 `[đề xuất]`
   HoiThoai: 'Mở hội thoại',

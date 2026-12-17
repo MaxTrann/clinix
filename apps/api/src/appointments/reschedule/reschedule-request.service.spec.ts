@@ -72,7 +72,10 @@ let reader: {
   locate: ReturnType<typeof vi.fn>;
   read: ReturnType<typeof vi.fn>;
 };
-let repository: { insert: ReturnType<typeof vi.fn> };
+let repository: {
+  insert: ReturnType<typeof vi.fn>;
+  findReceptionists: ReturnType<typeof vi.fn>;
+};
 let notifier: FakeAppointmentNotifier;
 let service: RescheduleRequestService;
 
@@ -132,6 +135,8 @@ beforeEach(() => {
       hoisted.events.push('insert');
       return Promise.resolve('501');
     }),
+    // Mặc định chi nhánh chưa có Lễ tân: các ca cũ chỉ thấy thông báo của Bệnh nhân (TBN-01 đặt danh sách riêng)
+    findReceptionists: vi.fn().mockResolvedValue([]),
   };
   notifier = new FakeAppointmentNotifier();
   notifier.notifyCall.onCall(() => {
@@ -228,6 +233,36 @@ describe('XDL-01 luồng thành công: thứ tự, đối số, kết quả', ()
       yeuCau: { yeuCauId: '501', thoiGianMongMuon: FACTS_SLOT_START },
     });
     expect(JSON.stringify(event)).not.toContain('bận việc');
+  });
+});
+
+describe('TBN-01 (đơn vị) báo Lễ tân của chi nhánh có lịch', () => {
+  it('mỗi Lễ tân một sự kiện YeuCauDoiLichMoi, SAU thông báo của Bệnh nhân, cùng manager; hỏi đúng chi nhánh của lịch cũ; không mang lý do', async () => {
+    repository.findReceptionists.mockResolvedValue(['21', '22']);
+    await create();
+    expect(repository.findReceptionists).toHaveBeenCalledWith(
+      hoisted.manager,
+      rescheduleSource().chiNhanhId,
+    );
+    const yeuCau = { yeuCauId: '501', thoiGianMongMuon: FACTS_SLOT_START };
+    expect(notifier.events.slice(1)).toStrictEqual(
+      ['21', '22'].map((taiKhoanId) => ({
+        loaiSuKien: 'YeuCauDoiLichMoi',
+        lichHenId: '100',
+        taiKhoanId,
+        yeuCau,
+      })),
+    );
+    for (const [em] of notifier.notifyCall.calls)
+      expect(em).toBe(hoisted.manager);
+    expect(JSON.stringify(notifier.events)).not.toContain('bận việc');
+  });
+
+  it('TBN-01 ca âm: chi nhánh không có Lễ tân ⇒ chỉ thông báo của Bệnh nhân, yêu cầu vẫn tạo', async () => {
+    await expect(create()).resolves.toMatchObject({ kind: 'RequestCreated' });
+    expect(notifier.events.map((event) => event.loaiSuKien)).toEqual([
+      'YeuCauDoiLichDangCho',
+    ]);
   });
 });
 

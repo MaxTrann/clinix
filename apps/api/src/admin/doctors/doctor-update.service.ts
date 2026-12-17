@@ -7,6 +7,7 @@ import { isDeadlockError } from '../../database/mysql-errors.js';
 import type { AdminScope } from '../../rbac/admin-scope.js';
 import { BranchAccessPolicy } from '../../rbac/branch-access.policy.js';
 import { capped } from '../branches/branch.service.js';
+import { AdminAccountNotifier } from '../notifications/admin-account-notifier.js';
 import { isCompatibleTitleDegree } from '../staff-accounts/staff-account-rules.js';
 import {
   invalidBranch,
@@ -54,6 +55,8 @@ export class DoctorUpdateService {
     @Inject(DoctorRepository) private readonly reader: DoctorRepository,
     @Inject(BranchAccessPolicy) private readonly policy: BranchAccessPolicy,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(AdminAccountNotifier)
+    private readonly notifier: AdminAccountNotifier,
   ) {}
 
   /**
@@ -95,7 +98,12 @@ export class DoctorUpdateService {
           await this.assertNotBlocked(manager, current, branchChanged);
 
         await this.writer.update(manager, id, next);
-        if (branchChanged)
+        if (branchChanged) {
+          await this.notifier.notifyBranchTransferred(
+            manager,
+            id,
+            next.chiNhanhId,
+          );
           await this.audit.record(manager, {
             actorId,
             branchId: next.chiNhanhId,
@@ -108,6 +116,7 @@ export class DoctorUpdateService {
               sau: { chi_nhanh_id: next.chiNhanhId },
             },
           });
+        }
       }),
     );
 

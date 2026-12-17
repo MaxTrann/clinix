@@ -20,6 +20,7 @@ import {
   type AccountWorld,
 } from '../../accounts/testing/account-world.js';
 import { findSecretLeaks } from '../../accounts/testing/secret-leak.js';
+import { AdminAccountNotifier } from '../../notifications/admin-account-notifier.js';
 import { AdminFixtures } from '../../testing/admin-fixtures.js';
 import { freezeTime, runConcurrently } from '../../testing/test-helpers.js';
 import {
@@ -165,6 +166,7 @@ describe('B19 TK — mở khoá no-show trên MySQL thật (TKB19-10…19)', () 
       new AccountNoShowRepository(db),
       policy,
       new AuditService(new AuditRepository()),
+      new AdminAccountNotifier(),
     );
     reader = new AccountService(new AccountRepository(db), policy);
   });
@@ -249,6 +251,34 @@ describe('B19 TK — mở khoá no-show trên MySQL thật (TKB19-10…19)', () 
       });
     },
   );
+
+  it('TBN-05 mở khóa ghi ĐÚNG MỘT thông báo cho chính Bệnh nhân đó; lần hai (409) không ghi thêm', async () => {
+    await unlock(system, w.lockedA);
+    await failure(unlock(system, w.lockedA));
+    expect(await noticeRows()).toEqual([
+      {
+        taiKhoanId: idOf(w.lockedA),
+        loai: 'MoKhoaDatLich',
+        noiDung: 'Bạn có thể đặt lịch khám trực tuyến trở lại.',
+        lichHenId: null,
+      },
+    ]);
+  });
+
+  it('TBN-05 ca âm: tài khoản đang ngừng hoạt động vẫn mở khóa được nhưng KHÔNG nhận thông báo', async () => {
+    await db.query(
+      "UPDATE tai_khoan SET trang_thai = 'NgungHoatDong' WHERE tai_khoan_id = ?",
+      [idOf(w.lockedA)],
+    );
+    await unlock(system, w.lockedA);
+    expect((await flagOf(idOf(w.lockedA)))?.khoa).toBe(0);
+    expect(await noticeRows()).toEqual([]);
+  });
+
+  const noticeRows = () =>
+    db.query<Record<string, string | null>[]>(
+      'SELECT CAST(tai_khoan_id AS CHAR) AS taiKhoanId, loai_su_kien AS loai, noi_dung AS noiDung, lich_hen_id AS lichHenId FROM thong_bao ORDER BY thong_bao_id',
+    );
 
   it('TKB19-12 (TK-31) Bệnh nhân không bị khoá ⇒ 409 TRANG_THAI_KHONG_PHU_HOP, DB và audit không đổi; mở khoá lần hai liền sau lần một cũng 409', async () => {
     const before = await snapshot();
@@ -408,7 +438,12 @@ describe('B19 TK — mở khoá no-show trên MySQL thật (TKB19-10…19)', () 
       const gate = db.createQueryRunner();
       await gate.connect();
       await gate.startTransaction('READ COMMITTED');
-      await gate.query(sql, [id]);
+      try {
+        await gate.query(sql, [id]);
+      } catch (error) {
+        await closeGate(gate);
+        throw error;
+      }
       return gate;
     }
     async function closeGate(gate: QueryRunner): Promise<void> {
@@ -447,10 +482,11 @@ describe('B19 TK — mở khoá no-show trên MySQL thật (TKB19-10…19)', () 
       expect((await flagOf(id))?.khoa).toBe(0);
     });
 
-    it('cổng giữ tai_khoan của đích FOR UPDATE ⇒ mở khoá KHÔNG bị chặn (không khoá tai_khoan của Bệnh nhân, chiều khoá đúng với booking)', async () => {
+    // Từ 17/12/2026 mở khoá ghi thông báo cho Bệnh nhân trong cùng giao dịch, nên khoá ngoại của `thong_bao` xin khoá CHIA SẺ trên hàng `tai_khoan`
+    it('cổng giữ tai_khoan của đích FOR SHARE ⇒ mở khoá KHÔNG bị chặn (không khoá độc quyền tai_khoan của Bệnh nhân)', async () => {
       const id = idOf(w.lockedA);
       const gate = await openGate(
-        'SELECT 1 FROM tai_khoan WHERE tai_khoan_id = ? FOR UPDATE',
+        'SELECT 1 FROM tai_khoan WHERE tai_khoan_id = ? FOR SHARE',
         id,
       );
       let pending: Promise<unknown> = Promise.resolve();
@@ -465,6 +501,36 @@ describe('B19 TK — mở khoá no-show trên MySQL thật (TKB19-10…19)', () 
         await closeGate(gate);
         await pending.catch(() => undefined);
       }
+      expect((await flagOf(id))?.khoa).toBe(0);
+    });
+
+    it('cổng giữ tai_khoan của đích FOR UPDATE ⇒ mở khoá chờ ở dòng thông báo, SAU khi đã khoá benh_nhan (chiều benh_nhan rồi tai_khoan như booking)', async () => {
+      const id = idOf(w.lockedA);
+      const gate = await openGate(
+        'SELECT 1 FROM tai_khoan WHERE tai_khoan_id = ? FOR UPDATE',
+        id,
+      );
+      let pending: Promise<unknown> = Promise.resolve();
+      try {
+        let settled = false;
+        pending = unlock(system, id).finally(() => {
+          settled = true;
+        });
+        await sleep(600);
+        expect(settled).toBe(false);
+        // kết nối thứ ba: hàng benh_nhan đang bị giao dịch mở khoá giữ
+        await expect(
+          openGate(
+            'SELECT 1 FROM benh_nhan WHERE tai_khoan_id = ? FOR UPDATE NOWAIT',
+            id,
+          ),
+        ).rejects.toMatchObject({ driverError: { errno: 3572 } });
+      } finally {
+        await closeGate(gate);
+      }
+      await expect(pending).resolves.toMatchObject({
+        khoaDatLichDoNoShow: false,
+      });
       expect((await flagOf(id))?.khoa).toBe(0);
     });
   });

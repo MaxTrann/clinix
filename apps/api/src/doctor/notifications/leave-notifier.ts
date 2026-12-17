@@ -25,7 +25,7 @@ export const LEAVE_EVENTS = {
 } as const;
 export type LeaveEventCode = (typeof LEAVE_EVENTS)[keyof typeof LEAVE_EVENTS];
 
-const SHIFT_LABELS = {
+export const SHIFT_LABELS = {
   CaSang: 'ca sáng',
   CaChieu: 'ca chiều',
   CaToi: 'ca tối',
@@ -55,7 +55,7 @@ export type LeaveEvent =
     } & LeaveNotificationInput);
 
 /** `2026-11-10` → `10/11/2026`. Cắt chuỗi, không qua `Date` nên không lệch múi giờ. */
-function formatDate(iso: string): string {
+export function formatDate(iso: string): string {
   const [y, m, d] = iso.split('-');
   return `${d}/${m}/${y}`;
 }

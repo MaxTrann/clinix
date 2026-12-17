@@ -9,6 +9,7 @@ import {
 import {
   BOOKING_ERROR_CODES,
   RESCHEDULE_NOTIFICATION_EVENTS,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
 } from '../appointments.constants.js';
 import { MAX_CODE_ATTEMPTS } from '../create/create-appointment.service.js';
 import { insertLichHen } from '../create/lich-hen-insert.query.js';
@@ -360,6 +361,18 @@ export class AppointmentRescheduleService {
       em,
       await this.eventOf(em, input, source, written, locks),
     );
+    // Bác sĩ phụ trách (Đại chốt 17/12/2026): CẢ BA đường đổi đi qua đây, một lần. Đổi lịch giữ nguyên bác sĩ; thông báo gắn lịch MỚI.
+    await this.notifier.notify(em, {
+      loaiSuKien: STAFF_APPOINTMENT_NOTIFICATION_EVENTS.DOCTOR_RESCHEDULED,
+      lichHenId: written.lichHenMoiId,
+      taiKhoanId: source.bacSiId,
+      doiLich: {
+        maLichHenCu: written.maLichHenCu,
+        thoiGianCu: written.thoiGianCu,
+        thoiGianMoi: written.thoiGianMoi,
+        via: input.actor.via === 'TuDoi' ? 'TuDoi' : 'DoiHo',
+      },
+    });
     return { kind: 'Rescheduled', written };
   }
 

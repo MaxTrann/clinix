@@ -359,4 +359,39 @@ describe('B4 — gỡ ca', () => {
     }
     await assertInvariants(db, TODAY);
   });
+
+  // ── Thông báo cho Bác sĩ (Đại chốt 17/12/2026; mã TBN-nn là [đề xuất]) ──
+  const notices = () =>
+    db.query<{ taiKhoanId: string; loai: string; noiDung: string }[]>(
+      'SELECT CAST(tai_khoan_id AS CHAR) AS taiKhoanId, loai_su_kien AS loai, noi_dung AS noiDung FROM thong_bao ORDER BY tai_khoan_id, thong_bao_id',
+    );
+
+  it('TBN-07 gỡ ca ⇒ Bác sĩ đúng một thông báo nêu ca và ngày', async () => {
+    const w = await setup();
+    const { shift } = await shiftOf(w, FUTURE, 'CaChieu');
+    await remove(shift.lichLamViecId, w.systemToken).expect(204);
+    expect(await notices()).toEqual([
+      {
+        taiKhoanId: w.doctorId,
+        loai: 'LichLamViecThayDoi',
+        noiDung: `Bạn đã được gỡ khỏi ca chiều ngày ${FUTURE.split('-').reverse().join('/')}.`,
+      },
+    ]);
+  });
+
+  it('TBN-07 ca âm: gỡ bị từ chối (ca đang có lịch hẹn) và Bác sĩ ngừng hoạt động ⇒ không thông báo', async () => {
+    const w = await setup();
+    const booked = await shiftOf(w, FUTURE, 'CaSang');
+    await bookSlot(w, booked.slotIds[0]!, 'DaXacNhan');
+    await remove(booked.shift.lichLamViecId, w.systemToken).expect(409);
+    expect(await notices()).toEqual([]);
+
+    const free = await shiftOf(w, FUTURE, 'CaChieu');
+    await db.query(
+      "UPDATE tai_khoan SET trang_thai = 'NgungHoatDong' WHERE tai_khoan_id = ?",
+      [w.doctorId],
+    );
+    await remove(free.shift.lichLamViecId, w.systemToken).expect(204);
+    expect(await notices()).toEqual([]);
+  });
 });

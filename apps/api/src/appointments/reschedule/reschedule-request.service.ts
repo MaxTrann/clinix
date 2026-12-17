@@ -6,7 +6,10 @@ import {
   INVALID_DATA_MESSAGE,
 } from '../../common/errors/error-codes.js';
 import { nowVN, toSecond } from '../../common/time/time.js';
-import { RESCHEDULE_NOTIFICATION_EVENTS } from '../appointments.constants.js';
+import {
+  RESCHEDULE_NOTIFICATION_EVENTS,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
+} from '../appointments.constants.js';
 import { withBookingTransaction } from '../locking/booking-transaction.js';
 import {
   APPOINTMENT_NOTIFIER,
@@ -136,12 +139,25 @@ export class RescheduleRequestService {
           thoiDiemTao: now,
         });
         // Người nhận là tài khoản ĐẶT (chủ lịch); `lichHenId` là lịch CŨ (chỉ để đọc mã và giờ hiện tại)
+        const yeuCau = { yeuCauId, thoiGianMongMuon: target.slot.ngayGio };
         await this.notifier.notify(em, {
           loaiSuKien: RESCHEDULE_NOTIFICATION_EVENTS.REQUEST_PENDING,
           lichHenId: located.lichHenId,
           taiKhoanId: input.accountId,
-          yeuCau: { yeuCauId, thoiGianMongMuon: target.slot.ngayGio },
+          yeuCau,
         });
+        // Lễ tân của chi nhánh có lịch (Đại chốt 17/12/2026), mỗi người một dòng, cùng giao dịch. Không báo Quản trị viên.
+        const receptionists = await this.requests.findReceptionists(
+          em,
+          source.chiNhanhId,
+        );
+        for (const taiKhoanId of receptionists)
+          await this.notifier.notify(em, {
+            loaiSuKien: STAFF_APPOINTMENT_NOTIFICATION_EVENTS.REQUEST_NEW,
+            lichHenId: located.lichHenId,
+            taiKhoanId,
+            yeuCau,
+          });
         return {
           kind: 'RequestCreated',
           yeuCauId,

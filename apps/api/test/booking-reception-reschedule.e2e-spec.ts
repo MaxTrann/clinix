@@ -141,7 +141,7 @@ describe('DLO-01, DLO-02, HDL-30 POST đổi hộ qua HTTP', () => {
       maDoiTuong: old.lichHenId,
       ketQua: 'ThanhCong',
     });
-    expect(await w.countRows('thong_bao')).toBe(1);
+    expect(await w.countRows('thong_bao')).toBe(2); // Bệnh nhân và Bác sĩ
     await assertBookingInvariants(h.db);
     // nhân sự thấy được cả lịch cũ (DaDoiLich) lẫn lịch mới, khác Bệnh nhân (Q31)
     const oldDetail = await detail(old.maLichHen, w.token);
@@ -171,14 +171,14 @@ describe('DLO-01, DLO-02, HDL-30 POST đổi hộ qua HTTP', () => {
     expect(text).not.toContain(old.lichHenId);
   });
 
-  it('DLO-15 bấm hai lần liên tiếp cùng thân: 201 rồi 409 LICH_HEN_KHONG_CHO_DOI; đúng một lịch mới, một dòng Audit, một thông báo', async () => {
+  it('DLO-15 bấm hai lần liên tiếp cùng thân: 201 rồi 409 LICH_HEN_KHONG_CHO_DOI; đúng một lịch mới, một dòng Audit, một thông báo cho Bệnh nhân và một cho Bác sĩ', async () => {
     const w = await world();
     const old = await w.book(0);
     const first = await reschedule(old.maLichHen, w.token, slotBody(w, 2));
     const second = await reschedule(old.maLichHen, w.token, slotBody(w, 2));
     expect([first.status, second.status]).toEqual([201, 409]);
     expect(await w.auditCount()).toBe(1);
-    expect(await w.countRows('thong_bao')).toBe(1);
+    expect(await w.countRows('thong_bao')).toBe(2); // Bệnh nhân và Bác sĩ
     await assertBookingInvariants(h.db);
   });
 });

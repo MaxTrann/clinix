@@ -99,13 +99,20 @@ describe('XDL-01 tạo yêu cầu: bản ghi, lịch và khung giờ nguyên, kh
     const w = await requestWorld(db, fx);
     const outcome = await w.request();
     expect(outcome.kind).toBe('RequestCreated');
-    const notices = await readThongBao(db);
+    const notices = await readThongBao(db, 'YeuCauDoiLichDangCho');
     expect(notices).toHaveLength(1);
     expect(notices[0]).toMatchObject({
       taiKhoanId: w.patientId,
       loai: 'YeuCauDoiLichDangCho',
       lichHenId: null,
     });
+    // Ngoài ra chỉ Lễ tân chi nhánh được báo, không kèm thư và không kèm lý do (Đại chốt 17/12/2026)
+    const all = await readThongBao(db);
+    expect(all.map((n) => [n.loai, n.taiKhoanId])).toStrictEqual([
+      ['YeuCauDoiLichDangCho', w.patientId],
+      ['YeuCauDoiLichMoi', w.receptionist.account.taiKhoanId],
+    ]);
+    expect(all[1]?.noiDung).not.toContain(DEFAULT_REASON);
     expect(notices[0]?.noiDung).toContain(w.old.maLichHen);
     expect(notices[0]?.noiDung).not.toContain(DEFAULT_REASON);
     const emails = await readEmails(db);
@@ -115,12 +122,14 @@ describe('XDL-01 tạo yêu cầu: bản ghi, lịch và khung giờ nguyên, kh
       trangThai: 'ChoGui',
       soLanThu: 0,
     });
-    const [link] = await db.query<{ yeuCauId: string }[]>(
+    const linked = await db.query<{ yeuCauId: string }[]>(
       'SELECT CAST(yeu_cau_doi_lich_ngoai_chinh_sach_id AS CHAR) AS yeuCauId FROM thong_bao',
     );
-    expect(link?.yeuCauId).toBe(
-      outcome.kind === 'RequestCreated' ? outcome.yeuCauId : '?',
-    );
+    const yeuCauId = outcome.kind === 'RequestCreated' ? outcome.yeuCauId : '?';
+    expect(linked.map((row) => row.yeuCauId)).toStrictEqual([
+      yeuCauId,
+      yeuCauId,
+    ]);
   });
 
   it('khung giờ mong muốn KHÔNG bị giữ (Q7 (f)): người khác đặt được NGAY sau khi tạo yêu cầu, yêu cầu vẫn ChoDuyet', async () => {
@@ -171,12 +180,13 @@ describe('XDL-02 một ChoDuyet mỗi lịch; gửi lại sau TuChoi không bị
     expect(notices).toHaveLength(2);
     expect(new Set(notices.map((n) => n.thongBaoId)).size).toBe(2);
     const links = await db.query<{ yeuCauId: string }[]>(
-      'SELECT CAST(yeu_cau_doi_lich_ngoai_chinh_sach_id AS CHAR) AS yeuCauId FROM thong_bao ORDER BY thong_bao_id',
+      "SELECT CAST(yeu_cau_doi_lich_ngoai_chinh_sach_id AS CHAR) AS yeuCauId FROM thong_bao WHERE loai_su_kien = 'YeuCauDoiLichDangCho' ORDER BY thong_bao_id",
     );
     expect(links.map((l) => l.yeuCauId)).toStrictEqual([
       first.yeuCauId,
       second.yeuCauId,
     ]);
+    expect(await readThongBao(db, 'YeuCauDoiLichMoi')).toHaveLength(2);
     const emails = await readEmails(db);
     expect(emails.map((e) => e.trangThai)).toStrictEqual(['ChoGui', 'ChoGui']);
     await assertBookingInvariants(db);
@@ -225,9 +235,10 @@ describe('DLH-05 biên hạn mức: toiDa × số lần đã tự đổi', () =>
         email: 0,
       });
     } else {
+      // hai thông báo: Bệnh nhân (kèm thư) và Lễ tân chi nhánh (không thư)
       expect(await writeCounts(db)).toStrictEqual({
         yeuCau: 1,
-        thongBao: 1,
+        thongBao: 2,
         email: 1,
       });
     }
@@ -281,7 +292,10 @@ describe('XDL-26 chạy lại thân sau 1213 (deadlock giả lập)', () => {
     const rows = await requestRows(db);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.thoiDiemTao).toBe(T0_TEXT);
-    expect(await readThongBao(db)).toHaveLength(1);
+    expect((await readThongBao(db)).map((n) => n.loai)).toStrictEqual([
+      'YeuCauDoiLichDangCho',
+      'YeuCauDoiLichMoi',
+    ]);
     expect(await readEmails(db)).toHaveLength(1);
   });
 

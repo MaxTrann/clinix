@@ -1,6 +1,9 @@
 import { vi } from 'vitest';
 import { AppException } from '../../common/errors/app.exception.js';
-import { BOOKING_NOTIFICATION_EVENTS } from '../appointments.constants.js';
+import {
+  BOOKING_NOTIFICATION_EVENTS,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
+} from '../appointments.constants.js';
 import type { CancelOutcome } from '../cancel/cancel.types.js';
 import { cancelInput } from '../testing/cancel-world.js';
 import { createGate, runRounds } from '../testing/concurrency-harness.js';
@@ -54,6 +57,8 @@ import type {
 const ROUNDS = 40;
 const SLOW = 120_000;
 const { CANCELLED, NO_SHOW, NO_SHOW_LOCK } = BOOKING_NOTIFICATION_EVENTS;
+// Huỷ lịch đang hiệu lực báo thêm Bác sĩ phụ trách (Đại chốt 17/12/2026)
+const { DOCTOR_CANCELLED } = STAFF_APPOINTMENT_NOTIFICATION_EVENTS;
 const TAG = 'B12-DT';
 
 useStatusWorldHooks();
@@ -247,7 +252,7 @@ describe('DT-06 (phần B12) Bệnh nhân huỷ cùng lúc Vắng mặt (markNoS
             expect((await fx.slotState(w.slotId(0))).trangThai).toBe(
               'ConTrong',
             );
-            expect(await eventsOf()).toEqual([CANCELLED]);
+            expect(await eventsOf()).toEqual([CANCELLED, DOCTOR_CANCELLED]);
             // lịch đã quá giờ hẹn thì không mời; ở đây giờ hẹn còn ở tương lai (đồng hồ T0) nên mời đúng một lần
             expect(stack.ports.waitlist.onSlotReleasedCall.count).toBe(1);
             tally.add('Bệnh nhân huỷ');
@@ -315,7 +320,7 @@ describe('CT-13 hai Lễ tân cùng đổi một lịch (một huỷ, một đá
             });
             expect(row.trangThai).toBe('DaHuy');
             expect(counter).toEqual({ soLan: 0, khoa: false });
-            expect(await eventsOf()).toEqual([CANCELLED]);
+            expect(await eventsOf()).toEqual([CANCELLED, DOCTOR_CANCELLED]);
             tally.add('Lễ tân huỷ');
           } else {
             expect(huy).toEqual({

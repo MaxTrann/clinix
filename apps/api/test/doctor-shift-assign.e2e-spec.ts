@@ -412,4 +412,62 @@ describe('B3 — phân công ca (ghi)', () => {
     }
     expect(await count('lich_lam_viec')).toBe(40);
   });
+
+  // ── Thông báo cho Bác sĩ (Đại chốt 17/12/2026; mã TBN-nn là [đề xuất]) ──
+  const notices = () =>
+    db.query<{ taiKhoanId: string; loai: string; noiDung: string }[]>(
+      'SELECT CAST(tai_khoan_id AS CHAR) AS taiKhoanId, loai_su_kien AS loai, noi_dung AS noiDung FROM thong_bao ORDER BY tai_khoan_id, thong_bao_id',
+    );
+  const vn = (ngay: string) => ngay.split('-').reverse().join('/');
+
+  it('TBN-06 mỗi Bác sĩ MỘT thông báo cho cả lần phân công (không phải mỗi ca một tin), nêu số ca và khoảng ngày', async () => {
+    const { branch, doctorId, systemToken } = await setup();
+    const second = (await fx.admin.doctor(branch)).account.taiKhoanId;
+    await assign(
+      rule([doctorId, second], {
+        denNgay: monPlus(4),
+        thuTrongTuan: [1, 2, 3, 4, 5],
+        cas: ['CaSang', 'CaChieu'],
+      }),
+      systemToken,
+    ).expect(201);
+    expect(await notices()).toEqual(
+      [doctorId, second]
+        .sort((a, b) => Number(a) - Number(b))
+        .map((taiKhoanId) => ({
+          taiKhoanId,
+          loai: 'LichLamViecThayDoi',
+          noiDung: `Bạn được phân công 10 ca từ ${vn(MON)} đến ${vn(monPlus(4))}.`,
+        })),
+    );
+  });
+
+  it('TBN-06 một ngày: câu nêu đúng ngày đó, không có "từ … đến"', async () => {
+    const { doctorId, systemToken } = await setup();
+    await assign(rule([doctorId]), systemToken).expect(201);
+    expect((await notices()).map((row) => row.noiDung)).toEqual([
+      `Bạn được phân công 1 ca ngày ${vn(MON)}.`,
+    ]);
+  });
+
+  it('TBN-06 ca âm: xem trước, phân công bị từ chối (409) và tài khoản chờ kích hoạt đều KHÔNG có thông báo', async () => {
+    const { doctor, doctorId, systemToken } = await setup();
+    await request(app.getHttpServer())
+      .post(`${url}/preview`)
+      .auth(systemToken, { type: 'bearer' })
+      .send(rule([doctorId]))
+      .expect(200);
+    await fx.shiftWithSlots(doctor.profile, { ngay: MON, ca: 'CaSang' });
+    await assign(rule([doctorId]), systemToken).expect(409);
+    expect(await notices()).toEqual([]);
+
+    await db.query(
+      "UPDATE tai_khoan SET trang_thai = 'ChoKichHoat', mat_khau_bam = NULL WHERE tai_khoan_id = ?",
+      [doctorId],
+    );
+    await assign(rule([doctorId], { cas: ['CaChieu'] }), systemToken).expect(
+      201,
+    );
+    expect(await notices()).toEqual([]);
+  });
 });

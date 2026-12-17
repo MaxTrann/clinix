@@ -145,7 +145,8 @@ describe('CNL-08 thân chạy lại khi 1213: kết quả như chạy một lầ
       service.cancel(cancelInput(w, 'BenhNhan', lich.maLichHen)),
     ).resolves.toMatchObject({ kind: 'Cancelled' });
 
-    expect(ports.notifier.notifyCall.count).toBe(2);
+    // lần đầu hỏng ở câu báo Bệnh nhân; lần chạy lại báo Bệnh nhân rồi Bác sĩ
+    expect(ports.notifier.notifyCall.count).toBe(3);
     expect(ports.notifier.events[0]).toEqual(ports.notifier.events[1]);
     expect(ports.refund.refundCall.count).toBe(1);
     expect(ports.waitlist.onSlotReleasedCall.count).toBe(1);

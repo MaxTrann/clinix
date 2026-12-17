@@ -6,6 +6,7 @@ import {
   doctorAppointmentDetailPath,
   patientAppointmentDetailPath,
   receptionAppointmentDetailPath,
+  receptionRescheduleRequestDetailPath,
 } from '../../../shared/routes/booking-paths';
 import {
   ADMIN_UNPOSTED_TOPUPS_PATH,
@@ -42,6 +43,13 @@ const LINKS: LinkTable = {
     LeTan: (link) => receptionAppointmentDetailPath(link.maLichHen),
     BacSi: (link) => doctorAppointmentDetailPath(link.maLichHen),
     QuanTriVien: (link) => adminAppointmentDetailPath(link.maLichHen),
+  },
+  // Chỉ Lễ tân nhận thông báo yêu cầu đổi lịch mới; trang chi tiết tự báo khi yêu cầu đã được người khác xử lý
+  YeuCauDoiLich: {
+    LeTan: (link) => receptionRescheduleRequestDetailPath(link.yeuCauId),
+  },
+  LichLamViec: {
+    BacSi: () => DOCTOR_PATHS.schedule,
   },
   Vi: {
     BenhNhan: () => PATIENT_WALLET_PATH,

@@ -4,7 +4,10 @@ import {
   TRANG_THAI_LICH_HEN,
   type TrangThaiLichHen,
 } from '../../admin/entities/enums.js';
-import { BOOKING_NOTIFICATION_EVENTS } from '../appointments.constants.js';
+import {
+  BOOKING_NOTIFICATION_EVENTS,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
+} from '../appointments.constants.js';
 import {
   atRemaining,
   DEPOSIT,
@@ -44,6 +47,8 @@ import {
 // đếm no-show, nhật ký, thông báo), từng ô bị từ chối của ma trận 7 × 7, phạm vi 404, HOÀN TÁC TOÀN BỘ khi audit lỗi, khôi phục không trừ no-show, override không bị cửa sổ và tiền. HTTP thật (DTO, vai trò, `no-store`, phiên): test/booking-admin-override.
 // e2e-spec.ts; ca đồng thời: status/admin-override.concurrency.int-spec.ts. Dữ liệu dựng lặp nằm ở `testing/override-world.ts`. Thông báo GHI THẬT dòng `thong_bao`; audit GHI THẬT dòng `nhat_ky_hanh_dong`; cổng `payment` và `wallet` là bản `Fake`.
 const { CANCELLED, NO_SHOW, NO_SHOW_LOCK } = BOOKING_NOTIFICATION_EVENTS;
+// Huỷ lịch đang hiệu lực báo thêm Bác sĩ phụ trách (Đại chốt 17/12/2026)
+const { DOCTOR_CANCELLED } = STAFF_APPOINTMENT_NOTIFICATION_EVENTS;
 const NOT_FOUND = {
   maLoi: 'KHONG_TIM_THAY',
   thongBao: 'Không tìm thấy dữ liệu.',
@@ -131,6 +136,16 @@ describe('CT-14, CT-20 override từng cặp hợp lệ của Q24: trạng thái
         })),
         // notification B6 (DMS-10, đường Quản trị viên override): đích DaTiepDon báo Bác sĩ phụ trách
         ...(to === 'DaTiepDon' ? [checkedInRow(w, lich.lichHenId)] : []),
+        // huỷ lịch đã xác nhận hay đã tiếp đón: báo Bác sĩ phụ trách
+        ...(to === 'DaHuy' && (from === 'DaXacNhan' || from === 'DaTiepDon')
+          ? [
+              {
+                taiKhoanId: w.doctor.profile.taiKhoanId,
+                lichHenId: lich.lichHenId,
+                loai: DOCTOR_CANCELLED,
+              },
+            ]
+          : []),
       ]);
       await assertBookingInvariants(db);
     },

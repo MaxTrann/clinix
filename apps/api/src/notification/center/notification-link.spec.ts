@@ -10,6 +10,7 @@ const row = (over: Partial<NotificationRow> = {}): NotificationRow => ({
   daDoc: 0,
   thoiDiemTao: new Date('2026-11-20T08:00:00+07:00'),
   maLichHen: null,
+  yeuCauId: null,
   ...over,
 });
 
@@ -68,6 +69,30 @@ describe('buildLink', () => {
     expect(buildLink('LichHenDaHuy', null)).toBeNull();
     expect(buildLink('YeuCauDoiLichDangCho', null)).toBeNull();
     expect(buildLink('MaLa', null)).toBeNull();
+  });
+
+  it('17/12/2026: thông báo yêu cầu đổi lịch của Lễ tân ⇒ { kieu: YeuCauDoiLich, yeuCauId }; dòng không gắn yêu cầu ⇒ null; thông báo yêu cầu của Bệnh nhân không đổi (null)', () => {
+    expect(buildLink('YeuCauDoiLichMoi', null, '31')).toEqual({
+      kieu: 'YeuCauDoiLich',
+      yeuCauId: '31',
+    });
+    expect(buildLink('YeuCauDoiLichMoi', null, null)).toBeNull();
+    expect(buildLink('YeuCauDoiLichDangCho', null, '31')).toBeNull();
+    expect(
+      toNotificationItem(row({ loai: 'YeuCauDoiLichMoi', yeuCauId: '31' })),
+    ).toMatchObject({
+      nhom: 'DoiLich',
+      tieuDe: 'Có yêu cầu đổi lịch mới',
+      lienKet: { kieu: 'YeuCauDoiLich', yeuCauId: '31' },
+    });
+  });
+
+  it('17/12/2026: phân công, gỡ ca ⇒ liên kết LichLamViec; mở khóa đặt lịch và đổi chi nhánh ⇒ không liên kết', () => {
+    expect(buildLink('LichLamViecThayDoi', null)).toEqual({
+      kieu: 'LichLamViec',
+    });
+    expect(buildLink('MoKhoaDatLich', null)).toBeNull();
+    expect(buildLink('DoiChiNhanhNhanSu', null)).toBeNull();
   });
 
   it('TBC-08 (chat B6, phần U): TinNhanMoi:{id} ⇒ { kieu: HoiThoai, hoiThoaiId }; hậu tố thiếu, rỗng, không phải số, số 0 đầu, quá 19 chữ số ⇒ null', () => {

@@ -6,6 +6,7 @@ import { AppException } from '../../common/errors/app.exception.js';
 import {
   BOOKING_ERROR_CODES,
   RESCHEDULE_NOTIFICATION_EVENTS,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
 } from '../appointments.constants.js';
 import { MAX_CODE_ATTEMPTS } from '../create/create-appointment.service.js';
 import type { InsertLichHenOutcome } from '../create/lich-hen-insert.query.js';
@@ -310,7 +311,8 @@ describe('DLH-38 thứ tự các bước của tự đổi (PLAN 5.5)', () => {
       'markBooked',
       'release',
       'markReplaced',
-      'notify',
+      'notify', // Bệnh nhân
+      'notify', // Bác sĩ phụ trách
       'tx:đóng',
       'onSlotReleased',
     ]);
@@ -944,6 +946,19 @@ describe('HDL-08 (B4), DLH-12 lỗi SAU lần ghi: hoàn tác trọn rồi đổ
 });
 
 describe('DLH-37 sự kiện thông báo đúng hợp đồng B3', () => {
+  /** Sự kiện thứ hai của MỌI đường đổi (17/12/2026): Bác sĩ phụ trách, gắn lịch MỚI, không mang lý do */
+  const doctorEvent = (via: 'TuDoi' | 'DoiHo') => ({
+    loaiSuKien: STAFF_APPOINTMENT_NOTIFICATION_EVENTS.DOCTOR_RESCHEDULED,
+    lichHenId: '501',
+    taiKhoanId: '5',
+    doiLich: {
+      maLichHenCu: OLD_APPOINTMENT_CODE,
+      thoiGianCu: new Date('2026-11-09T08:00:00+07:00'),
+      thoiGianMoi: FACTS_SLOT_START,
+      via,
+    },
+  });
+
   it('tự đổi: LichHenDaDoiLich gắn lịch MỚI, người nhận là tài khoản ĐẶT, via TuDoi, không có lyDo', async () => {
     const outcome = rescheduled(await service.reschedule(TU_DOI));
 
@@ -959,6 +974,7 @@ describe('DLH-37 sự kiện thông báo đúng hợp đồng B3', () => {
           via: 'TuDoi',
         },
       },
+      doctorEvent('TuDoi'),
     ]);
     expect(outcome.thoiGianMoi).toStrictEqual(FACTS_SLOT_START);
   });
@@ -970,7 +986,8 @@ describe('DLH-37 sự kiện thông báo đúng hợp đồng B3', () => {
 
     await service.reschedule(doiHo);
 
-    expect(notifier.events).toHaveLength(1);
+    expect(notifier.events).toHaveLength(2);
+    expect(notifier.events[1]).toStrictEqual(doctorEvent('DoiHo'));
     expect(notifier.events[0]).toMatchObject({
       loaiSuKien: RESCHEDULE_NOTIFICATION_EVENTS.RESCHEDULED,
       taiKhoanId: OWNER_ID,
@@ -1007,6 +1024,7 @@ describe('DLH-37 sự kiện thông báo đúng hợp đồng B3', () => {
           thoiGianMoi: FACTS_SLOT_START,
         },
       },
+      doctorEvent('DoiHo'),
     ]);
   });
 

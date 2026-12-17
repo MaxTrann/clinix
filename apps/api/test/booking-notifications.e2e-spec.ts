@@ -61,7 +61,7 @@ const tokenOf = async (accountId: string) =>
   (await h.sessions.create(accountId)).accessToken;
 
 describe('OBX-10 huỷ qua route thật: một thông báo, một email ChoGui, không thư nào gửi trong request', () => {
-  it('POST /patient/appointments/:maLichHen/cancel: 200; đúng 1 dòng LichHenDaHuy cho Bệnh nhân đặt; đúng 1 dòng email_thong_bao ChoGui; MailService chưa được gọi; INV', async () => {
+  it('POST /patient/appointments/:maLichHen/cancel: 200; đúng 1 dòng LichHenDaHuy cho Bệnh nhân đặt và 1 dòng cho Bác sĩ; đúng 1 dòng email_thong_bao ChoGui; MailService chưa được gọi; INV', async () => {
     const w = await cancelWorld(h.db, fx);
     await w.booked('DaXacNhan', 0, {
       maLichHen: CODE,
@@ -80,7 +80,11 @@ describe('OBX-10 huỷ qua route thật: một thông báo, một email ChoGui, 
       hoanCoc: null,
     });
     const rows = await readThongBao(h.db);
-    expect(rows).toHaveLength(1);
+    // dòng thứ hai báo Bác sĩ phụ trách, chỉ trong ứng dụng (Đại chốt 17/12/2026)
+    expect(rows.map((row) => [row.loai, row.taiKhoanId])).toEqual([
+      ['LichHenDaHuy', w.patientId],
+      ['LichHenDaHuyGuiBacSi', w.doctor.profile.taiKhoanId],
+    ]);
     expect(rows[0]).toMatchObject({
       taiKhoanId: w.patientId,
       loai: 'LichHenDaHuy',

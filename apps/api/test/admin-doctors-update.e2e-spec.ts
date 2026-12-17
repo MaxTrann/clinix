@@ -114,4 +114,31 @@ describe('B13 sửa hồ sơ bác sĩ — HTTP', () => {
     const same = await patch(w.doctorId, w.body(), w.system).expect(400);
     expect(same.body).toMatchObject({ maLoi: 'KHONG_CO_THAY_DOI' });
   });
+
+  it('TBN-09 đổi chi nhánh Bác sĩ ⇒ đúng một thông báo cho Bác sĩ đó; sửa trường khác thì không (Đại chốt 17/12/2026; mã [đề xuất])', async () => {
+    const w = await world();
+    const notices = () =>
+      db.query<{ taiKhoanId: string; loai: string; noiDung: string }[]>(
+        'SELECT CAST(tai_khoan_id AS CHAR) AS taiKhoanId, loai_su_kien AS loai, noi_dung AS noiDung FROM thong_bao ORDER BY thong_bao_id',
+      );
+    await patch(w.doctorId, w.body(), w.system).expect(200);
+    expect(await notices()).toEqual([]);
+    // chi nhánh mới phải cung cấp dịch vụ chính của Bác sĩ thì mới chuyển được
+    await db.query(
+      'INSERT IGNORE INTO chi_nhanh_dich_vu_kham (chi_nhanh_id, dich_vu_kham_id) VALUES (?, ?)',
+      [w.other.chiNhanhId, w.body().dichVuKhamId],
+    );
+    await patch(
+      w.doctorId,
+      w.body({ chiNhanhId: w.other.chiNhanhId }),
+      w.system,
+    ).expect(200);
+    expect(await notices()).toEqual([
+      {
+        taiKhoanId: w.doctorId,
+        loai: 'DoiChiNhanhNhanSu',
+        noiDung: 'Bạn được chuyển sang chi nhánh Chi nhánh B.',
+      },
+    ]);
+  });
 });

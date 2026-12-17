@@ -11,6 +11,7 @@ import type { AdminScope } from '../../../rbac/admin-scope.js';
 import { BranchAccessPolicy } from '../../../rbac/branch-access.policy.js';
 import { accountVisibility } from '../../accounts/account-visibility.js';
 import { findSecretLeaks } from '../../accounts/testing/secret-leak.js';
+import type { AdminAccountNotifier } from '../../notifications/admin-account-notifier.js';
 import {
   accountNotPatient,
   accountStateNotAllowed,
@@ -45,11 +46,13 @@ describe('AccountNoShowService — thứ tự kiểm, giao dịch, audit (reposi
     clearFlag: vi.fn(),
   };
   const audit = { record: vi.fn() };
+  const notifier = { notifyNoShowUnlocked: vi.fn() };
   const policy = new BranchAccessPolicy();
   const service = new AccountNoShowService(
     repository as unknown as AccountNoShowRepository,
     policy,
     audit as unknown as AuditService,
+    notifier as unknown as AdminAccountNotifier,
   );
 
   const setup = (
@@ -68,6 +71,10 @@ describe('AccountNoShowService — thứ tự kiểm, giao dịch, audit (reposi
       calls.push('tat-co');
       return Promise.resolve(true);
     });
+    notifier.notifyNoShowUnlocked.mockImplementation(() => {
+      calls.push('bao');
+      return Promise.resolve();
+    });
     audit.record.mockImplementation(() => {
       calls.push('audit');
       return Promise.resolve();
@@ -82,6 +89,7 @@ describe('AccountNoShowService — thứ tự kiểm, giao dịch, audit (reposi
       repository.lockCounter,
       repository.clearFlag,
       audit.record,
+      notifier.notifyNoShowUnlocked,
     ])
       mock.mockReset();
     // Giao dịch giả: chạy `work` với một manager duy nhất để so "cùng manager".
@@ -145,10 +153,14 @@ describe('AccountNoShowService — thứ tự kiểm, giao dịch, audit (reposi
   });
 
   describe('TKB19-02 (TK-30, TK-31, TK-25) — nhánh thành công và nhánh "không có gì để mở khoá"', () => {
-    it('thành công: đọc → khoá → tắt cờ → audit đúng thứ tự, cùng MỘT manager; phản hồi đúng ba khoá', async () => {
+    it('thành công: đọc → khoá → tắt cờ → báo Bệnh nhân (TBN-05) → audit đúng thứ tự, cùng MỘT manager; phản hồi đúng ba khoá', async () => {
       setup('BenhNhan', { khoa: true, soLan: 3 });
       const result = await service.unlock(system, ACTOR, TARGET);
-      expect(calls).toEqual(['doc', 'khoa', 'tat-co', 'audit']);
+      expect(calls).toEqual(['doc', 'khoa', 'tat-co', 'bao', 'audit']);
+      expect(notifier.notifyNoShowUnlocked).toHaveBeenCalledWith(
+        manager,
+        TARGET,
+      );
       expect(repository.lockCounter).toHaveBeenCalledWith(manager, TARGET);
       expect(repository.clearFlag).toHaveBeenCalledWith(manager, TARGET);
       expect(audit.record.mock.calls[0]![0]).toBe(manager);

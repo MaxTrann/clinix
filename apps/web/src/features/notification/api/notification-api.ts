@@ -66,6 +66,8 @@ function parseLink(raw: unknown): NotificationLink | null {
     return { kieu, maLichHen: readString(link.maLichHen) };
   if (kieu === 'HoiThoai')
     return { kieu, hoiThoaiId: readString(link.hoiThoaiId) };
+  if (kieu === 'YeuCauDoiLich')
+    return { kieu, yeuCauId: readString(link.yeuCauId) };
   return { kieu };
 }
 

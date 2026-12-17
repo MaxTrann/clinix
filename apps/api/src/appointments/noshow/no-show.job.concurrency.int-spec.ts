@@ -1,4 +1,7 @@
-import { BOOKING_NOTIFICATION_EVENTS } from '../appointments.constants.js';
+import {
+  BOOKING_NOTIFICATION_EVENTS,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
+} from '../appointments.constants.js';
 import type { CancelOutcome } from '../cancel/cancel.types.js';
 import { nowVN, toSecond } from '../../common/time/time.js';
 import { withBookingTransaction } from '../locking/booking-transaction.js';
@@ -52,6 +55,8 @@ import {
 const ROUNDS = 40;
 const SLOW = 180_000;
 const { CANCELLED, NO_SHOW, NO_SHOW_LOCK } = BOOKING_NOTIFICATION_EVENTS;
+// Huỷ lịch đang hiệu lực báo thêm Bác sĩ phụ trách (Đại chốt 17/12/2026)
+const { DOCTOR_CANCELLED } = STAFF_APPOINTMENT_NOTIFICATION_EVENTS;
 const HIDDEN_FK_LOCK = { retriesAllowed: true } as const;
 const ZERO = emptyNoShowSummary();
 // Vòng chẵn, bên thứ hai bị lùi thêm để JOB đi trước hẳn (racePair chỉ lùi 4 ms, ít hơn thời gian job chọn ứng viên rồi mới khoá lịch)
@@ -278,7 +283,7 @@ describe('DT-06 Bệnh nhân huỷ cùng lúc job tự Vắng mặt (D3; ≥ 30 
           expect(row.trangThai).toBe('DaHuy');
           expect(counter).toEqual({ soLan: 0, khoa: false });
           expect((await fx.slotState(w.slotId(0))).trangThai).toBe('ConTrong');
-          expect(await events()).toEqual([CANCELLED]);
+          expect(await events()).toEqual([CANCELLED, DOCTOR_CANCELLED]);
           // giờ hẹn còn ở tương lai so với đồng hồ ứng dụng giả (T0) nên mời đúng một lần
           expect(stack.ports.waitlist.onSlotReleasedCall.count).toBe(1);
           tally.add('Bệnh nhân huỷ');

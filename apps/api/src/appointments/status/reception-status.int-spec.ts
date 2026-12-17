@@ -1,6 +1,9 @@
 import { vi } from 'vitest';
 import type { TrangThaiLichHen } from '../../admin/entities/enums.js';
-import { BOOKING_NOTIFICATION_EVENTS } from '../appointments.constants.js';
+import {
+  BOOKING_NOTIFICATION_EVENTS,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
+} from '../appointments.constants.js';
 import {
   atRemaining,
   DEPOSIT,
@@ -39,6 +42,8 @@ import type { ReceptionStatusResult } from './reception-status.dto.js';
 // mọi mã lỗi và `chiTiet`, 404 cùng thân, thiếu cấu hình, thông báo đúng tài khoản đặt. HTTP thật (DTO, vai trò, `no-store`, route ⇔ `chuyenDuoc[]`): test/booking-reception-status.e2e-spec.ts. Cổng thanh toán là bản `Fake` (số còn phải thu
 // do test quyết; B17 chạy lại CT-05, CT-06 với thanh toán thật); thông báo GHI THẬT dòng `thong_bao`. Đồng hồ ứng dụng giả = T0 rồi đặt lại từng ca bằng `vi.setSystemTime`.
 const { CANCELLED, NO_SHOW, NO_SHOW_LOCK } = BOOKING_NOTIFICATION_EVENTS;
+// Huỷ lịch đang hiệu lực báo thêm Bác sĩ phụ trách (Đại chốt 17/12/2026)
+const { DOCTOR_CANCELLED } = STAFF_APPOINTMENT_NOTIFICATION_EVENTS;
 const NOT_FOUND = {
   maLoi: 'KHONG_TIM_THAY',
   thongBao: 'Không tìm thấy dữ liệu.',
@@ -130,6 +135,11 @@ describe('CT-01, CT-02 Lễ tân huỷ (DaHuy, lyDo bắt buộc): theo bậc c�
     expect(stack.ports.waitlist.onSlotReleasedCall.count).toBe(1);
     expect(await notificationRows(db)).toEqual([
       { taiKhoanId: w.patientId, lichHenId: lich.lichHenId, loai: CANCELLED },
+      {
+        taiKhoanId: w.doctor.profile.taiKhoanId,
+        lichHenId: lich.lichHenId,
+        loai: DOCTOR_CANCELLED,
+      },
     ]);
     await assertBookingInvariants(db);
   });
@@ -471,6 +481,11 @@ describe('CT-12 thông báo cho TÀI KHOẢN ĐẶT khi lịch của hồ sơ ng
     await change(w, stack, vang.maLichHen, 'VangMat');
     expect(await notificationRows(db)).toEqual([
       { taiKhoanId: w.patientId, lichHenId: huy.lichHenId, loai: CANCELLED },
+      {
+        taiKhoanId: w.doctor.profile.taiKhoanId,
+        lichHenId: huy.lichHenId,
+        loai: DOCTOR_CANCELLED,
+      },
       { taiKhoanId: w.patientId, lichHenId: vang.lichHenId, loai: NO_SHOW },
     ]);
     expect(await readNoShow(db, w.patientId)).toEqual({

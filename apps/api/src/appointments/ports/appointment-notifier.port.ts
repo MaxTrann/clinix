@@ -2,6 +2,7 @@ import type { EntityManager } from 'typeorm';
 import type {
   BookingNotificationEvent,
   RescheduleNotificationEvent,
+  StaffAppointmentNotificationEvent,
 } from '../appointments.constants.js';
 import type { CancelReason } from '../cancel/cancel.types.js';
 import { NoopPort } from './noop-warning.js';
@@ -14,7 +15,10 @@ import { NoopPort } from './noop-warning.js';
  * `hoanDuKien`) mà không phá bản Fake.
  */
 export interface AppointmentEvent {
-  loaiSuKien: BookingNotificationEvent | RescheduleNotificationEvent;
+  loaiSuKien:
+    | BookingNotificationEvent
+    | RescheduleNotificationEvent
+    | StaffAppointmentNotificationEvent;
   /**
    * Lịch hẹn mà thông báo nói về. Với `LichHenDaDoiLich` là lịch MỚI (ghi vào `thong_bao.lich_hen_id`). Với ba loại yêu cầu đổi lịch là lịch CŨ của yêu cầu: chỉ để đọc mã và giờ hiện tại,
    * KHÔNG ghi vào `thong_bao.lich_hen_id` (thông báo của yêu cầu gắn `yeuCau.yeuCauId`, reschedule B3, Q5).
@@ -22,7 +26,7 @@ export interface AppointmentEvent {
   lichHenId: string;
   /**
    * NGƯỜI NHẬN thông báo. Mọi sự kiện của luồng đặt lịch và đổi lịch: tài khoản ĐẶT (`lich_hen.benh_nhan_id`). Riêng `LichHenDaTiepDon` (notification B6, Q7): BÁC SĨ phụ trách
-   * (`lich_hen.bac_si_id`, cũng là `tai_khoan_id` của bác sĩ).
+   * (`lich_hen.bac_si_id`, cũng là `tai_khoan_id` của bác sĩ). Sự kiện nhân sự (17/12/2026): Bác sĩ phụ trách, hoặc MỘT Lễ tân (người gọi gọi một lần cho mỗi người).
    */
   taiKhoanId: string;
   /**
@@ -39,7 +43,7 @@ export interface AppointmentEvent {
     hoanCoc: { tyLe: number; soTien: string } | null;
   };
   /**
-   * Chỉ có ở `LichHenDaDoiLich` (reschedule B3; PLAN reschedule 5.10): `via` là đường đổi (`TuDoi` Bệnh nhân tự đổi, `DoiHo` Lễ tân đổi hộ, kèm `lyDo` bắt buộc ở đường này, Q9). Giờ là thời điểm tuyệt đối,
+   * Có ở `LichHenDaDoiLich` và `LichHenDaDoiLichGuiBacSi` (reschedule B3; PLAN reschedule 5.10): `via` là đường đổi (`TuDoi` Bệnh nhân tự đổi, `DoiHo` Lễ tân đổi hộ, kèm `lyDo` bắt buộc ở đường này, Q9). Giờ là thời điểm tuyệt đối,
    * chữ in ra theo giờ Việt Nam. Người nhận là tài khoản ĐẶT do người gọi truyền ở `taiKhoanId`.
    */
   doiLich?: {
@@ -50,7 +54,7 @@ export interface AppointmentEvent {
     lyDo?: string;
   };
   /**
-   * Chỉ có ở ba loại `YeuCauDoiLich…` (reschedule B3). `ghiChu` là ghi chú xử lý của nhân sự (duyệt, từ chối; Q10: gửi nguyên văn cho bệnh nhân), `maLichHenMoi` và `thoiGianMoi` chỉ khi DUYỆT
+   * Có ở ba loại `YeuCauDoiLich…` của Bệnh nhân (reschedule B3) và ở `YeuCauDoiLichMoi` của Lễ tân. `ghiChu` là ghi chú xử lý của nhân sự (duyệt, từ chối; Q10: gửi nguyên văn cho bệnh nhân), `maLichHenMoi` và `thoiGianMoi` chỉ khi DUYỆT
    * (giờ mới có thể khác `thoiGianMongMuon` vì người duyệt được chọn khung giờ thay thế, Q7 (g)). KHÔNG mang `ly_do_yeu_cau` (lý do của bệnh nhân không vào thông báo hay thư).
    */
   yeuCau?: {

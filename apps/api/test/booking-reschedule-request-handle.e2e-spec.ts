@@ -164,6 +164,7 @@ describe('XDL-06, XDL-08, HDL-30 duyệt và từ chối qua HTTP: 200, đúng h
     });
     expect((await w.notices()).map((n) => n.loai)).toEqual([
       'YeuCauDoiLichDaDuyet',
+      'LichHenDaDoiLichGuiBacSi',
     ]);
     await assertBookingInvariants(h.db);
   });
@@ -648,7 +649,7 @@ describe('BDL-11, BDL-12, BDL-08 log sạch, danh sách trắng khoá, AuditErro
 });
 
 describe('NDL-05 mọi 4xx của B9 KHÔNG đổi nhật ký, thông báo hay thư', () => {
-  it('một loạt 400, 404, 409 liên tiếp: số dòng nhật ký, thông báo và thư không đổi so với trước; chỉ lần thành công tăng đúng 1', async () => {
+  it('một loạt 400, 404, 409 liên tiếp: số dòng nhật ký, thông báo và thư không đổi so với trước; chỉ lần duyệt thành công ghi thêm (một Audit, một thư, hai thông báo)', async () => {
     const w = await world();
     const a = await w.openRequest(0, 2, { soLan: 2 });
     const done = await w.openRequest(1, 3, { soLan: 2 });
@@ -668,7 +669,7 @@ describe('NDL-05 mọi 4xx của B9 KHÔNG đổi nhật ký, thông báo hay th
     expect((await approve(a.yeuCauId, w.tokens.reception)).status).toBe(200);
     expect(await counts(w)).toEqual({
       audit: before.audit + 1,
-      thongBao: before.thongBao + 1,
+      thongBao: before.thongBao + 2, // Bệnh nhân và Bác sĩ
       email: before.email + 1,
     });
   });

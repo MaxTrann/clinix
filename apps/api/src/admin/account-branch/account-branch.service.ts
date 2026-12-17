@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AuditService } from '../../audit/audit.service.js';
+import { AdminAccountNotifier } from '../notifications/admin-account-notifier.js';
 import {
   notFoundError,
   invalidBranchError,
@@ -26,6 +27,8 @@ export class AccountBranchService {
     @Inject(AccountBranchRepository)
     private readonly repository: AccountBranchRepository,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(AdminAccountNotifier)
+    private readonly notifier: AdminAccountNotifier,
   ) {}
 
   change(
@@ -44,6 +47,7 @@ export class AccountBranchService {
       if (target.chiNhanhId === branchId) throw sameBranchError();
 
       await this.repository.setBranch(manager, holder, id, branchId);
+      await this.notifier.notifyBranchTransferred(manager, id, branchId);
       await this.audit.record(manager, {
         actorId,
         branchId,

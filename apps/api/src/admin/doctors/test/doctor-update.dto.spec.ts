@@ -13,6 +13,7 @@ import {
 import type { DoctorRepository } from '../doctor.repository.js';
 import type { DoctorUpdateRepository } from '../doctor-update.repository.js';
 import { DoctorUpdateService } from '../doctor-update.service.js';
+import type { AdminAccountNotifier } from '../../notifications/admin-account-notifier.js';
 import type { AuditService } from '../../../audit/audit.service.js';
 
 // Admin B13 — kiểm dữ liệu vào của sửa hồ sơ bác sĩ. Đơn vị, không DB. BS-03, BS-04, BS-05, BS-06; HSS-01 [đề xuất mã] (trường lạ, id sai).
@@ -148,6 +149,7 @@ describe('BS-06 ma trận 7 chức danh × 5 học vị', () => {
       {} as DoctorRepository,
       new BranchAccessPolicy(),
       {} as AuditService,
+      {} as AdminAccountNotifier,
     );
     const dto = Object.assign(new UpdateDoctorProfileDto(), {
       ...valid,

@@ -1,5 +1,8 @@
 import type { TrangThaiLichHen } from '../../admin/entities/enums.js';
-import { BOOKING_NOTIFICATION_EVENTS } from '../appointments.constants.js';
+import {
+  BOOKING_NOTIFICATION_EVENTS,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
+} from '../appointments.constants.js';
 import {
   atRemaining,
   cancelInput,
@@ -49,6 +52,8 @@ import type { ReportOptions } from '../testing/concurrency-report.js';
 //  P5 OVR-14a (hai Quản trị viên, cặp chỉ khoá `lich_hen`): 0. OVR-14b (cặp TRỘN `checkIn` và `markNoShow`): P5 viết chung nên ca này CŨNG ghi số; KHÔNG ép 0 vì cặp này là cạnh chu trình của B12-Q (CKI-09); số thấy được so với P5 ở báo cáo.
 //  P6 mọi ca: 503 = 0 và INV xanh.
 const { CANCELLED, CONFIRMED, NO_SHOW } = BOOKING_NOTIFICATION_EVENTS;
+// Huỷ lịch đang hiệu lực báo thêm Bác sĩ phụ trách (Đại chốt 17/12/2026)
+const { DOCTOR_CANCELLED } = STAFF_APPOINTMENT_NOTIFICATION_EVENTS;
 const TAG = 'B14-DT';
 const SLOW = 300_000;
 /** Cạnh chu trình đã đo (B12-Q): vẫn IN số lần thử lại nhưng không ép 0; 503 vẫn ép 0 */
@@ -175,7 +180,7 @@ describe('OVR-11 (P2) override DaHuy đua huỷ của Bệnh nhân (dịch vụ 
           });
           expect(stack.ports.refund.refundCall.count).toBe(1);
           expect(stack.ports.waitlist.onSlotReleasedCall.count).toBe(1);
-          expect(await eventsOf()).toEqual([CANCELLED]);
+          expect(await eventsOf()).toEqual([CANCELLED, DOCTOR_CANCELLED]);
           const audit = await readAudit(db);
           if (override.kind === 'ok') {
             expect(patient).toEqual({ kind: 'AlreadyCancelled' });
@@ -322,7 +327,7 @@ describe('OVR-13 (P4) hai cạnh của chu trình đã đo ở B12-Q (khoá S ng
                 'DaHuy',
               ),
             ]);
-            expect(await eventsOf()).toEqual([CANCELLED]);
+            expect(await eventsOf()).toEqual([CANCELLED, DOCTOR_CANCELLED]);
             tally.add('Override huỷ trước');
           }
           await assertBookingInvariants(db);
@@ -533,7 +538,12 @@ describe('OVR-15 (P2) override DaHuy đua confirmPaid của payment giả trên 
               ),
             ]);
             expect(await eventsOf()).toEqual(
-              [CANCELLED, CONFIRMED, FAKE_PAYMENT_EVENT].sort(),
+              [
+                CANCELLED,
+                CONFIRMED,
+                DOCTOR_CANCELLED,
+                FAKE_PAYMENT_EVENT,
+              ].sort(),
             );
             tally.add('Thanh toán rồi override huỷ');
           } else {

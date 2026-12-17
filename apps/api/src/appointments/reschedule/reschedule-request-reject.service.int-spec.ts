@@ -298,6 +298,7 @@ describe('XDL-10 từ chối hai lần, từ chối sau duyệt: 409 YEU_CAU_DA_
     expect(notices.map((n) => [n.loai, n.yeuCauId])).toEqual([
       ['YeuCauDoiLichBiTuChoi', first],
       ['YeuCauDoiLichDaDuyet', second],
+      ['LichHenDaDoiLichGuiBacSi', null], // duyệt: báo Bác sĩ (từ chối thì không)
     ]);
     expect(await w.countRows('email_thong_bao')).toBe(2);
   });

@@ -261,6 +261,18 @@ export const RESCHEDULE_NOTIFICATION_EVENTS = {
 export type RescheduleNotificationEvent =
   (typeof RESCHEDULE_NOTIFICATION_EVENTS)[keyof typeof RESCHEDULE_NOTIFICATION_EVENTS];
 
+// Thông báo cho NHÂN SỰ về lịch hẹn (Đại chốt 17/12/2026). CHỈ trong ứng dụng, không dòng thư, nên KHÔNG nằm trong hai tập trên (worker thư lấy trọn tập đổi lịch).
+//  - REQUEST_NEW: Lễ tân của chi nhánh có lịch, khi Bệnh nhân gửi yêu cầu đổi lịch (gắn `yeu_cau_…_id`, mỗi Lễ tân một dòng).
+//  - DOCTOR_CANCELLED, DOCTOR_RESCHEDULED: Bác sĩ phụ trách (gắn `lich_hen_id`: lịch bị hủy, hoặc lịch MỚI).
+export const STAFF_APPOINTMENT_NOTIFICATION_EVENTS = {
+  REQUEST_NEW: 'YeuCauDoiLichMoi',
+  DOCTOR_CANCELLED: 'LichHenDaHuyGuiBacSi',
+  DOCTOR_RESCHEDULED: 'LichHenDaDoiLichGuiBacSi',
+} as const;
+
+export type StaffAppointmentNotificationEvent =
+  (typeof STAFF_APPOINTMENT_NOTIFICATION_EVENTS)[keyof typeof STAFF_APPOINTMENT_NOTIFICATION_EVENTS];
+
 // Lý do huỷ khi hết hạn giữ chỗ (Q6: `DaHuy` kèm `ly_do_huy` là MỘT hằng, không thông báo). MỘT chuỗi cho cả hết hạn lười (`cancelLapsedHold`, B6b) và `HoldExpiryJob` (B9);
 // `lich_hen.ly_do_huy` là `varchar(255)`.
 export const HOLD_EXPIRED_CANCEL_REASON = 'Hết thời gian giữ chỗ';

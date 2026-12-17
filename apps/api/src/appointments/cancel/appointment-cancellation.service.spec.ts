@@ -9,6 +9,7 @@ import {
   BOOKING_NOTIFICATION_EVENTS,
   LEAVE_CANCEL_REASON,
   PATIENT_CANCEL_REASON,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
 } from '../appointments.constants.js';
 import type {
   AppointmentTransitionService,
@@ -197,7 +198,8 @@ describe('HL-10, CNL-07 (đơn vị) cổng gọi SAU commit, đúng một lần
     expect(s.db.events).toEqual([
       'begin',
       'transition.cancel',
-      'notify',
+      'notify', // Bệnh nhân
+      'notify', // Bác sĩ phụ trách
       'commit',
       'refund',
       'waitlist',
@@ -280,6 +282,7 @@ describe('HL-10, CNL-07 (đơn vị) cổng gọi SAU commit, đúng một lần
       'rollback',
       'begin',
       'transition.cancel',
+      'notify',
       'notify',
       'commit',
       'refund',
@@ -525,13 +528,20 @@ describe('CNL-09 (mức đơn vị) thông báo ghi TRONG giao dịch, đúng s�
     ] as const) {
       s = setup();
       await s.service.cancel(input);
-      expect(s.ports.notifier.events).toEqual([
+      // Bác sĩ phụ trách nhận thêm một sự kiện, trừ khi hủy do chính đơn nghỉ phép
+      const doctor = {
+        loaiSuKien: STAFF_APPOINTMENT_NOTIFICATION_EVENTS.DOCTOR_CANCELLED,
+        lichHenId: '9001',
+        taiKhoanId: '31',
+      };
+      expect(s.ports.notifier.events).toStrictEqual([
         {
           loaiSuKien: BOOKING_NOTIFICATION_EVENTS.CANCELLED,
           lichHenId: '9001',
           taiKhoanId: '77',
           huy: { reason, hoanCoc },
         },
+        ...(reason === 'BacSiNghiPhep' ? [] : [doctor]),
       ]);
     }
   });
@@ -543,6 +553,38 @@ describe('CNL-09 (mức đơn vị) thông báo ghi TRONG giao dịch, đúng s�
       reason: 'BenhNhanHuy',
       hoanCoc: null,
     });
+  });
+});
+
+describe('TBN-02, TBN-03 (đơn vị) Bác sĩ phụ trách chỉ nhận khi lịch hủy đang ĐÃ XÁC NHẬN hoặc ĐÃ TIẾP ĐÓN', () => {
+  const recipients = () =>
+    s.ports.notifier.events
+      .filter(
+        (event) =>
+          event.loaiSuKien ===
+          STAFF_APPOINTMENT_NOTIFICATION_EVENTS.DOCTOR_CANCELLED,
+      )
+      .map((event) => event.taiKhoanId);
+
+  it.each([
+    ['DaXacNhan', ['31']],
+    ['DaTiepDon', ['31']],
+    ['ChoThanhToan', []],
+    ['VangMat', []],
+  ] as const)('TBN-02 lịch %s bị hủy ⇒ %j', async (trangThai, expected) => {
+    s.transitionReturns({
+      kind: 'Cancelled',
+      before: lockedRow({ trangThai }),
+    });
+    await s.service.cancel(qtvInput);
+    expect(recipients()).toEqual(expected);
+    // Bệnh nhân vẫn luôn nhận thông báo hủy
+    expect(s.ports.notifier.events[0]?.taiKhoanId).toBe('77');
+  });
+
+  it('TBN-03 hủy do chính đơn nghỉ phép của Bác sĩ ⇒ Bác sĩ không nhận', async () => {
+    await s.service.cancel(leaveInput);
+    expect(recipients()).toEqual([]);
   });
 });
 
@@ -693,6 +735,7 @@ describe('OVR-03 (phần cancel) onChanged của QtvOverride: trong giao dịch,
       'begin',
       'transition.cancel',
       'notify',
+      'notify',
       'rollback',
     ]);
     noPortCalls();
@@ -718,6 +761,7 @@ describe('OVR-03 (phần cancel) onChanged của QtvOverride: trong giao dịch,
     expect(s.db.events).toEqual([
       'begin',
       'transition.cancel',
+      'notify',
       'notify',
       'commit',
       'refund',

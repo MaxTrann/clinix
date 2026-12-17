@@ -3969,3 +3969,10 @@ Cùng quy tắc với ba trang lịch hẹn (booking TRACKING mục 11): mỗi �
 ## 10. Đóng scope đổi lịch (16/12/2026)
 
 Trung (`junUTE`) nhận phần việc D2 của Đại và báo ngày 16/12/2026: Word 2.4.9, 2.4.30, 2.4.31 đã sửa phần lớn. Ô cuối của PLAN mục 10 đã tick; Epic #633 đóng bằng PR `docs/dong-epic-con-lai`.
+
+## 11. Báo Lễ tân và Bác sĩ khi đổi lịch, 17/12/2026 (Đại chốt; Claude Code (Claude Sonnet 5.5) viết; nhánh `feat/notification-bo-sung-nguoi-nhan` từ `origin/main` `0e19402`; chờ Đại commit và mở PR, Trung review)
+
+- Bệnh nhân gửi yêu cầu đổi lịch ⇒ mỗi Lễ tân đang hoạt động của chi nhánh có lịch nhận "Có yêu cầu đổi lịch mới" (`YeuCauDoiLichMoi`), cùng giao dịch tạo yêu cầu; không báo Quản trị viên.
+- Lịch đổi giờ (tự đổi, Lễ tân đổi hộ, duyệt yêu cầu) ⇒ Bác sĩ phụ trách nhận "Một lịch khám của bạn đã đổi giờ" (`LichHenDaDoiLichGuiBacSi`), gắn lịch mới, nêu giờ cũ, giờ mới, mã mới.
+- Chỉ trong ứng dụng, không thư. Ca mới: TBN-01, TBN-04 (`docs/features/notification/PLAN.md` mục 7.10).
+- Ca cũ đổi kỳ vọng vì có thêm dòng thông báo (đỏ ở lượt chạy đầu, đã sửa): DLH-05, DLH-18, DLH-37, DLH-38, HDL-10, HDL-17, HDL-21, HDL-23, HDL-30, XDL-01, XDL-02, XDL-06, XDL-08, XDL-26, XDL-47, XDL-48, XDL-49, NDL-05, NDL-07, NDL-21, NDL-23, NDL-29, DLO-01, DLO-02, DLO-06, DLO-15, TDL-12, TDL-13, TDL-14, TDL-16.

@@ -131,7 +131,7 @@ describe('HDL-10 (phần B7) Audit ghi CÙNG giao dịch với INSERT lich_hen v
     const lich = await w.book(0);
     await w.reschedule(lich.maLichHen, 2, PROXY_REASON);
     expect(await w.auditCount()).toBe(1);
-    expect(await w.countRows('thong_bao')).toBe(1);
+    expect(await w.countRows('thong_bao')).toBe(2); // Bệnh nhân và Bác sĩ
     expect(await w.countRows('email_thong_bao')).toBe(1);
   });
 });

@@ -172,7 +172,7 @@ describe('XDL-49 hai Lễ tân cùng DUYỆT một yêu cầu', () => {
         expectOneWinOneLoss(results, 'YEU_CAU_DA_XU_LY');
         expect(await w.countRows('lich_hen')).toBe(2);
         expect(await w.auditCount()).toBe(1);
-        expect(await w.countRows('thong_bao')).toBe(1);
+        expect(await w.countRows('thong_bao')).toBe(2); // Bệnh nhân và Bác sĩ
         expect(await w.countRows('email_thong_bao')).toBe(1);
         expect((await w.requestRow(yeuCauId)).trangThai).toBe('DaDuyet');
         expect((await w.rowOf(lich.lichHenId)).trangThai).toBe('DaDoiLich');
@@ -228,9 +228,12 @@ describe('XDL-49 một DUYỆT, một TỪ CHỐI cùng một yêu cầu', () =>
           sau: { trang_thai: approved ? 'DaDuyet' : 'TuChoi' },
         });
         const notices = await w.notices();
-        expect(notices.map((n) => n.loai)).toEqual([
-          approved ? 'YeuCauDoiLichDaDuyet' : 'YeuCauDoiLichBiTuChoi',
-        ]);
+        // duyệt thắng thì Bác sĩ cũng được báo (Đại chốt 17/12/2026); từ chối thì không
+        expect(notices.map((n) => n.loai)).toEqual(
+          approved
+            ? ['YeuCauDoiLichDaDuyet', 'LichHenDaDoiLichGuiBacSi']
+            : ['YeuCauDoiLichBiTuChoi'],
+        );
         expect(await w.countRows('email_thong_bao')).toBe(1);
         await w.expectSlot(0, approved ? 'ConTrong' : 'DaDat');
         await w.expectSlot(2, approved ? 'DaDat' : 'ConTrong');
@@ -277,7 +280,7 @@ describe('XDL-49 hai yêu cầu của hai lịch cùng mong muốn MỘT khung g
         ].sort();
         expect(states).toEqual(['ChoDuyet', 'DaDuyet']);
         expect(await w.auditCount()).toBe(1);
-        expect(await w.countRows('thong_bao')).toBe(1);
+        expect(await w.countRows('thong_bao')).toBe(2); // Bệnh nhân và Bác sĩ của bên thắng
         const lichStates = [
           (await w.rowOf(mine.lich.lichHenId)).trangThai,
           (await w.rowOf(theirs.lich.lichHenId)).trangThai,
@@ -395,6 +398,7 @@ describe('XDL-49 cổng xác định: bên bị dừng sau lần đọc thườn
     expect(await w.auditCount()).toBe(1);
     expect((await w.notices()).map((n) => n.loai)).toEqual([
       'YeuCauDoiLichDaDuyet',
+      'LichHenDaDoiLichGuiBacSi',
     ]);
     expect(await w.countRows('lich_hen')).toBe(2);
     await w.expectSettled();
@@ -460,6 +464,7 @@ describe('XDL-49 cổng xác định: bên bị dừng sau lần đọc thườn
     expect(await w.auditCount()).toBe(1);
     expect((await w.notices()).map((n) => n.loai)).toEqual([
       'YeuCauDoiLichDaDuyet',
+      'LichHenDaDoiLichGuiBacSi',
     ]);
     await w.expectSettled();
   });

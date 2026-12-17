@@ -45,7 +45,7 @@ useIntegrationHooks((d) => {
 const world = (options?: RequestHandleWorldOptions) =>
   requestHandleWorld(db, fx, options);
 
-/** Mọi bảng đã nêu của một lần duyệt thành công: hàng yêu cầu, Audit và thông báo (đúng MỘT mỗi loại). */
+/** Mọi bảng đã nêu của một lần duyệt thành công: hàng yêu cầu, Audit (đúng MỘT) và thông báo (một cho Bệnh nhân, một cho Bác sĩ phụ trách). */
 async function expectOneApproval(
   w: RequestHandleWorld,
   input: {
@@ -83,7 +83,15 @@ async function expectOneApproval(
     },
   ]);
   const notices = await w.notices();
-  expect(notices).toHaveLength(1);
+  expect(notices).toHaveLength(2);
+  // Bác sĩ phụ trách (Đại chốt 17/12/2026): gắn lịch mới, chỉ trong ứng dụng
+  expect(notices[1]).toMatchObject({
+    loai: 'LichHenDaDoiLichGuiBacSi',
+    taiKhoanId: w.doctor.taiKhoanId,
+    lichHenId: await w.idOfCode(input.maLichHenMoi),
+    yeuCauId: null,
+    emailTrangThai: null,
+  });
   expect(notices[0]).toMatchObject({
     loai: 'YeuCauDoiLichDaDuyet',
     taiKhoanId: w.patientId,
@@ -94,7 +102,7 @@ async function expectOneApproval(
 }
 
 describe('XDL-06, XDL-47, XDL-48 duyệt vào khung giờ mong muốn còn trống', () => {
-  it('Lễ tân: 200; lịch mới nối chuỗi, bộ đếm GIỮ NGUYÊN; lịch cũ DaDoiLich; khung giờ cũ trống, mới đã đặt; yêu cầu DaDuyet kèm ghi chú, người và thời điểm xử lý, khung giờ mong muốn không đổi; ĐÚNG một Audit và một thông báo (không LichHenDaDoiLich); mời danh sách chờ đúng một lần; INV-1…INV-10', async () => {
+  it('Lễ tân: 200; lịch mới nối chuỗi, bộ đếm GIỮ NGUYÊN; lịch cũ DaDoiLich; khung giờ cũ trống, mới đã đặt; yêu cầu DaDuyet kèm ghi chú, người và thời điểm xử lý, khung giờ mong muốn không đổi; ĐÚNG một Audit, một thông báo cho Bệnh nhân (không LichHenDaDoiLich) và một cho Bác sĩ; mời danh sách chờ đúng một lần; INV-1…INV-10', async () => {
     const w = await world();
     const { lich, yeuCauId } = await w.openRequest(0, 2, { soLan: 2 });
     const money = await w.moneyBefore();
@@ -182,7 +190,7 @@ describe('XDL-06, XDL-47, XDL-48 duyệt vào khung giờ mong muốn còn trố
     });
   });
 
-  it('XDL-48 thông báo có mã lịch mới và ghi chú nguyên văn; thư là dòng hộp thư đi ChoGui (worker gửi sau); chỉ MỘT thông báo trong cả hệ thống', async () => {
+  it('XDL-48 thông báo có mã lịch mới và ghi chú nguyên văn; thư là dòng hộp thư đi ChoGui (worker gửi sau); chỉ MỘT thư trong cả hệ thống (thông báo cho Bác sĩ không có thư)', async () => {
     const w = await world();
     const { yeuCauId } = await w.openRequest(0, 2, { soLan: 2 });
 
@@ -192,7 +200,7 @@ describe('XDL-06, XDL-47, XDL-48 duyệt vào khung giờ mong muốn còn trố
     expect(notice?.noiDung).toContain(result.lichHenMoi.maLichHen);
     expect(notice?.noiDung).toContain(HANDLING_NOTE);
     expect(notice?.noiDung.length).toBeLessThanOrEqual(500);
-    expect(await w.countRows('thong_bao')).toBe(1);
+    expect(await w.countRows('thong_bao')).toBe(2);
     expect(await w.countRows('email_thong_bao')).toBe(1);
   });
 });

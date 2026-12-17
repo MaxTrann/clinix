@@ -31,6 +31,7 @@ import { DoctorLeaveHistoryService } from './leave-requests/doctor-leave-history
 import { DoctorLeaveRepository } from './leave-requests/doctor-leave.repository.js';
 import { DoctorLeaveService } from './leave-requests/doctor-leave.service.js';
 import { LeaveNotifier } from './notifications/leave-notifier.js';
+import { ShiftNotifier } from './notifications/shift-notifier.js';
 import { DoctorSelfProfileController } from './self-profile/doctor-self-profile.controller.js';
 import { DoctorSelfProfileService } from './self-profile/doctor-self-profile.service.js';
 import { ShiftAssignmentController } from './shifts/shift-assignment.controller.js';
@@ -75,6 +76,7 @@ import { ShiftRemovalService } from './shifts/shift-removal.service.js';
     ShiftRemovalRepository,
     ShiftRemovalService,
     LeaveNotifier,
+    ShiftNotifier,
     DoctorLeaveRepository,
     DoctorLeaveService,
     DoctorLeaveHistoryRepository,
