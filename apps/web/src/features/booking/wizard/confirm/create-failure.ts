@@ -3,6 +3,7 @@ import { ApiError } from '../../../../shared/api/errors';
 import {
   BOOKING_ERROR_CODES,
   knownBookingError,
+  OWN_SLOT_CODES,
 } from '../../api/booking-errors';
 import { CODE_INVALID_INPUT } from '../../appointments/common/error-kinds';
 import { BUSY_MESSAGE } from '../../appointments/common/failure-text';
@@ -29,6 +30,10 @@ export interface CreateFailure {
   note?: string;
   // Nhóm lỗi chặn có tiêu đề và nút (C-02); lỗi khác không có khoá này
   blocker?: Blocker;
+  // Tiêu đề riêng của mã, thay tiêu đề của nhóm
+  title?: string;
+  // Khung giờ có thể do chính người này đặt: hộp thêm liên kết "Lịch hẹn của tôi" (17/12/2026). Vắng khi đã có liên kết `myAppointments`, để không hiện hai lần cùng một đích
+  ownSlot?: true;
 }
 
 // Mã TRƯỜNG ở `loi[].ma` của 400 `DU_LIEU_KHONG_HOP_LE` (PLAN 5.14); luật client trùng luật server nên hiếm khi xảy ra
@@ -44,11 +49,6 @@ export const CREATE_FAILURE_TEXT = {
     'Nếu lúc trước bạn chưa nhận được kết quả, đây có thể chính là lịch bạn vừa đặt: hãy kiểm tra ở Lịch hẹn của tôi.',
   invalidVisitReason: 'Lý do khám không hợp lệ (tối đa 500 ký tự).',
 } as const;
-
-const SLOT_CONFLICT_CODES: ReadonlySet<string> = new Set([
-  BOOKING_ERROR_CODES.SLOT_TAKEN,
-  BOOKING_ERROR_CODES.SLOT_HELD,
-]);
 
 // Liên kết theo nhóm nguyên nhân của bảng `knownBookingError`
 const SCOPE_LINKS = {
@@ -100,16 +100,16 @@ function describeApiError(
     kind,
     links,
     ...(blocker && { blocker }),
+    ...(known.title !== undefined && { title: known.title }),
   };
   // Sau một lần "chưa rõ", khung giờ báo đã đặt hay đang giữ có thể là của CHÍNH lịch vừa tạo: nói rõ và chỉ nơi kiểm tra
-  if (afterUncertain && SLOT_CONFLICT_CODES.has(error.maLoi)) {
-    return {
-      ...failure,
-      links: [...links, 'myAppointments'],
-      note: CREATE_FAILURE_TEXT.afterUncertainNote,
-    };
-  }
-  return failure;
+  if (!OWN_SLOT_CODES.has(error.maLoi)) return failure;
+  if (!afterUncertain) return { ...failure, ownSlot: true };
+  return {
+    ...failure,
+    links: [...links, 'myAppointments'],
+    note: CREATE_FAILURE_TEXT.afterUncertainNote,
+  };
 }
 
 // `afterUncertain`: trước đó đã có MỘT lần "chưa rõ" trong phiên Bước 5 này (chỉ ở bộ nhớ của hook).

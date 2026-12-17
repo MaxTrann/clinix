@@ -193,7 +193,7 @@ describe('thông báo ở chi tiết lịch (WDH-41, WDH-05)', () => {
     expect(screen.getByText(TEXT.doneNotice)).toBeVisible();
   });
 
-  it('WDH-41 `DaGuiYeuCau` ⇒ thông báo MỘT lần và banner "Đang chờ duyệt" THƯỜNG TRỰC (còn sau khi thông báo đã xoá)', async () => {
+  it('WDH-41, GY-08 `DaGuiYeuCau` ⇒ thông báo MỘT lần và banner "Đang chờ duyệt" THƯỜNG TRỰC (còn sau khi thông báo đã xoá)', async () => {
     renderReschedule({
       path: OLD_DETAIL_PATH,
       state: noticeState('DaGuiYeuCau'),
@@ -212,7 +212,9 @@ describe('thông báo ở chi tiết lịch (WDH-41, WDH-05)', () => {
     expect(
       await screen.findByRole('region', { name: TEXT.bannerTitle }),
     ).toHaveTextContent(TEXT.bannerPending);
-    expect(screen.getByText(TEXT.requestSentNotice)).toBeInTheDocument();
+    // GY-08 [đề xuất] (17/12/2026): thông báo chỉ báo đã gửi; "giữ nguyên khung giờ" chỉ nói ở banner, không hai lần
+    expect(screen.getByText('Đã gửi yêu cầu đổi lịch.')).toBeInTheDocument();
+    expect(screen.getAllByText(/giữ nguyên khung giờ/)).toHaveLength(1);
   });
 
   it('WDH-41 state lạ ở chi tiết ⇒ không thông báo nào, không in giá trị lạ', async () => {

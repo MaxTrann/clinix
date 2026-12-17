@@ -12,7 +12,7 @@ import {
   type PeriodPreset,
 } from './filter';
 
-// Bộ lọc của trang Tổng quan (Figma `507:308`, `518:2`; mã Make `AdminDashboard`; PLAN dashboard 5.11; T11). MỘT hàng như Figma: nhãn phạm vi, ô chi nhánh
+// Bộ lọc của trang Tổng quan (Figma `507:308`, `518:2`; mã Make `AdminDashboard`; PLAN dashboard 5.11; T11). MỘT hàng như Figma: nhãn chi nhánh (CHỈ Quản trị viên Chi nhánh), ô chi nhánh
 // (CHỈ Toàn hệ thống), bốn nút kỳ, nút khoảng ngày "dd/mm/yyyy – dd/mm/yyyy"; bấm nút này mới hiện hàng "Từ ngày … đến …" bên dưới (Figma `518:2`, quyết định
 // của Trung 02/12/2026). Khác Make có chủ đích: hàng ô ngày có nút "Áp dụng" (Make gọi ngay khi gõ) để kiểm khoảng TẠI CHỖ trước khi gọi (thiếu, đảo ngược,
 // quá 366 ngày: lỗi thì không gọi API, DWB-04); thêm nút "Tải lại" (T9: không tự làm mới).
@@ -23,7 +23,8 @@ import {
 export interface FilterBarProps {
   range: { tuNgay: string; denNgay: string };
   today: string;
-  scopeLabel: string;
+  /** "Chi nhánh: …" của Quản trị viên Chi nhánh; `null` = Toàn hệ thống: ô chọn chi nhánh đã nói phạm vi (khác Figma, 17/12/2026) */
+  scopeLabel: string | null;
   /** `null` = Quản trị viên Chi nhánh: không có ô chi nhánh, không bao giờ gửi `chiNhanhId` (DWB-05) */
   branches: BranchOption[] | null;
   chiNhanhId: string | null;
@@ -74,9 +75,11 @@ export function FilterBar({
   return (
     <>
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end">
-        <span className="inline-flex min-h-8 items-center self-start rounded-xl border border-gray-200 bg-white px-3 text-xs font-medium text-gray-700 sm:self-auto">
-          {scopeLabel}
-        </span>
+        {scopeLabel !== null && (
+          <span className="inline-flex min-h-8 items-center self-start rounded-xl border border-gray-200 bg-white px-3 text-xs font-medium text-gray-700 sm:self-auto">
+            {scopeLabel}
+          </span>
+        )}
         {branches !== null && (
           <label className="relative">
             <span className="sr-only">Chi nhánh</span>

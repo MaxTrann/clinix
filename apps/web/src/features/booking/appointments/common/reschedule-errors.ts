@@ -70,6 +70,19 @@ const NOT_FOR_RESCHEDULE: ReadonlySet<string> = new Set([
   BOOKING_ERROR_CODES.UNAUTHENTICATED,
 ]);
 
+// Hai mã mà bảng của đặt lịch đã đổi câu (17/12/2026: nhắc xem "Lịch hẹn của tôi"). Đổi lịch giữ câu cũ: người đang đổi lịch không "vừa đặt" khung giờ đó,
+// và Lễ tân đổi hộ không có trang "Lịch hẹn của tôi".
+const SLOT_TEXT = new Map<string, string>([
+  [
+    BOOKING_ERROR_CODES.SLOT_TAKEN,
+    'Khung giờ này vừa có người đặt. Vui lòng chọn khung giờ khác.',
+  ],
+  [
+    BOOKING_ERROR_CODES.SLOT_HELD,
+    'Khung giờ này đang được người khác giữ chỗ. Vui lòng chọn khung giờ khác hoặc thử lại sau ít phút.',
+  ],
+]);
+
 // Câu chung khi preview nói không đổi được mà không kèm mã (hoặc mã lạ): không bao giờ in mã thô ra màn hình
 export const RESCHEDULE_NOT_ALLOWED_MESSAGE =
   'Lịch hẹn này hiện không thể đổi.';
@@ -94,7 +107,10 @@ export function rescheduleMessageForCode(
   const known = knownBookingErrorByCode(maLoi, chiTiet);
   return known === undefined
     ? undefined
-    : { message: known.message, retryable: known.retryable };
+    : {
+        message: SLOT_TEXT.get(maLoi) ?? known.message,
+        retryable: known.retryable,
+      };
 }
 
 export function rescheduleMessageForError(

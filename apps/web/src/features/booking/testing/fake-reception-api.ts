@@ -73,6 +73,7 @@ export function makeReceptionDetail(
     hanThanhToan: null,
     chuyenDuoc: ['DaHuy'],
     conPhaiThu: '300000.00',
+    daThuTaiQuay: null,
     // reschedule F3: hai cờ đổi lịch của B5; lịch mẫu `DaXacNhan` đổi hộ được, chưa có yêu cầu chờ
     choPhepDoiLich: true,
     coYeuCauChoDuyet: false,
@@ -257,6 +258,7 @@ export function createFakeReceptionApi(delegate: FetchLike) {
         trangThai: 'DaTiepDon',
         chuyenDuoc: [],
         conPhaiThu: null,
+        daThuTaiQuay: money.thuTaiQuay,
       };
       if (row !== undefined) row.trangThai = 'DaTiepDon';
       return jsonResponse({

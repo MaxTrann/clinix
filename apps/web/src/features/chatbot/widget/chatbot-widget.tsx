@@ -5,8 +5,9 @@ import { useMediaQuery } from '../../../shared/hooks/use-media-query';
 import {
   CHATBOT_LAUNCHER_BOTTOM,
   FLOATING_LAUNCHER_SIZE,
-  FLOATING_LAUNCHER_WIDE_WIDTH,
   floatingLauncherNarrowClass,
+  floatingLauncherScrollClass,
+  useLauncherHiddenByScroll,
   useExclusiveFloatingPanel,
 } from '../../../shared/ui/floating-panels';
 import { useAuth } from '../../auth';
@@ -62,7 +63,8 @@ export function ChatbotWidget({ api = httpChatbotApi }: ChatbotWidgetProps) {
   }, []);
   // Mỗi lúc chỉ một bảng nổi ở góc dưới phải (bảng Tin nhắn của chat nằm ngay trên): bảng kia mở thì khung này đóng, không dời tiêu điểm
   const closeSilently = useCallback(() => setOpenKey(null), []);
-  useExclusiveFloatingPanel('chatbot', open, closeSilently);
+  const openPanel = useExclusiveFloatingPanel('chatbot', open, closeSilently);
+  const hiddenByScroll = useLauncherHiddenByScroll(pathname, openPanel);
 
   // Đăng xuất hay hết phiên: xoá lịch sử, bản nháp, và hỏi lại "Tôi hiểu" (người kế tiếp phải đọc thông báo; Đ2)
   const resetAll = useCallback(() => {
@@ -108,17 +110,15 @@ export function ChatbotWidget({ api = httpChatbotApi }: ChatbotWidgetProps) {
         ref={launcherRef}
         type="button"
         aria-label={CHATBOT_TEXT.launcher}
+        title={CHATBOT_TEXT.launcher}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => (open ? close() : setOpenKey(key))}
-        // Nút tròn 48 px ở góc dưới phải, `z-30` dưới mọi lớp phủ và hộp thoại của trang; từ 640 px có thêm chữ.
+        // Nút tròn 48 px chỉ có biểu tượng ở góc dưới phải, `z-30` dưới mọi lớp phủ và hộp thoại của trang; tự ẩn khi cuộn xuống (17/12/2026).
         // Ẩn dưới 640 px từ Bước 4 của đặt lịch (A-04)
-        className={`fixed right-4 ${CHATBOT_LAUNCHER_BOTTOM} z-30 inline-flex ${FLOATING_LAUNCHER_SIZE} items-center justify-center gap-2 rounded-full bg-brand-strong text-white shadow-lg hover:bg-cyan-800 ${FLOATING_LAUNCHER_WIDE_WIDTH} sm:px-4 ${floatingLauncherNarrowClass(pathname)}`}
+        className={`fixed right-4 ${CHATBOT_LAUNCHER_BOTTOM} z-30 inline-flex ${FLOATING_LAUNCHER_SIZE} items-center justify-center rounded-full bg-brand-strong text-white shadow-lg hover:bg-cyan-800 ${floatingLauncherScrollClass(hiddenByScroll)} ${floatingLauncherNarrowClass(pathname)}`}
       >
         <Bot aria-hidden="true" className="size-6 shrink-0" />
-        <span className="hidden text-sm font-medium sm:inline">
-          {CHATBOT_TEXT.launcher}
-        </span>
       </button>
       {open &&
         (wide ? (

@@ -62,6 +62,8 @@ afterEach(() => {
   resetAuthForTest();
   resetFloatingPanelsForTest();
   vi.unstubAllGlobals();
+  // Ca NUT-13 giả chiều cao trang: gỡ ở đây để ca đỏ giữa chừng không làm lệch ca sau
+  Reflect.deleteProperty(document.documentElement, 'scrollHeight');
 });
 
 describe('bong bóng Tin nhắn gắn ở RootLayout', () => {
@@ -143,5 +145,52 @@ describe('bong bóng Tin nhắn gắn ở RootLayout', () => {
       'max-sm:hidden',
     );
     expect(screen.getByRole('button', BUBBLE)).not.toHaveClass('max-sm:hidden');
+  });
+
+  // Đại chốt 17/12/2026: nút tròn chỉ có biểu tượng, cùng ẩn khi cuộn xuống. Mã ca NUT-13 là [đề xuất]
+  it('NUT-13 hai nút nổi: tròn 48 px chỉ có biểu tượng kèm title; cuộn xuống thì CÙNG ẩn, cuộn lên thì cùng hiện; mở một bảng thì cả hai hiện và không ẩn', () => {
+    stubApi();
+    vi.stubGlobal('innerHeight', 800);
+    vi.stubGlobal('scrollY', 0);
+    Object.defineProperty(document.documentElement, 'scrollHeight', {
+      configurable: true,
+      value: 3000,
+    });
+    setAuth('guest');
+    renderAt('/');
+    const buttons = () => [
+      screen.getByRole('button', BUBBLE),
+      screen.getByRole('button', ASSISTANT),
+    ];
+    const scrollPage = (y: number) => {
+      vi.stubGlobal('scrollY', y);
+      fireEvent.scroll(window);
+    };
+    const expectHidden = (hidden: boolean) => {
+      for (const button of buttons()) {
+        if (hidden)
+          expect(button).toHaveClass('opacity-0', 'pointer-events-none');
+        else expect(button).not.toHaveClass('opacity-0');
+      }
+    };
+    for (const [index, button] of buttons().entries()) {
+      const name = [BUBBLE.name, ASSISTANT.name][index];
+      expect(button).toHaveClass('size-[48px]', 'rounded-full');
+      expect(button).toHaveAttribute('title', name);
+      expect(button.textContent).toBe('');
+      expect(button.className).not.toMatch(/sm:(w-|px-)/);
+    }
+
+    expectHidden(false);
+    scrollPage(500);
+    expectHidden(true);
+    scrollPage(200);
+    expectHidden(false);
+    scrollPage(600);
+    expectHidden(true);
+    fireEvent.click(screen.getByRole('button', BUBBLE));
+    expectHidden(false);
+    scrollPage(900);
+    expectHidden(false);
   });
 });

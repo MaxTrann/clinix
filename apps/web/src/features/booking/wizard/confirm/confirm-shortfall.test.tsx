@@ -125,6 +125,25 @@ describe('B5-02 thiếu tiền ở Bước 5 chỉ cảnh báo (UITT-08)', () =>
     expect(link).not.toHaveClass('min-h-11');
   });
 
+  it('GY-05 kiểu hộp Bước 5 (mẫu 17/12/2026): nền trắng viền xám, biểu tượng "!", nút nạp ví kiểu VIỀN để không tranh với nút xác nhận', async () => {
+    await ready(WALLET_SHORT);
+    const notice = within(costRegion()).getByRole('status');
+    expect(notice).toHaveClass('bg-white', 'border-gray-200');
+    expect(notice).not.toHaveClass('bg-danger-soft');
+    expect(within(notice).getByText('!')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    const link = within(notice).getByRole('link', { name: 'Nạp tiền vào ví' });
+    expect(link).toHaveClass(
+      'border-brand-strong',
+      'bg-white',
+      'text-brand-strong',
+    );
+    expect(link).not.toHaveClass('bg-brand-strong');
+    expect(confirmButton()).toHaveClass('bg-brand-strong', 'text-white');
+  });
+
   it('UITT-08 chỉ cảnh báo: nút vẫn bấm được và vẫn tạo lịch đúng MỘT lần (khác Figma: không chặn)', async () => {
     const { api, onCreated } = await ready(WALLET_SHORT);
     await waitFor(() => expect(confirmButton()).toBeEnabled());

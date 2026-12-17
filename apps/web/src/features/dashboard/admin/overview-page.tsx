@@ -51,7 +51,6 @@ import { VisitResultCard } from './visit-result-card';
 // Số là của máy chủ (T5), trang chỉ định dạng; riêng "Lịch hẹn" là tổng hai số đếm (`appointmentTotal`).
 // URL là nguồn duy nhất của bộ lọc (T11); `useRemote` huỷ yêu cầu cũ khi bộ lọc đổi nên phản hồi cũ về sau không đè kết quả mới (DWB-08).
 
-export const EMPTY_TEXT = 'Không có dữ liệu trong khoảng thời gian đã chọn.';
 export const BRANCH_NOT_FOUND_TEXT = 'Không tìm thấy chi nhánh.';
 export const CHART_WINDOW_FAILED_TEXT =
   'Chưa tải được biểu đồ 30 ngày gần nhất; biểu đồ đang vẽ theo khoảng đã chọn.';
@@ -146,9 +145,10 @@ export function AdminOverviewPage() {
           key={`${range.tuNgay}|${range.denNgay}`}
           range={range}
           today={today}
+          // Toàn hệ thống không có nhãn: nhãn "Toàn hệ thống" vẫn đứng đó khi đang lọc một chi nhánh nên gây hiểu nhầm (Đại chốt 17/12/2026)
           scopeLabel={
             scope.phamVi === 'ToanHeThong'
-              ? 'Toàn hệ thống'
+              ? null
               : `Chi nhánh: ${scope.chiNhanh.ten}`
           }
           branches={
@@ -222,14 +222,7 @@ function OverviewContent({
   const badge = chartWindow.status === 'ready' ? chartWindow.label : undefined;
   return (
     <>
-      {!data.coDuLieu && (
-        <p
-          role="status"
-          className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600"
-        >
-          {EMPTY_TEXT}
-        </p>
-      )}
+      {/* Khoảng không có dữ liệu: KHÔNG có dải thông báo ở đầu trang (Đại chốt 17/12/2026, khoá `coDuLieu` của API không dùng ở đây); thẻ số hiện 0, từng biểu đồ có câu rỗng riêng */}
       {/* Hàng 1: bốn thẻ lịch theo NGÀY KHÁM. Hàng 2: ba thẻ tiền; "cọc qua ví" và "thu tại quầy" NẰM TRONG tổng nên ghi rõ để không ai cộng dồn.
           Một khối có tiêu đề cho trình đọc màn hình (PLAN 5.11) */}
       <section

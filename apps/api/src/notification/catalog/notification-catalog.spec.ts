@@ -203,7 +203,15 @@ describe('DMS-06 tra cứu theo mã đã lưu', () => {
   });
 
   it('mã không hậu tố ra đúng mục', () => {
-    expect(findCatalogEntry('LichHenDaHuy')?.tieuDe).toBe('Lịch hẹn đã huỷ');
+    expect(findCatalogEntry('LichHenDaHuy')?.tieuDe).toBe('Lịch hẹn đã hủy');
+  });
+
+  it('GY-06 tiêu đề và câu người dùng thấy viết "hủy" và "đ", không còn "huỷ" hay "VNĐ"', () => {
+    expect(findCatalogEntry('HuyThayDoiChiNhanh')?.tieuDe).toBe(
+      'Thay đổi chi nhánh đã bị hủy',
+    );
+    for (const entry of NOTIFICATION_CATALOG)
+      expect(entry.tieuDe, entry.ma).not.toMatch(/huỷ|Huỷ|VNĐ/);
   });
 
   it.each(['MaLa', '', ':v1', 'lichhendahuy'])(

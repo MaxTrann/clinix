@@ -402,7 +402,7 @@ describe('WPF6 thanh toán và chuyển sang Bước 6', () => {
     expect(payButton()).toBeNull();
   });
 
-  it('WPF6-33 số dư không đủ: panel thật gợi ý nạp tiền kèm liên kết tới ví và nút vô hiệu (trang không chép lại WTT-02)', async () => {
+  it('WPF6-33 số dư không đủ: panel thật thay nút thanh toán bằng liên kết tới ví và nêu số còn thiếu (trang không chép lại WTT-02)', async () => {
     fakeClock();
     renderPaymentPage({
       before: (fake, gateway) => {
@@ -418,17 +418,15 @@ describe('WPF6 thanh toán và chuyển sang Bước 6', () => {
 
     await heading(PAYMENT_TEXT.title);
     expect(
-      await screen.findByRole('button', { name: PAY_BUTTON }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole('link', { name: 'Nạp tiền vào ví' }),
+      await screen.findByRole('link', { name: 'Nạp tiền vào ví' }),
     ).toBeInTheDocument();
-    // UITT-10 TT-06: số thiếu là con số của máy chủ (100.000 − 20.000 do máy chủ tính), nêu cả ở tiêu đề lẫn câu hướng dẫn
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Số dư ví không đủ (thiếu 80.000đ)',
+    expect(payButton()).toBeNull();
+    // UITT-10 TT-06: số thiếu là con số của máy chủ (100.000 − 20.000 do máy chủ tính), nêu cả ở thẻ lẫn cho trình đọc màn hình
+    expect(screen.getByText('Còn thiếu').nextElementSibling).toHaveTextContent(
+      '80.000đ',
     );
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Nạp thêm 80.000đ để thanh toán.',
+      'Số dư ví không đủ (thiếu 80.000đ)',
     );
   });
 });

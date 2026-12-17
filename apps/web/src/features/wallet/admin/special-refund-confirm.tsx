@@ -111,7 +111,8 @@ export function SpecialRefundConfirm({
 
   return (
     <div className="flex flex-col gap-[14px]">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-[12px] gap-y-[6px] rounded-[12px] border border-gray-200 bg-gray-50 p-[14px] text-[13px]">
+      {/* Cột giá trị `minmax(0,1fr)`: với `1fr` trần, lý do dài không có dấu cách kéo cột rộng theo và chữ tràn khỏi ngăn */}
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-[12px] gap-y-[6px] rounded-[12px] border border-gray-200 bg-gray-50 p-[14px] text-[13px]">
         <dt className="text-gray-500">{SPECIAL_REFUND_TEXT.codeOfPayment}</dt>
         <dd className="font-mono text-gray-800">#{payment.maGiaoDich}</dd>
         <dt className="text-gray-500">{SPECIAL_REFUND_TEXT.appointment}</dt>

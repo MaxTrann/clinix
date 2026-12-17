@@ -306,8 +306,8 @@ describe('tab "Lịch khám" của chi tiết bác sĩ (BS-01)', () => {
     openPage();
     fireEvent.click(await cell('08:00, còn trống'));
     const bar = inPanel().getByRole('link', { name: NEXT }).parentElement;
-    expect(bar).toHaveClass('sm:max-lg:pr-28');
-    expect(bar).not.toHaveClass('pr-28', 'sm:pr-28', 'lg:pr-28');
+    expect(bar).toHaveClass('sm:max-lg:pr-16');
+    expect(bar).not.toHaveClass('pr-16', 'sm:pr-16', 'lg:pr-16');
   });
 
   // AI-BUG-216 (đo Chromium: thanh dính che HẾT ô đang có tiêu điểm khi Tab, WCAG 2.4.11). Lề cuộn dưới để trình duyệt đưa ô lên trên

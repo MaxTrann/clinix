@@ -94,6 +94,16 @@ const CODE_EXCEPTIONS: CodeException[] = [
       'Khối kết quả kích hoạt nhận tiêu điểm bằng mã (tabIndex -1) để đọc màn hình; không phải điều khiển nên không cần vòng',
   },
   {
+    file: 'shared/ui/floating-panels.ts',
+    tokens: [
+      'focus-visible:pointer-events-auto',
+      'focus-visible:translate-y-0',
+      'focus-visible:opacity-100',
+    ],
+    reason:
+      'Nút nổi tự ẩn khi cuộn (17/12/2026): ba lớp này KHÔNG vẽ viền focus, chỉ đưa nút đang ẩn trở lại khi bàn phím Tab tới (viền vẫn do lớp base)',
+  },
+  {
     file: 'features/booking/appointments/common/status-timeline.tsx',
     tokens: ['ring-4', 'ring-cyan-100'],
     reason:
@@ -317,10 +327,10 @@ describe('FG-07 đối chứng: bộ quét BẮT mẫu xấu và KHÔNG báo nh�
 });
 
 describe('FG-08 danh sách ngoại lệ: có lý do và không để ngoại lệ chết', () => {
-  it('FG-08 đúng 8 ngoại lệ ở mã và 2 ở CSS; không trùng', () => {
-    expect(CODE_EXCEPTIONS).toHaveLength(8);
+  it('FG-08 đúng 9 ngoại lệ ở mã và 2 ở CSS; không trùng', () => {
+    expect(CODE_EXCEPTIONS).toHaveLength(9);
     expect(CSS_EXCEPTIONS).toHaveLength(2);
-    expect(new Set(CODE_EXCEPTIONS.map((item) => item.file)).size).toBe(8);
+    expect(new Set(CODE_EXCEPTIONS.map((item) => item.file)).size).toBe(9);
     expect(
       new Set(CSS_EXCEPTIONS.map((item) => `${item.file}#${item.selector}`))
         .size,

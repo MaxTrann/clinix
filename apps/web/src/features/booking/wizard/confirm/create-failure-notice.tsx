@@ -4,7 +4,10 @@ import {
   PATIENT_APPOINTMENTS_PATH,
   bookingInfoPath,
 } from '../../../../shared/routes/booking-paths';
-import { BookingBlockerNotice } from '../booking-blocker-notice';
+import {
+  BLOCKER_LINK_CLASS,
+  BookingBlockerNotice,
+} from '../booking-blocker-notice';
 import { useBookingChoice } from '../booking-choice';
 import type { CreateFailure, CreateFailureLink } from './create-failure';
 
@@ -16,26 +19,28 @@ const LINK_CLASS = 'mt-2 block font-medium underline';
 function FailureLink({
   link,
   infoPath,
+  className,
 }: {
   link: CreateFailureLink;
   infoPath: string;
+  className: string;
 }) {
   switch (link) {
     case 'reselect':
       return (
-        <Link to={BOOKING_PATH} className={LINK_CLASS}>
+        <Link to={BOOKING_PATH} className={className}>
           Chọn lại dịch vụ
         </Link>
       );
     case 'editProfile':
       return (
-        <Link to={infoPath} className={LINK_CLASS}>
+        <Link to={infoPath} className={className}>
           Sửa thông tin người khám
         </Link>
       );
     case 'editReason':
       return (
-        <Link to={infoPath} className={LINK_CLASS}>
+        <Link to={infoPath} className={className}>
           Sửa lý do khám
         </Link>
       );
@@ -45,7 +50,7 @@ function FailureLink({
           to={PATIENT_APPOINTMENTS_PATH}
           target="_blank"
           rel="noopener noreferrer"
-          className={LINK_CLASS}
+          className={className}
         >
           Lịch hẹn của tôi
           <span className="sr-only"> (mở trong tab mới)</span>
@@ -66,11 +71,18 @@ export function CreateFailureNotice({
   return (
     <BookingBlockerNotice
       blocker={failure.blocker}
+      title={failure.title}
       message={failure.message}
       note={failure.note}
+      ownSlot={failure.ownSlot}
     >
       {failure.links.map((link) => (
-        <FailureLink key={link} link={link} infoPath={infoPath} />
+        <FailureLink
+          key={link}
+          link={link}
+          infoPath={infoPath}
+          className={failure.blocker ? BLOCKER_LINK_CLASS : LINK_CLASS}
+        />
       ))}
     </BookingBlockerNotice>
   );

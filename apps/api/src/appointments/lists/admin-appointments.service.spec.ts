@@ -39,7 +39,10 @@ let operations: {
   list: ReturnType<typeof vi.fn>;
   findDetail: ReturnType<typeof vi.fn>;
 };
-let payments: { remainingToCollect: ReturnType<typeof vi.fn> };
+let payments: {
+  remainingToCollect: ReturnType<typeof vi.fn>;
+  findPayment: ReturnType<typeof vi.fn>;
+};
 let history: { read: ReturnType<typeof vi.fn> };
 let service: AdminAppointmentsService;
 
@@ -79,7 +82,10 @@ beforeEach(() => {
       .mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 20 }),
     findDetail: vi.fn().mockResolvedValue(detailRow()),
   };
-  payments = { remainingToCollect: vi.fn().mockResolvedValue('150000.00') };
+  payments = {
+    remainingToCollect: vi.fn().mockResolvedValue('150000.00'),
+    findPayment: vi.fn().mockResolvedValue(null),
+  };
   history = { read: vi.fn().mockResolvedValue(HISTORY) };
   service = new AdminAppointmentsService(
     DB,
@@ -214,7 +220,7 @@ describe('chi tiết: chuyenDuoc[] và conPhaiThu (ADL-03, ADL-04)', () => {
   });
 
   it.each(TRANG_THAI_LICH_HEN.map((state) => [state] as const))(
-    'ADL-04 nguồn %s: `conPhaiThu` chỉ ở DaXacNhan (qua cổng, cùng manager với hàng lịch); trạng thái khác là null và KHÔNG gọi cổng',
+    'ADL-04 nguồn %s: `conPhaiThu` chỉ ở DaXacNhan (qua cổng, cùng manager với hàng lịch); trạng thái khác là null và KHÔNG hỏi số còn phải thu',
     async (state) => {
       operations.findDetail.mockResolvedValue(detailRow({ trangThai: state }));
       const detail = await service.detail(ALL_SCOPE, CODE);
@@ -234,7 +240,22 @@ describe('chi tiết: chuyenDuoc[] và conPhaiThu (ADL-03, ADL-04)', () => {
 });
 
 describe('chi tiết: hình dạng và panel (ADL-02, LSD-01)', () => {
-  it('ADL-02 đúng 18 khoá (có `moc`), không `lichHenId`, không `thanhToan`, `hoanTien`, `thoiGianMayChu`, email, ngày sinh; giá trị ánh xạ đúng', async () => {
+  it('GY-03 `daThuTaiQuay` = tiền mặt trong `findPayment`, cùng manager với hàng lịch; chưa thu ⇒ null', async () => {
+    expect((await service.detail(ALL_SCOPE, CODE)).daThuTaiQuay).toBeNull();
+    payments.findPayment.mockResolvedValue({
+      daThu: '100000.00',
+      conPhaiThu: '50000.00',
+      giaoDich: [
+        { phuongThuc: 'TienMatTaiQuay', soTien: '100000.00', thoiDiem: '' },
+      ],
+    });
+    expect((await service.detail(ALL_SCOPE, CODE)).daThuTaiQuay).toBe(
+      '100000.00',
+    );
+    expect(payments.findPayment).toHaveBeenCalledWith(hoisted.manager, '4242');
+  });
+
+  it('ADL-02, GY-03 đúng 19 khoá (có `moc`, `daThuTaiQuay`), không `lichHenId`, không `thanhToan`, `hoanTien`, `thoiGianMayChu`, email, ngày sinh; giá trị ánh xạ đúng', async () => {
     const detail = await service.detail(ALL_SCOPE, CODE);
     expect(Object.keys(detail).sort()).toStrictEqual([
       'bacSi',
@@ -242,6 +263,7 @@ describe('chi tiết: hình dạng và panel (ADL-02, LSD-01)', () => {
       'chuyenDuoc',
       'chuyenKhoa',
       'conPhaiThu',
+      'daThuTaiQuay',
       'dichVu',
       'giaSnapshot',
       'hanThanhToan',

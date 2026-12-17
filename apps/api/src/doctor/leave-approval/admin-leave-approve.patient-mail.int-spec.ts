@@ -65,7 +65,7 @@ describe('Duyệt nghỉ phép ⇒ thông báo và thư huỷ lịch tới Bện
     expect(result.huyLichHen).toMatchObject({ hoanTat: true, daHuy: 1 });
 
     // 1. Thông báo trong ứng dụng: đúng một dòng cho Bệnh nhân đặt, gắn đúng lịch
-    const expectedText = `Lịch hẹn ${lich.maLichHen} đã bị hủy do bác sĩ nghỉ phép. Hoàn dự kiến 100.000 VNĐ (100% tiền cọc).`;
+    const expectedText = `Lịch hẹn ${lich.maLichHen} đã bị hủy do bác sĩ nghỉ phép. Hoàn dự kiến 100.000đ (100% tiền cọc).`;
     const cancelled = await readThongBao(
       db,
       BOOKING_NOTIFICATION_EVENTS.CANCELLED,

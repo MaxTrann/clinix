@@ -274,9 +274,7 @@ describe('booking F5 — mất mạng, quá giờ, lỗi lạ, 503 (WZ-13)', () 
     api.failCreateNext(() => failure(409, 'KHUNG_GIO_DANG_GIU'));
     fireEvent.click(confirmButton());
     await waitFor(() =>
-      expect(alertBox()).toHaveTextContent(
-        'Khung giờ này đang được người khác giữ chỗ.',
-      ),
+      expect(alertBox()).toHaveTextContent('Khung giờ đang được giữ chỗ'),
     );
     expect(alertBox()).toHaveTextContent(
       CREATE_FAILURE_TEXT.afterUncertainNote,
@@ -290,7 +288,8 @@ describe('booking F5 — mất mạng, quá giờ, lỗi lạ, 503 (WZ-13)', () 
     expect(api.count(...CREATE)).toBe(2);
   });
 
-  it('XNA-04 A2 khi CHƯA từng "chưa rõ" ⇒ không có gợi ý, không liên kết Lịch hẹn của tôi', async () => {
+  // Từ 17/12/2026 (GY-02) khung giờ báo đã đặt luôn có nút "Lịch hẹn của tôi"; khác trường hợp sau "chưa rõ" ở chỗ không có câu gợi ý và mở cùng tab
+  it('XNA-04, GY-02 A2 khi CHƯA từng "chưa rõ" ⇒ không có gợi ý, nút Lịch hẹn của tôi mở cùng tab', async () => {
     await ready({
       before: (fake) =>
         fake.failCreateNext(() => failure(409, 'KHUNG_GIO_DA_DAT')),
@@ -300,9 +299,11 @@ describe('booking F5 — mất mạng, quá giờ, lỗi lạ, 503 (WZ-13)', () 
     expect(alertBox()).not.toHaveTextContent(
       CREATE_FAILURE_TEXT.afterUncertainNote,
     );
-    expect(
-      within(alertBox()).queryByRole('link', { name: /Lịch hẹn của tôi/ }),
-    ).toBeNull();
+    const link = within(alertBox()).getByRole('link', {
+      name: 'Lịch hẹn của tôi',
+    });
+    expect(link).toHaveAttribute('href', '/benh-nhan/lich-hen-cua-toi');
+    expect(link).not.toHaveAttribute('target');
   });
 
   it.each<[string, () => Response]>([
@@ -403,11 +404,14 @@ describe('booking F5 — lỗi nghiệp vụ khi tạo (WZ-06, WZ-07)', () => {
     fireEvent.click(confirmButton());
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
-      'Khung giờ này vừa có người đặt. Vui lòng chọn khung giờ khác.',
+      'Nếu chính bạn vừa đặt, lịch đã nằm trong danh sách của bạn.',
     );
     expect(
       within(alert).getByRole('link', { name: 'Chọn lại dịch vụ' }),
     ).toHaveAttribute('href', '/dat-lich');
+    expect(
+      within(alert).getByRole('link', { name: 'Lịch hẹn của tôi' }),
+    ).toHaveAttribute('href', '/benh-nhan/lich-hen-cua-toi');
     expect(confirmButton()).toBeDisabled();
     expect(document.activeElement).toBe(alert.parentElement);
     expect(api.count(...CREATE)).toBe(1);
@@ -421,7 +425,7 @@ describe('booking F5 — lỗi nghiệp vụ khi tạo (WZ-06, WZ-07)', () => {
     fireEvent.click(confirmButton());
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
-      'Khung giờ này đang được người khác giữ chỗ. Vui lòng chọn khung giờ khác hoặc thử lại sau ít phút.',
+      'Chọn khung khác, hoặc thử lại sau ít phút.',
     );
     expect(
       within(alert).getByRole('link', { name: 'Chọn lại dịch vụ' }),

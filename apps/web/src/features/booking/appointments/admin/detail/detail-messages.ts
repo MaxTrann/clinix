@@ -35,6 +35,7 @@ export const DETAIL_TEXT = {
     deposit: 'Tiền cọc',
     paymentDeadline: 'Hạn thanh toán',
     cancelReason: 'Lý do hủy',
+    collectedAtCounter: 'Đã thu tại quầy',
     due: 'Còn phải thu',
     person: 'Người khám',
     name: 'Họ tên',

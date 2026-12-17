@@ -11,6 +11,7 @@ import {
 import { allowedTargets } from '../state/appointment-state.matrix.js';
 import type { AdminAppointmentDetail } from './admin-appointments.dto.js';
 import { AppointmentHistoryReader } from './appointment-history.reader.js';
+import { readCashCollected } from './cash-collected.js';
 import { toOperationsDetail } from './operations-appointment.mapper.js';
 import type {
   OperationsAppointmentsPage,
@@ -59,7 +60,7 @@ export class AdminAppointmentsService {
 
   /**
    * Chi tiết MỘT lịch trong phạm vi. Lịch ngoài phạm vi và lịch không tồn tại ra CÙNG một 404 `KHONG_TIM_THAY` từ cùng một nhánh mã (H10, DSV-09, QB-05); nhật ký CHỈ được đọc khi lịch đã qua phạm vi.
-   * Hàng chi tiết, `conPhaiThu` (qua cổng) và panel cùng MỘT lần `runReadOnly` nên cùng ảnh chụp.
+   * Hàng chi tiết, `conPhaiThu`, `daThuTaiQuay` (qua cổng) và panel cùng MỘT lần `runReadOnly` nên cùng ảnh chụp.
    */
   async detail(
     scope: AdminScope,
@@ -72,6 +73,7 @@ export class AdminAppointmentsService {
       return {
         row,
         conPhaiThu: await this.payable(manager, row),
+        daThuTaiQuay: await readCashCollected(this.payments, manager, row),
         history: await this.history.read(manager, row.lichHenId),
       };
     });
@@ -82,6 +84,7 @@ export class AdminAppointmentsService {
       ...toOperationsDetail(read.row),
       chuyenDuoc: allowedTargets('QuanTriVien', read.row.trangThai),
       conPhaiThu: read.conPhaiThu,
+      daThuTaiQuay: read.daThuTaiQuay,
       lichSuTrangThai: read.history,
     };
   }

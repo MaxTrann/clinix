@@ -159,6 +159,7 @@ export function InfoForm({ khungGioId }: { khungGioId: string }) {
               <BookingBlockerNotice
                 blocker={checkBlocker}
                 message={checkFailure.message}
+                inCard
               />
             )}
           </VisitProfileCard>

@@ -61,7 +61,8 @@ function refundSentence(hoanCoc: CancelFacts['hoanCoc']): string {
     return 'Lịch hẹn này chưa phát sinh khoản thanh toán nên không có hoàn tiền.';
   if (hoanCoc.tyLe === 0 || isZeroMoney(hoanCoc.soTien))
     return 'Theo chính sách hoàn tiền, khoản cọc không được hoàn.';
-  return `Hoàn dự kiến ${formatVnd(hoanCoc.soTien)} VNĐ (${String(hoanCoc.tyLe)}% tiền cọc).`;
+  // "50.000đ" như mọi thông báo khác (ví, rút tiền). Mẫu email có bảng tiền riêng ở `booking-mail.templates.ts`.
+  return `Hoàn dự kiến ${formatVnd(hoanCoc.soTien)}đ (${String(hoanCoc.tyLe)}% tiền cọc).`;
 }
 
 /** `noi_dung` của sự kiện: một dòng, ≤ `NOTIFICATION_MAX_LENGTH`. Mọi chữ lấy từ DB đi qua `toSingleLine` TRƯỚC khi ghép vào câu. */

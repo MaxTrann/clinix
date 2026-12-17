@@ -645,8 +645,8 @@ Mã viết `HOA_GACH_DUOI`, chỉ 4xx (503 chỉ cho lỗi dịch vụ phía sau
 | Mã | HTTP | Nhánh | Thông báo cho người dùng |
 |---|---|---|---|
 | `KHUNG_GIO_KHONG_TON_TAI` | 404 | khung giờ không có | Không tìm thấy khung giờ này. |
-| `KHUNG_GIO_DA_DAT` | 409 | A2 (đã đặt; cả lỗi 1062) | Khung giờ này vừa có người đặt. Vui lòng chọn khung giờ khác. |
-| `KHUNG_GIO_DANG_GIU` | 409 | A2 (đang giữ chỗ) | Khung giờ này đang được người khác giữ chỗ. Vui lòng chọn khung giờ khác hoặc thử lại sau ít phút. |
+| `KHUNG_GIO_DA_DAT` | 409 | A2 (đã đặt; cả lỗi 1062) | Tiêu đề "Khung giờ này đã được đặt"; câu "Nếu chính bạn vừa đặt, lịch đã nằm trong danh sách của bạn." |
+| `KHUNG_GIO_DANG_GIU` | 409 | A2 (đang giữ chỗ) | Tiêu đề "Khung giờ đang được giữ chỗ"; câu "Chọn khung khác, hoặc thử lại sau ít phút." |
 | `KHUNG_GIO_DA_QUA` | 409 | A3/11a | Khung giờ này đã qua. Vui lòng chọn khung giờ khác. |
 | `KHUNG_GIO_KHONG_HOP_LE` | 409 | ca/chi nhánh lệch bác sĩ (D12) | Khung giờ này không còn hợp lệ. Vui lòng chọn lại. |
 | `CHI_NHANH_CHUA_KHAI_BAO` | 409 | A6 | Chi nhánh chưa công bố giờ nhận khám vào ngày này. |
@@ -2281,3 +2281,19 @@ Cụm 1 độc lập cụm 2 sau P1, P2: nếu thiếu thời gian thì làm B1 
 ### Bổ sung timeline Lễ tân (Đại chốt 15/12/2026)
 
 Chi tiết lịch hẹn Lễ tân hiển thị thẻ Trạng thái lịch hẹn dưới Chi phí & Thanh toán, trước Thao tác. Dùng StatusTimeline và buildStepNotes chung với các vai trò khác. Đọc trường moc có sẵn của GET /reception/appointments/:maLichHen bằng readMilestones. Mốc null của lịch cũ giữ dấu —, bước chưa tới hiện Chưa đến. Không thay đổi hợp đồng API. Kiểm thử hồi quy RTL-01 đến RTL-04 phủ vị trí thẻ, giờ Việt Nam, trạng thái hiện tại, lịch cũ thiếu mốc và từ chối dữ liệu mốc sai dạng.
+
+### Góp ý kiểm tay Payment (Đại chốt 17/12/2026)
+
+Đại kiểm tay scope Payment ngày 17/12/2026 và chốt sửa sáu mục trong một PR. Mã ca `GY-01`…`GY-06` là `[đề xuất]`. Hai câu của `KHUNG_GIO_DA_DAT`, `KHUNG_GIO_DANG_GIU` ở mục 5.14 đã đổi theo GY-02 và **chỉ áp cho luồng đặt lịch**; đổi lịch (Bệnh nhân, Lễ tân đổi hộ) giữ câu cũ.
+
+| Mã | Quyết định | Kiểm |
+|---|---|---|
+| GY-01 | Màn "Xác nhận hoàn tiền đặc biệt": lý do dài không dấu cách không làm ngăn tràn ngang (cột giá trị `minmax(0,1fr)`) | W: khoá lớp; bề rộng thật đo bằng trình duyệt (M) |
+| GY-02 | Bước 4 và 5: tiêu đề và câu mới ở mục 5.14 (đổi lịch giữ câu cũ). Hộp chặn của cả bốn nhóm lỗi (khung giờ, khoá vắng mặt, quá giới hạn, trùng giờ) theo kiểu mới: nền trắng viền xám, biểu tượng "!" tròn, một nút chính rộng hết hộp, hành động phụ thành một hàng liên kết căn giữa; ở Bước 4 hộp nằm trong thẻ tóm tắt nên không có viền riêng. Khung giờ đã đặt hay đang giữ có thêm liên kết "Lịch hẹn của tôi" (cùng tab); đã có liên kết đó sau một lần "chưa rõ" thì không thêm cái thứ hai | U, W; ảnh (M) |
+| GY-03 | Chi tiết lịch hẹn của Lễ tân và Quản trị viên thêm khoá `daThuTaiQuay` (chuỗi decimal hay `null`): tổng giao dịch `TienMatTaiQuay` trong `findPayment` của cổng thanh toán; thẻ chi phí hiện dòng "Đã thu tại quầy" khi khác `null`. Chi tiết Lễ tân 19 thành 20 khoá, Quản trị viên 18 thành 19 khoá. Lịch `DaDoiLich` luôn `null` (cổng tính theo cả chuỗi đổi lịch, không hiện lại khoản thu của lịch mới ở lịch cũ) | U, I, W |
+| GY-04 | Trang chi tiết lịch hẹn của Bệnh nhân: câu dưới thẻ chi phí là "Giá khám chỉ mang tính tham khảo. Phần còn lại sau cọc thanh toán tại quầy."; lịch `DaHuy`, `VangMat` chỉ còn câu đầu | W |
+| GY-05 | Thiếu tiền ở hai nơi theo cùng phần hộp `shared/ui/warning-callout.tsx`. **Bước 5:** hộp "Ví còn thiếu {số}" nền trắng, nút "Nạp tiền vào ví" kiểu viền. **Trang Thanh toán cọc:** không còn hộp vàng và nút thanh toán bị mờ; thẻ số tiền thêm dòng "Còn thiếu" (số của máy chủ), một nút chính "Nạp tiền vào ví" đứng đúng chỗ nút thanh toán, câu "Số dư ví không đủ (thiếu {số})" còn lại cho trình đọc màn hình (`role="alert"`). Máy chủ báo `SO_DU_KHONG_DU` lúc bấm trả: hộp nền trắng câu theo mã, đọc lại số dư, nút đổi thành "Nạp tiền vào ví" `[đề xuất]` | U, W; ảnh trước và sau (M) |
+| GY-06 | Thông báo trong ứng dụng viết "50.000đ" (không "VNĐ") và "hủy" (không "huỷ"): câu hoàn cọc và hai tiêu đề `LichHenDaHuy`, `HuyThayDoiChiNhanh`. Thông báo đã lưu giữ nguyên nội dung; mẫu email giữ nguyên (riêng thư huỷ in nguyên `noi_dung` nên theo kiểu mới) | U |
+| GY-08 | Chi tiết lịch của Bệnh nhân ngay sau khi gửi yêu cầu đổi lịch: thông báo một lần chỉ còn "Đã gửi yêu cầu đổi lịch." vì câu "lịch giữ nguyên tới khi Lễ tân xử lý" đã có ở banner "Đang chờ duyệt"; banner, thông báo đổi thành công và API giữ nguyên | W |
+
+Kiểu hộp ở GY-02, GY-05 theo mẫu `mau_sua_lai.png` Đại duyệt 17/12/2026 (ngoài repo; phiên kiểm chuyển lời). Cùng ngày Đại đổi hai nút nổi "Trợ lý AI", "Tin nhắn" thành nút tròn tự ẩn khi cuộn xuống: PLAN chatbot mục 5.14.

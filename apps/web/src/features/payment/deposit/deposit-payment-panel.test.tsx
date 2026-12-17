@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -29,6 +35,7 @@ const payButton = () =>
   screen.findByRole('button', { name: 'Thanh toán 100.000đ từ ví' });
 const posts = (api: ReturnType<typeof installFakeDepositApi>) =>
   api.calls.filter((call) => call.method === 'POST');
+const topupLink = () => screen.findByRole('link', { name: 'Nạp tiền vào ví' });
 
 describe('DepositPaymentPanel (payment F3)', () => {
   it('WTT-01 ★ hiện đúng số máy chủ trả, KHÔNG tự trừ ở client (số dư sau cố ý khác 350.000 − 100.000)', async () => {
@@ -53,7 +60,7 @@ describe('DepositPaymentPanel (payment F3)', () => {
     ]);
   });
 
-  it('WTT-02 duSoDu = false ⇒ gợi ý nạp thêm kèm liên kết tới ví, nút vô hiệu, không có dòng "sau thanh toán"', async () => {
+  it('WTT-02 duSoDu = false ⇒ dòng "Còn thiếu" và liên kết tới ví thay nút thanh toán, không có dòng "sau thanh toán"', async () => {
     const api = installFakeDepositApi();
     api.handlers.preview = () => ({
       body: previewBody({
@@ -64,23 +71,22 @@ describe('DepositPaymentPanel (payment F3)', () => {
       }),
     });
     renderPanel();
-    expect(await payButton()).toBeDisabled();
-    // UITT-10 TT-06 (đổi có chủ ý từ "Số dư ví không đủ để thanh toán. Hãy nạp thêm tiền."): nêu số thiếu của máy chủ
+    expect(await topupLink()).toHaveAttribute('href', '/benh-nhan/vi-cua-toi');
+    // Mẫu 17/12/2026: không còn nút thanh toán bị mờ
+    expect(screen.queryByRole('button')).toBeNull();
+    // UITT-10 TT-06: nêu số thiếu của máy chủ, cả ở thẻ lẫn cho trình đọc màn hình
+    expect(screen.getByText('Còn thiếu').nextElementSibling).toHaveTextContent(
+      '60.000đ',
+    );
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Số dư ví không đủ (thiếu 60.000đ)',
     );
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'Nạp thêm 60.000đ để thanh toán.',
-    );
-    expect(
-      screen.getByRole('link', { name: 'Nạp tiền vào ví' }),
-    ).toHaveAttribute('href', '/benh-nhan/vi-cua-toi');
     expect(screen.queryByText('Số dư sau thanh toán')).toBeNull();
-    fireEvent.click(await payButton());
     expect(posts(api)).toEqual([]);
   });
 
-  it('UITT-10 TT-05 số dư ví màu ĐỎ khi máy chủ báo thiếu (`duSoDu` false), không xanh', async () => {
+  // Đổi theo mẫu Đại duyệt 17/12/2026: màu đỏ chuyển từ số dư sang số còn thiếu; số dư vẫn KHÔNG được xanh
+  it('UITT-10 TT-05 máy chủ báo thiếu (`duSoDu` false) ⇒ số còn thiếu màu ĐỎ, số dư không xanh', async () => {
     const api = installFakeDepositApi();
     api.handlers.preview = () => ({
       body: previewBody({
@@ -91,8 +97,9 @@ describe('DepositPaymentPanel (payment F3)', () => {
       }),
     });
     renderPanel();
-    await payButton();
-    expect(screen.getByText('40.000đ')).toHaveClass('text-danger');
+    await topupLink();
+    expect(screen.getByText('60.000đ')).toHaveClass('text-danger');
+    expect(screen.getByText('40.000đ')).not.toHaveClass('text-danger');
     expect(screen.getByText('40.000đ')).not.toHaveClass('text-success');
   });
 
@@ -110,6 +117,8 @@ describe('DepositPaymentPanel (payment F3)', () => {
     renderPanel();
     await payButton();
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText('Còn thiếu')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
     expect(document.body).not.toHaveTextContent('không đủ');
   });
 
@@ -124,11 +133,12 @@ describe('DepositPaymentPanel (payment F3)', () => {
       }),
     });
     renderPanel();
-    await payButton();
+    await topupLink();
+    expect(screen.getByText('59.999,99đ')).toBeVisible();
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Số dư ví không đủ (thiếu 59.999,99đ)',
     );
-    expect(screen.getByRole('alert')).not.toHaveTextContent('60.000đ');
+    expect(document.body).not.toHaveTextContent('60.000đ');
   });
 
   it('UITT-10 phản hồi mâu thuẫn (thiếu tiền mà không có số thiếu) ⇒ câu lỗi chung, KHÔNG nút thanh toán', async () => {
@@ -145,6 +155,72 @@ describe('DepositPaymentPanel (payment F3)', () => {
       await screen.findByRole('button', { name: 'Thử lại' }),
     ).toBeVisible();
     expect(screen.queryByRole('button', { name: /^Thanh toán/ })).toBeNull();
+  });
+
+  // GY-05 (17/12/2026, chỉnh theo mẫu Đại duyệt cùng ngày): ví thiếu thì MỘT thẻ và MỘT nút chính; không hộp đỏ, không nút thanh toán bị mờ
+  const PRIMARY = ['bg-brand-strong', 'text-white', 'w-full', 'h-[45px]'];
+
+  it('GY-05 xem trước báo thiếu ⇒ không hộp đỏ; "Nạp tiền vào ví" cùng chỗ, cùng kiểu với nút thanh toán', async () => {
+    const api = installFakeDepositApi();
+    api.handlers.preview = () => ({
+      body: previewBody({
+        soDuKhaDung: '40000.00',
+        soDuSauThanhToan: null,
+        duSoDu: false,
+        soTienThieu: '60000.00',
+      }),
+    });
+    renderPanel();
+    expect(await topupLink()).toHaveClass(...PRIMARY);
+    // Câu đầy đủ chỉ dành cho trình đọc màn hình
+    expect(screen.getByRole('alert')).toHaveClass('sr-only');
+    expect(document.querySelector('.bg-danger-soft')).toBeNull();
+  });
+
+  it('GY-05 máy chủ báo thiếu lúc bấm trả ⇒ câu theo mã ở hộp nền trắng, nút đổi thành "Nạp tiền vào ví"; lỗi chặn khác giữ hộp đỏ và nút bị vô hiệu', async () => {
+    const api = installFakeDepositApi();
+    // Lần xem trước đầu còn đủ tiền; đọc lại sau lỗi thì máy chủ báo thiếu
+    let previews = 0;
+    api.handlers.preview = () => ({
+      body: previewBody(
+        ++previews === 1
+          ? {}
+          : {
+              soDuKhaDung: '30000.00',
+              soDuSauThanhToan: null,
+              duSoDu: false,
+              soTienThieu: '70000.00',
+            },
+      ),
+    });
+    api.handlers.pay = () => apiError(409, 'SO_DU_KHONG_DU');
+    renderPanel();
+    fireEvent.click(await payButton());
+    expect(await topupLink()).toHaveClass(...PRIMARY);
+    // Thẻ nêu số MỚI của máy chủ, không còn số dư cũ và dòng "sau thanh toán"
+    expect(screen.getByText('Còn thiếu').nextElementSibling).toHaveTextContent(
+      '70.000đ',
+    );
+    expect(screen.getByText('30.000đ')).toBeVisible();
+    expect(screen.queryByText('350.000đ')).toBeNull();
+    expect(screen.queryByText('Số dư sau thanh toán')).toBeNull();
+    const short = screen.getByRole('alert');
+    expect(short).toHaveTextContent('Số dư ví không đủ. Hãy nạp thêm tiền.');
+    expect(short).toHaveClass('bg-white', 'border-gray-200');
+    expect(short).not.toHaveClass('bg-danger-soft');
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(previews).toBe(2);
+    expect(posts(api)).toHaveLength(1);
+    cleanup();
+
+    api.handlers.preview = () => ({ body: previewBody() });
+    api.handlers.pay = () => apiError(409, 'HET_HAN_GIU_CHO');
+    renderPanel();
+    const button = await payButton();
+    fireEvent.click(button);
+    expect(await screen.findByRole('alert')).toHaveClass('bg-danger-soft');
+    expect(button).toBeDisabled();
+    expect(screen.queryByRole('link')).toBeNull();
   });
 
   it('WTT-03 ★ bấm thanh toán: nút vô hiệu khi gửi, BẤM ĐÚP chỉ một lời gọi, thân rỗng', async () => {
@@ -207,7 +283,7 @@ describe('DepositPaymentPanel (payment F3)', () => {
     ['SO_DU_KHONG_DU', 'Số dư ví không đủ. Hãy nạp thêm tiền.', true],
     ['LICH_HEN_KHONG_CAN_COC', 'Lịch hẹn này không yêu cầu đặt cọc.', false],
   ])(
-    'WTT-04 thanh toán trả 409 %s ⇒ đúng câu theo mã, nút vô hiệu, không gọi onPaid',
+    'WTT-04 thanh toán trả 409 %s ⇒ đúng câu theo mã, không bấm trả tiếp được, không gọi onPaid',
     async (maLoi, message, topup) => {
       const api = installFakeDepositApi();
       api.handlers.pay = () => apiError(409, maLoi);
@@ -215,7 +291,9 @@ describe('DepositPaymentPanel (payment F3)', () => {
       const button = await payButton();
       fireEvent.click(button);
       expect(await screen.findByRole('alert')).toHaveTextContent(message);
-      expect(button).toBeDisabled();
+      // Thiếu tiền thì nút thanh toán được thay bằng liên kết nạp ví; lỗi khác thì nút ở lại nhưng vô hiệu
+      if (topup) expect(button).not.toBeInTheDocument();
+      else expect(button).toBeDisabled();
       expect(screen.queryAllByRole('link')).toHaveLength(topup ? 1 : 0);
       fireEvent.click(button);
       expect(posts(api)).toHaveLength(1);

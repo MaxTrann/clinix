@@ -39,7 +39,10 @@ let operations: {
   list: ReturnType<typeof vi.fn>;
   findDetail: ReturnType<typeof vi.fn>;
 };
-let payments: { remainingToCollect: ReturnType<typeof vi.fn> };
+let payments: {
+  remainingToCollect: ReturnType<typeof vi.fn>;
+  findPayment: ReturnType<typeof vi.fn>;
+};
 let configs: { get: ReturnType<typeof vi.fn> };
 let forReception: ReturnType<typeof vi.fn>;
 let service: ReceptionAppointmentsService;
@@ -83,7 +86,10 @@ beforeEach(() => {
       .mockResolvedValue({ items: [], total: 0, page: 1, pageSize: 20 }),
     findDetail: vi.fn().mockResolvedValue(detailRow()),
   };
-  payments = { remainingToCollect: vi.fn().mockResolvedValue('0.00') };
+  payments = {
+    remainingToCollect: vi.fn().mockResolvedValue('0.00'),
+    findPayment: vi.fn().mockResolvedValue(null),
+  };
   configs = {
     get: vi.fn().mockResolvedValue({
       checkInTruocPhut: 30,
@@ -191,12 +197,13 @@ describe('chi tiết: 404 và phạm vi (DSV-09, QB-04)', () => {
 });
 
 describe('chi tiết: hình dạng và conPhaiThu (DSV-10, DSV-13)', () => {
-  it('DSV-13 đúng 19 khoá (có `moc`; reschedule B5: thêm `choPhepDoiLich`, `coYeuCauChoDuyet`); `lichHenId` (dùng gọi cổng) không lọt ra JSON', async () => {
+  it('DSV-13, GY-03 đúng 20 khoá (có `moc`, `daThuTaiQuay`; reschedule B5: thêm `choPhepDoiLich`, `coYeuCauChoDuyet`); `lichHenId` (dùng gọi cổng) không lọt ra JSON', async () => {
     const detail = await service.detail('77', CODE);
-    expect(Object.keys(detail)).toHaveLength(19);
-    expect(Object.keys(detail).slice(-4)).toStrictEqual([
+    expect(Object.keys(detail)).toHaveLength(20);
+    expect(Object.keys(detail).slice(-5)).toStrictEqual([
       'chuyenDuoc',
       'conPhaiThu',
+      'daThuTaiQuay',
       'choPhepDoiLich',
       'coYeuCauChoDuyet',
     ]);
@@ -228,7 +235,24 @@ describe('chi tiết: hình dạng và conPhaiThu (DSV-10, DSV-13)', () => {
     });
     const detail = await service.detail('77', CODE);
     expect(detail.choPhepDoiLich).toBe(false);
-    expect(Object.keys(detail)).toHaveLength(19);
+    expect(Object.keys(detail)).toHaveLength(20);
+  });
+
+  it('GY-03 `daThuTaiQuay` = tiền mặt trong `findPayment`, hỏi bằng ĐÚNG `manager` của giao dịch và `lichHenId`; chưa thu ⇒ null', async () => {
+    operations.findDetail.mockResolvedValue(
+      detailRow({ trangThai: 'DaTiepDon' }),
+    );
+    expect((await service.detail('77', CODE)).daThuTaiQuay).toBeNull();
+    payments.findPayment.mockResolvedValue({
+      daThu: '150000.00',
+      conPhaiThu: '0.00',
+      giaoDich: [
+        { phuongThuc: 'Vi', soTien: '50000.00', thoiDiem: '' },
+        { phuongThuc: 'TienMatTaiQuay', soTien: '100000.00', thoiDiem: '' },
+      ],
+    });
+    expect((await service.detail('77', CODE)).daThuTaiQuay).toBe('100000.00');
+    expect(payments.findPayment).toHaveBeenCalledWith(hoisted.manager, '4242');
   });
 
   it('DSV-10 `DaXacNhan`: `conPhaiThu` lấy từ cổng, truyền ĐÚNG `manager` của giao dịch và `lichHenId`', async () => {
@@ -242,7 +266,7 @@ describe('chi tiết: hình dạng và conPhaiThu (DSV-10, DSV-13)', () => {
   });
 
   it.each(TRANG_THAI_LICH_HEN.filter((state) => state !== 'DaXacNhan'))(
-    'DSV-10 trạng thái %s: `conPhaiThu` là null và KHÔNG gọi cổng thanh toán',
+    'DSV-10 trạng thái %s: `conPhaiThu` là null và KHÔNG hỏi số còn phải thu',
     async (state) => {
       operations.findDetail.mockResolvedValue(detailRow({ trangThai: state }));
       const detail = await service.detail('77', CODE);

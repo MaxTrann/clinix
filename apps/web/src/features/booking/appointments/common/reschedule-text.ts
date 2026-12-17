@@ -57,8 +57,8 @@ export const RESCHEDULE_TEXT = {
   myAppointments: 'Lịch hẹn của tôi',
   // Thông báo một lần sau khi gửi (WDH-05, WDH-41)
   doneNotice: 'Đã đổi lịch hẹn thành công. Đây là lịch hẹn mới của bạn.',
-  requestSentNotice:
-    'Đã gửi yêu cầu đổi lịch. Lịch hẹn giữ nguyên khung giờ cũ cho tới khi Lễ tân xử lý.',
+  // Chỉ báo đã gửi: câu "lịch giữ nguyên tới khi Lễ tân xử lý" đã có ở banner "Đang chờ duyệt" ngay dưới (17/12/2026)
+  requestSentNotice: 'Đã gửi yêu cầu đổi lịch.',
   // Banner `yeuCauDoiLich` ở chi tiết lịch (WDH-09, WDH-40)
   bannerTitle: 'Yêu cầu đổi lịch',
   bannerPending: 'Đang chờ duyệt',

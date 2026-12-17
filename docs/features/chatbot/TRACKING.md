@@ -1089,3 +1089,11 @@ Kho trình duyệt trong các lượt trên: `localStorage` và `sessionStorage`
 ### 6.10 Đóng scope chatbot (16/12/2026)
 
 Trung (`junUTE`) nhận phần việc của Đại và báo ngày 16/12/2026: đã kiểm trên **staging** với nhà cung cấp AI thật và Trợ lý hoạt động ổn. Các ca KTL-01, KTL-04, KTL-04b, KTL-05, bộ 30 câu và phần kiểm log, DB thật (RTU-06, WTL-10) được ghi là **Đạt theo xác nhận này**. Số đo chi tiết không được đưa vào repo nên bảng 6.2.5, M7 và nợ 357 vẫn là `[cần điền]`, không suy đoán số. M5 của Groq KHÔNG ĐẠT ở cả ba lượt (6.1) là kết quả đã biết; Trung chấp nhận đóng scope với kết quả đó, tiêu chí không đổi. Word 2.4.7, 2.4.76, 2.4.77 đã sửa phần lớn. PLAN mục 10 đã tick; Epic #731 đóng bằng PR `docs/dong-epic-con-lai`.
+
+### 6.11 Nút nổi tròn, tự ẩn khi cuộn (17/12/2026; Đại chốt; Claude Code (Claude Sonnet 5.5) viết; nhánh `fix/web-gop-y-giao-dien`; chờ Đại commit và mở PR, Trung review)
+
+- **Đổi quyết định:** 29/11/2026 Trung chọn nút đồng bộ có chữ từ 640 px (TRACKING chat mục 1). 17/12/2026 Đại đổi thành nút tròn 48 px chỉ có biểu tượng và tự ẩn khi cuộn xuống (Đại đã thử trang mô phỏng `thu_nut_noi.html`, cách 3; ngoài repo). Trung cần review. Hành vi đầy đủ ở PLAN mục 5.14.
+- **Mã:** `shared/ui/floating-panels.ts` (hook `useLauncherHiddenByScroll`, lớp `floatingLauncherScrollClass`, vị trí bảng rộng tính theo cỡ nút tròn), `chatbot/widget/chatbot-widget.tsx`, `chat/bubble/chat-bubble.tsx`, `search/doctors/doctor-schedule-panel.tsx` (đệm `sm:max-lg:pr-28` thành `pr-16`).
+- **Ca mới `[đề xuất]`:** `NUT-10` (ngưỡng 4 px, đầu và cuối trang, trang ngắn), `NUT-11` (không ẩn khi bảng mở, lớp lúc ẩn), `NUT-12` (vị trí bảng), `NUT-13` (hai nút cùng ẩn và hiện ở bảng route thật). Đột biến có ca tương ứng đều bị bắt.
+- **Ngoại lệ của ca canh giữ tiêu điểm:** `styles/focus-hygiene.test.ts` thêm một ngoại lệ cho ba lớp `focus-visible:` ở `floating-panels.ts` (không vẽ viền focus, chỉ đưa nút đang ẩn trở lại khi Tab tới).
+- **Đo (Chromium, API giả):** nút 48 × 48; cuộn xuống: trong suốt, trượt xuống, không bắt chuột; cuộn lên, cuối trang, có tiêu điểm: hiện lại; `reduced motion`: thời gian chuyển động 0 giây; thanh "Tiếp tục đặt lịch" ở trang bác sĩ không bị che ở 390, 640, 800, 1023, 1280 px.

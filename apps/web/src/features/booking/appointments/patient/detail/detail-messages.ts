@@ -51,7 +51,10 @@ export const DETAIL_TEXT = {
   refundFailed: 'Hoàn tiền chưa thành công',
   counter: 'Thu tại quầy',
   noCollect: 'Không thu',
-  costNote: 'Giá khám chỉ mang tính tham khảo. Thanh toán trực tiếp tại quầy.',
+  // Góp ý 17/12/2026: câu cũ "Thanh toán trực tiếp tại quầy." đứng dưới nút cọc dễ hiểu là trả cọc ở quầy. Lịch đã đóng mà không khám chỉ còn vế giá
+  priceNote: 'Giá khám chỉ mang tính tham khảo.',
+  costNote:
+    'Giá khám chỉ mang tính tham khảo. Phần còn lại sau cọc thanh toán tại quầy.',
   // Cùng một câu với dải của thanh trạng thái (`StatusTimeline`, booking F13): lấy từ MỘT chỗ
   waitingDeposit: STATUS_STEP_TEXT.pendingPayment,
   payBefore: 'Hạn thanh toán',

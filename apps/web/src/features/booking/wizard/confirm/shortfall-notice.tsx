@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import type { BookingChoice } from '../../../../shared/routes/booking-paths';
 import { PATIENT_WALLET_PATH } from '../../../../shared/routes/wallet-paths';
+import { WarningCallout } from '../../../../shared/ui/warning-callout';
 import { useAuth } from '../../../auth';
 import { rememberBookingReturn } from '../../../payment';
 import { formatVnd } from '../../appointments/common/appointment-format';
@@ -15,10 +16,7 @@ import type { BookingDraft } from '../booking-draft-context';
 // Đây là chỗ DUY NHẤT của Bước 5 chạm kho trình duyệt để GHI (ca XNS-08 vẫn đạt: chỉ bấm nút này mới ghi). Chi tiết giới hạn và cách giảm thiểu ở `payment/return/booking-return.ts`.
 // Chữ [đề xuất] (Đại chọn 13/12/2026): phải đúng sự thật (nút xác nhận vẫn tạo lịch và giữ chỗ khi thiếu tiền, B5-02), không ghi cứng số phút giữ chỗ.
 // Hộp KHÔNG có câu giữ chỗ riêng (Đại bỏ 14/12/2026): câu "Khi bấm xác nhận, khung giờ được giữ chỗ…" ngay dưới hộp (`cost-card.tsx`) đã nói đủ, thêm một câu nữa là trùng ý.
-// `role="status"` (như Figma): thông tin, không phải lỗi chặn. Nút rộng hết hộp ở mọi cỡ màn hình, cao tối thiểu 48 px, chữ giữa.
-const ACTION_CLASS =
-  'mt-3 flex min-h-[48px] w-full items-center justify-center rounded-xl bg-brand-strong px-5 font-semibold text-white';
-
+// `role="status"` (như Figma): thông tin, không phải lỗi chặn. Kiểu (mẫu Đại duyệt 17/12/2026): nền trắng viền xám, biểu tượng "!", nút nạp ví kiểu VIỀN vì nút chính của trang là nút xác nhận.
 const SHORTFALL_TEXT = {
   title: (shortfall: string) => `Ví còn thiếu ${shortfall}`,
   message:
@@ -44,12 +42,11 @@ export function ShortfallNotice({
   return (
     <div
       role="status"
-      className="mt-4 rounded-xl border border-danger-line bg-danger-soft p-3 text-sm text-danger-strong"
+      className="mt-4 rounded-[14px] border border-gray-200 bg-white p-3.5"
     >
-      <p className="text-base font-semibold break-words text-gray-900">
-        {SHORTFALL_TEXT.title(formatVnd(shortfall))}
-      </p>
-      <p className="mt-1">{SHORTFALL_TEXT.message}</p>
+      <WarningCallout title={SHORTFALL_TEXT.title(formatVnd(shortfall))}>
+        <p>{SHORTFALL_TEXT.message}</p>
+      </WarningCallout>
       <Link
         to={PATIENT_WALLET_PATH}
         onClick={() =>
@@ -61,7 +58,7 @@ export function ShortfallNotice({
             taiKhoanId,
           })
         }
-        className={ACTION_CLASS}
+        className="mt-3 flex min-h-[48px] w-full items-center justify-center rounded-xl border border-brand-strong bg-white px-4 text-sm font-semibold text-brand-strong"
       >
         {SHORTFALL_TEXT.topup}
       </Link>

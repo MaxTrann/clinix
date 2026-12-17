@@ -34,6 +34,7 @@ export const ADMIN_DETAIL_KEYS = [
   ...ADMIN_ITEM_KEYS,
   'chuyenDuoc',
   'conPhaiThu',
+  'daThuTaiQuay',
   'hanThanhToan',
   'lichSuTrangThai',
   'lyDoHuy',

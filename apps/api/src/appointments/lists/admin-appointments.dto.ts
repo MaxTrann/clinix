@@ -28,11 +28,12 @@ export type StatusHistoryEntry =
     };
 
 /**
- * Chi tiết cho Quản trị viên: ĐÚNG 18 khoá = mười bảy khoá của chi tiết Lễ tân (mười một khoá của dòng, `lyDoKham`, `lyDoHuy`, `hanThanhToan`, `moc`, `chuyenDuoc`, `conPhaiThu`) cộng `lichSuTrangThai`.
- * `chuyenDuoc` là các đích mà QUẢN TRỊ VIÊN được chuyển tới (ma trận Q24); `conPhaiThu` chỉ ở `DaXacNhan`, trạng thái khác là `null`. Không `thanhToan`: ẩn tới khi có `payment` (câu (b) của B4).
+ * Chi tiết cho Quản trị viên: ĐÚNG 19 khoá = mười một khoá của dòng, `lyDoKham`, `lyDoHuy`, `hanThanhToan`, `moc`, `chuyenDuoc`, `conPhaiThu`, `daThuTaiQuay` cộng `lichSuTrangThai`.
+ * `chuyenDuoc` là các đích mà QUẢN TRỊ VIÊN được chuyển tới (ma trận Q24); `conPhaiThu` chỉ ở `DaXacNhan`, trạng thái khác là `null`. `daThuTaiQuay` (17/12/2026) là tiền mặt đã thu tại quầy, `null` khi chưa thu.
  */
 export interface AdminAppointmentDetail extends OperationsAppointmentDetail {
   chuyenDuoc: TrangThaiLichHen[];
   conPhaiThu: string | null;
+  daThuTaiQuay: string | null;
   lichSuTrangThai: StatusHistoryEntry[];
 }

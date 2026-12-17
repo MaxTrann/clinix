@@ -3245,6 +3245,7 @@ Bằng chứng cũ đo trên mã nhánh trước squash; đã đối chiếu `gi
 | 16 | tạo `giao_dich_thanh_toan` khi đổi | HDL-03, DLH-02 đỏ 3 (INV-10: số hàng 2 → 3, 2 → 4) | **X3** |
 | 17 | bỏ trần chuỗi | KDL-16 đỏ 5/5; HDL-09 đỏ 2 | **X3** |
 | 18 | thông báo yêu cầu gắn `lich_hen_id` | NDL-01, NDL-03 | B3 |
+| 17/12/2026 | **Góp ý kiểm tay, GY-08** (Đại đồng ý, phiên kiểm chuyển lời; Claude Code (Claude Sonnet 5.5) viết; nhánh `fix/web-gop-y-giao-dien`; chờ Đại commit và mở PR): thông báo một lần sau khi gửi yêu cầu đổi lịch còn "Đã gửi yêu cầu đổi lịch.", bỏ câu trùng với banner "Đang chờ duyệt"; không đổi API | GY-08, WDH-41 | Ba file test đổi lịch đạt (9 file 227/227); đột biến trả câu dài bị bắt | Ca kiểm tay `RSREQ_001` bước 3 còn chờ câu dài (file Excel không sửa) |
 
 **18/18 có ít nhất một ca bắt.** Lượt chạy lại của X3: 27 lượt vitest (9 đối chứng đầu xanh, 9 đột biến, 9 đối chứng cuối xanh) trên DB tạm riêng; sửa tạm năm file rồi khôi phục, SHA-256 khớp, `git status` sạch. File thứ năm (`slots/bookability.reader.ts`, biến thể bỏ `findBlocking`) Đại cho chạy riêng. **Giới hạn:** #11 ở lớp đơn vị là khoảng trống của spec (chỉ khẳng định câu khoá, không khẳng định vắng câu `UPDATE khung_gio`), không phải đột biến tương đương; X3 không thêm test. DB tạm của đột biến đã xoá sau khi Đại cho phép (26/11/2026).
 

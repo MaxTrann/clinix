@@ -299,13 +299,13 @@ describe('booking F5 — tải và lỗi `checks` (XNS-05)', () => {
     [
       'A2 đã đặt',
       () => failure(409, 'KHUNG_GIO_DA_DAT'),
-      'Khung giờ này vừa có người đặt. Vui lòng chọn khung giờ khác.',
+      'Nếu chính bạn vừa đặt, lịch đã nằm trong danh sách của bạn.',
       true,
     ],
     [
       'A2 đang giữ',
       () => failure(409, 'KHUNG_GIO_DANG_GIU'),
-      'Khung giờ này đang được người khác giữ chỗ. Vui lòng chọn khung giờ khác hoặc thử lại sau ít phút.',
+      'Chọn khung khác, hoặc thử lại sau ít phút.',
       true,
     ],
     [

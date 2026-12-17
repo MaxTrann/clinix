@@ -556,7 +556,7 @@ Bí mật: chỉ ở `.env` cục bộ hay biến của server; bộ che log đ�
 
 ### 5.14 Giao diện (F1, F2; Q14; mức GỌN)
 
-- **Mở khung:** nút nổi góc dưới phải "Trợ lý AI" ở trang công khai và cổng Bệnh nhân (MH1); không che nút chính của trang ở 375 px.
+- **Mở khung:** nút nổi góc dưới phải "Trợ lý AI" ở trang công khai và cổng Bệnh nhân (MH1); không che nút chính của trang ở 375 px. **Đổi 17/12/2026 (Đại chốt; đổi quyết định 29/11 của Trung là nút có chữ từ 640 px, chờ Trung review):** hai nút "Trợ lý AI" và "Tin nhắn" ở mọi cỡ màn là nút tròn 48 px chỉ có biểu tượng (giữ tên truy cập, thêm `title` `[đề xuất]`, huy hiệu chưa đọc giữ nguyên). Cùng ẩn khi cuộn xuống; hiện khi cuộn lên, ở đầu trang, ở cuối trang; trang không cuộn được thì luôn hiện; không ẩn khi một bảng đang mở; Tab tới nút đang ẩn thì nút hiện; lúc ẩn không bắt chuột; `prefers-reduced-motion` thì không chuyển động. Một hook chung ở `shared/ui/floating-panels.ts`.
 - **Khung:** màn rộng là hộp không chặn trang (`role="dialog"`); dưới 640 px chiếm toàn màn hình, giữ tiêu điểm trong hộp. `Esc` đóng, tiêu điểm về nút mở. Đóng rồi mở lại và chuyển trang vẫn giữ lịch sử.
 - **Thứ tự lần đầu:** banner (chữ b1 và "Cấp cứu: gọi 115.") → khối thông báo quyền riêng tư và độ tuổi với nút "Tôi hiểu" → ô nhập (khoá tới khi bấm).
 - **Hội thoại:** lời chào; gợi ý nhanh (3 câu `[đề xuất]`); danh sách tin (`role="log"`, đọc tin mới); đoạn chữ giữ xuống dòng, thực thể là liên kết; **không** `dangerouslySetInnerHTML`.

@@ -86,7 +86,8 @@ export function AdminAppointmentCard({
   );
 }
 
-// Thẻ `Chi phí & Thanh toán` (như trang Bệnh nhân; chỗ của thẻ `Thanh toán` ở Figma `512:2`): giá khám, tiền cọc, hạn thanh toán (khi có), còn phải thu (khi `conPhaiThu` khác `null`). KHÔNG số nào do client tính
+// Thẻ `Chi phí & Thanh toán` (như trang Bệnh nhân; chỗ của thẻ `Thanh toán` ở Figma `512:2`): giá khám, tiền cọc, hạn thanh toán (khi có), đã thu tại quầy (khi `daThuTaiQuay` khác `null`),
+// còn phải thu (khi `conPhaiThu` khác `null`). KHÔNG số nào do client tính
 export function AdminCostCard({
   detail,
 }: {
@@ -106,6 +107,11 @@ export function AdminCostCard({
               formatVietnamDate(detail.hanThanhToan),
               formatVietnamTime(detail.hanThanhToan),
             )}
+          </DetailRow>
+        )}
+        {detail.daThuTaiQuay !== null && (
+          <DetailRow label={rows.collectedAtCounter}>
+            {formatVnd(detail.daThuTaiQuay)}
           </DetailRow>
         )}
         {detail.conPhaiThu !== null && (

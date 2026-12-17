@@ -99,6 +99,21 @@ describe('tab Hoàn tiền đặc biệt (payment F8)', () => {
     ).not.toBeChecked();
   });
 
+  // Lỗi kiểm tay 17/12/2026: lý do dài không dấu cách làm ngăn xác nhận vỡ ngang. jsdom không đo bố cục nên khoá đúng lớp chữa (cột giá trị được co dưới bề rộng chữ, chữ được bẻ);
+  // bề rộng thật đo bằng trình duyệt (ảnh trước và sau)
+  it('GY-01 màn xác nhận: cột giá trị co được và lý do được bẻ dòng, không kéo ngăn rộng ra', async () => {
+    installFakeSpecialRefundApi();
+    render(<SpecialRefundTab />);
+    await searchCode();
+    await choosePayment();
+    const longReason = 'khong-co-dau-cach-'.repeat(12);
+    fillForm('100000', longReason);
+    const dialog = await openConfirm();
+    const reason = within(dialog).getByText(longReason);
+    expect(reason).toHaveClass('break-words');
+    expect(reason.closest('dl')).toHaveClass('grid-cols-[auto_minmax(0,1fr)]');
+  });
+
   it('WQL-11 khung ghi chú và biểu mẫu rộng tối đa 640 px (lệch trái), ô số tiền tối đa 280 px; nút "Tìm" ở ô mã lịch giữ nguyên', () => {
     installFakeSpecialRefundApi();
     render(<SpecialRefundTab />);

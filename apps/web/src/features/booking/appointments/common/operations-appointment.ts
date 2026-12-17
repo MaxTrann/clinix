@@ -27,7 +27,7 @@ export interface OperationsAppointmentPage {
   pageSize: number;
 }
 
-// Chi tiết: mười một khoá của dòng cộng năm khoá dưới (mười sáu khoá). `chuyenDuoc` là các trạng thái người xem ĐANG chuyển tới được (backend tính bằng `allowedTargets` theo vai
+// Chi tiết: mười một khoá của dòng cộng sáu khoá dưới (mười bảy khoá). `chuyenDuoc` là các trạng thái người xem ĐANG chuyển tới được (backend tính bằng `allowedTargets` theo vai
 // trò): web KHÔNG có ma trận thứ hai, nút hiện theo mảng này. Giữ mã thô (chuỗi); mã ngoài tập đích của vai trò bị bỏ qua ở nơi dựng nút. `conPhaiThu` chỉ ở `DaXacNhan` (còn lại
 // `null`); chuỗi decimal, không tính toán.
 export interface OperationsAppointmentDetail extends OperationsAppointment {
@@ -38,6 +38,8 @@ export interface OperationsAppointmentDetail extends OperationsAppointment {
   hanThanhToan: string | null;
   chuyenDuoc: string[];
   conPhaiThu: string | null;
+  // Tiền mặt đã thu tại quầy (17/12/2026), chuỗi decimal; `null` khi chưa thu. Máy chủ cộng, web chỉ hiện
+  daThuTaiQuay: string | null;
 }
 
 export function parseOperationsAppointment(
@@ -66,7 +68,7 @@ export function parseOperationsAppointmentPage(
   };
 }
 
-// Đủ mười sáu khoá: mười một của dòng cộng `lyDoKham`, `lyDoHuy`, `hanThanhToan`, `chuyenDuoc`, `conPhaiThu`. Khoá vốn có thể `null` nhưng luôn có mặt: thiếu ⇒ không dùng được.
+// Đủ mười bảy khoá: mười một của dòng cộng `lyDoKham`, `lyDoHuy`, `hanThanhToan`, `chuyenDuoc`, `conPhaiThu`, `daThuTaiQuay`. Khoá vốn có thể `null` nhưng luôn có mặt: thiếu ⇒ không dùng được.
 export function parseOperationsDetail(
   raw: unknown,
 ): OperationsAppointmentDetail {
@@ -79,5 +81,7 @@ export function parseOperationsDetail(
       body.hanThanhToan === null ? null : readIsoDateTime(body.hanThanhToan),
     chuyenDuoc: readList(body.chuyenDuoc).map((target) => readText(target)),
     conPhaiThu: body.conPhaiThu === null ? null : readAmount(body.conPhaiThu),
+    daThuTaiQuay:
+      body.daThuTaiQuay === null ? null : readAmount(body.daThuTaiQuay),
   };
 }
