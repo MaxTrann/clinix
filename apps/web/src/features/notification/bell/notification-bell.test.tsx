@@ -162,6 +162,26 @@ describe('chuông thả xuống (NotificationBell)', () => {
     expect(api.callsTo('POST', '/notifications/9/read')).toHaveLength(1);
   });
 
+  it.each([
+    ['RutTienChoDuyet', '/admin/yeu-cau-rut-tien', ''],
+    ['NapViCanXuLy', '/admin/yeu-cau-rut-tien', '?tab=nap-vi-chua-cong'],
+  ])(
+    'WTB-11 TDT-11 web: Quản trị viên bấm thông báo %s ở chuông ⇒ tới %s%s',
+    async (loai, pathname, search) => {
+      signedInAs('QuanTriVien');
+      api.inbox.push(notice({ id: '9', loai, tieuDe: 'Thông báo ví' }));
+      const router = renderBell();
+      fireEvent.click(bell());
+      fireEvent.click(
+        await within(await panel()).findByRole('button', {
+          name: /Thông báo ví/,
+        }),
+      );
+      expect(router.state.location.pathname).toBe(pathname);
+      expect(router.state.location.search).toBe(search);
+    },
+  );
+
   it('NBL-03 thông báo đã đọc và không có liên kết ⇒ KHÔNG gọi đánh dấu lại, tới trang Thông báo', async () => {
     seed(1);
     const router = renderBell();

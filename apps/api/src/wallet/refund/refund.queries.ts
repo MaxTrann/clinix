@@ -164,7 +164,7 @@ export class RefundRepository {
     return rows[0]?.lichHenId ?? rootLichHenId;
   }
 
-  /** Quản trị viên `ToanHeThong` đang hoạt động: người nhận `HoanCocCanXuLy` (PLAN 5.12). */
+  /** Quản trị viên `ToanHeThong` đang hoạt động: người nhận `HoanCocCanXuLy` và `RutTienChoDuyet` (PLAN 5.12). */
   async findSystemAdmins(em: EntityManager): Promise<string[]> {
     const rows = await em.query<{ id: string }[]>(
       `SELECT CAST(q.tai_khoan_id AS CHAR) AS id

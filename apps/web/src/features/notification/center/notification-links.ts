@@ -9,6 +9,7 @@ import {
 } from '../../../shared/routes/booking-paths';
 import {
   ADMIN_UNPOSTED_TOPUPS_PATH,
+  ADMIN_WITHDRAWALS_PATH,
   PATIENT_WALLET_PATH,
 } from '../../../shared/routes/wallet-paths';
 import {
@@ -21,11 +22,17 @@ import type { NotificationLink } from '../api/notification-types';
 
 // Bảng (kiểu liên kết × vai trò) ⇒ đường dẫn của nút trong panel chi tiết (notification F2, PLAN 5.10; WTB-11). Đường dẫn lấy từ `shared/routes` và từ
 // `features/doctor/index.ts` (nghỉ phép, Duyệt yêu cầu: hằng của module doctor), không viết cứng. Ô không có đích ⇒ `null` (không hiện nút).
-// Trang đích tự xử lý 404 (lịch đã bị xoá hay không thuộc phạm vi).
+// Trang đích tự xử lý 404 (lịch đã bị xoá hay không thuộc phạm vi). `loai` (mã sự kiện) chỉ dùng ở ô cùng kiểu liên kết mà hai loại thông báo đi hai nơi.
 
 type LinkTable = {
   [K in NotificationLink['kieu']]: Partial<
-    Record<VaiTro, (link: Extract<NotificationLink, { kieu: K }>) => string>
+    Record<
+      VaiTro,
+      (
+        link: Extract<NotificationLink, { kieu: K }>,
+        loai: string | undefined,
+      ) => string
+    >
   >;
 };
 
@@ -38,9 +45,12 @@ const LINKS: LinkTable = {
   },
   Vi: {
     BenhNhan: () => PATIENT_WALLET_PATH,
-    // Quản trị viên chỉ tới đây từ `NapViCanXuLy` (xử lý ở tab "Nạp ví chưa cộng"). `HoanCocCanXuLy` gắn lịch hẹn nên API trả liên kết `LichHen`, không qua đây;
-    // yêu cầu rút tiền không gửi thông báo cho Quản trị viên. Thêm loại thông báo ví mới cho Quản trị viên thì phải xem lại ô này
-    QuanTriVien: () => ADMIN_UNPOSTED_TOPUPS_PATH,
+    // Hai loại thông báo ví của Quản trị viên tới đây: `RutTienChoDuyet` (tab "Yêu cầu rút tiền") và `NapViCanXuLy` (tab "Nạp ví chưa cộng"). `HoanCocCanXuLy` gắn lịch hẹn nên API
+    // trả liên kết `LichHen`, không qua đây. Thêm loại thông báo ví mới cho Quản trị viên thì phải xem lại ô này
+    QuanTriVien: (_link, loai) =>
+      loai === 'RutTienChoDuyet'
+        ? ADMIN_WITHDRAWALS_PATH
+        : ADMIN_UNPOSTED_TOPUPS_PATH,
   },
   NghiPhep: {
     BacSi: () => DOCTOR_PATHS.leave,
@@ -62,9 +72,10 @@ const LINKS: LinkTable = {
 export function notificationLinkPath(
   link: NotificationLink | null,
   vaiTro: VaiTro,
+  loai?: string,
 ): string | null {
   if (link === null) return null;
   const build = LINKS[link.kieu][vaiTro] as
-    ((value: NotificationLink) => string) | undefined;
-  return build ? build(link) : null;
+    ((value: NotificationLink, code: string | undefined) => string) | undefined;
+  return build ? build(link, loai) : null;
 }

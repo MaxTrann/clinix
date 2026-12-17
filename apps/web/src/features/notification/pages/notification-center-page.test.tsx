@@ -282,6 +282,23 @@ describe('mở chi tiết (WTB-08, WTB-11, WTB-12)', () => {
     );
   });
 
+  it.each([
+    ['RutTienChoDuyet', '/admin/yeu-cau-rut-tien'],
+    ['NapViCanXuLy', '/admin/yeu-cau-rut-tien?tab=nap-vi-chua-cong'],
+  ])(
+    'WTB-11 TDT-11 web: nút của thông báo %s (Quản trị viên) trỏ %s',
+    async (loai, href) => {
+      signedInAs('QuanTriVien');
+      api.inbox.push(notice({ id: '9', loai }));
+      renderPage();
+      fireEvent.click((await rows())[0]!);
+      expect(screen.getByRole('link', { name: 'Xem ví' })).toHaveAttribute(
+        'href',
+        href,
+      );
+    },
+  );
+
   it('WTB-11 NCP-10 ô (kiểu, vai trò) không có đích ⇒ không nút (ví của Bác sĩ; liên kết `null`)', async () => {
     signedInAs('BacSi');
     api.inbox.push(notice({ id: '2' }), notice({ id: '1', lienKet: null }));

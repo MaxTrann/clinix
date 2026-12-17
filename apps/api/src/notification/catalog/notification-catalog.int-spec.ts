@@ -103,9 +103,14 @@ describe('DMS-08 người nhận do notifier thật chọn khớp cột "ngườ
         now: NOW,
       });
 
-      // wallet: ba sự kiện rút tiền, hai sự kiện hoàn cọc
+      // wallet: bốn sự kiện rút tiền, hai sự kiện hoàn cọc
       const withdrawal = new WithdrawalNotifier();
       await withdrawal.notifySubmitted(em, money);
+      await withdrawal.notifyPendingApproval(em, {
+        adminIds: await new RefundRepository().findSystemAdmins(em),
+        soTien: money.soTien,
+        now: NOW,
+      });
       await withdrawal.notifyApproved(em, money);
       await withdrawal.notifyRejected(em, money);
       const refund = new RefundNotifier();
@@ -147,9 +152,9 @@ describe('DMS-08 người nhận do notifier thật chọn khớp cột "ngườ
     });
 
     const rows = await readRecipients();
-    // Đủ 21 mã khác nhau: 4 nghỉ phép + 5 nạp ví + 3 rút tiền + 2 hoàn cọc + 7 thay đổi chi nhánh (không sót notifier nào)
+    // Đủ 22 mã khác nhau: 4 nghỉ phép + 5 nạp ví + 4 rút tiền + 2 hoàn cọc + 7 thay đổi chi nhánh (không sót notifier nào)
     const distinct = new Set(rows.map((r) => r.loai.split(':', 1)[0]));
-    expect(distinct.size).toBe(21);
+    expect(distinct.size).toBe(22);
 
     const mismatched = rows.filter((row) => {
       const entry = findCatalogEntry(row.loai);
@@ -160,7 +165,7 @@ describe('DMS-08 người nhận do notifier thật chọn khớp cột "ngườ
     expect(mismatched).toEqual([]);
   });
 
-  it('NghiPhepChoDuyet tới Quản trị viên Toàn hệ thống và Chi nhánh của bác sĩ; NapViCanXuLy, HoanCocCanXuLy chỉ tới Toàn hệ thống', async () => {
+  it('NghiPhepChoDuyet tới Quản trị viên Toàn hệ thống và Chi nhánh của bác sĩ; NapViCanXuLy, HoanCocCanXuLy, RutTienChoDuyet chỉ tới Toàn hệ thống', async () => {
     const w = await world();
     await db.transaction(async (em) => {
       await new LeaveNotifier().notify(em, {
@@ -183,6 +188,11 @@ describe('DMS-08 người nhận do notifier thật chọn khớp cột "ngườ
         adminIds: await new RefundRepository().findSystemAdmins(em),
         now: NOW,
       });
+      await new WithdrawalNotifier().notifyPendingApproval(em, {
+        adminIds: await new RefundRepository().findSystemAdmins(em),
+        soTien: '100000.00',
+        now: NOW,
+      });
     });
 
     const rows = await readRecipients();
@@ -197,5 +207,6 @@ describe('DMS-08 người nhận do notifier thật chọn khớp cột "ngườ
     ]);
     expect(scopesOf('NapViCanXuLy')).toEqual(['QuanTriVien/ToanHeThong']);
     expect(scopesOf('HoanCocCanXuLy')).toEqual(['QuanTriVien/ToanHeThong']);
+    expect(scopesOf('RutTienChoDuyet')).toEqual(['QuanTriVien/ToanHeThong']);
   });
 });

@@ -133,7 +133,7 @@ function BellPanel({
       );
     onClose();
     const target = user
-      ? notificationLinkPath(item.lienKet, user.vaiTro)
+      ? notificationLinkPath(item.lienKet, user.vaiTro, item.loai)
       : null;
     void navigate(target ?? to);
   };
