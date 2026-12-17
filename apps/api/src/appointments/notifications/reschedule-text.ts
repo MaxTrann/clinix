@@ -1,3 +1,4 @@
+import { endSentence } from '../../common/text/end-sentence.js';
 import { toSingleLine } from '../../mail/mail-safety.js';
 import { RESCHEDULE_NOTIFICATION_EVENTS } from '../appointments.constants.js';
 import type { AppointmentEvent } from '../ports/appointment-notifier.port.js';
@@ -38,7 +39,7 @@ export type RescheduleTextInput =
 
 const ma = (value: string): string => toSingleLine(value, 20);
 
-/** Câu = phần cố định `lead` + (tuỳ chọn) `label` + chữ tự do + `.`; chữ tự do nhận phần còn lại của `NOTIFICATION_MAX_LENGTH`. Không có chữ tự do thì chỉ còn `lead`. */
+/** Câu = phần cố định `lead` + (tuỳ chọn) `label` + chữ tự do (tự thêm `.` nếu chưa có dấu kết câu; bị cắt thì kết thúc bằng `…`); chữ tự do nhận phần còn lại của `NOTIFICATION_MAX_LENGTH`. Không có chữ tự do thì chỉ còn `lead`. */
 function withFreeText(
   lead: string,
   label: string,
@@ -48,9 +49,9 @@ function withFreeText(
     free === undefined ? '' : toSingleLine(free, NOTIFICATION_MAX_LENGTH);
   if (text === '') return lead;
   const fixed = `${lead} ${label} `;
-  const budget = NOTIFICATION_MAX_LENGTH - fixed.length - 1;
-  if (budget < 1) return lead;
-  return `${fixed}${truncateWithEllipsis(text, budget)}.`;
+  const room = NOTIFICATION_MAX_LENGTH - fixed.length;
+  if (room < 2) return lead;
+  return `${fixed}${truncateWithEllipsis(endSentence(text), room)}`;
 }
 
 function rescheduledText(

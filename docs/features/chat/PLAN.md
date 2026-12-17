@@ -158,7 +158,7 @@ Cột "Nguyên văn" chép từ Phụ lục A (chữ trong ngoặc kép là ch�
 | L3 | "Bất đồng bộ" | 2.4.20 MT, 1.2.1: nhắn tin "bất đồng bộ" | Q2, Q8: WebSocket | **KHỚP** (người nhận không cần trực tuyến; tin lưu rồi mới đẩy) |
 | L4 | "Văn bản" | 2.4.20 MT "tin nhắn văn bản", 2.4.29 MT, 1.2.1, 1.3.10 | Q1: thêm ảnh và PDF (1.2.1 mục dữ liệu và schema vốn có `tep_dinh_kem`) | **MÂU THUẪN với chữ use case; Đại đã quyết** (Q1); `[ĐỒNG BỘ TL]` sửa 2.4.20, 2.4.21, 2.4.29 (và 2.4.28), 1.2.1, 1.3.10 |
 | L5 | Chi nhánh khi chưa có lịch | 2.4.21 b2: dùng "chi nhánh đang chọn"; 1.3.10 cùng ý | 1.2.1 dòng "Nhắn tin với lễ tân": "nếu chưa từng đặt lịch, bệnh nhân tự chọn chi nhánh" | **LỆCH nhẹ**; hợp nhất: chọn sẵn chi nhánh đang chọn (nếu là một chi nhánh), "Toàn quốc" thì phải chọn; luôn đổi được (b3). `[ĐỒNG BỘ TL]` |
-| L6 | Chưa đọc ở hộp thư chung | schema: tin sau mốc của chính mình, người gửi khác mình | Q15: giữ công thức, thêm nhãn "Chờ trả lời" / "Đã trả lời · tên" | **KHỚP** schema (tin đồng nghiệp trả lời cũng là chưa đọc) |
+| L6 | Chưa đọc ở hộp thư chung | schema: tin sau mốc của chính mình, người gửi khác mình | Q15: giữ công thức; nhãn "Chờ trả lời" / "Đã trả lời · tên" đã BỎ ở web (đảo Q15, Đại 14/12/2026) | **KHỚP** schema (tin đồng nghiệp trả lời cũng là chưa đọc) |
 | L7 | Trạng thái quan hệ | 2.4.20 b3, 2.4.29 b3: "Đã xác nhận/Hoàn thành" | Q16: thêm "Đã tiếp đón" (gồm lịch của người thân) | **LỆCH đã quyết**; `[ĐỒNG BỘ TL]` |
 | L8 | Từ chối truy cập | 2.4.29 A1 2b: "thông báo không có quyền" | Nếp dự án: ngoài phạm vi trả 404 cùng thân (admin Q40, booking, notification) | **LỆCH về mã HTTP** (T3): API 404 `KHONG_TIM_THAY`, web hiện "Bạn không có quyền xem hội thoại này." đúng chữ use case |
 | L9 | Không có trạng thái đóng | quyết định 26/09/2026, `COMMENT` bảng | Q3: bên bị khoá thì không gửi được tới họ, lịch sử vẫn đọc | **KHỚP**: chặn suy ra lúc gửi từ `tai_khoan.trang_thai`, không thêm cột hay trạng thái hội thoại |
@@ -230,7 +230,7 @@ Cột "Nguyên văn" chép từ Phụ lục A (chữ trong ngoặc kép là ch�
 | Q12 | Được thêm cột, chỉ mục khi đo vượt ngưỡng? | Theo đề xuất: **cho phép, chỉ khi vượt** ngưỡng đặt trước ở X1 | P2 có điều kiện |
 | Q13 | Quản trị viên đọc hội thoại? | Theo đề xuất: **không** | QCH-02 |
 | Q14 | Giữ bao lâu, sửa, xoá, thu hồi? | Theo đề xuất: **giữ mãi**; không sửa, xoá, thu hồi, báo cáo, chặn | ghi nợ |
-| Q15 | Hộp thư chung: ai thấy đã có người trả lời? | Theo đề xuất: giữ công thức schema; nhãn **"Chờ trả lời" / "Đã trả lời · tên"**; số ở menu đếm hội thoại có tin chưa đọc | L6; R15 |
+| Q15 | Hộp thư chung: ai thấy đã có người trả lời? | Theo đề xuất: giữ công thức schema; nhãn **"Chờ trả lời" / "Đã trả lời · tên"**; số ở menu đếm hội thoại có tin chưa đọc. **Đảo phần nhãn (Đại, 14/12/2026; làm 17/12/2026):** web không còn hiện hai nhãn này; API giữ `trangThaiTraLoi`, `traLoiBoi`; công thức chưa đọc và số ở menu không đổi | L6; R15 |
 | Q16 | Lịch nào tính "đã từng khám"? | Theo đề xuất: `DaXacNhan`, **`DaTiepDon`**, `HoanThanh`, gồm lịch của người thân | L7 `[ĐỒNG BỘ TL]` |
 | Q17 | Giới hạn nội dung và tốc độ? | Theo đề xuất: **1 đến 2000 ký tự**, **20 tin mỗi phút** mỗi người gửi; văn bản thuần, cắt trắng hai đầu, giữ xuống dòng; tin chỉ có tệp được phép | 5.5 |
 | Q18 | Bệnh nhân thấy tên Lễ tân? | Theo đề xuất: **"Lễ tân · {tên chi nhánh}"**, API không trả họ tên hay id Lễ tân cho Bệnh nhân; Lễ tân thấy tên đồng nghiệp | QCH-11 |
@@ -444,7 +444,7 @@ Mọi route `@Roles` ghi rõ trên route, tài khoản từ token, không `Origi
 
 - Gửi thành công **201** `{ hoiThoaiId, tinNhan }`; mã gửi trùng hợp lệ **200** cùng thân.
 - **Mục tin:** `{ id, laCuaToi, nguoiGui: { vaiTro, tenHienThi }, noiDung, tep: { ten, loai, dungLuong } | null, thoiDiemGui, maGui }` (`maGui` chỉ trả cho chính người gửi). Tên hiển thị: Bệnh nhân thấy bác sĩ là "{chức danh} {họ tên}", Lễ tân là **"Lễ tân · {tên chi nhánh}"** (Q18, không id); Lễ tân thấy họ tên đồng nghiệp; Bác sĩ thấy họ tên Bệnh nhân.
-- **Mục danh sách:** `{ id, loai, doiTac, tinCuoi: { id, trichDan (≤ 100 ký tự, hoặc "[Ảnh]"/"[Tệp PDF]"), nguoiGuiHienThi, thoiDiemGui }, soTinChuaDoc (trần 100), trangThaiTraLoi, traLoiBoi, quanHe }`; `doiTac` của Lễ tân là Bệnh nhân gồm **họ tên và SĐT** (Q23), của Bác sĩ chỉ họ tên; `trangThaiTraLoi` (`ChoTraLoi`, `DaTraLoi`) chỉ cho Lễ tân (Q15); `quanHe` (`DaTungKham`, `ChuaTungKham`) cho hội thoại bác sĩ (Q16). **Danh sách trắng theo vai trò** (QCH-11): không trả `tai_khoan_id`, email, ngày sinh, địa chỉ.
+- **Mục danh sách:** `{ id, loai, doiTac, tinCuoi: { id, trichDan (≤ 100 ký tự, hoặc "[Ảnh]"/"[Tệp PDF]"), nguoiGuiHienThi, thoiDiemGui }, soTinChuaDoc (trần 100), trangThaiTraLoi, traLoiBoi, quanHe }`; `doiTac` của Lễ tân là Bệnh nhân gồm **họ tên và SĐT** (Q23), của Bác sĩ chỉ họ tên; `trangThaiTraLoi` (`ChoTraLoi`, `DaTraLoi`) chỉ cho Lễ tân (Q15; web không hiện từ 17/12/2026, API giữ nguyên); `quanHe` (`DaTungKham`, `ChuaTungKham`) cho hội thoại bác sĩ (Q16). **Danh sách trắng theo vai trò** (QCH-11): không trả `tai_khoan_id`, email, ngày sinh, địa chỉ.
 - Tìm kiếm tái dùng `normalizeKeyword`, `isValidKeyword`, `buildLookupPatterns` của `patient` (mã lỗi `TU_KHOA_KHONG_HOP_LE`), ràng buộc `loai` và `chi_nhanh_id` nằm **trong chính câu SQL**.
 - Chưa đọc: `tin_nhan_id > COALESCE(mốc, 0) AND nguoi_gui_id <> người xem`, đếm qua chỉ mục `(hoi_thoai_id, tin_nhan_id)` với `LIMIT 100`.
 
@@ -479,7 +479,7 @@ Mọi route `@Roles` ghi rõ trên route, tài khoản từ token, không `Origi
 - Chưa đọc theo đúng công thức của bảng (5.6); mốc **chỉ tiến tới**, kiểm thuộc cùng hội thoại ở service (quy tắc 14).
 - Lễ tân chưa có dòng ⇒ mọi tin của người khác là chưa đọc; dòng được tạo khi mở (web gọi `read`) hoặc trả lời lần đầu.
 - Số ở menu = **số hội thoại** có ít nhất một tin chưa đọc (Q15), trần 100 hiện "99+"; số ở từng dòng = số tin chưa đọc, trần "99+". `[đề xuất]` Web thăm dò số này mỗi 30 giây và làm mới ngay sau khi đánh dấu đã đọc thành công (L-04, 14/12/2026; kể cả khi người dùng đã chuyển hội thoại, vì số của cả tài khoản đã đổi ở máy chủ), và khi có tin của người khác đến qua socket (gộp nhiều tin trong 500 ms thành một lần hỏi).
-- Nhãn Lễ tân (Q15): tin cuối của Bệnh nhân ⇒ "Chờ trả lời"; tin cuối của Lễ tân ⇒ "Đã trả lời · {tên}" (chính mình thì "Đã trả lời · Bạn").
+- Nhãn Lễ tân (Q15): **đã bỏ ở web** (Đại chốt 14/12/2026, làm 17/12/2026). API vẫn trả `trangThaiTraLoi` (tin cuối của Bệnh nhân ⇒ `ChoTraLoi`; của Lễ tân ⇒ `DaTraLoi`) và `traLoiBoi` (tên, chính mình thì "Bạn").
 - Web gọi `read` với id lớn nhất đang hiện, chỉ khi khung đang mở và tab hiện; một lần mỗi giá trị.
 
 ### 5.10 Thông báo tin nhắn mới (B6; Q11; `[ĐỤNG notification]`)
@@ -524,7 +524,7 @@ Mọi route `@Roles` ghi rõ trên route, tài khoản từ token, không `Origi
 
 - **Route:** `/benh-nhan/tin-nhan`, `/le-tan/tin-nhan`, `/bac-si-portal/tin-nhan` (khớp manifest Make); `?hoiThoai=` mở hội thoại; Bệnh nhân thêm `?bacSi=` và `?chiNhanh=` để bắt đầu; hằng ở `shared/routes/chat-paths.ts`.
 - **Menu:** `to` cho "Tin nhắn" ba khung, số hội thoại chưa đọc (`99+`, ẩn khi 0, nhãn truy cập "Tin nhắn, N hội thoại chưa đọc"); router lấy số rồi truyền xuống như chuông (`features/patient`, `features/doctor` không import `features/chat`); `[đề xuất]` thăm dò 30 giây và làm mới ngay sau khi đánh dấu đã đọc thành công (L-04, 14/12/2026; bong bóng cũng vậy).
-- **Danh sách:** tên, xem trước, giờ Việt Nam, số chưa đọc, nhãn loại hay nhãn trả lời; tab "Tất cả / Chưa đọc" (Bệnh nhân thêm "Bác sĩ / Lễ tân"); ô tìm cho Lễ tân và Bác sĩ (gửi lên máy chủ, không lọc ở client); "Xem thêm" theo con trỏ.
+- **Danh sách:** tên, xem trước, giờ Việt Nam, số chưa đọc, nhãn quan hệ khám (hội thoại bác sĩ); tab "Tất cả / Chưa đọc" (Bệnh nhân thêm "Bác sĩ / Lễ tân"); ô tìm cho Lễ tân và Bác sĩ (gửi lên máy chủ, không lọc ở client); "Xem thêm" theo con trỏ.
 - **Khung tin:** tin cũ trên, mới dưới; ngăn theo ngày "Hôm nay", "Hôm qua", dd/MM; "Xem tin cũ hơn"; tự cuộn khi đang ở cuối, ngược lại nút "Tin mới ↓" `[đề xuất]`; ~~banner (hội thoại bác sĩ): "Chỉ tư vấn sơ bộ, không thay khám trực tiếp, không kê đơn."~~ (`[đề xuất]` từ 14/12/2026 Đại chốt bỏ banner trên giao diện; lệch 2.4.20 b3, Đại quyết riêng việc sửa use case); chip "Đã từng khám" / "Chưa từng khám".
 - **Ô soạn:** nhiều dòng; **Enter gửi, Shift+Enter xuống dòng**; đếm ký tự khi gần 2000; nút đính kèm (F6); khi không gửi được (`coTheGui` sai) thì khoá kèm lý do; tin đang gửi hiện "Đang gửi…", lỗi hiện "Gửi lại" (cùng `maGui`) và **giữ nguyên nội dung** (A1); bấm đúp không gửi hai lần; nháp giữ theo hội thoại trong bộ nhớ.
 - **Bắt đầu trò chuyện (Bệnh nhân):** "Nhắn lễ tân" mở bộ chọn chi nhánh đã chọn sẵn theo Q4 (hoặc chi nhánh đang chọn), bấm xác nhận mới vào khung; "Nhắn bác sĩ" dẫn tới trang tra cứu bác sĩ (Q24). Hội thoại chỉ được tạo khi gửi tin đầu.
@@ -615,7 +615,7 @@ Lát cắt giao được: **S1** là MVP (ba use case bằng chữ, gửi qua RE
 | **F2** | Socket ở web: kết nối, token, nối lại, đóng khi đăng xuất; tự làm tươi của F3 thành dự phòng (ngừng khi socket nối), gửi qua REST khi mất kết nối; mốc bù và gộp tin | B5 (`[SOẠN TRƯỚC]` bằng socket giả), F3 | Q2, Q8, Q22; R3, R11 | WCH-04…WCH-06 | `[ĐỤNG deps]` `[ĐỤNG router]` | 6 | GỌN |
 | **F3** | Khung nhắn tin dùng chung: danh sách, khung tin, ô soạn, gửi qua REST, gửi lại, đánh dấu đọc, tự làm tươi 15 giây, trạng thái, bàn phím, 375 px | F1; B3 (`[SOẠN TRƯỚC]`) | 2.4.20 b4 đến b6, A1; 2.4.21 b5, b7; 2.4.29 A2 | WCH-07…WCH-11, WCH-15…WCH-17, BCH-04 | | 7 | GỌN |
 | **F4** | Bệnh nhân: trang Tin nhắn, bắt đầu trò chuyện (chi nhánh, bác sĩ), banner (bỏ 14/12/2026 `[đề xuất]`), quan hệ, nút ở tra cứu bác sĩ | F3, B3 | 2.4.20 b1 đến b3; 2.4.21 b1 đến b4; Q4, Q24 | WCH-12, WCH-13 | `[ĐỤNG search]` | 6 | GỌN |
-| **F5** | Bác sĩ và Lễ tân: hộp thư, tìm, lọc chưa đọc, nhãn trả lời, quan hệ, không có quyền | F3, B2, B3 | 2.4.29; Q15, Q23, Q25 | WCH-18, WCH-19 | `[ĐỤNG router]` | 5 | GỌN |
+| **F5** | Bác sĩ và Lễ tân: hộp thư, tìm, lọc chưa đọc, nhãn trả lời (đã bỏ 17/12/2026), quan hệ, không có quyền | F3, B2, B3 | 2.4.29; Q15, Q23, Q25 | WCH-18, WCH-19 | `[ĐỤNG router]` | 5 | GỌN |
 | **F6** | Đính kèm ở web: chọn, kiểm trước, xem trước, gửi `multipart`, hiện ảnh, tải PDF, lỗi | F3, B4 | Q1, Q6, Q22 | WCH-14 | `[ĐỤNG shared]` | 5,5 | GỌN |
 | **D1** | Tài liệu repo: tick PLAN, `docs/TRACKING.md`, ghi chú số scope, nợ (nháp), PLAN thông báo và patient phần thẻ chờ chat; kiểm lại ADR | mọi B, F | `[ĐỒNG BỘ TL]` | — | `[ĐỒNG BỘ TL]` | 2 | — |
 | **X2** | Đồng thời và bất biến trên MySQL thật: bộ CCH, mỗi ca một mình, IVC sau mỗi ca, đếm 1213, 1205, 503 | B1…B6 | R11, R12 | CCH-01…CCH-11 | | 6 | ĐẦY ĐỦ |
@@ -931,7 +931,7 @@ Loại: **U** đơn vị (không DB), **I** tích hợp trên MySQL thật (`*.i
 | WCH-16 | F3 | 375 px và từ 1024 px | một màn có "Quay lại"; hai cột; không tràn ngang |
 | WCH-17 | F6 | đột biến web | bốn loại bị bắt (kho trình duyệt, bấm đúp, tính ở client, chặn theo trạng thái) |
 | WCH-18 | F5 | hộp thư Bác sĩ | danh sách, tìm theo tên, lọc chưa đọc, quan hệ, không banner (`[đề xuất]` từ 14/12/2026), không có nút tạo mới |
-| WCH-19 | F5 | hộp thư Lễ tân | nhãn "Chờ trả lời" / "Đã trả lời · tên", tên và SĐT Bệnh nhân, tìm theo tên, SĐT, email, 404 |
+| WCH-19 | F5 | hộp thư Lễ tân | KHÔNG nhãn "Chờ trả lời" / "Đã trả lời · tên" (đảo Q15, 17/12/2026), tên và SĐT Bệnh nhân, tìm theo tên, SĐT, email, 404 |
 | WCH-20 | F3, F5 | từ khoá tìm hội thoại sai luật (`[đề xuất]`, 14/12/2026) | 400 `DU_LIEU_KHONG_HOP_LE` kèm `loi[].ma` = `TU_KHOA_KHONG_HOP_LE` ⇒ câu đỏ "Từ khoá cần từ 2 đến 100 ký tự.", không "Thử lại" (ba vai trò); 400 khác ⇒ khung lỗi chung có "Thử lại" |
 | WCH-21 | F1, F2 | số "Tin nhắn" ở menu và bong bóng làm mới ngay (`[đề xuất]`, 14/12/2026) | sau `read` thành công: một lời gọi số chưa đọc ngay (kể cả đã chuyển hội thoại); `read` lỗi hay hỏi lại lỗi ⇒ giữ số; phản hồi cũ không đè mới; gỡ khung thì bỏ đăng ký; tin của người khác đến qua socket gộp thành một lần hỏi |
 | WCH-22 | F3, F4, F5 | không còn banner cảnh báo (`[đề xuất]`, 14/12/2026) | khung hội thoại, khung trước tin đầu và hộp thư Bác sĩ không có banner, không có nút "Ẩn cảnh báo", dù API vẫn trả `banner` |

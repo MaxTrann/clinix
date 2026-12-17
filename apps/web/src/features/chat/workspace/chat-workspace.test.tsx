@@ -253,7 +253,7 @@ describe('chat F3 — danh sách hội thoại (WCH-07)', () => {
     expect(screen.getByText('Chưa có hội thoại nào.')).toBeInTheDocument();
   });
 
-  it('WCH-07 CWS-04 Lễ tân: ô tìm gửi `q` lên máy chủ; từ khoá sai (400 `DU_LIEU_KHONG_HOP_LE` + `loi[].ma` `TU_KHOA_KHONG_HOP_LE`) ⇒ câu đỏ riêng, không "Thử lại"; tên, SĐT và nhãn trả lời', async () => {
+  it('WCH-07 CWS-04 Lễ tân: ô tìm gửi `q` lên máy chủ; từ khoá sai (400 `DU_LIEU_KHONG_HOP_LE` + `loi[].ma` `TU_KHOA_KHONG_HOP_LE`) ⇒ câu đỏ riêng, không "Thử lại"; tên, SĐT; không nhãn trả lời', async () => {
     api.seed('1', {
       row: {
         loai: 'BenhNhan_LeTan',
@@ -281,8 +281,9 @@ describe('chat F3 — danh sách hội thoại (WCH-07)', () => {
     });
     await renderChat({ role: 'LeTan' });
     expect(rows()[0]).toHaveTextContent('Nguyễn An · 0901234567');
-    expect(rows()[0]).toHaveTextContent('Chờ trả lời');
-    expect(rows()[1]).toHaveTextContent('Đã trả lời · Bạn');
+    expect(rows()[1]).toHaveTextContent('Lê Chi · 0907654321');
+    expect(rows()[0]).not.toHaveTextContent(/trả lời/);
+    expect(rows()[1]).not.toHaveTextContent(/trả lời/);
     expect(
       within(screen.getByRole('group', { name: 'Lọc hội thoại' })).getAllByRole(
         'button',

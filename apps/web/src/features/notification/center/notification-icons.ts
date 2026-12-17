@@ -36,3 +36,18 @@ export const GROUP_ICON_COLORS: Record<NotificationGroup | 'Khac', string> = {
   TinNhan: 'text-brand',
   Khac: 'text-gray-400',
 };
+
+// Nền ô biểu tượng ở đầu panel chi tiết (cách A, 17/12/2026): đúng màu biểu tượng pha 12% như ảnh mẫu (bậc -50 của Tailwind nhạt hơn mẫu)
+export const GROUP_ICON_BACKGROUNDS: Record<
+  NotificationGroup | 'Khac',
+  string
+> = {
+  LichHen: 'bg-emerald-500/12',
+  DoiLich: 'bg-amber-500/12',
+  NghiPhep: 'bg-red-500/12',
+  LichLamViec: 'bg-teal-600/12',
+  Vi: 'bg-brand/12',
+  ChiNhanh: 'bg-violet-600/12',
+  TinNhan: 'bg-brand/12',
+  Khac: 'bg-gray-400/12',
+};

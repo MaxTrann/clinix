@@ -13,6 +13,7 @@ import {
   receptionAppointmentDetailPath,
   receptionRescheduleRequestDetailPath,
 } from '../../../shared/routes/booking-paths';
+import { ADMIN_BRANCH_CHANGES_PATH } from '../../../shared/routes/clinic-info-paths';
 import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
 import { ADMIN_APPROVALS_PATH, DOCTOR_PATHS } from '../../doctor';
 import {
@@ -21,7 +22,11 @@ import {
 } from '../api/notification-api';
 import { notice } from '../testing/fake-notification-api';
 import { notificationLinkPath } from './notification-links';
-import { LOAD_ERROR_TEXT, loadErrorMessage } from './notification-text';
+import {
+  LOAD_ERROR_TEXT,
+  linkLabelFor,
+  loadErrorMessage,
+} from './notification-text';
 import {
   formatAbsolute,
   formatDetailTime,
@@ -109,12 +114,12 @@ describe('bảng liên kết kiểu × vai trò (WTB-11)', () => {
       DOCTOR_PATHS.leave,
       ADMIN_APPROVALS_PATH,
     ]);
-    // Ô Admin của "đổi chi nhánh" là [cần điền] tới notification F3
+    // Quản trị viên mở thẳng tab Chi nhánh của Thông tin phòng khám (sửa UI trước demo, 17/12/2026)
     expect(table('ThayDoiChiNhanh')).toEqual([
       PATIENT_APPOINTMENTS_PATH,
       null,
       null,
-      null,
+      ADMIN_BRANCH_CHANGES_PATH,
     ]);
     expect(notificationLinkPath(null, 'BenhNhan')).toBeNull();
   });
@@ -161,6 +166,33 @@ describe('bảng liên kết kiểu × vai trò (WTB-11)', () => {
     );
     // Thông báo của Bệnh nhân về rút tiền vẫn về ví
     expect(open('BenhNhan', 'RutTienDaGui')).toBe(PATIENT_WALLET_PATH);
+  });
+});
+
+describe('chữ của nút liên kết theo vai trò và loại (WTB-11)', () => {
+  it('WTB-11 Quản trị viên: ba nút nói rõ việc cần xem', () => {
+    expect(linkLabelFor('Vi', 'QuanTriVien', 'NapViCanXuLy')).toBe(
+      'Xem giao dịch nạp',
+    );
+    expect(linkLabelFor('Vi', 'QuanTriVien', 'RutTienChoDuyet')).toBe(
+      'Xem yêu cầu rút',
+    );
+    expect(
+      linkLabelFor('ThayDoiChiNhanh', 'QuanTriVien', 'ThayDoiChiNhanhChoDuyet'),
+    ).toBe('Xem chi nhánh');
+  });
+
+  it('WTB-11 Bệnh nhân giữ nguyên chữ; kiểu khác của Quản trị viên không đổi', () => {
+    expect(linkLabelFor('Vi', 'BenhNhan', 'RutTienDaGui')).toBe('Xem ví');
+    expect(linkLabelFor('ThayDoiChiNhanh', 'BenhNhan', 'x')).toBe(
+      'Xem trang liên quan',
+    );
+    expect(linkLabelFor('LichHen', 'QuanTriVien', 'HoanCocCanXuLy')).toBe(
+      'Xem lịch hẹn',
+    );
+    expect(linkLabelFor('NghiPhep', 'QuanTriVien', 'NghiPhepChoDuyet')).toBe(
+      'Xem nghỉ phép',
+    );
   });
 });
 

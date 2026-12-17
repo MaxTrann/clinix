@@ -77,14 +77,6 @@ export const RELATIONSHIP_LABELS: Record<Relationship, string> = {
   ChuaTungKham: 'Chưa từng khám',
 };
 
-/** Nhãn trả lời của hộp thư Lễ tân (Q15): "Chờ trả lời" hay "Đã trả lời · {tên}" (máy chủ đã đổi chính mình thành "Bạn"). */
-export function replyLabel(item: ConversationListItem): string | null {
-  if (item.trangThaiTraLoi === 'ChoTraLoi') return 'Chờ trả lời';
-  if (item.trangThaiTraLoi === 'DaTraLoi')
-    return item.traLoiBoi ? `Đã trả lời · ${item.traLoiBoi}` : 'Đã trả lời';
-  return null;
-}
-
 /** Chữ viết tắt từ hai từ cuối của họ tên ("Nguyễn Văn A" ⇒ "VA"); tên một từ ⇒ một chữ. */
 export function initialsOf(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);

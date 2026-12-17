@@ -1,13 +1,16 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AuditService } from '../../audit/audit.service.js';
 import { AppException } from '../../common/errors/app.exception.js';
+import { endSentence } from '../../common/text/end-sentence.js';
 import { nowVN, toSecond } from '../../common/time/time.js';
+import { toSingleLine } from '../../mail/mail-safety.js';
 import { skipPendingChangeNotices } from '../../notification/branch-change-email.query.js';
 import {
   BRANCH_CHANGE_EVENTS,
   CHANGE_NOTICE_TYPES,
 } from '../../notification/branch-change-events.js';
 import { BranchChangeNotifier } from '../../notification/branch-change-notifier.js';
+import { THONG_BAO_MAX_LENGTH } from '../../notification/branch-change-text.js';
 import type { AdminScope } from '../../rbac/admin-scope.js';
 import { BranchAccessPolicy } from '../../rbac/branch-access.policy.js';
 import { BranchChangeRequestRepository } from './branch-change-request.repository.js';
@@ -132,7 +135,7 @@ export class BranchChangeStopService {
         yeuCauId: id,
         taiKhoanId: request.nguoiDeXuatId,
         event: { type: BRANCH_CHANGE_EVENTS.CANCELLED },
-        noiDung: `Yêu cầu thay đổi lịch hoạt động của chi nhánh ${request.tenChiNhanh} gửi lúc ${humanTime(request.thoiDiemTao)} đã bị hủy. Lý do: ${lyDo}.`,
+        noiDung: `Yêu cầu thay đổi lịch hoạt động của chi nhánh ${request.tenChiNhanh} gửi lúc ${humanTime(request.thoiDiemTao)} đã bị hủy. Lý do: ${endSentence(toSingleLine(lyDo, THONG_BAO_MAX_LENGTH))}`,
         now,
       });
       await this.audit.record(manager, {

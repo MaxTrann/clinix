@@ -20,6 +20,7 @@ import {
   RECEPTION_CODE,
   RTEXT,
 } from '../../../testing/reception-reschedule-helpers';
+import { RECEPTION_RESCHEDULE_REQUESTS_PATH } from '../../../../../shared/routes/booking-paths';
 import { RESCHEDULE_NOT_ALLOWED_MESSAGE } from '../../common/reschedule-errors';
 import type { ReceptionAppointmentDetail } from '../api/reception-appointment-types';
 import { DETAIL_TEXT } from './detail-messages';
@@ -115,9 +116,18 @@ describe('nút "Đổi lịch hộ" theo `choPhepDoiLich` (WDO-01)', () => {
     expect(screen.getByText(RTEXT.pendingRequest)).toBeInTheDocument();
   });
 
+  it('WDO-01 có yêu cầu chờ ⇒ có đường dẫn tới danh sách yêu cầu đổi lịch, kể cả khi lịch không đổi hộ được', async () => {
+    await openDetail({ coYeuCauChoDuyet: true, choPhepDoiLich: false });
+    expect(
+      screen.getByRole('link', { name: RTEXT.seeRequests }),
+    ).toHaveAttribute('href', RECEPTION_RESCHEDULE_REQUESTS_PATH);
+    expect(screen.getByText(RTEXT.pendingRequest)).toBeInTheDocument();
+  });
+
   it('WDO-01 không có yêu cầu chờ ⇒ không có dòng nhắc yêu cầu', async () => {
     await openDetail({ coYeuCauChoDuyet: false });
     expect(screen.queryByText(RTEXT.pendingRequest)).toBeNull();
+    expect(screen.queryByRole('link', { name: RTEXT.seeRequests })).toBeNull();
   });
 
   it('WDO-01 thẻ `Thao tác` vẫn hiện khi KHÔNG có thao tác trạng thái nào mà lịch đổi được: chỉ có nút "Đổi lịch hộ"', async () => {

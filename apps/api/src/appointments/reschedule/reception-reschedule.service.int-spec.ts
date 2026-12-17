@@ -314,10 +314,10 @@ describe('DLO-06, NDL-21, NDL-02, NDL-06 thông báo thật cho Bệnh nhân', (
     await w.reschedule(lich.maLichHen, 2, 'x'.repeat(255));
 
     const notice = (await readRescheduleRows(db))[0];
-    // Phần cố định 335 ký tự không bao giờ bị cắt; lý do nhận đúng phần còn lại: 163 chữ "x" + "…" rồi dấu chấm của câu, tổng ĐÚNG 500
+    // Phần cố định 335 ký tự không bao giờ bị cắt; lý do nhận đúng phần còn lại: 164 chữ "x" + "…" (sau "…" không thêm dấu chấm), tổng ĐÚNG 500
     expect(notice?.noiDung).toHaveLength(500);
     expect(notice?.noiDung).toContain('Lễ tân đã đổi hộ. Lý do: x');
-    expect(notice?.noiDung.endsWith(`${'x'.repeat(163)}….`)).toBe(true);
+    expect(notice?.noiDung.endsWith(`${'x'.repeat(164)}…`)).toBe(true);
     expect(notice?.noiDung).toContain('B'.repeat(100));
   });
 

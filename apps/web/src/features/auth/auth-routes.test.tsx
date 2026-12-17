@@ -154,6 +154,61 @@ describe('trang giữ chỗ và cổng vai trò', () => {
     expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
   });
 
+  // Sửa UI trước demo, mục 6: chỗ chưa có khung thì lỗi khôi phục phiên là màn lỗi cả trang, không phải hộp nhỏ trên trang trống
+  it.each([
+    ['khu vai trò', '/benh-nhan', []],
+    [
+      'route protected',
+      '/bi-mat',
+      [{ path: '/bi-mat', element: <p>Nội dung bí mật</p> }],
+    ],
+  ])(
+    'AU-65 %s lỗi khôi phục phiên: thẻ lỗi cả trang có tiêu đề, "Thử lại" và đường về Trang chủ',
+    async (_name, path, protectedChildren) => {
+      setAuthState({ status: 'error', canRetry: true });
+      const router = createMemoryRouter(createAppRoutes(protectedChildren), {
+        initialEntries: [path],
+      });
+      render(<RouterProvider router={router} />);
+      const alert = await screen.findByRole('alert');
+      expect(
+        within(alert).getByRole('heading', { level: 1 }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('main')).toContainElement(alert);
+      expect(
+        screen.getByRole('button', { name: 'Thử lại' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: 'Về trang chủ' }),
+      ).toHaveAttribute('href', '/');
+      expect(screen.queryByText('Nội dung bí mật')).toBeNull();
+    },
+  );
+
+  it('AU-66 khu vai trò với lỗi cấu hình Origin: thẻ cả trang, không có "Thử lại"', () => {
+    setAuthState({ status: 'error', canRetry: false });
+    renderAt('/benh-nhan');
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
+  });
+
+  it('AU-65 bước đặt lịch đã nằm trong khung công khai: vẫn là hộp nhỏ, không thay cả trang', async () => {
+    setAuthState({ status: 'error', canRetry: true });
+    renderAt('/dat-lich/thong-tin');
+    // Trang đặt lịch là route `lazy` (lần tải module đầu có thể hơn 1 giây) và khung được dựng lại khi tải xong, nên tìm nút rồi mới lần ra hộp
+    await waitFor(
+      () => {
+        const alert = screen
+          .getByRole('button', { name: 'Thử lại' })
+          .closest<HTMLElement>('[role="alert"]');
+        expect(alert).toBeInTheDocument();
+        expect(within(alert!).queryByRole('heading')).toBeNull();
+      },
+      { timeout: 15_000 },
+    );
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+  });
+
   it('AU-67 route protected của createAppRoutes cần đăng nhập', async () => {
     setAuthState({ status: 'unauthenticated' });
     const router = createMemoryRouter(

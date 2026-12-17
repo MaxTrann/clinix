@@ -13,6 +13,7 @@ import {
   renderRequests,
   type FakeRequestsApi,
 } from '../../../testing/reschedule-requests-harness';
+import { slotStateMessage } from '../../common/reschedule-requests/request-states';
 import { REQUEST_TEXT } from '../../common/reschedule-requests/request-text';
 import type { RequestDetail } from '../../common/reschedule-requests/request-types';
 import { findPageError } from '../../../../../test/page-error';
@@ -114,11 +115,57 @@ describe('nội dung chi tiết', () => {
     expect(reason).toHaveClass('whitespace-pre-line');
   });
 
-  it('WXD-69 mã trạng thái lịch gốc lạ (kể cả `DaDoiLich`) ⇒ nhãn trung tính "Chưa xác định", không lộ mã thô', async () => {
-    await openDetail(makeRequestDetail({ trangThaiLichGoc: 'DaDoiLich' }));
+  it('WXD-69 mã trạng thái lịch gốc lạ ⇒ nhãn trung tính "Chưa xác định", không lộ mã thô', async () => {
+    await openDetail(makeRequestDetail({ trangThaiLichGoc: 'MaLa' }));
     const appointment = card(REQUEST_TEXT.sections.appointment);
     expect(appointment).toHaveTextContent('Chưa xác định');
-    expect(appointment).not.toHaveTextContent('DaDoiLich');
+    expect(appointment).not.toHaveTextContent('MaLa');
+  });
+
+  // Sửa UI trước demo, mục 7 (Đại chốt 17/12/2026)
+  it('WXD-05 còn chờ và lịch chưa đổi: "Giờ hẹn hiện tại", có câu trạng thái khung giờ mong muốn', async () => {
+    await openDetail(makeRequestDetail());
+    expect(card(REQUEST_TEXT.sections.appointment)).toHaveTextContent(
+      REQUEST_TEXT.rows.time,
+    );
+    expect(card(REQUEST_TEXT.sections.desired)).toHaveTextContent(
+      slotStateMessage('ConTrong'),
+    );
+  });
+
+  it.each([
+    ['DaDuyet', 'DaDoiLich', 'Đã đổi lịch'],
+    ['TuChoi', 'DaXacNhan', 'Đã xác nhận'],
+  ] as const)(
+    'WXD-05 đã xử lý (%s): "Giờ hẹn lúc gửi yêu cầu", KHÔNG câu trạng thái khung giờ; lịch gốc %s hiện "%s"',
+    async (status, state, label) => {
+      await openDetail(makeHandledDetail(status, { trangThaiLichGoc: state }));
+      const appointment = card(REQUEST_TEXT.sections.appointment);
+      expect(appointment).toHaveTextContent(REQUEST_TEXT.rows.timeAtRequest);
+      expect(appointment).not.toHaveTextContent(REQUEST_TEXT.rows.time);
+      expect(appointment).toHaveTextContent(label);
+      const desired = card(REQUEST_TEXT.sections.desired);
+      expect(desired).not.toHaveTextContent(slotStateMessage('ConTrong'));
+      expect(desired.querySelectorAll('p')).toHaveLength(1);
+    },
+  );
+
+  it('WXD-69 còn chờ mà lịch gốc đã đổi: "Đã đổi lịch", "Giờ hẹn lúc gửi yêu cầu"; nút Từ chối và câu không duyệt được còn nguyên', async () => {
+    await openDetail(
+      makeRequestDetail({
+        trangThaiLichGoc: 'DaDoiLich',
+        coTheDuyet: false,
+        lyDoKhongDuyet: 'LICH_HEN_KHONG_CHO_DOI',
+      }),
+    );
+    const appointment = card(REQUEST_TEXT.sections.appointment);
+    expect(appointment).toHaveTextContent('Đã đổi lịch');
+    expect(appointment).toHaveTextContent(REQUEST_TEXT.rows.timeAtRequest);
+    expect(appointment).not.toHaveTextContent(REQUEST_TEXT.rows.time);
+    expect(screen.getByRole('button', { name: 'Từ chối' })).toBeEnabled();
+    expect(
+      within(card(REQUEST_TEXT.sections.decision)).getByRole('note'),
+    ).toBeInTheDocument();
   });
 
   it('WXD-69 id yêu cầu lớn hơn 2^53 đi NGUYÊN chuỗi lên đường dẫn API (không qua Number)', async () => {

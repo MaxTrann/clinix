@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { ADMIN_BRANCH_CHANGES_PATH } from '../../shared/routes/clinic-info-paths';
 import {
   ADMIN_APPROVALS_PATH,
-  ADMIN_BRANCH_CHANGES_PATH,
   ADMIN_LEAVE_APPROVALS_PATH,
 } from './admin/pending-list';
 
