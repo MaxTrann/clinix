@@ -302,6 +302,17 @@ export const NOTIFICATION_CATALOG: readonly CatalogEntry[] = [
     trangThai: 'CoMa',
   },
   {
+    ma: 'RutTienChoDuyet',
+    coPhienBan: false,
+    nhom: 'Vi',
+    tieuDe: 'Có yêu cầu rút tiền mới',
+    nguoiNhan: ['QuanTriVien'],
+    coThu: false,
+    lienKet: 'Vi',
+    nguon: 'wallet WithdrawalNotifier (Quản trị viên Toàn hệ thống)',
+    trangThai: 'CoMa',
+  },
+  {
     ma: 'HoanCocThanhCong',
     coPhienBan: false,
     nhom: 'Vi',

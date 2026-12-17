@@ -99,7 +99,7 @@ describe('bảng liên kết kiểu × vai trò (WTB-11)', () => {
       PATIENT_WALLET_PATH,
       null,
       null,
-      // Quản trị viên chỉ nhận một loại thông báo ví đi tới trang này (`NapViCanXuLy`; hoàn cọc gắn lịch nên mở chi tiết lịch)
+      // Không truyền mã sự kiện ⇒ tab "Nạp ví chưa cộng" (đích của `NapViCanXuLy`); hai loại thông báo ví của Quản trị viên: ca "TDT-11 web" bên dưới
       '/admin/yeu-cau-rut-tien?tab=nap-vi-chua-cong',
     ]);
     expect(table('NghiPhep')).toEqual([
@@ -116,6 +116,19 @@ describe('bảng liên kết kiểu × vai trò (WTB-11)', () => {
       null,
     ]);
     expect(notificationLinkPath(null, 'BenhNhan')).toBeNull();
+  });
+
+  it('WTB-11 TDT-11 web: cùng liên kết `Vi` của Quản trị viên, `RutTienChoDuyet` mở "Yêu cầu rút tiền", `NapViCanXuLy` vẫn mở "Nạp ví chưa cộng"; vai khác không đổi', () => {
+    const open = (role: 'BenhNhan' | 'QuanTriVien', loai: string) =>
+      notificationLinkPath({ kieu: 'Vi' }, role, loai);
+    expect(open('QuanTriVien', 'RutTienChoDuyet')).toBe(
+      '/admin/yeu-cau-rut-tien',
+    );
+    expect(open('QuanTriVien', 'NapViCanXuLy')).toBe(
+      '/admin/yeu-cau-rut-tien?tab=nap-vi-chua-cong',
+    );
+    // Thông báo của Bệnh nhân về rút tiền vẫn về ví
+    expect(open('BenhNhan', 'RutTienDaGui')).toBe(PATIENT_WALLET_PATH);
   });
 });
 
