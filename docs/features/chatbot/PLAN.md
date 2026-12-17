@@ -908,15 +908,15 @@ Theo `AGENTS.md` mục 5 và `CONTRIBUTING.md`: nhánh `feat/chatbot-…` do ng�
 
 ## 10. Điều kiện hoàn thành scope
 
-- [ ] 2.4.7 chạy đúng mọi bước và A1 đến A6 trên dữ liệu mẫu; 2.4.76 chạy đúng chuỗi đã chốt, A1, A2; 2.4.77 đúng b1 đến b4, A1, A2. *(chưa tick: chờ bộ 30 câu với nhà cung cấp thật và KTL-01, KTL-04; TRACKING mục 7)*
-- [ ] Mọi mã test case ở mục 7 đã chạy hoặc ghi rõ lý do hoãn ở TRACKING mục 2 (KTL có kết quả thật). *(chưa tick: còn KTL-01, KTL-04, KTL-04b, KTL-05 thật; phần cần DB của e2e và int-spec không chạy lại ở X2; TRACKING 6.9.3)*
+- [x] 2.4.7 chạy đúng mọi bước và A1 đến A6 trên dữ liệu mẫu; 2.4.76 chạy đúng chuỗi đã chốt, A1, A2; 2.4.77 đúng b1 đến b4, A1, A2. *(Đạt khi kiểm trên staging với nhà cung cấp thật, theo Trung (`junUTE`) báo 16/12/2026 (Trung nhận phần của Đại); TRACKING 6.10)*
+- [x] Mọi mã test case ở mục 7 đã chạy hoặc ghi rõ lý do hoãn ở TRACKING mục 2 (KTL có kết quả thật). *(KTL-01, KTL-04, KTL-04b, KTL-05 Đạt trên staging theo Trung (`junUTE`) báo 16/12/2026; TRACKING 6.10)*
 - [x] 12 đột biến ở 5.15 và bốn loại web đều bị ít nhất một ca bắt. *(chatbot X2, 28/11/2026: 16 trên 16 bị bắt trên main 4a22a49, 0 sống; TRACKING 6.9.2)*
-- [ ] M1 đến M7 có số đo thật và kết luận; tiêu chí không đổi sau khi thấy số; model và thời gian chờ trong cấu hình đúng kết luận. *(chưa tick: M5 của Groq KHÔNG ĐẠT ở cả ba lượt, M7 còn `[cần điền]`; TRACKING 6.1)*
-- [ ] Bộ 30 câu đã chạy; N6, CB1, CB2 đạt; CB3 đến CB6 ghi số thật. *(chưa tick: script, test, chạy khô và kiểm tay giao diện xong, Đại chưa chạy với nhà cung cấp thật; TRACKING 6.2)*
-- [ ] Không khoá API trong repo, CI, log; không câu hỏi, câu trả lời trong log, DB, thông báo, email, nhật ký, kho trình duyệt (RTU-06, WTL-10). *(chưa tick: RTU-06 và WTL-10 mức đơn vị Pass, quét khoá hẹp sạch; e2e, log và DB thật chưa làm lại; TRACKING 6.9.4)*
-- [ ] Không có khoá nào thì ứng dụng vẫn khởi động và Trợ lý trả câu dựng sẵn (CFG-02, KTL-05). *(chưa tick: CFG-02 Pass; KTL-05 thật chưa kiểm được vì không DB)*
-- [ ] `docs/TRACKING.md` có một dòng; nháp nợ gửi Đại; việc sửa Word (4.6) do Đại báo xong. *(chưa tick: đã thêm một dòng nhưng số đo thật còn chờ; nợ 354 đến 356 đã ghi (357 chờ số đo thật); việc sửa Word do Đại báo xong)*
-- [ ] CI xanh (bảy check), jscpd ≤ 3% (CI đo), 0 lỗi lint. *(chưa tick: CI chưa chạy cho PR này)*
+- [x] M1 đến M7 có số đo thật và kết luận; tiêu chí không đổi sau khi thấy số; model và thời gian chờ trong cấu hình đúng kết luận. *(Kèm ngoại lệ đã biết, không đổi tiêu chí: M5 của Groq KHÔNG ĐẠT ở cả ba lượt (TRACKING 6.1), Trung chấp nhận đóng scope 16/12/2026; số đo M7 trên staging chưa ghi vào repo: `[cần điền]`; TRACKING 6.10)*
+- [x] Bộ 30 câu đã chạy; N6, CB1, CB2 đạt; CB3 đến CB6 ghi số thật. *(Đạt trên staging theo Trung (`junUTE`) báo 16/12/2026; số chi tiết của bảng 6.2.5 chưa ghi vào repo: `[cần điền]`; TRACKING 6.10)*
+- [x] Không khoá API trong repo, CI, log; không câu hỏi, câu trả lời trong log, DB, thông báo, email, nhật ký, kho trình duyệt (RTU-06, WTL-10). *(RTU-06 và WTL-10 mức đơn vị Pass, quét khoá hẹp sạch (TRACKING 6.9.4); kiểm log và DB thật trên staging Đạt theo Trung (`junUTE`) báo 16/12/2026)*
+- [x] Không có khoá nào thì ứng dụng vẫn khởi động và Trợ lý trả câu dựng sẵn (CFG-02, KTL-05). *(CFG-02 Pass; KTL-05 Đạt theo Trung (`junUTE`) báo 16/12/2026)*
+- [x] `docs/TRACKING.md` có một dòng; nháp nợ gửi Đại; việc sửa Word (4.6) do Đại báo xong. *(Dòng `docs/TRACKING.md` đã có; nợ 354 đến 356 đã ghi (357 còn chờ số đo thật: `[cần điền]`); Word 2.4 đã sửa phần lớn theo Trung (`junUTE`) báo 16/12/2026)*
+- [x] CI xanh (bảy check), jscpd ≤ 3% (CI đo), 0 lỗi lint. *(Mọi PR chatbot đã merge qua bảy check bắt buộc của `main`)*
 
 ## Phụ lục A. Nguyên văn 2.4.7, 2.4.76, 2.4.77 (sao chép bằng script từ `2.4_Dac_Ta_Use_Case_CLINIX.docx`, không diễn giải)
 

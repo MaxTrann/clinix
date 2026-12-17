@@ -149,3 +149,64 @@ describe('TAO-01 randomCodeSuffix: bảng Crockford 32 ký tự từ crypto.rand
     expect(randomCodeSuffix(7)).toHaveLength(7);
   });
 });
+
+// Đóng Epic booking (16/12/2026) — BB-03 (PLAN booking 7.x "Bảo mật", H17): mã lịch hẹn KHÔNG tuần tự và có đủ không gian mỗi ngày, để biết một mã không đoán được mã kế tiếp.
+describe('BB-03 mã lịch hẹn không tuần tự, entropy 5 ký tự mỗi ngày', () => {
+  const NOW = new Date('2026-11-10T01:00:00Z');
+  /** Giá trị số của phần đuôi theo cơ số 32 (thứ tự trong bảng Crockford) */
+  const valueOf = (code: string) =>
+    code
+      .slice(-APPOINTMENT_CODE_SUFFIX_LENGTH)
+      .split('')
+      .reduce((total, char) => total * 32 + ALPHABET.indexOf(char), 0);
+
+  it('không gian mỗi ngày là 32^5 = 33.554.432 mã (≈ 25 bit), phần ngày là CHUNG nên toàn bộ entropy nằm ở năm ký tự đuôi', () => {
+    expect(ALPHABET.length ** APPOINTMENT_CODE_SUFFIX_LENGTH).toBe(33_554_432);
+    expect(Math.log2(ALPHABET.length) * APPOINTMENT_CODE_SUFFIX_LENGTH).toBe(
+      25,
+    );
+    const sameDay = Array.from({ length: 50 }, () =>
+      generateAppointmentCode(NOW, randomCodeSuffix),
+    );
+    expect(new Set(sameDay.map((code) => code.slice(0, 13))).size).toBe(1);
+  });
+
+  it('2.000 mã sinh liên tiếp: không cặp kề nào là "mã trước + 1" hay "mã trước − 1", và hiệu giữa hai mã kề không cố định (không phải bộ đếm)', () => {
+    const values = Array.from({ length: 2_000 }, () =>
+      valueOf(generateAppointmentCode(NOW, randomCodeSuffix)),
+    );
+    const steps = values.slice(1).map((value, index) => value - values[index]!);
+
+    expect(steps.filter((step) => Math.abs(step) === 1)).toHaveLength(0);
+    // Bộ đếm (hay bộ đếm có bước cố định) cho đúng MỘT giá trị hiệu; ngẫu nhiên cho gần 2.000 giá trị khác nhau
+    expect(new Set(steps).size).toBeGreaterThan(1_900);
+  });
+
+  it('32.000 phần đuôi thật: ở MỖI vị trí, mỗi ký tự xuất hiện gần đều (kỳ vọng 1.000 lần, chấp nhận 700 đến 1.300): không vị trí nào cố định hay lệch', () => {
+    const suffixes = Array.from({ length: 32_000 }, () =>
+      randomCodeSuffix(APPOINTMENT_CODE_SUFFIX_LENGTH),
+    );
+    for (
+      let position = 0;
+      position < APPOINTMENT_CODE_SUFFIX_LENGTH;
+      position += 1
+    ) {
+      const counts = new Map<string, number>();
+      for (const suffix of suffixes) {
+        const char = suffix.charAt(position);
+        counts.set(char, (counts.get(char) ?? 0) + 1);
+      }
+      expect(counts.size, `vị trí ${String(position)}`).toBe(32);
+      for (const [char, count] of counts) {
+        expect(
+          count,
+          `vị trí ${String(position)} ký tự ${char}`,
+        ).toBeGreaterThanOrEqual(700);
+        expect(
+          count,
+          `vị trí ${String(position)} ký tự ${char}`,
+        ).toBeLessThanOrEqual(1_300);
+      }
+    }
+  });
+});
