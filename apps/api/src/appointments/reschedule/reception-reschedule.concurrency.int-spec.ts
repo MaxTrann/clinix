@@ -81,7 +81,7 @@ function expectOneWinOneLoss(
 }
 
 describe('DLO-16 hai Lễ tân cùng chi nhánh đổi hộ CÙNG MỘT lịch (hai tab, hai người)', () => {
-  it(`${String(ROUNDS)} vòng: đúng MỘT thắng (201), một thua 409 LICH_HEN_KHONG_CHO_DOI (lịch đã DaDoiLich); một lịch mới, một dòng Audit, một thông báo, một thư; không mời danh sách chờ hai lần; INV-1…INV-10; 0 lần thử lại`, async () => {
+  it(`${String(ROUNDS)} vòng: đúng MỘT thắng (201), một thua 409 LICH_HEN_KHONG_CHO_DOI (lịch đã DaDoiLich); một lịch mới, một dòng Audit, một thông báo cho Bệnh nhân và một cho Bác sĩ, một thư; không mời danh sách chờ hai lần; INV-1…INV-10; 0 lần thử lại`, async () => {
     const w = await receptionRescheduleWorld(db, fx);
     const second = await w.secondReceptionist();
     const tally = winnerTally();
@@ -102,7 +102,7 @@ describe('DLO-16 hai Lễ tân cùng chi nhánh đổi hộ CÙNG MỘT lịch (
         expectOneWinOneLoss(results, 'LICH_HEN_KHONG_CHO_DOI');
         expect(await w.countRows('lich_hen')).toBe(2);
         expect(await w.auditCount()).toBe(1);
-        expect(await w.countRows('thong_bao')).toBe(1);
+        expect(await w.countRows('thong_bao')).toBe(2); // Bệnh nhân và Bác sĩ
         expect(await w.countRows('email_thong_bao')).toBe(1);
         expect((await w.rowOf(lich.lichHenId)).trangThai).toBe('DaDoiLich');
         await w.expectSettled();
@@ -145,7 +145,7 @@ describe('DLO-05 (C) hai Lễ tân đổi hai lịch của hai bệnh nhân vào
       check: async ({ mine, theirs }, results) => {
         expectOneWinOneLoss(results, 'KHUNG_GIO_DA_DAT');
         expect(await w.auditCount()).toBe(1);
-        expect(await w.countRows('thong_bao')).toBe(1);
+        expect(await w.countRows('thong_bao')).toBe(2); // Bệnh nhân và Bác sĩ
         const states = [
           (await w.rowOf(mine.lichHenId)).trangThai,
           (await w.rowOf(theirs.lichHenId)).trangThai,

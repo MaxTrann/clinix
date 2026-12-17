@@ -1,7 +1,10 @@
 import { EmailThongBao } from '../../admin/entities/email-thong-bao.entity.js';
 import { ThongBao } from '../../admin/entities/thong-bao.entity.js';
 import { isForeignKeyError } from '../../database/mysql-errors.js';
-import { BOOKING_NOTIFICATION_EVENTS } from '../appointments.constants.js';
+import {
+  BOOKING_NOTIFICATION_EVENTS,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
+} from '../appointments.constants.js';
 import { withBookingTransaction } from '../locking/booking-transaction.js';
 import { FLOW_NOW } from '../testing/booking-flow.js';
 import {
@@ -52,6 +55,8 @@ const { CONFIRMED, CANCELLED, NO_SHOW, NO_SHOW_LOCK } =
   BOOKING_NOTIFICATION_EVENTS;
 const LY_DO_KHAM = 'Đau ngực, khó thở (lý do khám riêng tư)';
 const FOUR = [CONFIRMED, CANCELLED, NO_SHOW, NO_SHOW_LOCK];
+// Huỷ lịch đang hiệu lực báo thêm Bác sĩ phụ trách, chỉ trong ứng dụng (Đại chốt 17/12/2026)
+const { DOCTOR_CANCELLED } = STAFF_APPOINTMENT_NOTIFICATION_EVENTS;
 
 // Chữ biến thể huỷ theo vai trò (Q30): Lễ tân và Quản trị viên CÙNG biến thể "phòng khám điều chỉnh"
 const VARIANT: Record<CancelRole, string> = {
@@ -69,9 +74,11 @@ const idOf = async (maLichHen: string): Promise<string> => {
   return rows[0]!.id;
 };
 
-/** Mỗi `thong_bao` có đúng MỘT dòng `email_thong_bao` `ChoGui` (chưa ai gửi). */
+/** Mỗi `thong_bao` của Bệnh nhân có đúng MỘT dòng `email_thong_bao` `ChoGui` (chưa ai gửi); dòng báo Bác sĩ không có thư. */
 async function expectOneWaitingEmailEach(): Promise<void> {
-  const thongBao = await readThongBao(db);
+  const thongBao = (await readThongBao(db)).filter(
+    (row) => row.loai !== DOCTOR_CANCELLED,
+  );
   expect(await readEmails(db)).toEqual(
     thongBao.map((row) => ({
       thongBaoId: row.thongBaoId,
@@ -140,7 +147,10 @@ describe('NTF-01 bốn sự kiện ghi đúng tài khoản ĐẶT, đúng loại
       );
       expect(outcome).toStrictEqual(cancelledOutcome(lich.maLichHen, null));
       const rows = await readThongBao(db);
-      expect(rows).toHaveLength(1);
+      // Bác sĩ phụ trách được báo thêm, trừ khi huỷ do chính đơn nghỉ phép
+      expect(rows.map((row) => row.loai)).toEqual(
+        role === 'HeThong' ? [CANCELLED] : [CANCELLED, DOCTOR_CANCELLED],
+      );
       expect(rows[0]).toMatchObject({
         taiKhoanId: w.patientId,
         loai: CANCELLED,
@@ -207,7 +217,10 @@ describe('NTF-01 bốn sự kiện ghi đúng tài khoản ĐẶT, đúng loại
     const others = (await readThongBao(db)).filter(
       (row) => row.taiKhoanId !== w.patientId,
     );
-    expect(others).toEqual([]);
+    // người nhận thêm duy nhất là Bác sĩ phụ trách
+    expect(others.map((row) => [row.loai, row.taiKhoanId])).toEqual([
+      [DOCTOR_CANCELLED, w.doctor.profile.taiKhoanId],
+    ]);
   });
 });
 
@@ -495,7 +508,7 @@ describe('NTF-06 khoá no-show KHÔNG lặp khi cờ đã bật (A4, 10b; TB-03)
 });
 
 describe('NTF-07 các luồng của booking chỉ ghi bốn loại của booking (bốn loại đổi lịch: reschedule-notifier.int-spec.ts); không đụng dòng của nguồn khác', () => {
-  it('dòng thong_bao sẵn có của nghỉ phép (không `lich_hen_id`) nguyên vẹn sau một lần huỷ; chỉ thêm đúng một dòng', async () => {
+  it('dòng thong_bao sẵn có của nghỉ phép (không `lich_hen_id`) nguyên vẹn sau một lần huỷ; chỉ thêm đúng hai dòng (Bệnh nhân, Bác sĩ)', async () => {
     const w = await world();
     await insertForeignThongBao(db, w.patientId);
     const before = await readThongBao(db);
@@ -504,12 +517,12 @@ describe('NTF-07 các luồng của booking chỉ ghi bốn loại của booking
     await cancellation.cancel(cancelInput(w, 'BenhNhan', lich.maLichHen));
     const after = await readThongBao(db);
     expect(after.slice(0, before.length)).toEqual(before);
-    expect(after).toHaveLength(before.length + 1);
+    expect(after).toHaveLength(before.length + 2);
     // dòng của nguồn khác KHÔNG có dòng hộp thư đi (B15 chỉ xếp email cho thông báo của booking)
     expect(await readEmails(db)).toHaveLength(1);
   });
 
-  it('cả bốn sự kiện trên một thế giới: tập `loai_su_kien` là ĐÚNG bốn hằng, không loại nào khác', async () => {
+  it('cả bốn sự kiện trên một thế giới: tập `loai_su_kien` là ĐÚNG bốn hằng và loại báo Bác sĩ khi huỷ, không loại nào khác', async () => {
     const w = await world();
     const stack = createRealNotifierStack(db);
     const toConfirm = await w.booked('ChoThanhToan', 0, { coc: DEPOSIT });
@@ -526,7 +539,7 @@ describe('NTF-07 các luồng của booking chỉ ghi bốn loại của booking
       noShowInput(w, toNoShow.lichHenId, 'LeTan'),
     );
     expect(new Set((await readThongBao(db)).map((row) => row.loai))).toEqual(
-      new Set(FOUR),
+      new Set([...FOUR, DOCTOR_CANCELLED]),
     );
   });
 });
@@ -540,6 +553,7 @@ describe('NTF-12 dòng B15 ghi đọc lại được bằng entity của admin (
 
     const thongBao = await db.getRepository(ThongBao).findOneByOrFail({
       lichHenId: lich.lichHenId,
+      loaiSuKien: CANCELLED,
     });
     expect(typeof thongBao.thongBaoId).toBe('string');
     expect(thongBao).toMatchObject({

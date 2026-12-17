@@ -6111,3 +6111,10 @@ Chín góp ý `GY-01`…`GY-09` `[đề xuất]` (GY-09 ở TRACKING dashboard);
 - **Kiểm trên trạng thái cuối (17/12/2026, 1 worker):** cả bộ web 667 file, 11.581 ca đạt (bốn nhóm nối tiếp: đặt lịch 172 file 3164; admin và bác sĩ 161 file 3142; phần còn lại 331 file 5237; styles 3 file 38); sau đó thêm một thay đổi ở trang Thanh toán cọc (đọc lại số dư), chạy lại `features/payment` và `booking/wizard/payment` 21 file 353/353. `eslint`, `tsc` app, `build`, `prettier --check` đạt. API không đổi mã ở hai phần này.
 - **Đột biến trên trạng thái cuối:** 16/16 bị bắt, file khôi phục đúng sha256.
 - **Ảnh trước và sau:** ngoài repo, `TLCN_CLINIX/MINH_HOA_GIAO_DIEN_2026-12-17/` (API giả, 1280 và 390 px, không màn nào tràn ngang; thanh "Tiếp tục đặt lịch" ở trang bác sĩ không bị nút nổi che ở 390, 640, 800, 1023, 1280 px); chờ Đại duyệt hình.
+
+## 17. Báo Bác sĩ khi lịch đã xác nhận bị hủy, 17/12/2026 (Đại chốt; Claude Code (Claude Sonnet 5.5) viết; nhánh `feat/notification-bo-sung-nguoi-nhan` từ `origin/main` `0e19402`; chờ Đại commit và mở PR, Trung review)
+
+- Lịch đang "Đã xác nhận" hoặc "Đã tiếp đón" bị hủy (Bệnh nhân, Lễ tân, Quản trị viên) ⇒ Bác sĩ phụ trách nhận "Một lịch khám của bạn đã bị hủy" (`LichHenDaHuyGuiBacSi`) trong cùng giao dịch, chỉ trong ứng dụng.
+- Không gửi: lịch chờ thanh toán (kể cả hết hạn giữ chỗ), lịch vắng mặt bị chuyển "Đã hủy", hủy do chính đơn nghỉ phép của Bác sĩ, Bác sĩ ngừng hoạt động.
+- Ca mới: TBN-02, TBN-03 (`docs/features/notification/PLAN.md` mục 7.10).
+- Ca cũ đổi kỳ vọng vì có thêm dòng thông báo (đỏ ở lượt chạy đầu, đã sửa): CNL-04, CNL-07, CNL-08, CNL-09, HL-01, HL-06, HL-10, HL-11, HL-12, HCC-09, HDT-08, CG-03, CRF-10, CRF-12, NTF-01, NTF-07, NTF-11, NTF-12, TB-01, DL-01, DT-06, DT-07, CT-01, CT-12, CT-13, CT-14, CT-20, OVR-11, OVR-13, OVR-15, OBX-10.

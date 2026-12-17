@@ -20,6 +20,7 @@ import {
 } from './notification-text.js';
 import { BOOKING_MAIL_EVENTS } from './notifications.constants.js';
 import { isRescheduleEvent, notifyReschedule } from './reschedule-notify.js';
+import { isStaffEvent, notifyStaff } from './staff-notify.js';
 import { insertEmailRow, insertThongBao } from './thong-bao-insert.query.js';
 
 // Loại của booking CÓ thư (B15); `LichHenDaTiepDon` (notification B6) chỉ trong ứng dụng
@@ -41,6 +42,7 @@ const BOOKING_MAIL_LOAI: ReadonlySet<string> = new Set(
  * Sự kiện tiếp đón `LichHenDaTiepDon` (notification B6; PLAN notification 5.8, Q7): người nhận là BÁC SĨ phụ trách (người gọi truyền `lich_hen.bac_si_id` ở `taiKhoanId`), CHỈ ghi `thong_bao`, không dòng thư.
  *
  * Bốn sự kiện của đổi lịch và yêu cầu đổi lịch (reschedule B3; `RESCHEDULE_NOTIFICATION_EVENTS`) cũng đi qua cổng này nhưng ghi ở `reschedule-notify.ts` (thông báo của yêu cầu gắn `yeu_cau_…_id`, không gắn lịch).
+ * Ba sự kiện gửi nhân sự (17/12/2026; `STAFF_APPOINTMENT_NOTIFICATION_EVENTS`) ghi ở `staff-notify.ts`, chỉ trong ứng dụng.
  */
 @Injectable()
 export class BookingNotifier implements AppointmentNotifier {
@@ -53,6 +55,10 @@ export class BookingNotifier implements AppointmentNotifier {
     const loai = event.loaiSuKien;
     if (isRescheduleEvent(loai)) {
       await notifyReschedule(em, event, loai, context);
+      return;
+    }
+    if (isStaffEvent(loai)) {
+      await notifyStaff(em, event, loai, context);
       return;
     }
     const now = toSecond(nowVN());

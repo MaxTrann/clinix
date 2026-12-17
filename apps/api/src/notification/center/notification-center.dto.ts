@@ -25,13 +25,20 @@ export class NotificationListQueryDto extends PageQueryDto {
 /**
  * Liên kết trung tính theo vai trò: web tự dựng đường dẫn. Lịch hẹn mang mã lịch (không bao giờ id nội bộ).
  * Hội thoại (chat B6) mang id hội thoại: chat dùng id công khai ở mọi route (PLAN chat 5.6), quyền xem do API chat kiểm lại.
+ * Yêu cầu đổi lịch (chỉ Lễ tân nhận, 17/12/2026) mang id yêu cầu, là id đã có trên đường dẫn trang chi tiết của Lễ tân; API yêu cầu kiểm lại chi nhánh.
  */
 export type NotificationLink =
   | { kieu: 'LichHen'; maLichHen: string }
   | { kieu: 'HoiThoai'; hoiThoaiId: string }
-  | { kieu: Exclude<NonNullable<KieuLienKet>, 'LichHen' | 'HoiThoai'> };
+  | { kieu: 'YeuCauDoiLich'; yeuCauId: string }
+  | {
+      kieu: Exclude<
+        NonNullable<KieuLienKet>,
+        'LichHen' | 'HoiThoai' | 'YeuCauDoiLich'
+      >;
+    };
 
-/** Một thông báo: danh sách trắng tám khoá (TTB-01, HTB-01). Không có `taiKhoanId`, `lichHenId`, id yêu cầu hay trạng thái thư. */
+/** Một thông báo: danh sách trắng tám khoá (TTB-01, HTB-01). Không có `taiKhoanId`, `lichHenId` hay trạng thái thư; id yêu cầu chỉ nằm trong `lienKet` của thông báo gửi Lễ tân. */
 export interface NotificationItem {
   id: string;
   /** Phần gốc của `loai_su_kien` (bỏ hậu tố `:v{n}`). */

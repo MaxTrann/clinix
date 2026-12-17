@@ -138,7 +138,7 @@ describe('NTF-10 giữ X trên hàng tai_khoan của người đặt (như auth)
 const NTF_11_ROUNDS = 40;
 
 describe('NTF-11 hai lần huỷ cùng một lịch đồng thời (hai bản API): đúng MỘT thông báo và MỘT email', () => {
-  it(`${String(NTF_11_ROUNDS)} vòng: một bên Cancelled, bên kia AlreadyCancelled; đúng 1 dòng thong_bao LichHenDaHuy và 1 dòng email_thong_bao; không thử lại 1213 hay 1205; INV`, async () => {
+  it(`${String(NTF_11_ROUNDS)} vòng: một bên Cancelled, bên kia AlreadyCancelled; đúng 1 dòng thong_bao LichHenDaHuy, 1 dòng cho Bác sĩ và 1 dòng email_thong_bao; không thử lại 1213 hay 1205; INV`, async () => {
     const w = await world();
     const tally = winnerTally();
     await runRounds({
@@ -169,7 +169,9 @@ describe('NTF-11 hai lần huỷ cùng một lịch đồng thời (hai bản AP
         ]);
         tally.add(patient?.kind === 'Cancelled' ? 'BenhNhan' : 'LeTan');
         expect(await readThongBao(db, 'LichHenDaHuy')).toHaveLength(1);
-        expect(await readThongBao(db)).toHaveLength(1);
+        // thêm đúng MỘT dòng cho Bác sĩ phụ trách (Đại chốt 17/12/2026), không thư
+        expect(await readThongBao(db, 'LichHenDaHuyGuiBacSi')).toHaveLength(1);
+        expect(await readThongBao(db)).toHaveLength(2);
         expect(await readEmails(db)).toHaveLength(1);
         await assertBookingInvariants(db);
       },

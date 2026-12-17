@@ -6546,3 +6546,11 @@ Component: `shared/ui/page-load-error.tsx` (`PageLoadError` đã có từ đợt
 - `TECH_DEBT` 222 (các hộp lỗi theo mã tự vẽ kiểu cũ): **chưa đóng**; PR này chỉ đổi đường lỗi hệ thống và kết nối, hộp theo mã còn nguyên.
 - Ca kiểm tay đã cũ: `ABK-08` bước 1 và 3a (`docs/features/article/KIEM_TAY.md`) còn ghi câu của khối nhỏ; trang chưa có dữ liệu nay hiện "Không kết nối được tới hệ thống". Số đo khối nhỏ ở mục 9A.16 (`DUX4-58`) là số của giao diện trước.
 - Không sửa `TECH_DEBT`, file Word, Excel trong PR này.
+
+## 19. Thông báo khi mở khóa đặt lịch và đổi chi nhánh nhân sự, 17/12/2026 (Đại chốt; Claude Code (Claude Sonnet 5.5) viết; nhánh `feat/notification-bo-sung-nguoi-nhan` từ `origin/main` `0e19402`; chờ Đại commit và mở PR, Trung review)
+
+- Mở khóa đặt lịch sau vắng mặt ⇒ Bệnh nhân nhận "Đã mở lại đặt lịch trực tuyến" (`MoKhoaDatLich`), không liên kết.
+- Đổi chi nhánh Lễ tân, Quản trị viên Chi nhánh (trang Tài khoản) và Bác sĩ (sửa hồ sơ) ⇒ người được chuyển nhận "Bạn được chuyển chi nhánh" (`DoiChiNhanhNhanSu`) nêu tên chi nhánh mới; chi nhánh không đổi thì không gửi.
+- Ghi trong cùng giao dịch, trước Audit (`admin/notifications/admin-account-notifier.ts`); không đổi luật nghiệp vụ và Audit. Chỉ trong ứng dụng.
+- Ca mới: TBN-05, TBN-08, TBN-09 (`docs/features/notification/PLAN.md` mục 7.10). Ca cũ TKB19-10 có thêm dòng thông báo; vài spec khác chỉ đổi tham số hàm dựng (thêm notifier).
+- **Đổi hành vi khóa, cần Trung xem (TKB19-19):** ghi `thong_bao` xin khóa S trên hàng `tai_khoan` của Bệnh nhân (khóa ngoại), nên mở khóa đặt lịch nay **chờ** nếu một giao dịch khác đang giữ `FOR UPDATE` trên tài khoản đó (lúc chờ đã giữ `benh_nhan`); giữ `FOR SHARE` thì không chờ. Ca cũ "cổng giữ tai_khoan FOR UPDATE, mở khóa không bị chặn" được tách thành hai ca theo hai mức khóa. Đã rà: không thấy đường nào khóa `tai_khoan` rồi mới khóa `benh_nhan`, và chiều `benh_nhan` rồi `tai_khoan` đã có ở luồng đặt lịch.

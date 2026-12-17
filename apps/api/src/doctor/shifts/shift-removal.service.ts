@@ -11,6 +11,7 @@ import {
   mysqlErrno,
   shouldRetry,
 } from '../common/mysql-errors.js';
+import { ShiftNotifier } from '../notifications/shift-notifier.js';
 import { SHIFT_ERROR_CODES } from './shift-assignment.constants.js';
 import {
   ShiftRemovalRepository,
@@ -32,6 +33,7 @@ export class ShiftRemovalService {
     private readonly repository: ShiftRemovalRepository,
     @Inject(BranchAccessPolicy) private readonly policy: BranchAccessPolicy,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(ShiftNotifier) private readonly notifier: ShiftNotifier,
   ) {}
 
   async remove(
@@ -99,6 +101,7 @@ export class ShiftRemovalService {
     // Q6: CaToi không bao giờ được phân công; gặp nó là dữ liệu hỏng, hoàn tác và báo lỗi hệ thống thay vì ghi nhật ký sai.
     if (shift.ca === 'CaToi')
       throw new Error('Ca tối không thể tồn tại: ' + shift.lichLamViecId);
+    await this.notifier.notifyRemoved(em, shift.bacSiId, shift.ca, shift.ngay);
     await this.audit.record(em, {
       actorId,
       branchId: doctorBranch, // chi nhánh hiện tại của bác sĩ (PLAN 5.12)

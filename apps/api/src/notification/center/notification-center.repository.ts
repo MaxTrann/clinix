@@ -13,6 +13,8 @@ export interface NotificationRow {
   daDoc: number | string;
   thoiDiemTao: Date;
   maLichHen: string | null;
+  /** Id yêu cầu đổi lịch mà dòng gắn vào; chỉ ra API khi liên kết là `YeuCauDoiLich`. */
+  yeuCauId: string | null;
 }
 
 /**
@@ -26,7 +28,8 @@ const NOT_CHAT = "AND t.loai_su_kien NOT LIKE 'TinNhanMoi:%'";
 export type ReadFilter = 0 | 1 | null;
 
 const SELECT_COLUMNS = `SELECT CAST(t.thong_bao_id AS CHAR) AS id, t.loai_su_kien AS loai, t.noi_dung AS noiDung, t.trang_thai_doc AS daDoc,
-       t.thoi_diem_tao AS thoiDiemTao, lh.ma_lich_hen AS maLichHen
+       t.thoi_diem_tao AS thoiDiemTao, lh.ma_lich_hen AS maLichHen,
+       CAST(t.yeu_cau_doi_lich_ngoai_chinh_sach_id AS CHAR) AS yeuCauId
   FROM thong_bao t
   LEFT JOIN lich_hen lh ON lh.lich_hen_id = t.lich_hen_id`;
 

@@ -11,6 +11,7 @@ import {
   doctorAppointmentDetailPath,
   patientAppointmentDetailPath,
   receptionAppointmentDetailPath,
+  receptionRescheduleRequestDetailPath,
 } from '../../../shared/routes/booking-paths';
 import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
 import { ADMIN_APPROVALS_PATH, DOCTOR_PATHS } from '../../doctor';
@@ -116,6 +117,37 @@ describe('bảng liên kết kiểu × vai trò (WTB-11)', () => {
       null,
     ]);
     expect(notificationLinkPath(null, 'BenhNhan')).toBeNull();
+  });
+
+  it('TBN-10 yêu cầu đổi lịch: API trả `yeuCauId` thì đọc được và Lễ tân mở đúng trang chi tiết; vai khác không có nút; thiếu `yeuCauId` là phản hồi hỏng', () => {
+    const item = parseNotificationItem(
+      notice({
+        nhom: 'DoiLich',
+        lienKet: { kieu: 'YeuCauDoiLich', yeuCauId: '31' },
+      }),
+    );
+    const link = { kieu: 'YeuCauDoiLich', yeuCauId: '31' } as const;
+    expect(item.lienKet).toEqual(link);
+    expect(notificationLinkPath(link, 'LeTan')).toBe(
+      receptionRescheduleRequestDetailPath('31'),
+    );
+    for (const role of ['BenhNhan', 'BacSi', 'QuanTriVien'] as const)
+      expect(notificationLinkPath(link, role), role).toBeNull();
+    expect(() =>
+      parseNotificationItem(notice({ lienKet: { kieu: 'YeuCauDoiLich' } })),
+    ).toThrow(UnexpectedResponseError);
+  });
+
+  it('TBN-11 lịch làm việc: nhóm và liên kết mới đọc được; chỉ Bác sĩ có nút, mở trang lịch làm việc', () => {
+    const item = parseNotificationItem(
+      notice({ nhom: 'LichLamViec', lienKet: { kieu: 'LichLamViec' } }),
+    );
+    expect(item.nhom).toBe('LichLamViec');
+    const link = { kieu: 'LichLamViec' } as const;
+    expect(item.lienKet).toEqual(link);
+    expect(notificationLinkPath(link, 'BacSi')).toBe(DOCTOR_PATHS.schedule);
+    for (const role of ['BenhNhan', 'LeTan', 'QuanTriVien'] as const)
+      expect(notificationLinkPath(link, role), role).toBeNull();
   });
 
   it('WTB-11 TDT-11 web: cùng liên kết `Vi` của Quản trị viên, `RutTienChoDuyet` mở "Yêu cầu rút tiền", `NapViCanXuLy` vẫn mở "Nạp ví chưa cộng"; vai khác không đổi', () => {

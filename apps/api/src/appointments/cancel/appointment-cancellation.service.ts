@@ -3,7 +3,10 @@ import { DataSource, type EntityManager } from 'typeorm';
 import { nowVN, toSecond } from '../../common/time/time.js';
 import { toCents } from '../../pricing/money.js';
 import { BranchAccessPolicy } from '../../rbac/branch-access.policy.js';
-import { BOOKING_NOTIFICATION_EVENTS } from '../appointments.constants.js';
+import {
+  BOOKING_NOTIFICATION_EVENTS,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
+} from '../appointments.constants.js';
 import { withBookingTransaction } from '../locking/booking-transaction.js';
 import {
   APPOINTMENT_NOTIFIER,
@@ -132,6 +135,18 @@ export class AppointmentCancellationService {
       taiKhoanId: written.before.benhNhanId,
       huy: { reason: input.reason, hoanCoc },
     });
+    // Bác sĩ phụ trách (Đại chốt 17/12/2026): chỉ lịch đã xác nhận hay đã tiếp đón (chưa xác nhận thì Bác sĩ chưa có lịch; vắng mặt thì ca đã qua). Hủy do chính đơn nghỉ phép thì Bác sĩ đã có
+    // thông báo nghỉ phép, không dồn thêm mỗi lịch một tin.
+    if (
+      input.reason !== 'BacSiNghiPhep' &&
+      (written.before.trangThai === 'DaXacNhan' ||
+        written.before.trangThai === 'DaTiepDon')
+    )
+      await this.notifier.notify(em, {
+        loaiSuKien: STAFF_APPOINTMENT_NOTIFICATION_EVENTS.DOCTOR_CANCELLED,
+        lichHenId: keys.lichHenId,
+        taiKhoanId: written.before.bacSiId,
+      });
     // Điểm cắm audit của Quản trị viên override (B14): SAU thông báo (audit là tầng 7), dưới khoá, cùng giao dịch, một lần; ném ⇒ hoàn tác trọn (lịch, khung giờ, thông báo)
     if (input.reason === 'QtvOverride')
       await input.onChanged?.(em, { from: written.before.trangThai });

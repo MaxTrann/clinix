@@ -2,6 +2,7 @@ import { AppException } from '../../common/errors/app.exception.js';
 import { todayVN, nowVN } from '../../common/time/time.js';
 import type { AuditService } from '../../audit/audit.service.js';
 import { BranchAccessPolicy } from '../../rbac/branch-access.policy.js';
+import type { ShiftNotifier } from '../notifications/shift-notifier.js';
 import type {
   ShiftRemovalRepository,
   ShiftToRemove,
@@ -21,6 +22,7 @@ function build(
   overrides: Partial<Record<keyof ShiftRemovalRepository, unknown>> = {},
 ) {
   const record = vi.fn();
+  const notifyRemoved = vi.fn();
   const repository = {
     manager: {},
     transaction: (work: (em: object) => Promise<void>) => work({}),
@@ -35,8 +37,9 @@ function build(
     repository,
     new BranchAccessPolicy(),
     { record } as unknown as AuditService,
+    { notifyRemoved } as unknown as ShiftNotifier,
   );
-  return { service, record };
+  return { service, record, notifyRemoved };
 }
 const SYSTEM = { kind: 'ToanHeThong' } as const;
 const driverError = (errno: number) =>
@@ -44,7 +47,7 @@ const driverError = (errno: number) =>
 
 describe('ShiftRemovalService', () => {
   it('PC-22 khoá ngoại 1451 từ bảng khác (đổi lịch ngoài chính sách, danh sách chờ) ⇒ 409 CA_DANG_CO_LICH_HEN, không ghi nhật ký', async () => {
-    const { service, record } = build({
+    const { service, record, notifyRemoved } = build({
       deleteShiftWithSlots: async () => {
         throw driverError(1451);
       },
@@ -57,6 +60,7 @@ describe('ShiftRemovalService', () => {
       chiTiet: { maLichHen: [] },
     });
     expect(record).not.toHaveBeenCalled();
+    expect(notifyRemoved).not.toHaveBeenCalled();
   });
 
   it('lỗi MySQL khác 1451 không bị nuốt thành 409 (vẫn là lỗi hệ thống)', async () => {

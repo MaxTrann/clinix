@@ -78,9 +78,10 @@ describe('TDL-16 (smoke) mười yêu cầu cùng lúc cho MỘT lịch', () => 
         const rows = await requestRows(db);
         expect(rows).toHaveLength(1);
         expect(rows[0]?.trangThai).toBe('ChoDuyet');
+        // hai thông báo: Bệnh nhân (kèm thư) và Lễ tân chi nhánh
         expect(await writeCounts(db)).toStrictEqual({
           yeuCau: 1,
-          thongBao: 1,
+          thongBao: 2,
           email: 1,
         });
         await assertBookingInvariants(db);

@@ -2,6 +2,7 @@ import {
   Bell,
   Building2,
   Calendar,
+  CalendarClock,
   CalendarOff,
   MessageCircle,
   RefreshCw,
@@ -15,6 +16,7 @@ export const GROUP_ICONS: Record<NotificationGroup | 'Khac', LucideIcon> = {
   LichHen: Calendar,
   DoiLich: RefreshCw,
   NghiPhep: CalendarOff,
+  LichLamViec: CalendarClock,
   Vi: Wallet,
   ChiNhanh: Building2,
   // chat F1: cùng biểu tượng với mục "Tin nhắn" ở menu
@@ -22,12 +24,13 @@ export const GROUP_ICONS: Record<NotificationGroup | 'Khac', LucideIcon> = {
   Khac: Bell,
 };
 
-// Màu biểu tượng theo nhóm (Figma 412:2, 413:2: lịch hẹn xanh lá, đổi lịch cam, thông báo chung xám). Nhóm Figma không vẽ (nghỉ phép, ví, chi nhánh,
-// tin nhắn) là màu `[đề xuất]`, chọn khác nhau để nhìn là phân biệt được.
+// Màu biểu tượng theo nhóm (Figma 412:2, 413:2: lịch hẹn xanh lá, đổi lịch cam, thông báo chung xám). Nhóm Figma không vẽ (nghỉ phép, lịch làm việc,
+// ví, chi nhánh, tin nhắn) là màu `[đề xuất]`, chọn khác nhau để nhìn là phân biệt được.
 export const GROUP_ICON_COLORS: Record<NotificationGroup | 'Khac', string> = {
   LichHen: 'text-emerald-500',
   DoiLich: 'text-amber-500',
   NghiPhep: 'text-red-500',
+  LichLamViec: 'text-teal-600',
   Vi: 'text-brand',
   ChiNhanh: 'text-violet-600',
   TinNhan: 'text-brand',

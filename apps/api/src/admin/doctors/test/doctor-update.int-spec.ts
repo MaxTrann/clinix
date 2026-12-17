@@ -24,6 +24,7 @@ import { UpdateDoctorProfileDto } from '../doctor.dto.js';
 import { DoctorRepository } from '../doctor.repository.js';
 import { DoctorUpdateRepository } from '../doctor-update.repository.js';
 import { DoctorUpdateService } from '../doctor-update.service.js';
+import { AdminAccountNotifier } from '../../notifications/admin-account-notifier.js';
 
 // Admin B13 — sửa hồ sơ bác sĩ trên MySQL 8.4 THẬT (PLAN admin 5.7, 7.3; Q17, Q18, Q19, Q39, Q40).
 // Đồng hồ ứng dụng giả: NOW = Thứ Hai 02/11/2026 07:00 giờ VN ⇒ "hôm nay" = 2026-11-02.
@@ -71,6 +72,7 @@ describe('B13 sửa hồ sơ bác sĩ — MySQL thật', () => {
       new DoctorRepository(db, new ExamPriceReader(db)),
       new BranchAccessPolicy(),
       audit,
+      new AdminAccountNotifier(),
     );
     branches = new BranchService(
       new BranchRepository(db),

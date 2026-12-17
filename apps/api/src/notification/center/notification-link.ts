@@ -13,16 +13,20 @@ import type { NotificationRow } from './notification-center.repository.js';
 
 /**
  * Liên kết theo thứ tự (PLAN 5.4): thông báo gắn lịch hẹn ⇒ `{ kieu: 'LichHen', maLichHen }` (mã, không id: nếp patient Q13);
- * không gắn lịch ⇒ kiểu của danh mục (`Vi`, `NghiPhep`, `ThayDoiChiNhanh`); danh mục ghi `LichHen` mà không có lịch, hay mã lạ ⇒ `null`.
+ * không gắn lịch ⇒ kiểu của danh mục (`Vi`, `NghiPhep`, `LichLamViec`, `ThayDoiChiNhanh`); danh mục ghi `LichHen` mà không có lịch, hay mã lạ ⇒ `null`.
+ * `YeuCauDoiLich` (Lễ tân, 17/12/2026) ⇒ `{ kieu, yeuCauId }` lấy từ cột yêu cầu của dòng; dòng không gắn yêu cầu ⇒ `null`.
  * `HoiThoai` (chat B6) ⇒ `{ kieu: 'HoiThoai', hoiThoaiId }` tách từ hậu tố `TinNhanMoi:{hoiThoaiId}`; hậu tố thiếu hay không phải id số ⇒ `null`.
  */
 export function buildLink(
   loaiSuKien: string,
   maLichHen: string | null,
+  yeuCauId: string | null = null,
 ): NotificationLink | null {
   if (maLichHen !== null) return { kieu: 'LichHen', maLichHen };
   const kieu = findCatalogEntry(loaiSuKien)?.lienKet ?? null;
   if (kieu === null || kieu === 'LichHen') return null;
+  if (kieu === 'YeuCauDoiLich')
+    return yeuCauId === null ? null : { kieu, yeuCauId };
   if (kieu === 'HoiThoai') {
     const hoiThoaiId = conversationIdOf(loaiSuKien);
     return hoiThoaiId === null ? null : { kieu, hoiThoaiId };
@@ -50,6 +54,6 @@ export function toNotificationItem(row: NotificationRow): NotificationItem {
     noiDung: row.noiDung,
     daDoc: Number(row.daDoc) === 1,
     thoiDiemTao: row.thoiDiemTao.toISOString(),
-    lienKet: buildLink(row.loai, row.maLichHen),
+    lienKet: buildLink(row.loai, row.maLichHen, row.yeuCauId),
   };
 }

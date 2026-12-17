@@ -74,7 +74,7 @@ async function expectApproved(w: RaceWorld, { a, yeuCauId }: Ctx) {
   expect((await w.childOf(a.lichHenId))?.khungGioId).toBe(w.slot(2));
   expect((await w.slotState(0)).trangThai).toBe('ConTrong');
   expect((await w.slotState(2)).trangThai).toBe('DaDat');
-  await expectWrittenOnce(w);
+  await expectWrittenOnce(w, 2); // Bệnh nhân và Bác sĩ
 }
 
 /** Từ chối THÀNH CÔNG: yêu cầu TuChoi, KHÔNG lịch mới, lịch cũ còn DaXacNhan, hai khung giờ như cũ; đúng một nhật ký, một thông báo, một thư. */
@@ -84,12 +84,12 @@ async function expectRejected(w: RaceWorld, { a, yeuCauId }: Ctx) {
   expect((await w.rowOf(a.lichHenId)).trangThai).toBe('DaXacNhan');
   expect((await w.slotState(0)).trangThai).toBe('DaDat');
   expect((await w.slotState(2)).trangThai).toBe('ConTrong');
-  await expectWrittenOnce(w);
+  await expectWrittenOnce(w, 1); // chỉ Bệnh nhân
 }
 
-async function expectWrittenOnce(w: RaceWorld) {
+async function expectWrittenOnce(w: RaceWorld, soThongBao: number) {
   expect(await w.countRows('nhat_ky_hanh_dong')).toBe(1);
-  expect(await w.countRows('thong_bao')).toBe(1);
+  expect(await w.countRows('thong_bao')).toBe(soThongBao);
   expect(await w.countRows('email_thong_bao')).toBe(1);
 }
 
@@ -474,7 +474,7 @@ describe('TDL-16 mười yêu cầu cùng lúc cho MỘT lịch', () => {
               "trang_thai = 'ChoDuyet'",
             ),
           ).toBe(1);
-          expect(await w.countRows('thong_bao')).toBe(1);
+          expect(await w.countRows('thong_bao')).toBe(2); // Bệnh nhân và Lễ tân
           expect(await w.countRows('email_thong_bao')).toBe(1);
           expect(await w.countRows('lich_hen')).toBe(1);
           expect((await w.rowOf(a.lichHenId)).trangThai).toBe('DaXacNhan');

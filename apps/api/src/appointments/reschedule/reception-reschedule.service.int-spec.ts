@@ -178,9 +178,9 @@ describe('DLO-02, NDL-22 Audit DoiLichHo: đúng MỘT dòng, đúng tập khoá
     const name = relative[0]?.ho_ten ?? '';
     expect(name.length).toBeGreaterThan(0);
     const notices = await readRescheduleRows(db);
-    expect(notices).toHaveLength(1);
+    expect(notices).toHaveLength(2); // Bệnh nhân rồi Bác sĩ
     expect(notices[0]?.taiKhoanId).toBe(w.patientId);
-    expect(notices[0]?.noiDung).not.toContain(name);
+    for (const notice of notices) expect(notice.noiDung).not.toContain(name);
     expect(JSON.stringify((await w.auditRows())[0]?.chiTiet)).not.toContain(
       name,
     );
@@ -263,7 +263,7 @@ describe('DLO-05, NDL-05 khung giờ bị tranh chấp ⇒ 409, DB nguyên, KHÔ
 });
 
 describe('DLO-06, NDL-21, NDL-02, NDL-06 thông báo thật cho Bệnh nhân', () => {
-  it('DLO-06, NDL-07, NDL-21 một thông báo LichHenDaDoiLich gắn lịch MỚI, người nhận là tài khoản ĐẶT (không Lễ tân, không Quản trị viên, không Bác sĩ), nội dung có "Lễ tân đã đổi hộ. Lý do: …" ≤ 500, một thư ChoGui', async () => {
+  it('DLO-06, NDL-07, NDL-21 một thông báo LichHenDaDoiLich gắn lịch MỚI, người nhận là tài khoản ĐẶT (không Lễ tân, không Quản trị viên); Bác sĩ có dòng riêng không thư, nội dung có "Lễ tân đã đổi hộ. Lý do: …" ≤ 500, một thư ChoGui', async () => {
     const w = await world();
     const lich = await w.book(0);
     const result = await w.reschedule(lich.maLichHen, 2);
@@ -271,7 +271,15 @@ describe('DLO-06, NDL-21, NDL-02, NDL-06 thông báo thật cho Bệnh nhân', (
 
     const notices = await readRescheduleRows(db);
 
-    expect(notices).toHaveLength(1);
+    expect(notices).toHaveLength(2);
+    expect(notices[1]).toMatchObject({
+      loai: 'LichHenDaDoiLichGuiBacSi',
+      taiKhoanId: w.doctor.taiKhoanId,
+      lichHenId: id,
+      yeuCauId: null,
+      emailTrangThai: null,
+    });
+    expect(notices[1]?.noiDung).not.toContain('Lễ tân đã đổi hộ');
     expect(notices[0]).toMatchObject({
       loai: RESCHEDULED,
       taiKhoanId: w.patientId,
@@ -284,8 +292,8 @@ describe('DLO-06, NDL-21, NDL-02, NDL-06 thông báo thật cho Bệnh nhân', (
     );
     expect(notices[0]?.noiDung.length).toBeLessThanOrEqual(500);
     const others: { n: number | string }[] = await db.query(
-      'SELECT COUNT(*) AS n FROM thong_bao WHERE tai_khoan_id <> ?',
-      [w.patientId],
+      'SELECT COUNT(*) AS n FROM thong_bao WHERE tai_khoan_id NOT IN (?, ?)',
+      [w.patientId, w.doctor.taiKhoanId],
     );
     expect(Number(others[0]?.n)).toBe(0);
     expect(await w.countRows('email_thong_bao')).toBe(1);
@@ -421,7 +429,7 @@ describe('DLO-13, DLO-15 yêu cầu chờ duyệt và bấm hai lần', () => {
     );
     expect(Number(children[0]?.n)).toBe(1);
     expect(await w.auditCount()).toBe(1);
-    expect(await w.countRows('thong_bao')).toBe(1);
+    expect(await w.countRows('thong_bao')).toBe(2);
     expect(await w.countRows('email_thong_bao')).toBe(1);
     await w.expectSettled();
   });

@@ -9,6 +9,7 @@ import {
   HOLD_EXPIRED_CANCEL_REASON,
   LEAVE_CANCEL_REASON,
   PATIENT_CANCEL_REASON,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
 } from '../appointments.constants.js';
 import { findLockOrderViolation } from '../locking/lock-order.js';
 import { BookingFixtures } from '../testing/booking-fixtures.js';
@@ -240,7 +241,19 @@ describe('CNL-04 ma trận thật: mỗi actor × trạng thái nguồn (kể c�
             role === 'HeThong' ? [] : [w.slotId(index)],
           );
           expect(ports.refund.refundCall.count, label).toBe(0);
-          expect(ports.notifier.events, label).toHaveLength(1);
+          // Bác sĩ được báo thêm khi lịch đang hiệu lực và không phải hủy do nghỉ phép (Đại chốt 17/12/2026)
+          const doctorTold =
+            (trangThai === 'DaXacNhan' || trangThai === 'DaTiepDon') &&
+            role !== 'HeThong';
+          expect(
+            ports.notifier.events.map((event) => event.loaiSuKien),
+            label,
+          ).toEqual([
+            BOOKING_NOTIFICATION_EVENTS.CANCELLED,
+            ...(doctorTold
+              ? [STAFF_APPOINTMENT_NOTIFICATION_EVENTS.DOCTOR_CANCELLED]
+              : []),
+          ]);
         } else {
           expect(after, label).toEqual(before);
           expect(ports.waitlist.onSlotReleasedCall.count, label).toBe(0);
@@ -281,6 +294,11 @@ describe('HL-01, HL-02 huỷ của Bệnh nhân khi cọc 0đ hoặc chưa thu c
         lichHenId: lich.lichHenId,
         taiKhoanId: w.patientId,
         huy: { reason: 'BenhNhanHuy', hoanCoc: null },
+      },
+      {
+        loaiSuKien: STAFF_APPOINTMENT_NOTIFICATION_EVENTS.DOCTOR_CANCELLED,
+        lichHenId: lich.lichHenId,
+        taiKhoanId: w.doctor.profile.taiKhoanId,
       },
     ]);
     expect(ports.refund.refundCall.count).toBe(0);
@@ -392,7 +410,7 @@ describe('HL-04, HL-05, HL-06 sở hữu và bấm đúp', () => {
     });
     expect(ports.refund.refundCall.count).toBe(1);
     expect(ports.waitlist.onSlotReleasedCall.count).toBe(1);
-    expect(ports.notifier.notifyCall.count).toBe(1);
+    expect(ports.notifier.notifyCall.count).toBe(2); // Bệnh nhân và Bác sĩ, chỉ của lần hủy đầu
     await assertBookingInvariants(db);
   });
 });
@@ -552,6 +570,11 @@ describe('HL-10, CNL-07, CNL-09 cọc đã thu > 0: RefundPort một lần SAU c
           reason: 'BenhNhanHuy',
           hoanCoc: { tyLe: 50, soTien: '50000.00' },
         },
+      },
+      {
+        loaiSuKien: STAFF_APPOINTMENT_NOTIFICATION_EVENTS.DOCTOR_CANCELLED,
+        lichHenId: lich.lichHenId,
+        taiKhoanId: w.doctor.profile.taiKhoanId,
       },
     ]);
     expect(ports.waitlist.releasedSlotIds).toEqual([w.slotId(0)]);

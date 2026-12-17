@@ -6,6 +6,7 @@ import { AppException } from '../../common/errors/app.exception.js';
 import {
   BOOKING_ERROR_CODES,
   RESCHEDULE_NOTIFICATION_EVENTS,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
 } from '../appointments.constants.js';
 import { insertLichHen } from '../create/lich-hen-insert.query.js';
 import { findLockOrderViolation } from '../locking/lock-order.js';
@@ -916,7 +917,17 @@ describe('DLH-18, DLH-37 thông báo THẬT (BookingNotifier) đúng hợp đồ
     );
 
     const rows = await readRescheduleRows(db);
-    expect(rows).toHaveLength(1);
+    // Dòng thứ hai là thông báo cho Bác sĩ (Đại chốt 17/12/2026): chỉ trong ứng dụng, không thư
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toMatchObject({
+      loai: STAFF_APPOINTMENT_NOTIFICATION_EVENTS.DOCTOR_RESCHEDULED,
+      taiKhoanId: w.doctor.taiKhoanId,
+      lichHenId: await w.idOfCode(out.maLichHenMoi),
+      yeuCauId: null,
+      emailTrangThai: null,
+    });
+    expect(rows[1]!.noiDung).toContain(out.maLichHenMoi);
+    expect(rows[1]!.noiDung).not.toContain(MARKER_LY_DO_KHAM);
     expect(rows[0]).toMatchObject({
       loai: RESCHEDULE_NOTIFICATION_EVENTS.RESCHEDULED,
       taiKhoanId: w.patientId,
@@ -941,10 +952,14 @@ describe('DLH-18, DLH-37 thông báo THẬT (BookingNotifier) đúng hợp đồ
     );
 
     const rows = await readRescheduleRows(db);
-    expect(rows).toHaveLength(1);
-    expect(rows[0]!.taiKhoanId).toBe(w.patientId);
+    expect(rows.map((row) => row.taiKhoanId)).toEqual([
+      w.patientId,
+      w.doctor.taiKhoanId,
+    ]);
     expect(rows[0]!.taiKhoanId).not.toBe(w.receptionist.account.taiKhoanId);
     expect(rows[0]!.noiDung).toContain('Bác sĩ xin dời ca');
+    // Lý do nhập của Lễ tân không đi vào thông báo cho Bác sĩ
+    expect(rows[1]!.noiDung).not.toContain('Bác sĩ xin dời ca');
   });
 
   it('DLH-37 duyệt: CHỈ YeuCauDoiLichDaDuyet gắn yêu cầu (lich_hen_id NULL), không LichHenDaDoiLich; có mã lịch mới và ghi chú', async () => {
@@ -962,7 +977,14 @@ describe('DLH-18, DLH-37 thông báo THẬT (BookingNotifier) đúng hợp đồ
     );
 
     const rows = await readRescheduleRows(db);
-    expect(rows).toHaveLength(1);
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toMatchObject({
+      loai: STAFF_APPOINTMENT_NOTIFICATION_EVENTS.DOCTOR_RESCHEDULED,
+      taiKhoanId: w.doctor.taiKhoanId,
+      lichHenId: await w.idOfCode(out.maLichHenMoi),
+      yeuCauId: null,
+      emailTrangThai: null,
+    });
     expect(rows[0]).toMatchObject({
       loai: RESCHEDULE_NOTIFICATION_EVENTS.REQUEST_APPROVED,
       taiKhoanId: w.patientId,
@@ -1078,7 +1100,7 @@ describe('HDL-17, HDL-20, HDL-21, HDL-24, HDL-10 điểm cắm, duyệt và ph�
         thoiGianMoi: GIO('09:00'),
       },
     });
-    expect(w.notifier.notifyCall.count).toBe(1);
+    expect(w.notifier.notifyCall.count).toBe(2); // Bệnh nhân rồi Bác sĩ
   });
 
   it('HDL-20 duyệt: yêu cầu đã xử lý ⇒ RequestHandled; yêu cầu của lịch khác hoặc không có ⇒ RequestNotFound; không ghi, yêu cầu giữ nguyên', async () => {
@@ -1135,7 +1157,12 @@ describe('HDL-17, HDL-20, HDL-21, HDL-24, HDL-10 điểm cắm, duyệt và ph�
       await w.service.reschedule(w.duyet(lich.maLichHen, 2, yeuCauId)),
     );
 
-    expect(w.notifier.events).toHaveLength(1);
+    expect(w.notifier.events).toHaveLength(2);
+    expect(w.notifier.events[1]).toMatchObject({
+      loaiSuKien: STAFF_APPOINTMENT_NOTIFICATION_EVENTS.DOCTOR_RESCHEDULED,
+      taiKhoanId: w.doctor.taiKhoanId,
+      doiLich: { thoiGianMoi: GIO('09:00'), via: 'DoiHo' },
+    });
     expect(w.notifier.events[0]).toMatchObject({
       loaiSuKien: RESCHEDULE_NOTIFICATION_EVENTS.REQUEST_APPROVED,
       lichHenId: lich.lichHenId,
@@ -1188,7 +1215,7 @@ describe('HDL-17, HDL-20, HDL-21, HDL-24, HDL-10 điểm cắm, duyệt và ph�
 });
 
 describe('HDL-10 (B4), HDL-23 giao dịch và thân chạy lại', () => {
-  it('HDL-10 đúng MỘT giao dịch; chuỗi khoá không vi phạm thứ tự; mọi INSERT và UPDATE đứng SAU khoá cuối; đúng bảy câu ghi theo thứ tự (thông báo thật)', async () => {
+  it('HDL-10 đúng MỘT giao dịch; chuỗi khoá không vi phạm thứ tự; mọi INSERT và UPDATE đứng SAU khoá cuối; đúng tám câu ghi theo thứ tự (thông báo thật)', async () => {
     const w = await world({ notifier: new BookingNotifier() });
     const lich = await w.book(0);
     const calls: StatementCall[] = [];
@@ -1213,6 +1240,7 @@ describe('HDL-10 (B4), HDL-23 giao dịch và thân chạy lại', () => {
       'UPDATE lich_hen', // markReplaced
       'INSERT INTO thong_bao',
       'INSERT INTO email_thong_bao',
+      'INSERT INTO thong_bao', // Bác sĩ (17/12/2026): không có dòng thư
     ]);
     const lastLock = body.findLastIndex(isLockingStatement);
     const firstWrite = body.findIndex((sql) =>
@@ -1240,7 +1268,8 @@ describe('HDL-10 (B4), HDL-23 giao dịch và thân chạy lại', () => {
     );
 
     expect(afterWriteRuns).toBe(2);
-    expect(w.notifier.notifyCall.count).toBe(2);
+    // Lần đầu hỏng ở câu báo Bệnh nhân; lần chạy lại báo Bệnh nhân rồi Bác sĩ
+    expect(w.notifier.notifyCall.count).toBe(3);
     expect(w.waitlist.onSlotReleasedCall.count).toBe(1);
     expect(await w.countRows('lich_hen')).toBe(2);
     expect((await w.rowOf(await w.idOfCode(out.maLichHenMoi))).truoc).toBe(

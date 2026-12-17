@@ -14,6 +14,7 @@ import { UpdateDoctorProfileDto } from '../../doctors/doctor.dto.js';
 import { DoctorRepository } from '../../doctors/doctor.repository.js';
 import { DoctorUpdateRepository } from '../../doctors/doctor-update.repository.js';
 import { DoctorUpdateService } from '../../doctors/doctor-update.service.js';
+import { AdminAccountNotifier } from '../../notifications/admin-account-notifier.js';
 import { StaffAccountRepository } from '../../staff-accounts/staff-account.repository.js';
 import { AdminFixtures } from '../../testing/admin-fixtures.js';
 import { ServiceRepository } from '../service.repository.js';
@@ -44,6 +45,7 @@ describe('DVCK dịch vụ khám theo chuyên khoa — MySQL thật', () => {
       new DoctorRepository(db, new ExamPriceReader(db)),
       new BranchAccessPolicy(),
       new AuditService(new AuditRepository()),
+      new AdminAccountNotifier(),
     );
   });
   afterEach(() => vi.restoreAllMocks());

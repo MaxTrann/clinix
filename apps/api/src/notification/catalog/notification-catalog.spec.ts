@@ -1,8 +1,10 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ADMIN_ACCOUNT_NOTIFICATION_EVENTS } from '../../admin/notifications/admin-account-notifier.js';
 import {
   BOOKING_NOTIFICATION_EVENTS,
   RESCHEDULE_NOTIFICATION_EVENTS,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
 } from '../../appointments/appointments.constants.js';
 import { MAIL_EVENTS } from '../../appointments/notifications/email-outbox.query.js';
 import { baseEventOf } from '../../appointments/notifications/email-outbox.service.js';
@@ -21,6 +23,7 @@ import {
   LEAVE_EVENTS,
   LEAVE_NOTIFICATION_MAX_LENGTH,
 } from '../../doctor/notifications/leave-notifier.js';
+import { SHIFT_NOTIFICATION_EVENTS } from '../../doctor/notifications/shift-notifier.js';
 import {
   listSourceFiles,
   readSource,
@@ -48,7 +51,7 @@ import {
 // notification B1 — danh mục mã sự kiện: DMS-01…DMS-07, DMS-13 (đối chiếu với hằng của module ghi), HTB-07 (chiều phụ thuộc).
 // Hằng của module khác CHỈ được import ở file spec này, không ở mã chạy của danh mục.
 
-/** Chín tập hằng mã của các nơi ghi `thong_bao` (PLAN 5.3 kể bảy; reschedule B3 thêm tập thứ tám; chat B6 thêm tập thứ chín). */
+/** Mười hai tập hằng mã của các nơi ghi `thong_bao` (PLAN 5.3 kể bảy; reschedule B3 thêm tập thứ tám; chat B6 thêm tập thứ chín; 17/12/2026 thêm ba tập báo nhân sự và mở khóa no-show). */
 const SOURCE_EVENT_SETS = {
   BOOKING_NOTIFICATION_EVENTS,
   RESCHEDULE_NOTIFICATION_EVENTS,
@@ -59,9 +62,12 @@ const SOURCE_EVENT_SETS = {
   REFUND_NOTIFICATION_EVENTS,
   BRANCH_CHANGE_EVENTS,
   CHAT_NOTIFICATION_EVENTS,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
+  ADMIN_ACCOUNT_NOTIFICATION_EVENTS,
+  SHIFT_NOTIFICATION_EVENTS,
 } as const;
 
-/** Hằng `*_EVENTS` khác đã biết: tập con hay hợp của chín tập trên, phục vụ worker thư, không phải nguồn mã mới. */
+/** Hằng `*_EVENTS` khác đã biết: tập con hay hợp của các tập trên, phục vụ worker thư, không phải nguồn mã mới. */
 const KNOWN_DERIVED_SETS = [
   'MAIL_EVENTS',
   'PAYMENT_MAIL_EVENTS',
@@ -77,7 +83,7 @@ const sourceCodes: string[] = Object.values(SOURCE_EVENT_SETS).flatMap((set) =>
 const catalogCodes = NOTIFICATION_CATALOG.map((entry) => entry.ma);
 const API_SRC = fileURLToPath(new URL('../../', import.meta.url));
 
-describe('DMS-01 mọi mã của chín nơi ghi đều có trong danh mục', () => {
+describe('DMS-01 mọi mã của các nơi ghi đều có trong danh mục', () => {
   it.each(Object.entries(SOURCE_EVENT_SETS))('%s', (_name, set) => {
     const missing = Object.values(set).filter(
       (code) => !catalogCodes.includes(code),
@@ -161,14 +167,17 @@ describe('DMS-05 tiêu đề, nhóm, liên kết và người nhận hợp lệ'
     'LichHen',
     'DoiLich',
     'NghiPhep',
+    'LichLamViec',
     'Vi',
     'ChiNhanh',
     'TinNhan',
   ];
   const LINKS = [
     'LichHen',
+    'YeuCauDoiLich',
     'Vi',
     'NghiPhep',
+    'LichLamViec',
     'ThayDoiChiNhanh',
     'HoiThoai',
     null,

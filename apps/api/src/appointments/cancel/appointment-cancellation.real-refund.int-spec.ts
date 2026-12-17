@@ -11,6 +11,7 @@ import {
   BOOKING_NOTIFICATION_EVENTS,
   LEAVE_CANCEL_REASON,
   PATIENT_CANCEL_REASON,
+  STAFF_APPOINTMENT_NOTIFICATION_EVENTS,
 } from '../appointments.constants.js';
 import { WAITLIST_PORT } from '../ports/waitlist.port.js';
 import { REFUND_PORT, type RefundPort } from '../ports/wallet.port.js';
@@ -180,6 +181,7 @@ describe('CRF-10 ★ HL-10 với lớp thật: huỷ lịch cọc 100.000 trả 
     ]);
     expect((await notices()).map((n) => n.loai)).toEqual([
       BOOKING_NOTIFICATION_EVENTS.CANCELLED,
+      STAFF_APPOINTMENT_NOTIFICATION_EVENTS.DOCTOR_CANCELLED,
       REFUNDED_NOTICE,
     ]);
     // findRefund QUA TOKEN (cùng cổng mà chi tiết lịch của Bệnh nhân gọi): đúng ba khoá, không lộ id ví hay số lần thử
@@ -298,6 +300,7 @@ describe('CRF-12 ★ HL-11 và HCC-09 qua cancel THẬT: lỗi hoàn KHÔNG hoà
     expect(await ledgerRefunds(x.walletId)).toEqual([]);
     expect((await notices()).map((n) => n.loai)).toEqual([
       BOOKING_NOTIFICATION_EVENTS.CANCELLED,
+      STAFF_APPOINTMENT_NOTIFICATION_EVENTS.DOCTOR_CANCELLED,
     ]);
     const view = await inModule<RefundPort>(REFUND_PORT).findRefund(
       db.manager,

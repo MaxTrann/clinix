@@ -5,6 +5,7 @@ import { AppException } from '../../common/errors/app.exception.js';
 import type { AdminScope } from '../../rbac/admin-scope.js';
 import { BranchAccessPolicy } from '../../rbac/branch-access.policy.js';
 import { accountVisibility } from '../accounts/account-visibility.js';
+import { AdminAccountNotifier } from '../notifications/admin-account-notifier.js';
 import { AccountNoShowRepository } from './account-no-show.repository.js';
 import {
   accountNotPatient,
@@ -25,6 +26,8 @@ export class AccountNoShowService {
     private readonly repository: AccountNoShowRepository,
     @Inject(BranchAccessPolicy) private readonly policy: BranchAccessPolicy,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(AdminAccountNotifier)
+    private readonly notifier: AdminAccountNotifier,
   ) {}
 
   // Một giao dịch; thứ tự kiểm theo PLAN admin 5.6 (4a/4b) và TRACKING 9A.10 mục 2.3.
@@ -64,7 +67,10 @@ export class AccountNoShowService {
     if (!(await this.repository.clearFlag(manager, id)))
       throw new Error(`không tắt được cờ no-show của tài khoản ${id}`);
 
-    // 6. Audit CÙNG giao dịch, SAU CÙNG (bảng chỉ-thêm). Lỗi ghi làm hỏng cả giao dịch: cờ không đổi (TK-25). Không bắt lỗi.
+    // 6. Báo Bệnh nhân là đã đặt lịch trực tuyến lại được (cùng giao dịch).
+    await this.notifier.notifyNoShowUnlocked(manager, id);
+
+    // 7. Audit CÙNG giao dịch, SAU CÙNG (bảng chỉ-thêm). Lỗi ghi làm hỏng cả giao dịch: cờ không đổi (TK-25). Không bắt lỗi.
     await this.audit.record(manager, {
       actorId,
       branchId: null,

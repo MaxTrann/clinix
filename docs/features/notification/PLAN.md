@@ -352,6 +352,21 @@ interface CatalogEntry {
 | `YeuCauThayDoiChiNhanhQuaHan` (`:v{n}`) | ChiNhanh | Yêu cầu thay đổi chi nhánh quá hạn | Quản trị viên Toàn hệ thống, người đề xuất | không | ThayDoiChiNhanh | admin | CoMa |
 | `RutThayDoiChiNhanh` | ChiNhanh | Yêu cầu thay đổi chi nhánh đã được rút | Quản trị viên Toàn hệ thống | không | ThayDoiChiNhanh | admin | CoMa |
 | `ThayDoiChiNhanhChoDuyet` (thêm 15/12/2026, admin TRACKING mục 16) | ChiNhanh | Có yêu cầu thay đổi chi nhánh mới | Quản trị viên Toàn hệ thống (trừ người gửi) | không | ThayDoiChiNhanh | admin `BranchService` | CoMa |
+| `YeuCauDoiLichMoi` (thêm 17/12/2026) | DoiLich | Có yêu cầu đổi lịch mới | Lễ tân của chi nhánh có lịch | không | YeuCauDoiLich | booking `staff-notify` | CoMa |
+| `LichHenDaHuyGuiBacSi` (thêm 17/12/2026) | LichHen | Một lịch khám của bạn đã bị hủy | Bác sĩ phụ trách | không | LichHen | booking `staff-notify` | CoMa |
+| `LichHenDaDoiLichGuiBacSi` (thêm 17/12/2026) | DoiLich | Một lịch khám của bạn đã đổi giờ | Bác sĩ phụ trách | không | LichHen | booking `staff-notify` | CoMa |
+| `MoKhoaDatLich` (thêm 17/12/2026) | LichHen | Đã mở lại đặt lịch trực tuyến | Bệnh nhân | không | null | admin `AdminAccountNotifier` | CoMa |
+| `LichLamViecThayDoi` (thêm 17/12/2026) | LichLamViec | Lịch làm việc đã thay đổi | Bác sĩ | không | LichLamViec | doctor `ShiftNotifier` | CoMa |
+| `DoiChiNhanhNhanSu` (thêm 17/12/2026) | ChiNhanh | Bạn được chuyển chi nhánh | Lễ tân, Quản trị viên Chi nhánh, Bác sĩ | không | null | admin `AdminAccountNotifier` | CoMa |
+
+**Sáu thông báo bổ sung (Đại chốt 17/12/2026; chỉ trong ứng dụng, không thư, không đổi CSDL; ghi trong CÙNG giao dịch của hành động gốc; tài khoản không `DangHoatDong` không nhận):**
+
+- Yêu cầu đổi lịch mới: mỗi Lễ tân của chi nhánh có lịch một dòng (gắn yêu cầu); Quản trị viên không nhận. Liên kết mới `{ kieu: 'YeuCauDoiLich', yeuCauId }` mở trang chi tiết yêu cầu của Lễ tân.
+- Lịch bị hủy: Bác sĩ nhận chỉ khi lịch đang **Đã xác nhận** hoặc **Đã tiếp đón** (không gửi cho lịch chờ thanh toán, lịch vắng mặt bị chuyển Đã hủy), và **không** gửi khi hủy do chính đơn nghỉ phép của Bác sĩ.
+- Lịch đổi giờ: Bác sĩ nhận ở cả ba đường (Bệnh nhân tự đổi, Lễ tân đổi hộ, duyệt yêu cầu); gắn lịch mới, nêu giờ cũ, giờ mới, mã mới. Thay đổi chi nhánh không hủy hay dời lịch nên không có đường thứ tư.
+- Mở khóa đặt lịch sau vắng mặt: Bệnh nhân.
+- Phân công ca: mỗi Bác sĩ **một** thông báo cho cả lần phân công (số ca, khoảng ngày); gỡ ca: một thông báo nêu ca và ngày; xem trước không gửi. Nhóm sự kiện mới `LichLamViec` ("Lịch làm việc"), liên kết mới `{ kieu: 'LichLamViec' }` mở trang lịch làm việc.
+- Đổi chi nhánh: Lễ tân, Quản trị viên Chi nhánh (trang Tài khoản) và Bác sĩ (sửa hồ sơ bác sĩ) nhận, nêu tên chi nhánh mới.
 
 Chừa chỗ (không có mã, **không** là dòng của danh mục; ghi ở comment `CHO_MODULE` để DMS-13 nhắc): danh sách chờ (lời mời, kết quả; scope #11, thư theo 2.4.75), chat (tin nhắn mới tới Bác sĩ, Lễ tân, Bệnh nhân; 2.4.20, 2.4.21, 2.4.29), "thanh toán cọc thất bại" (nếu Đại muốn: L5). *(Chat D1, 28/11/2026: mục chat đã rời `CHO_MODULE` và là dòng `TinNhanMoi` của danh mục từ chat B6; mã lưu `TinNhanMoi:{hoiThoaiId}`, liên kết `{ kieu: 'HoiThoai', hoiThoaiId }`; ca TBC-07.)*
 
@@ -771,6 +786,22 @@ Loại: **U** đơn vị (không DB), **I** tích hợp trên MySQL thật (`*.i
 ### 7.11 Kiểm tay trình duyệt (KTB) — X3 (bốn vai trò; 125 phần trăm và 375 px; không dùng DB `clinix` khi chưa được Đại đồng ý; dùng hộp thư giả, không SMTP thật)
 
 KTB-01 Bệnh nhân đặt lịch ở một cửa sổ, cửa sổ kia (Bệnh nhân) thấy chuông tăng trong 30 giây không cần tải lại; KTB-02 mở thông báo: số giảm, hàng hết đậm; KTB-03 "Đánh dấu tất cả đã đọc"; KTB-04 Lễ tân tiếp đón ⇒ Bác sĩ nhận `LichHenDaTiepDon`; KTB-05 Bác sĩ hoàn thành ca khám ⇒ Bệnh nhân nhận thông báo và thư (hộp thư giả); KTB-06 Bác sĩ gửi yêu cầu nghỉ phép ⇒ Bác sĩ nhận thông báo và thư, Quản trị viên nhận thông báo (không thư), duyệt rồi từ chối cho đủ ba thư; KTB-07 nhắc lịch: lịch cách giờ hẹn khoảng 2 giờ 5 phút với mốc 2 giờ ⇒ thư nhắc tới hộp thư giả đúng một lần; KTB-08 Admin Toàn hệ thống và Chi nhánh thấy đúng thông báo của mình; KTB-09 hết phiên đăng nhập khi đang thăm dò; KTB-10 125 phần trăm và 375 px; KTB-11 mất mạng rồi có mạng lại (chuông tiếp tục); KTB-12 bàn phím và tiêu điểm ở trang, panel. Mỗi ca ghi kết quả thật vào TRACKING mục 2.
+
+### 7.10 Thông báo bổ sung cho Lễ tân, Bác sĩ, Bệnh nhân và nhân sự (TBN; thêm 17/12/2026; mã `[đề xuất]`)
+
+| Mã | Loại | Kịch bản | Kết quả mong đợi |
+|---|---|---|---|
+| TBN-01 | U, I | Bệnh nhân gửi yêu cầu đổi lịch | mỗi Lễ tân đang hoạt động của chi nhánh đúng một dòng gắn yêu cầu, không thư; Lễ tân chi nhánh khác, Lễ tân ngừng hoạt động, Quản trị viên không nhận; gọi lại không trùng; ghi hỏng thì hoàn tác cả yêu cầu |
+| TBN-02 | U, I | lịch Đã xác nhận, Đã tiếp đón bị hủy | Bác sĩ phụ trách đúng một dòng gắn lịch, không thư, không lý do |
+| TBN-03 | U, I | ca không gửi: lịch chờ thanh toán, lịch vắng mặt bị chuyển Đã hủy, hủy do nghỉ phép, Bác sĩ ngừng hoạt động | không có dòng cho Bác sĩ; Bệnh nhân vẫn nhận như cũ |
+| TBN-04 | U, I | Bệnh nhân tự đổi, Lễ tân đổi hộ, duyệt yêu cầu; Bác sĩ ngừng hoạt động | mỗi đường đúng một dòng gắn lịch mới, nêu giờ cũ, giờ mới, mã mới; Bác sĩ ngừng hoạt động không nhận |
+| TBN-05 | U, I | mở khóa đặt lịch sau vắng mặt; mở lần hai; tài khoản ngừng hoạt động | đúng một dòng cho Bệnh nhân; lần hai (409) không ghi; tài khoản ngừng hoạt động không nhận |
+| TBN-06 | E | phân công nhiều ca cho nhiều Bác sĩ; một ca; xem trước; 409; tài khoản chờ kích hoạt | mỗi Bác sĩ một dòng cho cả lần (số ca, khoảng ngày); ba ca cuối không có dòng |
+| TBN-07 | U, E | gỡ ca; gỡ bị từ chối; Bác sĩ ngừng hoạt động | một dòng nêu ca và ngày; hai ca sau không có dòng |
+| TBN-08 | E | đổi chi nhánh Lễ tân, Quản trị viên Chi nhánh; trùng chi nhánh; tài khoản ngừng hoạt động | mỗi người một dòng nêu chi nhánh mới; hai ca sau không có dòng |
+| TBN-09 | E | đổi chi nhánh Bác sĩ ở hồ sơ; chỉ sửa trường khác | một dòng khi đổi chi nhánh, không có dòng khi không đổi |
+| TBN-10 | W | liên kết yêu cầu đổi lịch | Lễ tân mở đúng trang chi tiết yêu cầu; vai khác không có nút; thiếu `yeuCauId` là phản hồi hỏng |
+| TBN-11 | W | nhóm và liên kết lịch làm việc | đọc được; chỉ Bác sĩ có nút |
 
 ## 8. Đề xuất gom cụm (chỉ đề xuất — nhóm chốt)
 

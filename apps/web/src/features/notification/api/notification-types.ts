@@ -7,6 +7,8 @@ export const NOTIFICATION_GROUPS = [
   'LichHen',
   'DoiLich',
   'NghiPhep',
+  // 17/12/2026: phân công, gỡ ca của Bác sĩ
+  'LichLamViec',
   'Vi',
   'ChiNhanh',
   // chat B6, F1: tin nhắn mới
@@ -16,8 +18,11 @@ export type NotificationGroup = (typeof NOTIFICATION_GROUPS)[number];
 
 export const LINK_KINDS = [
   'LichHen',
+  // 17/12/2026: Lễ tân mở yêu cầu đổi lịch; Bác sĩ mở trang lịch làm việc
+  'YeuCauDoiLich',
   'Vi',
   'NghiPhep',
+  'LichLamViec',
   'ThayDoiChiNhanh',
   // chat B6, F1: mở hội thoại (id công khai của chat; quyền xem do API chat kiểm lại)
   'HoiThoai',
@@ -27,7 +32,8 @@ export type LinkKind = (typeof LINK_KINDS)[number];
 export type NotificationLink =
   | { kieu: 'LichHen'; maLichHen: string }
   | { kieu: 'HoiThoai'; hoiThoaiId: string }
-  | { kieu: Exclude<LinkKind, 'LichHen' | 'HoiThoai'> };
+  | { kieu: 'YeuCauDoiLich'; yeuCauId: string }
+  | { kieu: Exclude<LinkKind, 'LichHen' | 'HoiThoai' | 'YeuCauDoiLich'> };
 
 export interface NotificationItem {
   id: string;

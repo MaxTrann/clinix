@@ -10,14 +10,27 @@
 export type VaiTro = 'BenhNhan' | 'BacSi' | 'LeTan' | 'QuanTriVien';
 
 export type NhomSuKien =
-  'LichHen' | 'DoiLich' | 'NghiPhep' | 'Vi' | 'ChiNhanh' | 'TinNhan';
+  | 'LichHen'
+  | 'DoiLich'
+  | 'NghiPhep'
+  | 'LichLamViec'
+  | 'Vi'
+  | 'ChiNhanh'
+  | 'TinNhan';
 
 /**
  * Kiểu liên kết trung tính: web tự đổi sang đường dẫn theo vai trò. `null` = không có liên kết.
  * `HoiThoai` (chat B6): id hội thoại nằm ở hậu tố `:{hoiThoaiId}` của `loai_su_kien` (dạng hậu tố thứ hai, bên cạnh `:v{n}`).
  */
 export type KieuLienKet =
-  'LichHen' | 'Vi' | 'NghiPhep' | 'ThayDoiChiNhanh' | 'HoiThoai' | null;
+  | 'LichHen'
+  | 'YeuCauDoiLich'
+  | 'Vi'
+  | 'NghiPhep'
+  | 'LichLamViec'
+  | 'ThayDoiChiNhanh'
+  | 'HoiThoai'
+  | null;
 
 export interface CatalogEntry {
   /** Phần gốc của `loai_su_kien` (không kèm hậu tố `:v{n}` hay `:{hoiThoaiId}`). */
@@ -119,8 +132,52 @@ export const NOTIFICATION_CATALOG: readonly CatalogEntry[] = [
     nguon: 'booking checkIn (notification B6)',
     trangThai: 'CoMa',
   },
+  {
+    ma: 'LichHenDaHuyGuiBacSi',
+    coPhienBan: false,
+    nhom: 'LichHen',
+    tieuDe: 'Một lịch khám của bạn đã bị hủy',
+    nguoiNhan: ['BacSi'],
+    coThu: false,
+    lienKet: 'LichHen',
+    nguon: 'booking staff-notify',
+    trangThai: 'CoMa',
+  },
+  {
+    ma: 'MoKhoaDatLich',
+    coPhienBan: false,
+    nhom: 'LichHen',
+    tieuDe: 'Đã mở lại đặt lịch trực tuyến',
+    nguoiNhan: ['BenhNhan'],
+    coThu: false,
+    lienKet: null,
+    nguon: 'admin AdminAccountNotifier',
+    trangThai: 'CoMa',
+  },
 
   // Đổi lịch (reschedule B3)
+  {
+    ma: 'YeuCauDoiLichMoi',
+    coPhienBan: false,
+    nhom: 'DoiLich',
+    tieuDe: 'Có yêu cầu đổi lịch mới',
+    nguoiNhan: ['LeTan'],
+    coThu: false,
+    lienKet: 'YeuCauDoiLich',
+    nguon: 'booking staff-notify',
+    trangThai: 'CoMa',
+  },
+  {
+    ma: 'LichHenDaDoiLichGuiBacSi',
+    coPhienBan: false,
+    nhom: 'DoiLich',
+    tieuDe: 'Một lịch khám của bạn đã đổi giờ',
+    nguoiNhan: ['BacSi'],
+    coThu: false,
+    lienKet: 'LichHen',
+    nguon: 'booking staff-notify',
+    trangThai: 'CoMa',
+  },
   {
     ma: 'LichHenDaDoiLich',
     coPhienBan: false,
@@ -433,6 +490,30 @@ export const NOTIFICATION_CATALOG: readonly CatalogEntry[] = [
     coThu: false,
     lienKet: 'ThayDoiChiNhanh',
     nguon: 'admin BranchService khi gửi yêu cầu (Toàn hệ thống)',
+    trangThai: 'CoMa',
+  },
+  {
+    ma: 'DoiChiNhanhNhanSu',
+    coPhienBan: false,
+    nhom: 'ChiNhanh',
+    tieuDe: 'Bạn được chuyển chi nhánh',
+    nguoiNhan: ['LeTan', 'QuanTriVien', 'BacSi'],
+    coThu: false,
+    lienKet: null,
+    nguon: 'admin AdminAccountNotifier',
+    trangThai: 'CoMa',
+  },
+
+  // Lịch làm việc của Bác sĩ (phân công và gỡ ca)
+  {
+    ma: 'LichLamViecThayDoi',
+    coPhienBan: false,
+    nhom: 'LichLamViec',
+    tieuDe: 'Lịch làm việc đã thay đổi',
+    nguoiNhan: ['BacSi'],
+    coThu: false,
+    lienKet: 'LichLamViec',
+    nguon: 'doctor ShiftNotifier',
     trangThai: 'CoMa',
   },
 

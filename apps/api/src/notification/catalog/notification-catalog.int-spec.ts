@@ -1,11 +1,16 @@
 import type { DataSource } from 'typeorm';
+import { AdminAccountNotifier } from '../../admin/notifications/admin-account-notifier.js';
 import { AdminFixtures } from '../../admin/testing/admin-fixtures.js';
+import { STAFF_APPOINTMENT_NOTIFICATION_EVENTS } from '../../appointments/appointments.constants.js';
+import { BookingNotifier } from '../../appointments/notifications/booking-notifier.js';
+import { insertRescheduleRequest } from '../../appointments/testing/reschedule-notification-world.js';
 import { useIntegrationHooks } from '../../auth/testing/int-hooks.js';
 import {
   LEAVE_EVENTS,
   LeaveNotifier,
   type LeaveNotificationInput,
 } from '../../doctor/notifications/leave-notifier.js';
+import { ShiftNotifier } from '../../doctor/notifications/shift-notifier.js';
 import { ReconcileRepository } from '../../payment/reconcile/reconcile.repository.js';
 import { TopupNotifier } from '../../payment/topup/topup-notifier.js';
 import { RefundRepository } from '../../wallet/refund/refund.queries.js';
@@ -15,7 +20,7 @@ import { BRANCH_CHANGE_EVENTS } from '../branch-change-events.js';
 import { BranchChangeNotifier } from '../branch-change-notifier.js';
 import { findCatalogEntry } from './notification-catalog.js';
 
-// notification B1 — DMS-08 trên MySQL 8.4 THẬT: chạy notifier thật của doctor (nghỉ phép), payment (nạp ví), wallet (rút tiền, hoàn cọc) và admin (thay đổi chi nhánh),
+// notification B1 — DMS-08 trên MySQL 8.4 THẬT: chạy notifier thật của doctor (nghỉ phép, ca làm), booking (báo nhân sự), payment (nạp ví), wallet (rút tiền, hoàn cọc) và admin (tài khoản, thay đổi chi nhánh),
 // rồi so loại tài khoản của người nhận từng dòng `thong_bao` với cột "người nhận" của danh mục.
 let db: DataSource;
 useIntegrationHooks((d) => {
@@ -48,6 +53,7 @@ async function world() {
   const doctor = await fx.doctor(branch);
   const systemAdmin = await fx.admin();
   const branchAdmin = await fx.admin(branch);
+  const receptionist = await fx.receptionist(branch);
   const slot = await fx.slot(await fx.shift(doctor.profile));
   const appointment = await fx.appointment(
     doctor.profile,
@@ -65,14 +71,20 @@ async function world() {
     doctorId: doctor.account.taiKhoanId,
     systemAdminId: systemAdmin.account.taiKhoanId,
     branchAdminId: branchAdmin.account.taiKhoanId,
+    receptionistId: receptionist.account.taiKhoanId,
+    slotId: slot.khungGioId,
     appointment,
     yeuCauId: String(request.insertId),
   };
 }
 
 describe('DMS-08 người nhận do notifier thật chọn khớp cột "người nhận" của danh mục', () => {
-  it('mọi dòng nghỉ phép, nạp ví, rút tiền, hoàn cọc và thay đổi chi nhánh', async () => {
+  it('mọi dòng nghỉ phép, ca làm, nạp ví, rút tiền, hoàn cọc, tài khoản, báo nhân sự và thay đổi chi nhánh', async () => {
     const w = await world();
+    const yeuCauDoiLichId = await insertRescheduleRequest(db, {
+      lichHenId: w.appointment.lichHenId,
+      khungGioMongMuonId: w.slotId,
+    });
     const leave: LeaveNotificationInput = {
       bacSiId: w.doctorId,
       chiNhanhId: w.branchId,
@@ -149,12 +161,46 @@ describe('DMS-08 người nhận do notifier thật chọn khớp cột "ngườ
       await notify(w.branchAdminId, { type: E.RESCHEDULE_RESULT, version: 1 });
       await notify(w.systemAdminId, { type: E.OVERDUE, version: 1 });
       await notify(w.systemAdminId, { type: E.WITHDRAWN });
+
+      // 17/12/2026: báo nhân sự về lịch hẹn, mở khóa đặt lịch, đổi chi nhánh nhân sự, phân công và gỡ ca
+      const booking = new BookingNotifier();
+      const S = STAFF_APPOINTMENT_NOTIFICATION_EVENTS;
+      const lichHenId = w.appointment.lichHenId;
+      await booking.notify(em, {
+        loaiSuKien: S.REQUEST_NEW,
+        lichHenId,
+        taiKhoanId: w.receptionistId,
+        yeuCau: { yeuCauId: yeuCauDoiLichId, thoiGianMongMuon: NOW },
+      });
+      await booking.notify(em, {
+        loaiSuKien: S.DOCTOR_CANCELLED,
+        lichHenId,
+        taiKhoanId: w.doctorId,
+      });
+      await booking.notify(em, {
+        loaiSuKien: S.DOCTOR_RESCHEDULED,
+        lichHenId,
+        taiKhoanId: w.doctorId,
+        doiLich: {
+          maLichHenCu: 'CLX-CU',
+          thoiGianCu: NOW,
+          thoiGianMoi: NOW,
+          via: 'TuDoi',
+        },
+      });
+      const account = new AdminAccountNotifier();
+      await account.notifyNoShowUnlocked(em, w.patientId);
+      for (const id of [w.receptionistId, w.branchAdminId, w.doctorId])
+        await account.notifyBranchTransferred(em, id, w.branchId);
+      const shift = new ShiftNotifier();
+      await shift.notifyAssigned(em, w.doctorId, ['2026-11-10']);
+      await shift.notifyRemoved(em, w.doctorId, 'CaSang', '2026-11-10');
     });
 
     const rows = await readRecipients();
-    // Đủ 22 mã khác nhau: 4 nghỉ phép + 5 nạp ví + 4 rút tiền + 2 hoàn cọc + 7 thay đổi chi nhánh (không sót notifier nào)
+    // Đủ 28 mã khác nhau: 4 nghỉ phép + 5 nạp ví + 4 rút tiền + 2 hoàn cọc + 7 thay đổi chi nhánh + 3 báo nhân sự + 2 tài khoản + 1 ca làm (không sót notifier nào)
     const distinct = new Set(rows.map((r) => r.loai.split(':', 1)[0]));
-    expect(distinct.size).toBe(22);
+    expect(distinct.size).toBe(28);
 
     const mismatched = rows.filter((row) => {
       const entry = findCatalogEntry(row.loai);

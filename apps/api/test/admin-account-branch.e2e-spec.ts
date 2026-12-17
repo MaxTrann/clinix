@@ -159,4 +159,50 @@ describe('Đổi chi nhánh nhân sự — HTTP', () => {
     expect(await branchOf('le_tan', id)).toBe(branchA);
     expect(await auditRows(db)).toHaveLength(0);
   });
+
+  // ── Thông báo cho nhân sự được chuyển chi nhánh (Đại chốt 17/12/2026; mã TBN-nn là [đề xuất]) ──
+  const notices = () =>
+    db.query<{ taiKhoanId: string; loai: string; noiDung: string }[]>(
+      'SELECT CAST(tai_khoan_id AS CHAR) AS taiKhoanId, loai_su_kien AS loai, noi_dung AS noiDung FROM thong_bao ORDER BY tai_khoan_id, thong_bao_id',
+    );
+  const branchName = async (id: string) =>
+    (
+      await db.query<{ ten: string }[]>(
+        'SELECT ten FROM chi_nhanh WHERE chi_nhanh_id = ?',
+        [id],
+      )
+    )[0]!.ten;
+
+  it('TBN-08 đổi chi nhánh Lễ tân và Quản trị viên Chi nhánh ⇒ mỗi người đúng một thông báo nêu tên chi nhánh MỚI', async () => {
+    await change(
+      idOf(w.receptionistA),
+      { chiNhanhId: branchB },
+      token.system,
+    ).expect(200);
+    await change(idOf(w.adminA), { chiNhanhId: branchB }, token.system).expect(
+      200,
+    );
+    const noiDung = `Bạn được chuyển sang chi nhánh ${await branchName(branchB)}.`;
+    expect(await notices()).toEqual(
+      [idOf(w.receptionistA), idOf(w.adminA)]
+        .sort((a, b) => Number(a) - Number(b))
+        .map((taiKhoanId) => ({
+          taiKhoanId,
+          loai: 'DoiChiNhanhNhanSu',
+          noiDung,
+        })),
+    );
+  });
+
+  it('TBN-08 ca âm: trùng chi nhánh (409) không ghi; tài khoản ngừng hoạt động đổi được nhưng không nhận', async () => {
+    const id = idOf(w.receptionistA);
+    await change(id, { chiNhanhId: branchA }, token.system).expect(409);
+    await db.query(
+      "UPDATE tai_khoan SET trang_thai = 'NgungHoatDong' WHERE tai_khoan_id = ?",
+      [id],
+    );
+    await change(id, { chiNhanhId: branchB }, token.system).expect(200);
+    expect(await branchOf('le_tan', id)).toBe(branchB);
+    expect(await notices()).toEqual([]);
+  });
 });

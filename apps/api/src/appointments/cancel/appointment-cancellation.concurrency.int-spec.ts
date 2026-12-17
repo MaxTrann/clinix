@@ -203,7 +203,7 @@ describe('DT-07 hai huỷ cùng lúc (Bệnh nhân và Lễ tân), cùng bộ c�
         tally.add(outcomes[0]?.kind === 'Cancelled' ? 'Bệnh nhân' : 'Lễ tân');
         expect(ports.refund.refundCall.count).toBe(1);
         expect(ports.waitlist.onSlotReleasedCall.count).toBe(1);
-        expect(ports.notifier.notifyCall.count).toBe(1);
+        expect(ports.notifier.notifyCall.count).toBe(2); // Bệnh nhân và Bác sĩ, chỉ của bên thắng
         expect((await readAppointment(db, lich.lichHenId)).trangThai).toBe(
           'DaHuy',
         );

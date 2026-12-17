@@ -41,6 +41,12 @@ WHERE yc.lich_hen_id = ?
 ORDER BY yc.thoi_diem_tao DESC, yc.yeu_cau_doi_lich_ngoai_chinh_sach_id DESC
 LIMIT 1`;
 
+// Lễ tân của một chi nhánh (người nhận thông báo "có yêu cầu đổi lịch mới"). Không lọc trạng thái ở đây: notifier bỏ qua tài khoản không hoạt động.
+const FIND_RECEPTIONISTS_SQL = `SELECT CAST(tai_khoan_id AS CHAR) AS id
+FROM le_tan
+WHERE chi_nhanh_id = ?
+ORDER BY tai_khoan_id`;
+
 interface LatestRow {
   trangThai: TrangThaiYeuCauDoiLich;
   thoiGianMongMuon: string;
@@ -97,6 +103,17 @@ export class RescheduleRequestRepository {
       toSecond(input.thoiDiemTao),
     ]);
     return String(result.insertId);
+  }
+
+  /** `tai_khoan_id` của mọi Lễ tân thuộc chi nhánh. Không khoá. */
+  async findReceptionists(
+    em: EntityManager,
+    chiNhanhId: string,
+  ): Promise<string[]> {
+    const rows = await em.query<{ id: string }[]>(FIND_RECEPTIONISTS_SQL, [
+      chiNhanhId,
+    ]);
+    return rows.map((row) => row.id);
   }
 
   /** Yêu cầu mới nhất của lịch, hoặc `null` nếu lịch chưa có yêu cầu nào. Không khoá. */

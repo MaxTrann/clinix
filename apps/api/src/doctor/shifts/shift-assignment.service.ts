@@ -21,6 +21,7 @@ import {
   mysqlErrno,
   shouldRetry,
 } from '../common/mysql-errors.js';
+import { ShiftNotifier } from '../notifications/shift-notifier.js';
 import {
   ASSIGNABLE_SHIFTS,
   SHIFT_ERROR_CODES,
@@ -74,6 +75,7 @@ export class ShiftAssignmentService {
     @Inject(BranchHoursReader) private readonly hours: BranchHoursReader,
     @Inject(SlotGeneratorService) private readonly slots: SlotGeneratorService,
     @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(ShiftNotifier) private readonly notifier: ShiftNotifier,
   ) {}
 
   /**
@@ -182,6 +184,13 @@ export class ShiftAssignmentService {
     const soCaTheoBacSi = new Map<string, number>();
     for (const row of rows)
       soCaTheoBacSi.set(row.bacSiId, (soCaTheoBacSi.get(row.bacSiId) ?? 0) + 1);
+    // Mỗi Bác sĩ MỘT thông báo cho cả lần phân công, không phải mỗi ca một tin. Chỉ tới đây khi đã ghi được ca (vi phạm thì đã ném ở trên).
+    for (const bacSiId of soCaTheoBacSi.keys())
+      await this.notifier.notifyAssigned(
+        em,
+        bacSiId,
+        rows.filter((row) => row.bacSiId === bacSiId).map((row) => row.ngay),
+      );
     // rows đã sắp theo bác sĩ (id tăng dần) nên Map giữ đúng thứ tự đó.
     for (const [bacSiId, soCa] of soCaTheoBacSi)
       await this.audit.record(em, {
