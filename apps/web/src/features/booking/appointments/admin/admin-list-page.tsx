@@ -1,3 +1,4 @@
+import { retryFailed } from '../../../../shared/ui/error-variant';
 import { ListResults } from '../common/list-results';
 import { AdminFilters } from './admin-filters';
 import { AppointmentTable } from './appointment-table';
@@ -30,7 +31,15 @@ export function AdminListPage() {
       <AdminFilters list={list} options={options} />
       <ListResults
         view={list.view}
-        retry={list.retry}
+        retry={() => {
+          list.retry();
+          retryFailed(
+            options.specialties,
+            options.doctors,
+            options.services,
+            options.branches,
+          );
+        }}
         page={list.page}
         setPage={list.setPage}
         loadingText={LIST_TEXT.loading}

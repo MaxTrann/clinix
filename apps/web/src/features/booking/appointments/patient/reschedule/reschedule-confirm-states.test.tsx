@@ -1,10 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  GENERIC_ERROR_MESSAGE,
-  NETWORK_ERROR_MESSAGE,
-  TIMEOUT_ERROR_MESSAGE,
-} from '../../../../../shared/api/error-message';
+import { GENERIC_ERROR_MESSAGE } from '../../../../../shared/api/error-message';
 import { cleanUpDetailPage } from '../../../testing/appointment-detail-harness';
 import { advanceClock } from '../../../testing/appointment-list-harness';
 import { jsonResponse } from '../../../testing/fake-appointment-list-api';
@@ -26,6 +22,12 @@ import {
   RESCHEDULE_NOT_ALLOWED_MESSAGE,
   rescheduleMessageForCode,
 } from '../../common/reschedule-errors';
+import { findPageError, getPageError } from '../../../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+  TimeoutError,
+} from '../../../../../shared/api/errors';
 
 // reschedule F2, mã ca WDH-36 [đề xuất] và WDH-07 (F2): các trạng thái của màn xác nhận KHÔNG cho gửi (preview nói không đổi được, khung giờ không hợp lệ, hợp đồng gãy) và lỗi khi tải preview. Chọn câu theo `maLoi`,
 // KHÔNG theo mã HTTP hay `thongBao`. Hôm nay giả là 25/11/2026. Dữ liệu giả.
@@ -256,19 +258,20 @@ describe('lỗi khi tải preview (WDH-36, WDH-07)', () => {
   );
 
   it.each([
+    // Cột giữa: chữ là câu của hộp nhỏ / thẻ lỗi (mã lạ); đối tượng lỗi là màn lỗi lớn của loại đó (lỗi hệ thống, kết nối)
     [
       'mất mạng',
-      NETWORK_ERROR_MESSAGE,
+      new NetworkError(),
       () => Promise.reject(new TypeError('Failed to fetch')),
     ],
     [
       'HTML 502 (nginx)',
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(502),
       () => new Response('<html>502</html>', { status: 502 }),
     ],
     [
       '500 LOI_HE_THONG',
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(500),
       () => apiError(500, 'LOI_HE_THONG'),
     ],
     [
@@ -283,7 +286,7 @@ describe('lỗi khi tải preview (WDH-36, WDH-07)', () => {
     ],
     [
       '200 sai hợp đồng (thiếu `lichCu.bacSiId`)',
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(200),
       () =>
         jsonResponse({
           choPhepDoi: true,
@@ -298,11 +301,15 @@ describe('lỗi khi tải preview (WDH-36, WDH-07)', () => {
     ],
   ] as const)(
     'WDH-07 %s ⇒ câu chung kèm "Thử lại", không lộ chi tiết; "Thử lại" gọi lại đúng MỘT lần',
-    async (_name, message, response) => {
+    async (_name, expected, response) => {
       const { api, container } = renderConfirm({
         before: (fake) => fake.failNext('preview', response),
       });
-      expect(await screen.findByText(message)).toBeInTheDocument();
+      if (typeof expected === 'string') {
+        expect(await screen.findByText(expected)).toBeInTheDocument();
+      } else {
+        await findPageError(expected);
+      }
       // `maLoi` lạ cùng 404 KHÔNG bị coi là "không tìm thấy" (chọn theo maLoi, không theo mã HTTP)
       expect(screen.queryByText(DETAIL_TEXT.notFound)).toBeNull();
       noLeak(container);
@@ -329,7 +336,7 @@ describe('lỗi khi tải preview (WDH-36, WDH-07)', () => {
         ),
     });
     await advanceClock(15_000);
-    expect(screen.getByRole('alert')).toHaveTextContent(TIMEOUT_ERROR_MESSAGE);
+    getPageError(new TimeoutError());
     expect(retryButton()).toBeInTheDocument();
     expectNoSubmit();
   });

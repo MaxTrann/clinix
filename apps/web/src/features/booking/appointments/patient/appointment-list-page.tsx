@@ -1,5 +1,6 @@
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router';
+import { retryFailed } from '../../../../shared/ui/error-variant';
 import { BOOKING_PATH } from '../../../../shared/routes/booking-paths';
 import { AppointmentFilters } from './appointment-filters';
 import { AppointmentResults } from './appointment-results';
@@ -35,7 +36,13 @@ export function AppointmentListPage() {
         </Link>
       </div>
       <AppointmentFilters list={list} options={options} />
-      <AppointmentResults list={list} />
+      <AppointmentResults
+        list={list}
+        onRetry={() => {
+          list.retry();
+          retryFailed(options.relatives, options.specialties, options.doctors);
+        }}
+      />
     </section>
   );
 }

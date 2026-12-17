@@ -1,3 +1,4 @@
+import { retryFailed } from '../../../../../shared/ui/error-variant';
 import { ListResults } from '../list-results';
 import { isCodeRejected } from './request-errors';
 import { RequestFilters } from './request-filters';
@@ -46,7 +47,10 @@ export function RequestListView(props: {
       {rejected ? null : (
         <ListResults
           view={view}
-          retry={list.retry}
+          retry={() => {
+            list.retry();
+            retryFailed({ state: doctors.state, retry: doctors.retry });
+          }}
           page={filters.page}
           setPage={list.setPage}
           loadingText={REQUEST_TEXT.loading}

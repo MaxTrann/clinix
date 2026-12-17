@@ -311,7 +311,7 @@ export function StaffAccountsPage() {
         <LoadingState message="Đang tải danh sách nhân sự…" />
       )}
       {list.state.status === 'error' && (
-        <AccountLoadError error={list.state.error} onRetry={list.retry} />
+        <AccountLoadError main error={list.state.error} onRetry={list.retry} />
       )}
       {list.state.status === 'ready' && (
         <AdminTable

@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
+import { GENERIC_ERROR_MESSAGE } from '../../../../../shared/api/error-message';
 import {
-  GENERIC_ERROR_MESSAGE,
-  NETWORK_ERROR_MESSAGE,
-  TIMEOUT_ERROR_MESSAGE,
-} from '../../../../../shared/api/error-message';
-import { NetworkError, TimeoutError } from '../../../../../shared/api/errors';
+  NetworkError,
+  TimeoutError,
+  UnexpectedResponseError,
+} from '../../../../../shared/api/errors';
 import {
   apiErrorResponse,
   jsonResponse,
@@ -36,6 +36,7 @@ import {
 import { RequestListView } from '../../common/reschedule-requests/request-list-view';
 import { REQUEST_TEXT } from '../../common/reschedule-requests/request-text';
 import type { RescheduleRequestsApi } from '../../common/reschedule-requests/request-types';
+import { findPageError } from '../../../../../test/page-error';
 
 // reschedule F4: trạng thái đang tải, rỗng và lỗi của danh sách yêu cầu (WXD-04 theo PLAN reschedule 7.11; WXD-65 `[đề xuất]`). Câu chọn theo `maLoi`, KHÔNG theo mã HTTP (CODING_CONVENTION): mỗi nhánh có
 // ca đối chứng cùng mã HTTP khác `maLoi`. Hết giờ (`TimeoutError`) chỉ sinh ra sau 15 giây thật của `request()`, nên ca hết giờ đưa `api` giả ném thẳng lỗi đó vào thành phần dùng chung.
@@ -148,9 +149,14 @@ describe('lỗi theo maLoi (lần tải đầu)', () => {
         before: (api) =>
           api.failNext('list', () => apiErrorResponse(status, 'MA_LOI_LA')),
       });
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        GENERIC_ERROR_MESSAGE,
-      );
+      // Chỉ 5xx là lỗi hệ thống (màn lỗi lớn); mã HTTP khác kèm `maLoi` lạ giữ hộp nhỏ
+      if (status === 500) {
+        await findPageError(new UnexpectedResponseError(500));
+      } else {
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          GENERIC_ERROR_MESSAGE,
+        );
+      }
       expect(retryButton()).toBeInTheDocument();
       expect(screen.queryByText(REQUEST_TEXT.forbidden)).toBeNull();
       expect(screen.queryByText(REQUEST_TEXT.sessionExpired)).toBeNull();
@@ -168,9 +174,7 @@ describe('lỗi theo maLoi (lần tải đầu)', () => {
         });
       },
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      NETWORK_ERROR_MESSAGE,
-    );
+    await findPageError(new NetworkError());
     const failed = listQueries(api)[0];
     fireEvent.click(retryButton()!);
     await loaded();
@@ -181,15 +185,11 @@ describe('lỗi theo maLoi (lần tải đầu)', () => {
   });
 
   it.each([
-    ['NetworkError', () => new NetworkError(), NETWORK_ERROR_MESSAGE],
-    [
-      'TimeoutError (hết 15 giây)',
-      () => new TimeoutError(),
-      TIMEOUT_ERROR_MESSAGE,
-    ],
+    ['NetworkError', () => new NetworkError()],
+    ['TimeoutError (hết 15 giây)', () => new TimeoutError()],
   ])(
     'WXD-04 %s ở thành phần dùng chung ⇒ câu riêng kèm "Thử lại"; bấm lại thì tải lại',
-    async (_name, makeError, message) => {
+    async (_name, makeError) => {
       installFakeFetch(
         createFakeRescheduleRequestsApi(
           async () => new Response('', { status: 404 }),
@@ -210,7 +210,7 @@ describe('lỗi theo maLoi (lần tải đầu)', () => {
           <RequestListView api={api} detailPath={(id) => `/x/${id}`} />
         </MemoryRouter>,
       );
-      expect(await screen.findByRole('alert')).toHaveTextContent(message);
+      await findPageError(makeError());
       fireEvent.click(retryButton()!);
       expect(
         await screen.findByText(REQUEST_TEXT.emptyWaiting),
@@ -236,9 +236,7 @@ describe('lỗi theo maLoi (lần tải đầu)', () => {
       const { unmount } = renderRequests({
         before: (api) => api.failNext('list', bad),
       });
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        GENERIC_ERROR_MESSAGE,
-      );
+      await findPageError(new UnexpectedResponseError(200));
       expect(retryButton()).toBeInTheDocument();
       expect(
         screen.getByRole('heading', { name: REQUEST_TEXT.title }),
@@ -260,9 +258,7 @@ describe('lỗi theo maLoi (lần tải đầu)', () => {
         };
       },
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      GENERIC_ERROR_MESSAGE,
-    );
+    await findPageError(new UnexpectedResponseError(200));
     expect(
       screen.queryByRole('region', { name: REQUEST_TEXT.resultsRegion }),
     ).toBeNull();
@@ -285,9 +281,7 @@ describe('lỗi theo maLoi (lần tải đầu)', () => {
     await loaded();
     api.failNext('list', () => apiErrorResponse(500, 'MA_LOI_LA'));
     fireEvent.click(tabButton('Đã xử lý'));
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      GENERIC_ERROR_MESSAGE,
-    );
+    await findPageError(new UnexpectedResponseError(500));
     fireEvent.click(retryButton()!);
     await loaded();
     expect(rowCodes()).toHaveLength(1);

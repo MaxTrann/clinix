@@ -11,7 +11,6 @@ import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createAppRoutes } from '../../../router/routes';
-import { NETWORK_ERROR_MESSAGE } from '../../../shared/api/error-message';
 import { EMPTY_ADMIN_DASHBOARD } from '../../../test/empty-admin-dashboard';
 import { createFakeAuthApi } from '../../../test/fake-auth-api';
 import { resetAuthForTest, restoreSession } from '../../auth/auth-session';
@@ -27,6 +26,11 @@ import {
   SERVICES_EMPTY_VISITS,
 } from './top-services-card';
 import { VISIT_RESULT_EMPTY_TEXT } from './visit-result-card';
+import { findPageError } from '../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+} from '../../../shared/api/errors';
 
 // dashboard F1 — trang Tổng quan Quản trị viên qua ROUTER THẬT (khung `AdminLayout`, `AdminScopeGuard`, `RequireAuth`, `lazy`) với API giả: DWB-01…DWB-11
 // (PLAN dashboard 7.6, mức GỌN); F6 (đề xuất mở L10, 02/12/2026): DWB-18, DWB-19 `[đề xuất]`; chốt 16/12/2026 (mặc định hôm nay, bảy thẻ, 30 ngày cho biểu
@@ -235,9 +239,9 @@ describe('dashboard F1 — mở trang và trạng thái', () => {
     await waitFor(() => expect(dashboardCalls()).toHaveLength(1));
     expect(screen.getByText('Đang tải số liệu…')).toBeInTheDocument();
     release(500, { maLoi: 'LOI_HE_THONG', thongBao: 'Lỗi' });
-    const alert = await screen.findByRole('alert');
+    await findPageError(new UnexpectedResponseError(500));
     answer(SAMPLE);
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(await ready()).toBeInTheDocument();
     expect(dashboardCalls()).toHaveLength(2);
     // Mất mạng ở lần "Tải lại"
@@ -245,7 +249,7 @@ describe('dashboard F1 — mở trang và trạng thái', () => {
       Promise.reject(new TypeError('Failed to fetch')),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
-    expect(await screen.findByText(NETWORK_ERROR_MESSAGE)).toBeInTheDocument();
+    await findPageError(new NetworkError());
   });
 
   it('DWB-02: quá giờ (15 giây) ⇒ khối lỗi quá giờ', async () => {
@@ -348,10 +352,8 @@ describe('dashboard F2 — biểu đồ xu hướng trên trang', () => {
     answer({ ...SAMPLE, xuHuong: { donVi: 'Ngay' } });
     renderAt('/admin');
     // Khối lỗi CỦA TRANG (có "Thử lại", tiêu đề và bộ lọc vẫn còn), không phải màn lỗi của router khi component vỡ
-    const alert = await screen.findByRole('alert');
-    expect(
-      within(alert).getByRole('button', { name: 'Thử lại' }),
-    ).toBeInTheDocument();
+    await findPageError(new UnexpectedResponseError(200));
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Tổng quan' }),
     ).toBeInTheDocument();
@@ -855,9 +857,9 @@ describe('dashboard F1 — số liệu, việc cần xử lý, lỗi', () => {
       await signIn();
       answer(broken);
       renderAt('/admin');
-      const alert = await screen.findByRole('alert');
+      await findPageError(new UnexpectedResponseError(200));
       expect(
-        within(alert).getByRole('button', { name: 'Thử lại' }),
+        screen.getByRole('button', { name: 'Thử lại' }),
       ).toBeInTheDocument();
       cleanup();
     }

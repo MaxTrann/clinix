@@ -1,4 +1,5 @@
 import { ApiError } from '../../../../shared/api/errors';
+import { isSystemFailure } from '../../../../shared/ui/error-variant';
 import {
   BOOKING_ERROR_CODES,
   knownBookingErrorByCode,
@@ -102,6 +103,13 @@ export function rescheduleMessageForError(
   return error instanceof ApiError
     ? rescheduleMessageForCode(error.maLoi, error.chiTiet)
     : undefined;
+}
+
+// Lỗi tải ra màn lỗi lớn: hệ thống hay kết nối VÀ không có câu nghiệp vụ riêng (bận, chưa cấu hình vẫn giữ thẻ của chúng)
+export function isRescheduleSystemFailure(error: unknown): boolean {
+  return (
+    isSystemFailure(error) && rescheduleMessageForError(error) === undefined
+  );
 }
 
 // Câu cho `lyDoKhongDoi` của preview 200 (`choPhepDoi = false`): vắng hoặc mã lạ ⇒ câu chung

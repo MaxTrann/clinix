@@ -1,11 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  GENERIC_ERROR_MESSAGE,
-  NETWORK_ERROR_MESSAGE,
-  TIMEOUT_ERROR_MESSAGE,
-} from '../../../../../shared/api/error-message';
+import { GENERIC_ERROR_MESSAGE } from '../../../../../shared/api/error-message';
 import {
   cleanUpDetailPage,
   DETAIL_CODE,
@@ -18,6 +14,12 @@ import { DETAIL_TEXT } from '../detail/detail-messages';
 import { LIST_TEXT } from '../list-messages';
 import { RESCHEDULE_ERROR_CODES } from '../../common/reschedule-errors';
 import { RESCHEDULE_TEXT } from '../../common/reschedule-text';
+import { findPageError, getPageError } from '../../../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+  TimeoutError,
+} from '../../../../../shared/api/errors';
 
 // reschedule F1: đủ trạng thái của trang chọn khung giờ. Mã WDH-07 (đang tải, rỗng, lỗi, mất mạng, hết thời gian; PLAN reschedule 7.11) và WDH-27 [đề xuất] (không lộ thông điệp máy chủ, mã
 // nội bộ hay `requestId`). Chọn câu theo `maLoi`, KHÔNG theo mã HTTP hay `thongBao` (PLAN 5.13). Hôm nay giả là 25/11/2026. Dữ liệu giả.
@@ -214,19 +216,20 @@ describe('409 theo maLoi (WDH-07, PLAN 5.13)', () => {
 
 describe('mạng, quá giờ, phản hồi lạ (WDH-07)', () => {
   it.each([
+    // Cột giữa: chữ là câu của hộp nhỏ / thẻ lỗi (mã lạ); đối tượng lỗi là màn lỗi lớn của loại đó (lỗi hệ thống, kết nối)
     [
       'mất mạng',
-      NETWORK_ERROR_MESSAGE,
+      new NetworkError(),
       () => Promise.reject(new TypeError('Failed to fetch')),
     ],
     [
       'HTML 502 (nginx)',
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(502),
       () => new Response('<html>502 Bad Gateway</html>', { status: 502 }),
     ],
     [
       '500 LOI_HE_THONG',
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(500),
       () => apiError(500, 'LOI_HE_THONG'),
     ],
     [
@@ -241,7 +244,7 @@ describe('mạng, quá giờ, phản hồi lạ (WDH-07)', () => {
     ],
     [
       '200 sai hợp đồng (thiếu `lichCu.bacSiId`)',
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(200),
       () =>
         jsonResponse({
           choPhepDoi: true,
@@ -256,11 +259,15 @@ describe('mạng, quá giờ, phản hồi lạ (WDH-07)', () => {
     ],
   ] as const)(
     'WDH-07, WDH-27 %s ⇒ câu chung kèm "Thử lại", không lộ chi tiết; "Thử lại" gọi lại đúng MỘT lần rồi hiện lưới',
-    async (_name, message, response) => {
+    async (_name, expected, response) => {
       const { api, container } = renderReschedule({
         before: (fake) => fake.failNext('preview', response),
       });
-      expect(await screen.findByText(message)).toBeInTheDocument();
+      if (typeof expected === 'string') {
+        expect(await screen.findByText(expected)).toBeInTheDocument();
+      } else {
+        await findPageError(expected);
+      }
       // `maLoi` lạ cùng 404 KHÔNG bị coi là "không tìm thấy" (chọn theo maLoi, không theo mã HTTP)
       expect(screen.queryByText(DETAIL_TEXT.notFound)).toBeNull();
       noLeak(container);
@@ -292,7 +299,7 @@ describe('mạng, quá giờ, phản hồi lạ (WDH-07)', () => {
         ),
     });
     await advanceClock(15_000);
-    expect(screen.getByRole('alert')).toHaveTextContent(TIMEOUT_ERROR_MESSAGE);
+    getPageError(new TimeoutError());
     expect(retryButton()).toBeInTheDocument();
   });
 });

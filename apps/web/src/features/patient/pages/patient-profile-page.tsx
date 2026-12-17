@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { ChangePasswordForm } from '../../auth';
 import { ProfileCard } from '../profile/profile-card';
@@ -47,7 +47,7 @@ export function PatientProfilePage() {
         <div className="mt-[0.8rem]">
           {state.status === 'loading' && <LoadingState />}
           {state.status === 'error' && !isSessionEnded(state.error) && (
-            <ErrorState error={state.error} onRetry={retry} />
+            <MainLoadError error={state.error} onRetry={retry} />
           )}
           {state.status === 'ready' && (
             <>

@@ -12,6 +12,8 @@ import {
   message,
 } from '../testing/fake-chat-api';
 import { ChatWorkspace } from './chat-workspace';
+import { getPageError } from '../../../test/page-error';
+import { UnexpectedResponseError } from '../../../shared/api/errors';
 
 // chat F3 — khung nhắn tin dùng chung (PLAN chat 5.13, 7.13): WCH-07…WCH-11, WCH-15, WCH-16, BCH-04; đột biến 29 (gửi lại sinh mã mới) và phần hành vi của 30
 // (nội dung vào kho trình duyệt hay chạy như HTML; phần quét mã nằm ở `architecture.test.ts`). API giả theo hợp đồng 5.6, đồng hồ giả (cả hẹn giờ, để đếm nhịp
@@ -174,6 +176,32 @@ describe('chat F3 — danh sách hội thoại (WCH-07)', () => {
     await flush();
     expect(screen.getByText('Chưa có hội thoại nào.')).toBeInTheDocument();
     expect(listCalls()).toHaveLength(2);
+  });
+
+  it('MLB-16 [đề xuất] đang mở một hội thoại mà tải danh sách hỏng (500) ⇒ chỉ hộp nhỏ ở cột danh sách, khung tin vẫn còn (không màn lỗi lớn)', async () => {
+    seedThread(3);
+    api.replyNext('GET /chat/conversations', apiError(500, 'LOI_HE_THONG'));
+    await renderChat({ path: `${PATH}?hoiThoai=1` });
+    expect(bubbles()).toHaveLength(3);
+    expect(composer()).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { level: 2, name: /sự cố/ }),
+    ).toBeNull();
+    expect(screen.getByRole('alert')).toContainElement(
+      screen.getByRole('button', { name: 'Thử lại' }),
+    );
+  });
+
+  it('MLB-16 [đề xuất] chưa mở hội thoại nào mà tải danh sách hỏng (500) ⇒ màn lỗi lớn, không còn câu gợi ý chọn hội thoại; "Thử lại" tải được', async () => {
+    seedThread(3);
+    api.replyNext('GET /chat/conversations', apiError(500, 'LOI_HE_THONG'));
+    await renderChat();
+    getPageError(new UnexpectedResponseError(500));
+    expect(screen.queryByText(/Chọn một hội thoại/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await flush();
+    expect(rows()).toHaveLength(1);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('WCH-07 CWS-03 tab gửi `loc` lên máy chủ (Bệnh nhân bốn tab); web không tự lọc', async () => {

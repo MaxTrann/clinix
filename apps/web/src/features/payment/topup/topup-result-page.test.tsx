@@ -23,6 +23,8 @@ import {
 } from '../testing/fake-topup-api';
 import { POLL_DELAYS_MS } from './topup-form';
 import { TopupResultPage } from './topup-result-page';
+import { findPageError } from '../../../test/page-error';
+import { NetworkError } from '../../../shared/api/errors';
 
 // payment F2: trang kết quả nạp (WNT-05, WNT-07). Chưa có frame Figma (PLAN 4.5, L14). Dữ liệu giả.
 afterEach(cleanUpFakeTopupApi);
@@ -145,11 +147,7 @@ describe('TopupResultPage (payment F2)', () => {
     const api = installFakeTopupApi();
     api.handlers.status = () => ({ network: true });
     renderAt('?vnp_TxnRef=42');
-    expect(
-      await screen.findByText(
-        'Không có kết nối mạng. Vui lòng kiểm tra và thử lại.',
-      ),
-    ).toBeVisible();
+    await findPageError(new NetworkError());
     api.handlers.status = (id) => ({
       body: statusBody({ maGiaoDich: id, trangThai: 'ThanhCong' }),
     });
@@ -569,11 +567,7 @@ describe('TopupResultPage — đường quay lại đặt lịch (QLN-3x)', () =
     api.handlers.status = () => ({ network: true });
     memory(true);
     renderRoutes('?vnp_TxnRef=42');
-    expect(
-      await screen.findByText(
-        'Không có kết nối mạng. Vui lòng kiểm tra và thử lại.',
-      ),
-    ).toBeVisible();
+    await findPageError(new NetworkError());
     expect(await screen.findByRole('link', { name: HELD })).toHaveClass(
       'w-full',
       'min-h-[48px]',
@@ -582,20 +576,21 @@ describe('TopupResultPage — đường quay lại đặt lịch (QLN-3x)', () =
     expect(screen.queryByRole('link', { name: BACK })).toBeNull();
   });
 
-  it('QLN-38 lỗi mạng không có lịch giữ chỗ (kể cả khi đang nhớ nơi quay lại) ⇒ không có liên kết nào', async () => {
+  it('QLN-38 lỗi mạng không có lịch giữ chỗ (kể cả khi đang nhớ nơi quay lại) ⇒ chỉ có lối về trang chủ của màn lỗi', async () => {
     const api = arrange({ held: false });
     api.handlers.status = () => ({ network: true });
     memory(true);
     renderRoutes('?vnp_TxnRef=42');
-    await screen.findByText(
-      'Không có kết nối mạng. Vui lòng kiểm tra và thử lại.',
-    );
+    await findPageError(new NetworkError());
     await waitFor(() =>
       expect(
         api.calls.filter((c) => c.path === '/patient/appointments'),
       ).toHaveLength(1),
     );
     await new Promise((resolve) => setTimeout(resolve, 30));
-    expect(screen.queryByRole('link')).toBeNull();
+    // Màn lỗi lớn có đúng một lối về trang chủ; không có liên kết ví, quay lại đặt lịch hay lịch giữ chỗ
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(
+      ['Về trang chủ'],
+    );
   });
 });

@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { EmptyState } from '../../../shared/ui/empty-state';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import {
   addMonths,
@@ -165,7 +165,7 @@ export function DoctorSchedulePage() {
         <LoadingState message="Đang tải lịch làm việc..." />
       )}
       {state.status === 'error' && (
-        <ErrorState error={state.error} onRetry={retry} />
+        <MainLoadError error={state.error} onRetry={retry} />
       )}
       {state.status === 'success' && (
         <>

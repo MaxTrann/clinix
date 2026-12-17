@@ -8,6 +8,11 @@ import {
   makePatient,
   renderPatientPage,
 } from './testing/patient-accounts-test-kit';
+import { findPageError } from '../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+} from '../../../shared/api/errors';
 
 // admin F9, danh sách Bệnh nhân (mã TKF9-20 đến 29 là [đề xuất], TRACKING admin 9A.12 mục 3). Phủ phía giao diện của TK-05 (phân trang biên) và TK-06 (từ khoá đặc biệt).
 // API giả có trạng thái ở mức hợp đồng B17; không có dữ liệu thật, không email thật.
@@ -151,11 +156,8 @@ describe('TKF9-23 lỗi tải', () => {
     );
     renderPatientPage();
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(
-      'Không có kết nối mạng. Vui lòng kiểm tra và thử lại.',
-    );
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    await findPageError(new NetworkError());
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(await table()).toBeInTheDocument();
     expect(screen.queryByRole('alert')).toBeNull();
     expect(api.lists()).toHaveLength(2);
@@ -180,20 +182,16 @@ describe('TKF9-23 lỗi tải', () => {
       () => apiError(500, 'LOI_HE_THONG'),
     );
     renderPatientPage();
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Đã có lỗi xảy ra. Vui lòng thử lại sau.');
-    expect(
-      within(alert).getByRole('button', { name: 'Thử lại' }),
-    ).toBeInTheDocument();
+    await findPageError(new UnexpectedResponseError(500));
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
 
     api.override(
       (r) => r.path === '/admin/accounts',
       () => new Response('<html>Bad Gateway</html>', { status: 502 }),
     );
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
-    await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('Đã có lỗi xảy ra.'),
-    );
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await waitFor(() => expect(api.lists()).toHaveLength(2));
+    await findPageError(new UnexpectedResponseError(502));
     // HTML của nginx không lọt ra màn hình
     expect(screen.queryByText(/Bad Gateway/)).toBeNull();
   });

@@ -2,7 +2,7 @@ import { Check, ChevronLeft } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { useSelectedBranch } from '../../../shared/branch-selection';
 import { BookingStepper } from '../../../shared/ui/booking-stepper';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { getServiceGroups, getServices } from '../api/search-service';
 import type { ServiceItem } from '../api/search-types';
@@ -140,7 +140,10 @@ export function ServiceListPage() {
       <div className="mt-6">
         {services.state.status === 'loading' && <LoadingState />}
         {services.state.status === 'error' && (
-          <ErrorState error={services.state.error} onRetry={services.retry} />
+          <MainLoadError
+            error={services.state.error}
+            onRetry={services.retry}
+          />
         )}
         {services.state.status === 'ready' &&
           services.state.data.items.length === 0 && (

@@ -2,7 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { Info } from 'lucide-react';
 import { EmptyState } from '../../../shared/ui/empty-state';
+import { isSystemFailure, retryFailed } from '../../../shared/ui/error-variant';
 import { LoadingState } from '../../../shared/ui/loading-state';
+import { PageLoadError } from '../../../shared/ui/page-load-error';
 import {
   addDays,
   DAYS_IN_WEEK,
@@ -162,8 +164,13 @@ export function ScheduleBoard({
 
   const total = state.status === 'success' ? state.data.total : 0;
   const pageCount = Math.max(1, Math.ceil(total / GRID_PAGE_SIZE));
+  // Lưới là dữ liệu chính: lỗi hệ thống hay kết nối ra màn lỗi lớn (thanh lọc và chú giải ở trên giữ nguyên), lỗi còn lại giữ hộp nhỏ theo mã
+  const broken =
+    state.status === 'error' && isSystemFailure(state.error) ? state : null;
   const failure =
-    state.status === 'error' ? describeReceptionError(state.error) : null;
+    state.status === 'error' && broken === null
+      ? describeReceptionError(state.error)
+      : null;
   // Rỗng: không có bác sĩ, hoặc lọc trạng thái mà trang này không còn ca nào. Nhiều trang thì trang khác có thể còn ca nên nói rõ "Trang này"
   const noShiftOnPage =
     filters.status !== ALL && rows.every((doctor) => doctor.ca.length === 0);
@@ -220,6 +227,15 @@ export function ScheduleBoard({
 
       {state.status === 'loading' && (
         <LoadingState message="Đang tải lịch làm việc bác sĩ..." />
+      )}
+      {broken !== null && (
+        <PageLoadError
+          error={broken.error}
+          onRetry={() => {
+            retry();
+            retryFailed(doctors);
+          }}
+        />
       )}
       {failure !== null && (
         <div

@@ -21,6 +21,8 @@ import {
   type StackedProfilePageProps,
 } from './stacked-profile-page';
 import type { Profile } from './profile-types';
+import { findPageError } from '../../../test/page-error';
+import { NetworkError } from '../../../shared/api/errors';
 
 // patient F5 (TRACKING F5-C, F5-I): thành phần trang dùng chung của Lễ tân và Quản trị viên, kiểm hợp đồng props bằng cấu hình GIẢ
 // (không phải của hai trang thật). Mã ca SP-nn là [đề xuất]; mỗi ca ghi mã HS của PLAN mục 7.1. Trang thật có test riêng (TT-, AP-).
@@ -156,14 +158,13 @@ describe('StackedProfilePage (HS-17, HS-21)', () => {
     );
     render(<RouterProvider router={router} />);
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(NETWORK_ERROR_MESSAGE);
+    await findPageError(new NetworkError());
     expect(screen.getByText('LỜI DẪN THỬ')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: 'Đổi mật khẩu' }),
     ).toBeInTheDocument();
     const release = api.profile.hold('GET');
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(screen.getByRole('status')).toHaveTextContent('Đang tải');
     release(200, SAMPLE_PROFILE);
     await ready();

@@ -66,6 +66,7 @@ export function AdminDetailPage({ maLichHen }: { maLichHen: string }) {
       {view.kind === 'error' && (
         <DetailFailure
           error={view.error}
+          reload={view.previous !== null}
           onRetry={reload}
           texts={DETAIL_TEXT}
         />

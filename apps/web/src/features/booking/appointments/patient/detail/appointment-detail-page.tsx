@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { PATIENT_APPOINTMENTS_PATH } from '../../../../../shared/routes/booking-paths';
 import { ErrorState } from '../../../../../shared/ui/error-state';
+import { MainLoadError } from '../../../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../../../shared/ui/loading-state';
 import { PatientExamSections } from '../../../../doctor';
 import {
@@ -43,10 +44,13 @@ function LoadFailure({
   error,
   onRetry,
   backSearch,
+  reload,
 }: {
   kind: DetailErrorKind;
   error: unknown;
   onRetry: () => void;
+  // Tải lại sau khi đã có dữ liệu: giữ hộp nhỏ
+  reload: boolean;
   // Bộ lọc và trang của danh sách để quay về (cùng giá trị với liên kết ở khung trang), '' = danh sách trần
   backSearch: string;
 }) {
@@ -67,7 +71,8 @@ function LoadFailure({
   }
   if (kind === 'session') return <Notice>{LIST_TEXT.sessionExpired}</Notice>;
   if (kind === 'forbidden') return <Notice>{DETAIL_TEXT.forbidden}</Notice>;
-  return <ErrorState error={error} onRetry={onRetry} />;
+  const Fallback = reload ? ErrorState : MainLoadError;
+  return <Fallback error={error} onRetry={onRetry} />;
 }
 
 function AppointmentDetail({ maLichHen }: { maLichHen: string }) {
@@ -95,10 +100,16 @@ function AppointmentDetail({ maLichHen }: { maLichHen: string }) {
       {view.kind === 'loading' && (
         <LoadingState message={DETAIL_TEXT.loading} />
       )}
+      {/* Vừa đổi lịch hay gửi yêu cầu xong mà tải trang hỏng: câu báo vẫn phải thấy, không thì người dùng tưởng chưa làm được và làm lại */}
+      {view.kind === 'error' &&
+        (notice === 'DaDoi' || notice === 'DaGuiYeuCau') && (
+          <RescheduleResultNotice kind={notice} />
+        )}
       {view.kind === 'error' && (
         <LoadFailure
           kind={classifyDetailError(view.error)}
           error={view.error}
+          reload={view.reload}
           onRetry={reload}
           backSearch={listSearch}
         />

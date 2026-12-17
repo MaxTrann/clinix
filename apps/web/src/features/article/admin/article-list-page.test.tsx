@@ -5,7 +5,6 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { errorMessageFor } from '../../../shared/api/error-message';
 import { ApiError, NetworkError } from '../../../shared/api/errors';
 import type { ArticleListQuery } from '../api/article-types';
 import { makeMany, makeSeed } from '../testing/article-seed';
@@ -14,6 +13,7 @@ import {
   type FakeArticleApi,
 } from '../testing/fake-article-api';
 import { renderArticlePages } from '../testing/render-article-pages';
+import { findPageError } from '../../../test/page-error';
 
 // article F1, ABW-02: danh sách quản trị (tải, lỗi và "Thử lại", rỗng, mất mạng, chip từ demTheoTrangThai, tìm, phân trang, bộ lọc ở URL). Bản giả `createFakeArticleApi`; dữ liệu giả.
 const table = () => screen.findByRole('table', { name: 'Danh sách bài viết' });
@@ -108,13 +108,15 @@ describe('danh sách bài viết: trạng thái tải (ABW-02)', () => {
     );
     renderArticlePages({ api });
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Thử lại');
+    const alert = await findPageError(
+      new ApiError(500, { maLoi: 'LOI_HE_THONG', thongBao: 'x' }),
+    );
+    expect(alert).not.toHaveTextContent('câu của API');
     expect(screen.queryByRole('table')).toBeNull();
     expect(chips()).toEqual(['Tất cả', 'Bản nháp', 'Đã xuất bản', 'Lưu trữ']);
     const first = lastQuery(api);
 
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     await table();
     expect(api.callsTo('list')).toHaveLength(2);
     expect(lastQuery(api)).toEqual(first);
@@ -126,9 +128,7 @@ describe('danh sách bài viết: trạng thái tải (ABW-02)', () => {
     api.failNext('list', new NetworkError());
     renderArticlePages({ api });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      errorMessageFor(new NetworkError()),
-    );
+    await findPageError(new NetworkError());
     expect(screen.queryByRole('table')).toBeNull();
   });
 

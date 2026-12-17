@@ -5,6 +5,7 @@ import { ApiError } from '../../../shared/api/errors';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { formatVnd } from '../../../shared/money/format-vnd';
 import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { useAuth } from '../../auth';
 import { useHeldAppointment } from '../resume/use-held-appointment';
@@ -121,9 +122,11 @@ function TopupResult({
   if (state.status === 'error') {
     if (state.error instanceof ApiError && state.error.status === 404)
       return <NotFound back={back} />;
+    // Lần tải đầu hỏng ⇒ màn lỗi lớn; lần TỰ hỏi lại (round > 0) thì người dùng đã thấy kết quả nên giữ hộp nhỏ
+    const Fallback = round === 0 ? MainLoadError : ErrorState;
     return (
       <WithoutCard back={back}>
-        <ErrorState error={state.error} onRetry={retry} />
+        <Fallback error={state.error} onRetry={retry} />
       </WithoutCard>
     );
   }

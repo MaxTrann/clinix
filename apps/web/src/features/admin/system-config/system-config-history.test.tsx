@@ -26,6 +26,8 @@ import {
   type HistoryItem,
   type HistoryPage,
 } from './system-config-types';
+import { findPageError } from '../../../test/page-error';
+import { NetworkError } from '../../../shared/api/errors';
 
 // admin F5, tab "Lịch sử thay đổi" (PLAN CH-19 phía giao diện; mã CHF5-40 đến CHF5-47 là [đề xuất], TRACKING admin 9A.8 mục 3).
 
@@ -155,9 +157,8 @@ describe('CHF5-41 rỗng, đang tải, lỗi', () => {
     });
     renderConfigPage();
     await openHistory();
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Không có kết nối mạng');
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    await findPageError(new NetworkError());
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(await historyTable()).toBeInTheDocument();
     expect(api.gets(HISTORY_PATH)).toHaveLength(2);
   });

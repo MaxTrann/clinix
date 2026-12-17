@@ -1,9 +1,4 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
-import {
-  GENERIC_ERROR_MESSAGE,
-  NETWORK_ERROR_MESSAGE,
-  TIMEOUT_ERROR_MESSAGE,
-} from '../../../shared/api/error-message';
 import { logout } from '../../auth';
 import { getAuthState } from '../../auth/auth-store';
 import { hang, json } from '../testing/fake-lookup-api';
@@ -17,6 +12,12 @@ import {
   typeSearch,
   startFakeClock,
 } from '../testing/lookup-harness';
+import { getPageError } from '../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+  TimeoutError,
+} from '../../../shared/api/errors';
 
 // patient F8 (TRACKING F8-E, F8-I): lỗi của lời gọi tìm. Mã ca LK-nn là [đề xuất]; mỗi ca ghi mã TC-18 và Q22 (trạng thái chưa có frame:
 // câu chữ theo PLAN 5.9 hoặc thành phần có sẵn). "Thử lại" chỉ chạy khi bấm, không tự thử lại.
@@ -45,7 +46,7 @@ describe('lỗi mạng, quá giờ, 5xx, phản hồi lạ (TC-18, Q22)', () => 
     });
     await searchFor('example');
 
-    expect(screen.getByRole('alert')).toHaveTextContent(NETWORK_ERROR_MESSAGE);
+    getPageError(new NetworkError());
     await advance(10_000);
     expect(lookup.searches).toHaveLength(1);
 
@@ -62,7 +63,7 @@ describe('lỗi mạng, quá giờ, 5xx, phản hồi lạ (TC-18, Q22)', () => 
     await searchFor('example');
     await advance(15_000);
 
-    expect(screen.getByRole('alert')).toHaveTextContent(TIMEOUT_ERROR_MESSAGE);
+    getPageError(new TimeoutError());
     expect(retryButton()).toBeVisible();
   });
 
@@ -76,8 +77,7 @@ describe('lỗi mạng, quá giờ, 5xx, phản hồi lạ (TC-18, Q22)', () => 
     );
     await searchFor('example');
 
-    const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent(GENERIC_ERROR_MESSAGE);
+    const alert = getPageError(new UnexpectedResponseError(500));
     expect(alert).not.toHaveTextContent('chi tiết nội bộ');
     expect(alert).not.toHaveTextContent('req-123');
     expect(retryButton()).toBeVisible();
@@ -87,7 +87,7 @@ describe('lỗi mạng, quá giờ, 5xx, phản hồi lạ (TC-18, Q22)', () => 
     await mountFailing(() => json(200, { items: 'không phải mảng' }));
     await searchFor('example');
 
-    expect(screen.getByRole('alert')).toHaveTextContent(GENERIC_ERROR_MESSAGE);
+    getPageError(new UnexpectedResponseError(200));
     expect(retryButton()).toBeVisible();
   });
 
@@ -97,7 +97,7 @@ describe('lỗi mạng, quá giờ, 5xx, phản hồi lạ (TC-18, Q22)', () => 
     );
     await searchFor('example');
 
-    expect(screen.getByRole('alert')).toHaveTextContent(GENERIC_ERROR_MESSAGE);
+    getPageError(new UnexpectedResponseError(502));
     expect(screen.queryByText(/Bad Gateway/)).toBeNull();
   });
 });

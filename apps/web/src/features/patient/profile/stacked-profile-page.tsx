@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { ChangePasswordForm } from '../../auth';
 import { EditButton } from './profile-card';
@@ -142,7 +142,7 @@ export function StackedProfilePage({
       <div className="mt-5">
         {state.status === 'loading' && <LoadingState />}
         {state.status === 'error' && !isSessionEnded(state.error) && (
-          <ErrorState error={state.error} onRetry={retry} />
+          <MainLoadError error={state.error} onRetry={retry} />
         )}
         {state.status === 'ready' && (
           <ReadyContent

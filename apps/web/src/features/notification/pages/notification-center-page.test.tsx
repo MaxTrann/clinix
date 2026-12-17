@@ -26,6 +26,11 @@ import {
   setUnreadCount,
 } from '../unread/unread-store';
 import { NotificationCenterPage } from './notification-center-page';
+import { findPageError } from '../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+} from '../../../shared/api/errors';
 
 // notification F2 — trang Trung tâm thông báo (PLAN 5.10, 5.11): WTB-06…WTB-14, WTB-17, phần trang của WTB-03. API giả, đồng hồ giả (chỉ `Date`).
 // Màn rộng là mặc định của happy-dom (1024 px); màn hẹp giả `matchMedia`. Mã ca NCP-nn là [đề xuất].
@@ -412,32 +417,27 @@ describe('trạng thái (WTB-10) và số tăng (WTB-03)', () => {
     expect(screen.queryByRole('list')).toBeNull();
   });
 
+  // Cột phải: đối tượng lỗi là màn lỗi lớn của loại đó; chữ là hộp nhỏ riêng của trang (lỗi nghiệp vụ theo mã)
   it.each([
-    [
-      apiError(500, 'LOI_HE_THONG'),
-      'Hệ thống đang gặp sự cố. Vui lòng thử lại sau.',
-    ],
+    [apiError(500, 'LOI_HE_THONG'), new UnexpectedResponseError(500)],
     [
       apiError(400, 'DU_LIEU_KHONG_HOP_LE'),
       'Bộ lọc không hợp lệ. Vui lòng tải lại trang.',
     ],
-    [
-      { network: true } as const,
-      'Không tải được thông báo. Kiểm tra kết nối rồi thử lại.',
-    ],
-    [
-      { body: { items: 'x' } },
-      'Hệ thống đang gặp sự cố. Vui lòng thử lại sau.',
-    ],
-  ])(
+    [{ network: true } as const, new NetworkError()],
+    [{ body: { items: 'x' } }, new UnexpectedResponseError(200)],
+  ] as const)(
     'WTB-10 NCP-18 lỗi tải ⇒ câu theo loại lỗi, có "Thử lại" tải lại được (%#)',
-    async (reply, text) => {
+    async (reply, expected) => {
       seed(1);
       api.replyNext('GET /notifications', reply);
       renderPage();
-      const alert = await screen.findByRole('alert');
-      expect(alert).toHaveTextContent(text);
-      fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+      if (typeof expected === 'string') {
+        expect(await screen.findByRole('alert')).toHaveTextContent(expected);
+      } else {
+        await findPageError(expected);
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
       expect(await rows()).toHaveLength(1);
     },
   );
@@ -449,6 +449,23 @@ describe('trạng thái (WTB-10) và số tăng (WTB-03)', () => {
     expect(listCalls()).toHaveLength(1);
     act(() => setUnreadCount(4));
     await waitFor(() => expect(listCalls()).toHaveLength(2));
+  });
+
+  it('MLB-17 [đề xuất] đang hiện danh sách mà lần tải lại (số chưa đọc tăng) hỏng ⇒ hộp nhỏ, không thay bằng màn lỗi lớn; "Thử lại" hiện lại danh sách', async () => {
+    seed(1, ['1']);
+    renderPage();
+    await list();
+    api.replyNext('GET /notifications', apiError(500, 'LOI_HE_THONG'));
+    act(() => setUnreadCount(4));
+    const alert = await screen.findByRole('alert');
+    expect(alert).toContainElement(
+      screen.getByRole('button', { name: 'Thử lại' }),
+    );
+    expect(
+      screen.queryByRole('heading', { level: 2, name: /sự cố/ }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(await rows()).toHaveLength(1);
   });
 
   it('WTB-03 NCP-19b ở trang 2: số tăng ⇒ không tải lại', async () => {

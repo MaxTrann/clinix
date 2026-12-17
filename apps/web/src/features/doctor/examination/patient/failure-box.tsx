@@ -1,4 +1,5 @@
 import { ErrorState } from '../../../../shared/ui/error-state';
+import { MainLoadError } from '../../../../shared/ui/page-load-error';
 import { isNotFoundError, PATIENT_TEXT } from './patient-exam-text';
 
 // Hộp lỗi của trang "Hồ sơ khám bệnh" (doctor-exam F5; WXH-06). Câu theo LOẠI lỗi (`errorMessageFor` của `shared`: mất mạng, hết giờ, chung) kèm `Thử lại` chạy lại ĐÚNG bước vừa lỗi; phản hồi sai hình dạng
@@ -6,12 +7,17 @@ import { isNotFoundError, PATIENT_TEXT } from './patient-exam-text';
 export function FailureBox({
   error,
   onRetry,
+  main,
 }: {
   error: unknown;
   onRetry: () => void;
+  // Lỗi của dữ liệu chính (chưa vẽ được gì của trang): lỗi hệ thống hay kết nối ra màn lỗi lớn
+  main?: boolean;
 }) {
-  if (!isNotFoundError(error))
-    return <ErrorState error={error} onRetry={onRetry} />;
+  if (!isNotFoundError(error)) {
+    const Fallback = main ? MainLoadError : ErrorState;
+    return <Fallback error={error} onRetry={onRetry} />;
+  }
   return (
     <p
       role="alert"

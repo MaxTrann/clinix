@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { EmptyState } from '../../../../shared/ui/empty-state';
+import {
+  isSystemFailure,
+  retryFailed,
+} from '../../../../shared/ui/error-variant';
 import { LoadingState } from '../../../../shared/ui/loading-state';
+import { PageLoadError } from '../../../../shared/ui/page-load-error';
 import { FailureBox } from './failure-box';
 import { monthTitle, totalCases } from './patient-exam-format';
 import { noneInYear, PATIENT_TEXT } from './patient-exam-text';
@@ -69,12 +74,19 @@ export function ExamRecordsPage() {
   }
 
   const { counts, people, month, year } = browser;
+  // Danh sách ca hỏng vì hệ thống mà ngăn chi tiết cũng chưa có ca nào để hiện: một màn lỗi lớn thay cả hai cột. Ngăn đang có nội dung thì giữ, lỗi báo ở cột danh sách
+  const listFailure =
+    browser.list.status === 'error' &&
+    isSystemFailure(browser.list.error) &&
+    !(browser.detail.status === 'ready' && browser.detail.data !== null)
+      ? browser.list
+      : null;
   let body;
   if (people === null) {
     // Chưa tải xong lần nào: chưa biết có bao nhiêu người khám để vẽ bộ lọc
     body =
       counts.status === 'error' ? (
-        <FailureBox error={counts.error} onRetry={browser.retryCounts} />
+        <FailureBox main error={counts.error} onRetry={browser.retryCounts} />
       ) : (
         <LoadingState message={PATIENT_TEXT.loading} />
       );
@@ -104,24 +116,40 @@ export function ExamRecordsPage() {
         {yearEmpty && !browser.openingCase && (
           <EmptyState message={noneInYear(year)} />
         )}
-        {counts.status === 'ready' && month !== null && (
-          <div className="mt-5 grid items-start gap-[15px] xl:grid-cols-[340px_minmax(0,1fr)]">
-            <div className="min-w-0">
-              <ListColumn
-                browser={browser}
-                year={year}
-                month={month}
-                onSelect={selectCase}
+        {counts.status === 'ready' &&
+          month !== null &&
+          listFailure !== null && (
+            <PageLoadError
+              error={listFailure.error}
+              onRetry={() => {
+                browser.retryList();
+                retryFailed({
+                  state: browser.detail,
+                  retry: browser.retryDetail,
+                });
+              }}
+            />
+          )}
+        {counts.status === 'ready' &&
+          month !== null &&
+          listFailure === null && (
+            <div className="mt-5 grid items-start gap-[15px] xl:grid-cols-[340px_minmax(0,1fr)]">
+              <div className="min-w-0">
+                <ListColumn
+                  browser={browser}
+                  year={year}
+                  month={month}
+                  onSelect={selectCase}
+                />
+              </div>
+              <RecordPane
+                caseCode={selectedCase}
+                detail={browser.detail}
+                onRetry={browser.retryDetail}
+                paneRef={paneRef}
               />
             </div>
-            <RecordPane
-              caseCode={selectedCase}
-              detail={browser.detail}
-              onRetry={browser.retryDetail}
-              paneRef={paneRef}
-            />
-          </div>
-        )}
+          )}
       </>
     );
   }

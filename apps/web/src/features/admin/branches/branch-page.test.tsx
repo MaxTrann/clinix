@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { AdminMeProvider } from '../admin-me-context';
 import { BranchPage } from './branch-page';
 import type { Branch, BranchSchedule } from './branch-types';
@@ -31,10 +32,13 @@ function branch(overrides: Partial<Branch> = {}): Branch {
 }
 
 function renderPage() {
+  // Màn lỗi lớn có liên kết về trang đầu nên cần bộ định tuyến (app thật luôn có)
   return render(
-    <AdminMeProvider value={{ phamVi: 'ToanHeThong' }}>
-      <BranchPage />
-    </AdminMeProvider>,
+    <MemoryRouter>
+      <AdminMeProvider value={{ phamVi: 'ToanHeThong' }}>
+        <BranchPage />
+      </AdminMeProvider>
+    </MemoryRouter>,
   );
 }
 

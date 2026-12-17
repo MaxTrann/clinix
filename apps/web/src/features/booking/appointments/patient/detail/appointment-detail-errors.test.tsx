@@ -1,10 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  GENERIC_ERROR_MESSAGE,
-  NETWORK_ERROR_MESSAGE,
-  TIMEOUT_ERROR_MESSAGE,
-} from '../../../../../shared/api/error-message';
+import { GENERIC_ERROR_MESSAGE } from '../../../../../shared/api/error-message';
 import {
   DETAIL_API_PATH,
   cleanUpDetailPage,
@@ -22,6 +18,12 @@ import {
 import { jsonResponse } from '../../../testing/fake-appointment-list-api';
 import { DETAIL_TEXT } from './detail-messages';
 import { LIST_TEXT } from '../list-messages';
+import { findPageError, getPageError } from '../../../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+  TimeoutError,
+} from '../../../../../shared/api/errors';
 
 // booking F2: lỗi tải trang chi tiết, chọn câu theo `maLoi` (không theo mã HTTP; PLAN 5.13, 5.14). Mã LCT là [đề xuất] (PLAN booking mục 7.33). Dữ liệu giả.
 afterEach(cleanUpDetailPage);
@@ -29,7 +31,6 @@ afterEach(cleanUpDetailPage);
 const apiError = (status: number, maLoi: string, extra: object = {}) =>
   jsonResponse({ maLoi, thongBao: 'Lỗi giả của test', ...extra }, status);
 const retryButton = () => screen.queryByRole('button', { name: 'Thử lại' });
-const alertText = () => screen.getByRole('alert').textContent;
 const h1 = () =>
   screen.getByRole('heading', { level: 1, name: DETAIL_TEXT.title });
 
@@ -112,19 +113,20 @@ describe('lỗi khác theo maLoi', () => {
   });
 
   it.each([
+    // Cột giữa: chữ là câu của hộp nhỏ (lỗi nghiệp vụ, phía client); đối tượng lỗi là màn lỗi lớn của loại đó (lỗi hệ thống, kết nối)
     [
       'mạng',
-      NETWORK_ERROR_MESSAGE,
+      new NetworkError(),
       () => Promise.reject(new TypeError('Failed to fetch')),
     ],
     [
       'HTML 502 (nginx)',
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(502),
       () => new Response('<html>502 Bad Gateway</html>', { status: 502 }),
     ],
     [
       'thân rỗng 500',
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(500),
       () => new Response('', { status: 500 }),
     ],
     [
@@ -139,22 +141,26 @@ describe('lỗi khác theo maLoi', () => {
     ],
     [
       'maLoi lạ cùng HTTP 500',
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(500),
       () => apiError(500, 'MA_LA'),
     ],
     [
       'LOI_HE_THONG 500',
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(500),
       () => apiError(500, 'LOI_HE_THONG'),
     ],
   ] as const)(
     'LCT-06 %s ⇒ câu chung hoặc câu mạng kèm `Thử lại`, và `Thử lại` gọi lại đúng MỘT GET rồi hiện trang',
-    async (_name, message, response) => {
+    async (_name, expected, response) => {
       const { api } = renderDetailPage({
         before: (fake) => fake.failNext('detail', response),
       });
 
-      expect(await screen.findByText(message)).toBeInTheDocument();
+      if (typeof expected === 'string') {
+        expect(await screen.findByText(expected)).toBeInTheDocument();
+      } else {
+        await findPageError(expected);
+      }
       // maLoi lạ cùng 404 KHÔNG được coi là "không tìm thấy" (chọn theo maLoi, không theo mã HTTP)
       expect(screen.queryByText(DETAIL_TEXT.notFound)).toBeNull();
       expect(api.callsTo('GET', DETAIL_API_PATH)).toHaveLength(1);
@@ -183,7 +189,7 @@ describe('lỗi khác theo maLoi', () => {
     });
     await advanceClock(15_000);
 
-    expect(alertText()).toContain(TIMEOUT_ERROR_MESSAGE);
+    getPageError(new TimeoutError());
     expect(retryButton()).toBeInTheDocument();
   });
 
@@ -196,7 +202,7 @@ describe('lỗi khác theo maLoi', () => {
       },
     });
 
-    expect(await screen.findByText(GENERIC_ERROR_MESSAGE)).toBeInTheDocument();
+    await findPageError(new UnexpectedResponseError(200));
     expect(retryButton()).toBeInTheDocument();
     expect(h1()).toBeInTheDocument();
   });

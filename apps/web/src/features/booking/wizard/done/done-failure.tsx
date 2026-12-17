@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { PATIENT_APPOINTMENTS_PATH } from '../../../../shared/routes/booking-paths';
 import { ErrorState } from '../../../../shared/ui/error-state';
+import { MainLoadError } from '../../../../shared/ui/page-load-error';
 import { classifyDetailError } from '../../appointments/common/error-kinds';
 import { ListAlert } from '../../appointments/common/list-failure';
 import { DONE_TEXT } from './done-messages';
@@ -11,9 +12,12 @@ import { DONE_TEXT } from './done-messages';
 export function DoneFailure({
   error,
   onRetry,
+  reload,
 }: {
   error: unknown;
   onRetry: () => void;
+  // Tải lại sau khi đã có dữ liệu (lúc hết giờ giữ chỗ): giữ hộp nhỏ
+  reload?: boolean;
 }) {
   switch (classifyDetailError(error)) {
     case 'notFound':
@@ -32,7 +36,9 @@ export function DoneFailure({
       return <ListAlert message={DONE_TEXT.sessionExpired} />;
     case 'forbidden':
       return <ListAlert message={DONE_TEXT.forbidden} />;
-    default:
-      return <ErrorState error={error} onRetry={onRetry} />;
+    default: {
+      const Fallback = reload ? ErrorState : MainLoadError;
+      return <Fallback error={error} onRetry={onRetry} />;
+    }
   }
 }

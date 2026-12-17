@@ -36,7 +36,7 @@ import { OverviewHeading } from '../common/overview-heading';
 import { RECEPTION_SCHEDULE_PATH } from '../common/overview-paths';
 import { RemoteBlock } from '../common/remote-block';
 import { formatCount, formatVnDate, formatVnTime } from '../format';
-import { AppointmentsCard } from './appointments-card';
+import { AppointmentsCard, CheckInNoticeLine } from './appointments-card';
 import { receptionNoteText } from './overview-text';
 import { useCheckIn } from './use-check-in';
 import { useShown } from './use-shown';
@@ -89,11 +89,6 @@ export function ReceptionOverviewPage() {
 
   const { sending, notice, checkIn, clearNotice } = useCheckIn(reloadAll);
   const noticeRef = useRef<HTMLParagraphElement>(null);
-  // Nút vừa bấm biến mất theo dòng đã tiếp đón: đưa tiêu điểm tới câu báo kết quả
-  useEffect(() => {
-    if (notice !== null) noticeRef.current?.focus();
-  }, [notice]);
-
   const [collecting, setCollecting] = useState<ReceptionRow | null>(null);
   const openerRef = useRef<HTMLButtonElement>(null);
   const activeTabRef = useRef<HTMLButtonElement>(null);
@@ -125,6 +120,11 @@ export function ReceptionOverviewPage() {
         ? state
         : ({ status: 'loading' } as const);
   const failure = pageFailureOf([dashboard.state, tableState]);
+  const failed = failure !== null;
+  // Nút vừa bấm biến mất theo dòng đã tiếp đón: đưa tiêu điểm tới câu báo kết quả (chạy lại khi câu báo chuyển ra ngoài thẻ bảng vì màn lỗi)
+  useEffect(() => {
+    if (notice !== null) noticeRef.current?.focus();
+  }, [notice, failed]);
 
   return (
     <div className="flex flex-col gap-5">
@@ -148,7 +148,17 @@ export function ReceptionOverviewPage() {
       />
 
       {failure ? (
-        <PageLoadError error={failure.error} onRetry={reloadAll} />
+        <>
+          {/* Câu báo của lần tiếp đón vừa xong vẫn phải thấy: màn lỗi chỉ thay phần dữ liệu, không thì người dùng tưởng việc vừa làm bị hỏng */}
+          {notice !== null && (
+            <CheckInNoticeLine
+              notice={notice}
+              noticeRef={noticeRef}
+              className="rounded-xl border"
+            />
+          )}
+          <PageLoadError error={failure.error} onRetry={reloadAll} />
+        </>
       ) : (
         <>
           <RemoteBlock

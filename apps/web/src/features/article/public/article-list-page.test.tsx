@@ -5,7 +5,6 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { errorMessageFor } from '../../../shared/api/error-message';
 import {
   ApiError,
   NetworkError,
@@ -22,6 +21,7 @@ import {
   type FakeArticleApi,
 } from '../testing/fake-article-api';
 import { renderPublicPages } from '../testing/render-public-pages';
+import { findPageError } from '../../../test/page-error';
 
 // article F2, ABG-02 (thẻ bài, ngày giờ Việt Nam, tối đa 3 thẻ, khung dự phòng, phân trang, tải, lỗi, mất mạng, không gửi chiNhanhId), ABG-04 (A1), ABG-09 (tiêu đề tab và mô tả của danh sách)
 // và ABG-12 (đổi chi nhánh không gọi lại). Bản giả `createFakeArticleApi` làm đúng hợp đồng B2; dữ liệu giả.
@@ -229,11 +229,11 @@ describe('danh sách công khai: lỗi và mất mạng (ABG-02)', () => {
       api.failNext('listPublic', error);
       renderPublicPages({ api });
 
-      const alert = await screen.findByRole('alert');
-      expect(alert).toHaveTextContent(errorMessageFor(error));
-      expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+      await findPageError(error);
+      // Tiêu đề cấp 2 duy nhất là của màn lỗi: không thẻ bài nào được vẽ
+      expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
 
-      fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
       await waitForCards();
       expect(screen.queryByRole('alert')).toBeNull();
       expect(cards()).toHaveLength(2);

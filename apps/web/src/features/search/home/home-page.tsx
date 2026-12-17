@@ -4,7 +4,9 @@ import { Link, useSearchParams } from 'react-router';
 import { useSelectedBranch } from '../../../shared/branch-selection';
 import { EmptyState } from '../../../shared/ui/empty-state';
 import { ErrorState } from '../../../shared/ui/error-state';
+import { pageFailureOf } from '../../../shared/ui/error-variant';
 import { LoadingState } from '../../../shared/ui/loading-state';
+import { PageLoadError } from '../../../shared/ui/page-load-error';
 import {
   getDoctors,
   getOverview,
@@ -76,6 +78,21 @@ export function HomePage({ handbookSlot }: { handbookSlot?: ReactNode } = {}) {
     [branchId, sort],
   );
 
+  // Cả bốn nguồn đều hỏng vì hệ thống hay kết nối ⇒ gộp thành MỘT màn lỗi lớn (chốt 16/12/2026); còn một nguồn đọc được thì mỗi khối tự báo như cũ
+  const failure = pageFailureOf([
+    overview.state,
+    groups.state,
+    specialties.state,
+    doctors.state,
+  ]);
+  // Khối cẩm nang được gắn lại sau khi thử lại nên tự tải lại
+  const retryAll = () => {
+    overview.retry();
+    groups.retry();
+    specialties.retry();
+    doctors.retry();
+  };
+
   // Chip gợi ý của hero lấy từ nhóm dịch vụ đã tải cho khối "Chọn dịch vụ khám"; chưa tải, lỗi hoặc rỗng ⇒ không có chip nhóm.
   const heroGroups =
     groups.state.status === 'ready' ? groups.state.data.items : [];
@@ -113,7 +130,12 @@ export function HomePage({ handbookSlot }: { handbookSlot?: ReactNode } = {}) {
             </p>
             <GlobalSearch />
             <HeroSuggestions groups={heroGroups} />
-            <div className="mt-10" aria-label="Số liệu phòng khám">
+            {/* Màn lỗi lớn đã báo một lần: không lặp hộp lỗi số liệu ở đầu trang */}
+            <div
+              className="mt-10"
+              aria-label="Số liệu phòng khám"
+              hidden={failure !== null}
+            >
               {overview.state.status === 'loading' && (
                 <p role="status">Đang tải số liệu...</p>
               )}
@@ -145,158 +167,179 @@ export function HomePage({ handbookSlot }: { handbookSlot?: ReactNode } = {}) {
         </div>
       </section>
 
-      <section aria-labelledby="home-services" className={`${container} py-14`}>
-        <HomeHeading
-          id="home-services"
-          title="Chọn dịch vụ khám"
-          description="Bắt đầu từ nhóm dịch vụ phù hợp với nhu cầu của bạn"
-          to={BOOKING_PATH}
-        />
-        <div className="mt-8">
-          {groups.state.status === 'loading' && <LoadingState />}
-          {groups.state.status === 'error' && (
-            <ErrorState error={groups.state.error} onRetry={groups.retry} />
-          )}
-          {groups.state.status === 'ready' &&
-            (groups.state.data.items.length ? (
-              // `grid-cols-1`: cột là `minmax(0,1fr)` nên mô tả dài không khoảng trắng không kéo cả lưới phình ra dưới 768 px
-              <ul className="grid grid-cols-1 gap-5 md:grid-cols-3">
-                {groups.state.data.items.map((item, index) => (
-                  <HomeServiceCard
-                    key={item.nhomDichVuId}
-                    item={item}
-                    index={index}
-                  />
-                ))}
-              </ul>
-            ) : (
-              <EmptyState message="Chưa có nhóm dịch vụ nào." />
-            ))}
-        </div>
-      </section>
-
-      <section aria-labelledby="home-specialties" className="bg-gray-50 py-14">
+      {failure !== null ? (
+        // Cả bốn nguồn đều hỏng: một màn lỗi lớn thay các khối dữ liệu; đầu trang (tìm kiếm) và khối quy trình tĩnh giữ nguyên
         <div className={container}>
-          <HomeHeading
-            id="home-specialties"
-            title="Chuyên khoa"
-            description="Tìm bác sĩ theo lĩnh vực bạn cần thăm khám"
-            to="/chuyen-khoa"
-          />
-          <div className="mt-8">
-            {specialties.state.status === 'loading' && <LoadingState />}
-            {specialties.state.status === 'error' && (
-              <ErrorState
-                error={specialties.state.error}
-                onRetry={specialties.retry}
-              />
-            )}
-            {specialties.state.status === 'ready' &&
-              (specialties.state.data.items.length ? (
-                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                  {specialties.state.data.items
-                    .slice(0, HOME_PREVIEW_SIZE)
-                    .map((item) => (
-                      <SpecialtyCard key={item.chuyenKhoaId} item={item} />
+          <PageLoadError error={failure.error} onRetry={retryAll} />
+        </div>
+      ) : (
+        <>
+          <section
+            aria-labelledby="home-services"
+            className={`${container} py-14`}
+          >
+            <HomeHeading
+              id="home-services"
+              title="Chọn dịch vụ khám"
+              description="Bắt đầu từ nhóm dịch vụ phù hợp với nhu cầu của bạn"
+              to={BOOKING_PATH}
+            />
+            <div className="mt-8">
+              {groups.state.status === 'loading' && <LoadingState />}
+              {groups.state.status === 'error' && (
+                <ErrorState error={groups.state.error} onRetry={groups.retry} />
+              )}
+              {groups.state.status === 'ready' &&
+                (groups.state.data.items.length ? (
+                  // `grid-cols-1`: cột là `minmax(0,1fr)` nên mô tả dài không khoảng trắng không kéo cả lưới phình ra dưới 768 px
+                  <ul className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                    {groups.state.data.items.map((item, index) => (
+                      <HomeServiceCard
+                        key={item.nhomDichVuId}
+                        item={item}
+                        index={index}
+                      />
                     ))}
-                </ul>
-              ) : (
-                <EmptyState message="Không tìm thấy chuyên khoa phù hợp." />
-              ))}
-          </div>
-        </div>
-      </section>
+                  </ul>
+                ) : (
+                  <EmptyState message="Chưa có nhóm dịch vụ nào." />
+                ))}
+            </div>
+          </section>
 
-      <section aria-labelledby="home-doctors" className={`${container} py-14`}>
-        <HomeHeading
-          id="home-doctors"
-          title="Đội ngũ bác sĩ"
-          description="Chọn bác sĩ theo kinh nghiệm hoặc đánh giá của bệnh nhân"
-          to={DOCTOR_TEAM_PATH}
-          linkLabel="Xem tất cả bác sĩ"
-        />
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div
-            role="group"
-            aria-label="Sắp xếp bác sĩ"
-            className="mt-8 flex gap-2"
+          <section
+            aria-labelledby="home-specialties"
+            className="bg-gray-50 py-14"
           >
-            {(
-              [
-                ['kinhNghiem', 'Nhiều kinh nghiệm'],
-                ['danhGiaCao', 'Được yêu thích'],
-              ] as const
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={sort === value}
-                onClick={() => setSort(value)}
-                className={`h-10 rounded-full border px-4 text-sm font-medium ${sort === value ? 'border-brand-strong bg-brand-strong text-white' : 'border-gray-300 bg-white text-gray-700'}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div
-            role="group"
-            aria-label="Cuộn danh sách bác sĩ"
-            className="mt-8 flex gap-2"
-          >
-            <button
-              type="button"
-              aria-label="Bác sĩ trước"
-              onClick={() =>
-                carousel.current?.scrollBy({
-                  left: -carousel.current.clientWidth,
-                  behavior: 'smooth',
-                })
-              }
-              className="flex size-10 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700"
-            >
-              <ChevronLeft className="size-4" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              aria-label="Bác sĩ tiếp"
-              onClick={() =>
-                carousel.current?.scrollBy({
-                  left: carousel.current.clientWidth,
-                  behavior: 'smooth',
-                })
-              }
-              className="flex size-10 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700"
-            >
-              <ChevronRight className="size-4" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-        <div className="mt-5">
-          {doctors.state.status === 'loading' && <LoadingState />}
-          {doctors.state.status === 'error' && (
-            <ErrorState error={doctors.state.error} onRetry={doctors.retry} />
-          )}
-          {doctors.state.status === 'ready' &&
-            (doctors.state.data.items.length ? (
-              // Figma 257:407: 4 thẻ trong một hàng; calc trừ đúng 3 khoảng gap-4 trước khi chia chiều rộng.
-              <ul
-                ref={carousel}
-                aria-label="Bác sĩ nổi bật"
-                tabIndex={0}
-                className="grid grid-flow-col auto-cols-[100%] gap-4 overflow-x-auto pb-3 sm:auto-cols-[calc((100%_-_1rem)/2)] lg:auto-cols-[calc((100%_-_3rem)/4)]"
-              >
-                {doctors.state.data.items
-                  .slice(0, HOME_PREVIEW_SIZE)
-                  .map((doctor) => (
-                    <HomeDoctorCard key={doctor.bacSiId} doctor={doctor} />
+            <div className={container}>
+              <HomeHeading
+                id="home-specialties"
+                title="Chuyên khoa"
+                description="Tìm bác sĩ theo lĩnh vực bạn cần thăm khám"
+                to="/chuyen-khoa"
+              />
+              <div className="mt-8">
+                {specialties.state.status === 'loading' && <LoadingState />}
+                {specialties.state.status === 'error' && (
+                  <ErrorState
+                    error={specialties.state.error}
+                    onRetry={specialties.retry}
+                  />
+                )}
+                {specialties.state.status === 'ready' &&
+                  (specialties.state.data.items.length ? (
+                    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                      {specialties.state.data.items
+                        .slice(0, HOME_PREVIEW_SIZE)
+                        .map((item) => (
+                          <SpecialtyCard key={item.chuyenKhoaId} item={item} />
+                        ))}
+                    </ul>
+                  ) : (
+                    <EmptyState message="Không tìm thấy chuyên khoa phù hợp." />
                   ))}
-              </ul>
-            ) : (
-              <EmptyState message="Không tìm thấy bác sĩ phù hợp." />
-            ))}
-        </div>
-      </section>
-      {handbookSlot}
+              </div>
+            </div>
+          </section>
+
+          <section
+            aria-labelledby="home-doctors"
+            className={`${container} py-14`}
+          >
+            <HomeHeading
+              id="home-doctors"
+              title="Đội ngũ bác sĩ"
+              description="Chọn bác sĩ theo kinh nghiệm hoặc đánh giá của bệnh nhân"
+              to={DOCTOR_TEAM_PATH}
+              linkLabel="Xem tất cả bác sĩ"
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div
+                role="group"
+                aria-label="Sắp xếp bác sĩ"
+                className="mt-8 flex gap-2"
+              >
+                {(
+                  [
+                    ['kinhNghiem', 'Nhiều kinh nghiệm'],
+                    ['danhGiaCao', 'Được yêu thích'],
+                  ] as const
+                ).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={sort === value}
+                    onClick={() => setSort(value)}
+                    className={`h-10 rounded-full border px-4 text-sm font-medium ${sort === value ? 'border-brand-strong bg-brand-strong text-white' : 'border-gray-300 bg-white text-gray-700'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div
+                role="group"
+                aria-label="Cuộn danh sách bác sĩ"
+                className="mt-8 flex gap-2"
+              >
+                <button
+                  type="button"
+                  aria-label="Bác sĩ trước"
+                  onClick={() =>
+                    carousel.current?.scrollBy({
+                      left: -carousel.current.clientWidth,
+                      behavior: 'smooth',
+                    })
+                  }
+                  className="flex size-10 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700"
+                >
+                  <ChevronLeft className="size-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Bác sĩ tiếp"
+                  onClick={() =>
+                    carousel.current?.scrollBy({
+                      left: carousel.current.clientWidth,
+                      behavior: 'smooth',
+                    })
+                  }
+                  className="flex size-10 items-center justify-center rounded-full border border-gray-300 bg-white text-gray-700"
+                >
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <div className="mt-5">
+              {doctors.state.status === 'loading' && <LoadingState />}
+              {doctors.state.status === 'error' && (
+                <ErrorState
+                  error={doctors.state.error}
+                  onRetry={doctors.retry}
+                />
+              )}
+              {doctors.state.status === 'ready' &&
+                (doctors.state.data.items.length ? (
+                  // Figma 257:407: 4 thẻ trong một hàng; calc trừ đúng 3 khoảng gap-4 trước khi chia chiều rộng.
+                  <ul
+                    ref={carousel}
+                    aria-label="Bác sĩ nổi bật"
+                    tabIndex={0}
+                    className="grid grid-flow-col auto-cols-[100%] gap-4 overflow-x-auto pb-3 sm:auto-cols-[calc((100%_-_1rem)/2)] lg:auto-cols-[calc((100%_-_3rem)/4)]"
+                  >
+                    {doctors.state.data.items
+                      .slice(0, HOME_PREVIEW_SIZE)
+                      .map((doctor) => (
+                        <HomeDoctorCard key={doctor.bacSiId} doctor={doctor} />
+                      ))}
+                  </ul>
+                ) : (
+                  <EmptyState message="Không tìm thấy bác sĩ phù hợp." />
+                ))}
+            </div>
+          </section>
+          {handbookSlot}
+        </>
+      )}
       <HomeProcess />
     </main>
   );

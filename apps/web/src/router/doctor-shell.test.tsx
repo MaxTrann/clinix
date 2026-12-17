@@ -20,6 +20,7 @@ import { withEmptyLeaveHistory } from '../features/doctor/testing/fetch-routing'
 import { apiError, createFakeAuthApi } from '../test/fake-auth-api';
 import { fakeMatchMedia } from '../test/fake-match-media';
 import { createAppRoutes } from './routes';
+import { findPageError } from '../test/page-error';
 
 // doctor F1: khung Bác sĩ ghép vào router thật (WK-01…WK-07, PLAN doctor mục 7).
 const DOCTOR_MENU = [
@@ -253,8 +254,7 @@ describe('khung Bác sĩ', () => {
     onTestFinished(() => void pages?.pop());
     renderAt(`${ROLE_HOME_PATHS.BacSi}/hong`, routes);
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Đã có lỗi xảy ra');
+    const alert = await findPageError(new Error());
     expect(screen.queryByText(/chi tiết nội bộ/)).toBeNull();
     const aside = await shell();
     expect(screen.getByRole('main')).toContainElement(alert);

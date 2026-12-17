@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CirclePause, CirclePlay, Info, Pencil } from 'lucide-react';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { ApiError } from '../../../shared/api/errors';
 import { AdminConfirmationDialog } from '../components/admin-confirmation-dialog';
@@ -287,7 +287,7 @@ export function SpecialtyPage() {
         <LoadingState message="Đang tải danh sách chuyên khoa…" />
       )}
       {state.status === 'error' && (
-        <ErrorState error={state.error} onRetry={retry} />
+        <MainLoadError error={state.error} onRetry={retry} />
       )}
       {state.status === 'success' && (
         <AdminTable

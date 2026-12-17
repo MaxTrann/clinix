@@ -1,9 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  GENERIC_ERROR_MESSAGE,
-  NETWORK_ERROR_MESSAGE,
-} from '../../../../shared/api/error-message';
+import { GENERIC_ERROR_MESSAGE } from '../../../../shared/api/error-message';
 import { setApiAuthHooks } from '../../../../shared/api/auth-hooks';
 import {
   DEFAULT_DRAFT,
@@ -11,6 +8,11 @@ import {
   type ConfirmHarnessOptions,
 } from '../../testing/confirm-step-harness';
 import { WALLET_ENOUGH, makeCheckResult } from '../../testing/fake-booking-api';
+import { findPageError } from '../../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+} from '../../../../shared/api/errors';
 
 // booking F5: giao diện Bước 5 "Xác nhận" (Figma `451:2`) với API giả, phần ĐỌC và HIỂN THỊ. WZ-04, WZ-05 (nhãn nút), WZ-06, WZ-07 (lỗi `checks`), WZ-08 (phần Bước 5), WZ-14 (phần Bước 5) của
 // PLAN booking 7.15; XNS-01…XNS-09 là [đề xuất] (mục 7.40). Phần GỬI (`POST /booking/appointments`) ở `confirm-create.test.tsx` (XNA).
@@ -372,7 +374,7 @@ describe('booking F5 — tải và lỗi `checks` (XNS-05)', () => {
           throw new TypeError('fetch failed');
         }),
     });
-    expect(await screen.findByText(NETWORK_ERROR_MESSAGE)).toBeInTheDocument();
+    await findPageError(new NetworkError());
     expect(confirmButton()).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     await screen.findByRole('region', { name: 'Chi tiết lịch hẹn' });
@@ -381,17 +383,22 @@ describe('booking F5 — tải và lỗi `checks` (XNS-05)', () => {
   });
 
   it('XNS-05 502 HTML, 5xx và mã lạ ⇒ câu chung kèm `Thử lại`', async () => {
-    for (const respond of [
-      () => new Response('<html>Bad Gateway</html>', { status: 502 }),
-      () => failure(500, 'LOI_HE_THONG'),
-      () => failure(409, 'MA_LA'),
-    ]) {
+    // 5xx và phản hồi lạ là màn lỗi lớn; mã lạ cùng HTTP 409 giữ thẻ nhỏ
+    for (const [respond, big] of [
+      [() => new Response('<html>Bad Gateway</html>', { status: 502 }), true],
+      [() => failure(500, 'LOI_HE_THONG'), true],
+      [() => failure(409, 'MA_LA'), false],
+    ] as const) {
       const { unmount } = renderConfirmPanel({
         before: (fake) => fake.failCheckNext(() => respond()),
       });
-      expect(
-        await screen.findByText(GENERIC_ERROR_MESSAGE),
-      ).toBeInTheDocument();
+      if (big) {
+        await findPageError(new UnexpectedResponseError(500));
+      } else {
+        expect(
+          await screen.findByText(GENERIC_ERROR_MESSAGE),
+        ).toBeInTheDocument();
+      }
       expect(
         screen.getByRole('button', { name: 'Thử lại' }),
       ).toBeInTheDocument();
@@ -406,7 +413,7 @@ describe('booking F5 — tải và lỗi `checks` (XNS-05)', () => {
         fake.check = makeCheckResult({ soDuVi: undefined });
       },
     });
-    expect(await screen.findByText(GENERIC_ERROR_MESSAGE)).toBeInTheDocument();
+    await findPageError(new UnexpectedResponseError(200));
     expect(screen.queryByRole('region', { name: 'Chi phí' })).toBeNull();
     expect(confirmButton()).toBeDisabled();
   });

@@ -1,4 +1,5 @@
 import { ErrorState } from '../../../../shared/ui/error-state';
+import { MainLoadError } from '../../../../shared/ui/page-load-error';
 import { classifyDetailError } from './error-kinds';
 
 // Lỗi tải chi tiết một lịch hẹn của vận hành (booking F8 viết trong ngăn của Lễ tân, chuyển lên `common/` ở F10; từ F12b Lễ tân cũng là TRANG như Quản trị viên và hai trang dùng chung; chữ
@@ -14,6 +15,8 @@ export function DetailFailure(props: {
   error: unknown;
   onRetry: () => void;
   texts: DetailFailureTexts;
+  // Đã từng hiện lịch này rồi (tải lại sau thao tác hỏng): giữ hộp nhỏ, không thay trang bằng màn lỗi lớn
+  reload?: boolean;
 }) {
   const kind = classifyDetailError(props.error);
   const message =
@@ -25,7 +28,8 @@ export function DetailFailure(props: {
           ? props.texts.forbidden
           : null;
   if (message === null) {
-    return <ErrorState error={props.error} onRetry={props.onRetry} />;
+    const Fallback = props.reload ? ErrorState : MainLoadError;
+    return <Fallback error={props.error} onRetry={props.onRetry} />;
   }
   return (
     <p

@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../../shared/api/errors';
 import { useSelectedBranch } from '../../../shared/branch-selection';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { getBranchDetail } from '../api/search-service';
 import type { BranchDetail, WeekdayHours } from '../api/search-types';
@@ -79,7 +79,7 @@ export function BranchDetailPage() {
           </div>
         )}
         {state.status === 'error' && !notFound && (
-          <ErrorState error={state.error} onRetry={retry} />
+          <MainLoadError error={state.error} onRetry={retry} />
         )}
         {state.status === 'ready' && (
           <BranchDetailBody

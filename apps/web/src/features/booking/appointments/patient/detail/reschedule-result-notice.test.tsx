@@ -20,6 +20,8 @@ import {
   type RescheduleNotice,
 } from '../../common/reschedule-notice-state';
 import { DETAIL_TEXT } from './detail-messages';
+import { findPageError } from '../../../../../test/page-error';
+import { UnexpectedResponseError } from '../../../../../shared/api/errors';
 
 // reschedule F2: thông báo MỘT LẦN giữa các trang đổi lịch. Mã WDH-41 (`location.state` đọc nghiêm, đọc một lần, tải lại không hiện lại), WDH-42 (404 của chi tiết: lịch cũ sau khi đổi), WDH-43 (thông báo
 // "khung giờ không còn" ở trang chọn) [đề xuất]. Dữ liệu giả.
@@ -171,6 +173,24 @@ describe('thông báo ở chi tiết lịch (WDH-41, WDH-05)', () => {
     });
     expect(await screen.findByText(NEW_APPOINTMENT_CODE)).toBeInTheDocument();
     expect(screen.queryByText(TEXT.doneNotice)).toBeNull();
+  });
+
+  it('MLB-20 [đề xuất] đổi lịch xong mà tải chi tiết hỏng (500) ⇒ câu "Đã đổi lịch" vẫn thấy, phía dưới là màn lỗi lớn', async () => {
+    renderReschedule({
+      path: NEW_DETAIL_PATH,
+      state: noticeState('DaDoi'),
+      before: (api) =>
+        api.detail.failNext(
+          'detail',
+          () =>
+            new Response(
+              JSON.stringify({ maLoi: 'LOI_HE_THONG', thongBao: 'x' }),
+              { status: 500 },
+            ),
+        ),
+    });
+    await findPageError(new UnexpectedResponseError(500));
+    expect(screen.getByText(TEXT.doneNotice)).toBeVisible();
   });
 
   it('WDH-41 `DaGuiYeuCau` ⇒ thông báo MỘT lần và banner "Đang chờ duyệt" THƯỜNG TRỰC (còn sau khi thông báo đã xoá)', async () => {

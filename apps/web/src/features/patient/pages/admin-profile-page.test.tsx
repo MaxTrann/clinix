@@ -5,10 +5,6 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import {
-  GENERIC_ERROR_MESSAGE,
-  NETWORK_ERROR_MESSAGE,
-} from '../../../shared/api/error-message';
 import { getAuthState } from '../../auth/auth-store';
 import {
   SAMPLE_ADMIN,
@@ -25,6 +21,11 @@ import {
   rowLabels,
   rowValue,
 } from '../testing/reception-profile-harness';
+import { findPageError } from '../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+} from '../../../shared/api/errors';
 
 // patient F5 (TRACKING F5-E, F5-I): trang "Thông tin cá nhân" của Quản trị viên, chế độ xem, tải và lỗi tải. Mã ca AP-nn là [đề xuất];
 // mỗi ca ghi mã HS của PLAN mục 7.1. Chế độ sửa ở `admin-profile-edit.test.tsx`, mục menu và phân quyền ở `admin-profile-routing.test.tsx`.
@@ -291,28 +292,27 @@ describe('đang tải và lỗi tải (HS-17)', () => {
       () => {
         throw new TypeError('Failed to fetch');
       },
-      NETWORK_ERROR_MESSAGE,
+      new NetworkError(),
     ],
     [
       '500',
       () => json(500, { maLoi: 'LOI_HE_THONG', thongBao: 'CÂU CỦA API' }),
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(500),
     ],
     [
       'chiNhanh sai hình dạng',
       () => json(200, { ...SAMPLE_ADMIN_BRANCH, chiNhanh: 5 }),
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(200),
     ],
   ])(
     'AP-21 HS-17 lỗi tải (%s) ⇒ câu lỗi + "Thử lại" ⇒ GET lần hai ⇒ dữ liệu; h1 và khối đổi mật khẩu vẫn có',
-    async (_label, failure, message) => {
+    async (_label, failure, error) => {
       const { profile } = await renderAdminProfilePage({
         withLayout: false,
         before: ({ profile }) => profile.failNext('GET', failure),
       });
 
-      const alert = await screen.findByRole('alert');
-      expect(alert).toHaveTextContent(message);
+      await findPageError(error);
       expect(
         screen.getByRole('heading', { level: 1, name: 'Thông tin cá nhân' }),
       ).toBeInTheDocument();
@@ -321,7 +321,7 @@ describe('đang tải và lỗi tải (HS-17)', () => {
       ).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Chỉnh sửa' })).toBeNull();
 
-      fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
       await ready();
       expect(rowValue('Họ và tên')).toBe('Admin CLINIX');
       expect(profile.count('GET')).toBe(2);

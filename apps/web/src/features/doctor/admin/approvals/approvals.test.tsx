@@ -26,6 +26,8 @@ import {
   ADMIN_LEAVE_APPROVALS_SEGMENT,
 } from './approvals-paths';
 import { createAdminApprovalsRoutes } from './approvals-routes';
+import { findPageError } from '../../../../test/page-error';
+import { UnexpectedResponseError } from '../../../../shared/api/errors';
 
 // Dự án không dùng `@testing-library/user-event`: bộ giả nhỏ dưới đây đủ cho các thao tác của F8 (bấm, gõ nối thêm, xoá, phím Esc).
 const userEvent = {
@@ -485,10 +487,9 @@ describe('trang Duyệt yêu cầu - nghỉ phép (F8)', () => {
     listResponse = () =>
       jsonResponse({ maLoi: 'LOI_HE_THONG', thongBao: 'x' }, 500);
     await renderPage();
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Đã có lỗi xảy ra');
+    await findPageError(new UnexpectedResponseError(500));
     listResponse = () => page();
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(await screen.findByRole('table')).toBeVisible();
   });
 

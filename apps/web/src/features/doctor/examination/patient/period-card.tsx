@@ -39,7 +39,8 @@ export function PeriodCard({
           {counts.status === 'loading' ? (
             <LoadingState message={PATIENT_TEXT.loading} />
           ) : (
-            <FailureBox error={counts.error} onRetry={onRetry} />
+            // Không có lưới tháng thì cũng không có danh sách ca: coi là dữ liệu chính (thanh năm ở trên vẫn dùng được)
+            <FailureBox main error={counts.error} onRetry={onRetry} />
           )}
         </div>
       )}

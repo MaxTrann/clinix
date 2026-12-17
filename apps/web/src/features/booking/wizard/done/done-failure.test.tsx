@@ -1,10 +1,6 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import {
-  GENERIC_ERROR_MESSAGE,
-  NETWORK_ERROR_MESSAGE,
-} from '../../../../shared/api/error-message';
-import {
   PATIENT_APPOINTMENTS_PATH,
   bookingDonePath,
 } from '../../../../shared/routes/booking-paths';
@@ -21,6 +17,11 @@ import {
 } from '../../testing/fake-appointment-detail-api';
 import { jsonResponse } from '../../testing/fake-appointment-list-api';
 import { DONE_TEXT } from './done-messages';
+import { findPageError } from '../../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+} from '../../../../shared/api/errors';
 
 // booking F7: tải và lỗi của Bước 6, chọn câu theo `maLoi` (không theo mã HTTP; PLAN 5.13, 5.14). HTE-01…HTE-05 là [đề xuất] (PLAN booking mục 7.42); WZ-11. Dữ liệu giả.
 afterEach(cleanUpDonePage);
@@ -128,7 +129,7 @@ describe('HTE tải và lỗi', () => {
         ),
     });
 
-    expect(await screen.findByText(NETWORK_ERROR_MESSAGE)).toBeInTheDocument();
+    await findPageError(new NetworkError());
     await flush();
     expect(api.callsTo('GET', DONE_API_PATH)).toHaveLength(1);
     expect(success()).toBeNull();
@@ -153,7 +154,7 @@ describe('HTE tải và lỗi', () => {
       },
     });
 
-    expect(await screen.findByText(GENERIC_ERROR_MESSAGE)).toBeInTheDocument();
+    await findPageError(new UnexpectedResponseError(200));
     expect(retryButton()).toBeInTheDocument();
     expect(success()).toBeNull();
     expect(screen.queryByRole('region', { name: 'Chi phí' })).toBeNull();
@@ -164,7 +165,7 @@ describe('HTE tải và lỗi', () => {
         api.detail = makeDetail({ giaSnapshot: '300000,00' });
       },
     });
-    expect(await screen.findByText(GENERIC_ERROR_MESSAGE)).toBeInTheDocument();
+    await findPageError(new UnexpectedResponseError(200));
     expect(success()).toBeNull();
   });
 });

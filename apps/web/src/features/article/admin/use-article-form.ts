@@ -30,7 +30,7 @@ export interface FormNotice {
 }
 
 // Sau khi TẠO bài, trang chuyển sang `/admin/bai-viet/:id` kèm `state` này để hiện thông báo thành công ở trang mới
-const justCreated = (state: unknown) =>
+export const justCreated = (state: unknown) =>
   typeof state === 'object' &&
   state !== null &&
   (state as { created?: unknown }).created === true;

@@ -11,7 +11,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../../shared/api/errors';
 import { PhotoOrInitials } from '../../../shared/avatar/photo-or-initials';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { DoctorMessageAction } from './doctor-message-action';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { getClinicInfo, getDoctorDetail } from '../api/search-service';
@@ -345,7 +345,7 @@ export function DoctorDetailPage() {
           </div>
         )}
         {state.status === 'error' && !notFound && (
-          <ErrorState error={state.error} onRetry={retry} />
+          <MainLoadError error={state.error} onRetry={retry} />
         )}
         {state.status === 'ready' && (
           <DoctorDetailContent doctor={state.data} />

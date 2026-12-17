@@ -12,7 +12,8 @@ import { ApiError } from '../../../shared/api/errors';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { formatVnd } from '../../../shared/money/format-vnd';
 import { formatDate, todayVn } from '../../../shared/schedule/week';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { retryFailed } from '../../../shared/ui/error-variant';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { OfflineBanner } from '../../../shared/ui/offline-banner';
 import { AdminForbiddenPage, useAdminScope } from '../../admin';
@@ -108,6 +109,8 @@ export function AdminOverviewPage() {
   const reload = () => {
     dashboard.retry();
     chartData.retry();
+    // Danh sách chi nhánh của ô lọc đã lỗi thì tải lại cùng
+    retryFailed(branches);
   };
 
   const windowLabel = `${CHART_WINDOW_DAYS} ngày gần nhất${
@@ -179,7 +182,7 @@ export function AdminOverviewPage() {
             </button>
           </div>
         ) : (
-          <ErrorState error={state.error} onRetry={reload} />
+          <MainLoadError error={state.error} onRetry={reload} />
         ))}
       {state.status === 'ready' && (
         <OverviewContent

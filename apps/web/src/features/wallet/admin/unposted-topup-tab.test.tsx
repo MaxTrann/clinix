@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 import { cleanUpFakeAdminWithdrawalApi } from '../testing/fake-admin-withdrawal-api';
 import {
@@ -14,6 +15,11 @@ import {
   UNPOSTED_PATH,
 } from '../testing/fake-unposted-topup-api';
 import { UnpostedTopupTab } from './unposted-topup-tab';
+import { findPageError } from '../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+} from '../../../shared/api/errors';
 
 // payment F9: tab "Nạp ví chưa cộng" với API giả (WQL-06, WQL-08, WQL-09). Hình theo Figma `551:2`. Dữ liệu giả.
 afterEach(cleanUpFakeAdminWithdrawalApi);
@@ -57,7 +63,7 @@ describe('tab Nạp ví chưa cộng (payment F9)', () => {
         ],
       },
     });
-    render(<UnpostedTopupTab />);
+    render(<UnpostedTopupTab />, { wrapper: MemoryRouter });
     const rows = within(await table()).getAllByRole('row');
     expect(rows).toHaveLength(3);
     const first = within(rows[1]!);
@@ -84,7 +90,7 @@ describe('tab Nạp ví chưa cộng (payment F9)', () => {
     api.handlers.credit = () => ({
       hold: new Promise((resolve) => (release = resolve)),
     });
-    render(<UnpostedTopupTab />);
+    render(<UnpostedTopupTab />, { wrapper: MemoryRouter });
     const dialog = await openCredit();
     expect(within(dialog).getByText('500.000đ')).toBeVisible();
     expect(within(dialog).getByText(/sẽ được cộng 500\.000đ/)).toBeVisible();
@@ -120,7 +126,7 @@ describe('tab Nạp ví chưa cộng (payment F9)', () => {
   it('WQL-06 Cộng ví trả 409 GIAO_DICH_NAP_DA_DOI_SOAT ⇒ câu riêng, đóng ngăn, tải lại; KHÔNG theo thongBao của máy chủ', async () => {
     const api = installFakeUnpostedTopupApi();
     api.handlers.credit = () => adminError(409, 'GIAO_DICH_NAP_DA_DOI_SOAT');
-    render(<UnpostedTopupTab />);
+    render(<UnpostedTopupTab />, { wrapper: MemoryRouter });
     const dialog = await openCredit();
     fireEvent.click(
       within(dialog).getByRole('button', { name: 'Xác nhận cộng ví' }),
@@ -136,7 +142,7 @@ describe('tab Nạp ví chưa cộng (payment F9)', () => {
   it('WQL-06 404 hay mất mạng khi gửi ⇒ đóng ngăn, tải lại, KHÔNG tự gửi lại; lỗi lạ ⇒ giữ ngăn để thử lại', async () => {
     const api = installFakeUnpostedTopupApi();
     api.handlers.credit = () => ({ network: true });
-    render(<UnpostedTopupTab />);
+    render(<UnpostedTopupTab />, { wrapper: MemoryRouter });
     fireEvent.click(
       within(await openCredit()).getByRole('button', {
         name: 'Xác nhận cộng ví',
@@ -172,7 +178,7 @@ describe('tab Nạp ví chưa cộng (payment F9)', () => {
 
   it('WQL-06 Không thể xử lý: lý do BẮT BUỘC (10 đến 255 sau khi cắt khoảng trắng) ⇒ lỗi dưới ô, không gửi; đúng thì gửi lyDo đã cắt, giữ dòng ở bảng', async () => {
     const api = installFakeUnpostedTopupApi();
-    render(<UnpostedTopupTab />);
+    render(<UnpostedTopupTab />, { wrapper: MemoryRouter });
     const dialog = await openUnprocessable();
     const box = within(dialog).getByRole('textbox', { name: /Lý do/ });
     const submit = within(dialog).getByRole('button', { name: 'Xác nhận' });
@@ -209,7 +215,7 @@ describe('tab Nạp ví chưa cộng (payment F9)', () => {
         loi: [{ truong: 'lyDo', ma: 'LY_DO_BAT_BUOC' }],
       },
     });
-    render(<UnpostedTopupTab />);
+    render(<UnpostedTopupTab />, { wrapper: MemoryRouter });
     const dialog = await openUnprocessable();
     const box = within(dialog).getByRole('textbox', { name: /Lý do/ });
     fireEvent.change(box, { target: { value: REASON } });
@@ -222,7 +228,7 @@ describe('tab Nạp ví chưa cộng (payment F9)', () => {
 
   it('WQL-06 `Hủy` đóng ngăn, không gọi route ghi nào', async () => {
     const api = installFakeUnpostedTopupApi();
-    render(<UnpostedTopupTab />);
+    render(<UnpostedTopupTab />, { wrapper: MemoryRouter });
     const dialog = await openCredit();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Hủy' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -232,7 +238,7 @@ describe('tab Nạp ví chưa cộng (payment F9)', () => {
   it('WQL-08 không lưu tên hay số tiền ở kho trình duyệt và URL', async () => {
     installFakeUnpostedTopupApi();
     const before = window.location.href;
-    render(<UnpostedTopupTab />);
+    render(<UnpostedTopupTab />, { wrapper: MemoryRouter });
     fireEvent.click(
       within(await openCredit()).getByRole('button', {
         name: 'Xác nhận cộng ví',
@@ -247,13 +253,11 @@ describe('tab Nạp ví chưa cộng (payment F9)', () => {
   it('WQL-09 đang tải, rỗng, mất mạng (có "Thử lại"), phản hồi sai hình dạng (tiền là number)', async () => {
     const api = installFakeUnpostedTopupApi();
     api.handlers.list = () => ({ network: true });
-    const view = render(<UnpostedTopupTab />);
+    const view = render(<UnpostedTopupTab />, { wrapper: MemoryRouter });
     expect(screen.getByRole('status')).toHaveTextContent(
       'Đang tải danh sách nạp ví chưa cộng...',
     );
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Không có kết nối mạng.',
-    );
+    await findPageError(new NetworkError());
     api.handlers.list = () => ({ body: { items: [] } });
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(
@@ -264,10 +268,8 @@ describe('tab Nạp ví chưa cộng (payment F9)', () => {
     api.handlers.list = () => ({
       body: { items: [unposted({ soTien: 500000 })] },
     });
-    render(<UnpostedTopupTab />);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Đã có lỗi xảy ra. Vui lòng thử lại sau.',
-    );
+    render(<UnpostedTopupTab />, { wrapper: MemoryRouter });
+    await findPageError(new UnexpectedResponseError(200));
     expect(screen.queryByText('500.000đ')).toBeNull();
   });
 });

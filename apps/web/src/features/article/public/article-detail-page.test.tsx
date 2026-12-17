@@ -14,6 +14,7 @@ import {
 import { makePublished } from '../testing/article-fixtures';
 import { createFakeArticleApi } from '../testing/fake-article-api';
 import { renderPublicPages } from '../testing/render-public-pages';
+import { findPageError } from '../../../test/page-error';
 
 // article F2: trang chi tiết `/cam-nang/:idSlug`. ABG-05 (gọi đúng id, MỘT h1, thẻ bấm được, thân bài qua trình dựng chữ thuần), ABG-07 (A2: 404 và lỗi mạng khác nhau),
 // ABG-09 (tiêu đề tab và meta của chi tiết). Bản giả làm đúng hợp đồng B2; dữ liệu giả. Chuyển hướng về slug chuẩn và id sai dạng ở `article-detail-redirect.test.tsx`.
@@ -319,30 +320,37 @@ describe('chi tiết bài viết: A2 và lỗi (ABG-07)', () => {
   });
 
   it.each([
-    ['mất mạng', () => new NetworkError()],
-    ['hết giờ', () => new TimeoutError()],
+    ['mất mạng', () => new NetworkError(), true],
+    ['hết giờ', () => new TimeoutError(), true],
     [
       'lỗi máy chủ 500',
       () => new ApiError(500, { maLoi: 'LOI_HE_THONG', thongBao: 'x' }),
+      true,
     ],
-    // 404 nhưng KHÔNG phải mã KHONG_TIM_THAY: web chọn theo MÃ, nên đây là lỗi thường có "Thử lại"
-    ['404 mã lạ', () => new ApiError(404, { maLoi: 'MA_LA', thongBao: 'x' })],
-  ])(
+    // 404 nhưng KHÔNG phải mã KHONG_TIM_THAY: web chọn theo MÃ, nên đây là lỗi thường có "Thử lại"; không phải lỗi hệ thống nên vẫn là hộp nhỏ
+    [
+      '404 mã lạ',
+      () => new ApiError(404, { maLoi: 'MA_LA', thongBao: 'x' }),
+      false,
+    ],
+  ] as const)(
     'ABG-07 %s ⇒ lỗi kèm "Thử lại" (KHÁC A2); thử lại thành công ⇒ hiện bài',
-    async (_name, makeError) => {
+    async (_name, makeError, big) => {
       const api = createFakeArticleApi([ARTICLE()]);
       const error = makeError();
       api.failNext('getPublic', error);
       renderPublicPages({ api, path: PATH });
 
-      const alert = await screen.findByRole('alert');
-      expect(alert).toHaveTextContent(errorMessageFor(error));
+      const alert = big
+        ? await findPageError(error)
+        : await screen.findByRole('alert');
+      if (!big) expect(alert).toHaveTextContent(errorMessageFor(error));
       expect(alert).not.toHaveTextContent('Bài viết không còn tồn tại');
       expect(
         screen.queryByRole('link', { name: 'Quay lại Cẩm nang' }),
       ).toBeNull();
 
-      fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
       await screen.findByRole('heading', { level: 1, name: 'Sốt xuất huyết' });
       expect(screen.queryByRole('alert')).toBeNull();
       expect(api.callsTo('getPublic')).toHaveLength(2);

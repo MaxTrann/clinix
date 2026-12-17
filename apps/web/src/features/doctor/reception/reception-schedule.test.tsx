@@ -21,6 +21,8 @@ import {
 } from './reception-labels';
 import { RECEPTION_SCHEDULE_PATH } from './reception-paths';
 import { ReceptionSchedulePage } from './reception-schedule-page';
+import { findPageError } from '../../../test/page-error';
+import { UnexpectedResponseError } from '../../../shared/api/errors';
 
 // doctor F5: WL-08 (lưới chỉ xem, lọc, ngăn kéo), WL-09 (403 khi sửa URL), WL-10 (không có số lịch hẹn). Hôm nay = thứ Tư 14/10/2026 giờ VN.
 const fetchMock = vi.fn<typeof fetch>();
@@ -338,10 +340,9 @@ describe('lỗi và quyền (F5)', () => {
     gridResponse = () =>
       jsonResponse({ maLoi: 'LOI_HE_THONG', thongBao: 'x' }, 500);
     renderPage();
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Đã có lỗi xảy ra');
+    await findPageError(new UnexpectedResponseError(500));
     gridResponse = () => grid();
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(await cell(/Thứ 2, 12\/10\/2026, Làm việc/)).toBeVisible();
   });
 

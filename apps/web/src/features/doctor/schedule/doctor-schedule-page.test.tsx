@@ -1,10 +1,16 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { DoctorSchedulePage } from './doctor-schedule-page';
 import {
   withEmptyAppointments,
   withEmptyLeaveHistory,
 } from '../testing/fetch-routing';
 import type { DoctorSchedule, DoctorShift } from '../api/schedule-api';
+import { findPageError } from '../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+} from '../../../shared/api/errors';
 
 // doctor F2: WL-01, WL-02, WL-03, WL-06, WL-07, WL-10 (PLAN doctor mục 7.12).
 const BRANCH = { chiNhanhId: '1', ten: 'CLINIX Chi nhánh Quận 3' };
@@ -78,7 +84,7 @@ describe('DoctorSchedulePage (F2)', () => {
         ]),
       ),
     );
-    render(<DoctorSchedulePage />);
+    render(<DoctorSchedulePage />, { wrapper: MemoryRouter });
 
     expect(
       await screen.findByRole('button', {
@@ -139,7 +145,7 @@ describe('DoctorSchedulePage (F2)', () => {
         ]),
       ),
     );
-    render(<DoctorSchedulePage />);
+    render(<DoctorSchedulePage />, { wrapper: MemoryRouter });
 
     await screen.findByRole('button', {
       name: /Thứ 2, 12\/10\/2026, Nghỉ đã duyệt/,
@@ -178,7 +184,7 @@ describe('DoctorSchedulePage (F2)', () => {
 
   it('WL-03 chuyển tuần và "Hôm nay": gọi đúng khoảng mới theo giờ VN', async () => {
     fetchMock.mockImplementation(() => Promise.resolve(response(schedule([]))));
-    render(<DoctorSchedulePage />);
+    render(<DoctorSchedulePage />, { wrapper: MemoryRouter });
     await screen.findByText('Tuần 12/10 – 18/10/2026');
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     const today = screen.getByRole('button', { name: 'Hôm nay' });
@@ -208,7 +214,7 @@ describe('DoctorSchedulePage (F2)', () => {
 
   it('WL-07 rỗng: báo chưa có ca, vẫn vẽ lưới "Không có ca", không gọi tên chi nhánh', async () => {
     fetchMock.mockResolvedValueOnce(response(schedule([])));
-    render(<DoctorSchedulePage />);
+    render(<DoctorSchedulePage />, { wrapper: MemoryRouter });
     expect(
       await screen.findByText('Tuần này bạn chưa có ca làm việc nào.'),
     ).toBeVisible();
@@ -222,12 +228,11 @@ describe('DoctorSchedulePage (F2)', () => {
         response({ maLoi: 'LOI_HE_THONG', thongBao: 'x' }, 500),
       )
       .mockResolvedValueOnce(response(schedule([shift({})])));
-    render(<DoctorSchedulePage />);
+    render(<DoctorSchedulePage />, { wrapper: MemoryRouter });
     expect(screen.getByText('Đang tải lịch làm việc...')).toBeVisible();
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Đã có lỗi xảy ra');
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    await findPageError(new UnexpectedResponseError(500));
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(
       await screen.findByRole('button', { name: /Ca sáng, Thứ 2/ }),
     ).toBeVisible();
@@ -236,18 +241,14 @@ describe('DoctorSchedulePage (F2)', () => {
 
   it('WL-07 mất mạng: thông báo mất kết nối', async () => {
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
-    render(<DoctorSchedulePage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Không có kết nối mạng',
-    );
+    render(<DoctorSchedulePage />, { wrapper: MemoryRouter });
+    await findPageError(new NetworkError());
   });
 
   it('WL-07 phản hồi 200 sai hình dạng: báo lỗi chung, không vỡ trang', async () => {
     fetchMock.mockResolvedValueOnce(response({ ok: true }));
-    render(<DoctorSchedulePage />);
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Đã có lỗi xảy ra',
-    );
+    render(<DoctorSchedulePage />, { wrapper: MemoryRouter });
+    await findPageError(new UnexpectedResponseError(200));
     expect(
       screen.getByRole('heading', { name: 'Lịch làm việc' }),
     ).toBeVisible();
@@ -257,7 +258,7 @@ describe('DoctorSchedulePage (F2)', () => {
   // Nay hộp có mục "Lịch hẹn trong ca" và ô có "N chưa khám", nhưng API cũ không có `soLichHen` thì vẫn KHÔNG được hiện số giả.
   it('WL-10 (UX6) API lịch không có `soLichHen`: ô KHÔNG hiện số lịch nào (kể cả "0"); hộp có mục "Lịch hẹn trong ca" và câu rỗng, không có "0 lịch" giả', async () => {
     fetchMock.mockResolvedValueOnce(response(schedule([shift({})])));
-    render(<DoctorSchedulePage />);
+    render(<DoctorSchedulePage />, { wrapper: MemoryRouter });
     const cell = await screen.findByRole('button', { name: /Ca sáng, Thứ 2/ });
     expect(cell.textContent).not.toMatch(/chưa khám|\d+ lịch/i);
 
@@ -273,7 +274,7 @@ describe('DoctorSchedulePage (F2)', () => {
 
   it('WL-06 hộp "Chi tiết ca": ngày, ca + giờ, chi nhánh; Esc và "Đóng" đóng, focus về ô', async () => {
     fetchMock.mockResolvedValueOnce(response(schedule([shift({})])));
-    render(<DoctorSchedulePage />);
+    render(<DoctorSchedulePage />, { wrapper: MemoryRouter });
     const cell = await screen.findByRole('button', { name: /Ca sáng, Thứ 2/ });
 
     fireEvent.click(cell);
@@ -301,7 +302,7 @@ describe('DoctorSchedulePage (F2)', () => {
         schedule([shift({ batDau: null, ketThuc: null, gioCaKhongCon: true })]),
       ),
     );
-    render(<DoctorSchedulePage />);
+    render(<DoctorSchedulePage />, { wrapper: MemoryRouter });
     fireEvent.click(
       await screen.findByRole('button', { name: /Ca sáng, Thứ 2/ }),
     );

@@ -2,7 +2,7 @@ import { Search } from 'lucide-react';
 import { useId } from 'react';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { EmptyState } from '../../../shared/ui/empty-state';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { useArticleApi } from '../api/article-api-context';
 import { ArticleBreadcrumb } from './article-breadcrumb';
@@ -77,7 +77,7 @@ export function ArticleListPage() {
           <LoadingState message={PUBLIC_TEXT.loading} />
         )}
         {state.status === 'error' && (
-          <ErrorState error={state.error} onRetry={list.retry} />
+          <MainLoadError error={state.error} onRetry={list.retry} />
         )}
         {state.status === 'ready' &&
           (state.data.items.length > 0 ? (

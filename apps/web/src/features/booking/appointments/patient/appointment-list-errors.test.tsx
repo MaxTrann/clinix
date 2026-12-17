@@ -1,10 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  GENERIC_ERROR_MESSAGE,
-  NETWORK_ERROR_MESSAGE,
-  TIMEOUT_ERROR_MESSAGE,
-} from '../../../../shared/api/error-message';
+import { GENERIC_ERROR_MESSAGE } from '../../../../shared/api/error-message';
 import {
   apiErrorResponse,
   jsonResponse,
@@ -22,6 +18,12 @@ import {
   tab,
 } from '../../testing/appointment-list-harness';
 import { LIST_TEXT } from './list-messages';
+import { findPageError, getPageError } from '../../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+  TimeoutError,
+} from '../../../../shared/api/errors';
 
 // booking F1: trạng thái lỗi và mất mạng của danh sách. Mã LHL là [đề xuất] (PLAN booking mục 7.31 sau khi duyệt). Câu theo `maLoi`, KHÔNG theo mã HTTP
 // (PLAN 5.13, CODING_CONVENTION): mỗi nhánh có cặp ca đối chứng cùng mã HTTP khác `maLoi`, hoặc cùng `maLoi` khác mã HTTP.
@@ -72,9 +74,14 @@ describe('lỗi theo maLoi (lần tải đầu)', () => {
           api.failNext('list', () => apiErrorResponse(status, 'MA_LOI_LA')),
       });
 
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        GENERIC_ERROR_MESSAGE,
-      );
+      // Chỉ 5xx là lỗi hệ thống (màn lỗi lớn); mã HTTP khác kèm `maLoi` lạ giữ hộp nhỏ
+      if (status === 500) {
+        await findPageError(new UnexpectedResponseError(500));
+      } else {
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          GENERIC_ERROR_MESSAGE,
+        );
+      }
       expect(retryButton()).toBeInTheDocument();
       expect(screen.queryByText(LIST_TEXT.forbidden)).toBeNull();
       expect(screen.queryByText(LIST_TEXT.sessionExpired)).toBeNull();
@@ -108,9 +115,7 @@ describe('lỗi theo maLoi (lần tải đầu)', () => {
       },
     });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      NETWORK_ERROR_MESSAGE,
-    );
+    await findPageError(new NetworkError());
     fireEvent.click(retryButton()!);
 
     await waitFor(() => expect(rowCodes()).toHaveLength(3));
@@ -132,9 +137,7 @@ describe('lỗi theo maLoi (lần tải đầu)', () => {
         ),
     });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      GENERIC_ERROR_MESSAGE,
-    );
+    await findPageError(new UnexpectedResponseError(502));
     expect(retryButton()).toBeInTheDocument();
     expect(document.body.textContent).not.toContain('Bad Gateway');
   });
@@ -156,7 +159,7 @@ describe('lỗi theo maLoi (lần tải đầu)', () => {
     });
     await advanceClock(15_000);
 
-    expect(screen.getByRole('alert')).toHaveTextContent(TIMEOUT_ERROR_MESSAGE);
+    getPageError(new TimeoutError());
     expect(retryButton()).toBeInTheDocument();
   });
 
@@ -168,9 +171,7 @@ describe('lỗi theo maLoi (lần tải đầu)', () => {
         ),
     });
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      GENERIC_ERROR_MESSAGE,
-    );
+    await findPageError(new UnexpectedResponseError(200));
     expect(retryButton()).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
     expect(
@@ -191,9 +192,7 @@ describe('lỗi sau khi đã có dữ liệu', () => {
     api.failNext('list', () => apiErrorResponse(500, 'LOI_HE_THONG'));
     fireEvent.click(tab(/^Hoàn thành/));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      GENERIC_ERROR_MESSAGE,
-    );
+    await findPageError(new UnexpectedResponseError(500));
     expect(screen.queryByRole('table')).toBeNull();
 
     fireEvent.click(retryButton()!);

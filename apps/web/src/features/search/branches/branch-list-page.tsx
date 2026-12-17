@@ -2,7 +2,7 @@ import { MapPin } from 'lucide-react';
 import { Link } from 'react-router';
 import { useSelectedBranch } from '../../../shared/branch-selection';
 import { EmptyState } from '../../../shared/ui/empty-state';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { searchBranches } from '../api/search-service';
 import type { BranchSummary } from '../api/search-types';
@@ -90,7 +90,7 @@ export function BranchListPage() {
       <div className="mt-8">
         {state.status === 'loading' && <LoadingState />}
         {state.status === 'error' && (
-          <ErrorState error={state.error} onRetry={retry} />
+          <MainLoadError error={state.error} onRetry={retry} />
         )}
         {state.status === 'ready' && state.data.items.length === 0 && (
           <div>

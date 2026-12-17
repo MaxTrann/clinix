@@ -6,11 +6,7 @@ import {
   screen,
 } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import {
-  GENERIC_ERROR_MESSAGE,
-  NETWORK_ERROR_MESSAGE,
-  TIMEOUT_ERROR_MESSAGE,
-} from '../../../shared/api/error-message';
+import { GENERIC_ERROR_MESSAGE } from '../../../shared/api/error-message';
 import { apiError, createFakeAuthApi } from '../../../test/fake-auth-api';
 import {
   BOOKING_BLOCKED_MESSAGE,
@@ -24,6 +20,12 @@ import {
   createFakeBookingApi,
 } from '../testing/fake-booking-api';
 import { EligibilityGate } from './eligibility-gate';
+import { findPageError, getPageError } from '../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+  TimeoutError,
+} from '../../../shared/api/errors';
 
 // booking F3. WZ-01 (PLAN booking 7.15); BWZ-04, BWZ-05 là [đề xuất] (mục 7.27). Câu 403, 409, lỗi lạ là [đề xuất] (PLAN 5.14 không có).
 const BODY = 'Thân Bước 4';
@@ -81,9 +83,7 @@ describe('booking F3 — cổng A4 (GET /booking/eligibility)', () => {
   it('BWZ-04 mất mạng ⇒ câu mất mạng + "Thử lại"; bấm thử lại gọi lại và vào được', async () => {
     booking.failNext(() => Promise.reject(new TypeError('Failed to fetch')));
     renderGate();
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      NETWORK_ERROR_MESSAGE,
-    );
+    await findPageError(new NetworkError());
     expect(screen.queryByText(BODY)).toBeNull();
 
     fireEvent.click(retryButton());
@@ -101,7 +101,7 @@ describe('booking F3 — cổng A4 (GET /booking/eligibility)', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(15_000);
     });
-    expect(screen.getByRole('alert')).toHaveTextContent(TIMEOUT_ERROR_MESSAGE);
+    getPageError(new TimeoutError());
     expect(retryButton()).toBeVisible();
     expect(screen.queryByText(BODY)).toBeNull();
   });
@@ -127,18 +127,23 @@ describe('booking F3 — cổng A4 (GET /booking/eligibility)', () => {
   });
 
   it('BWZ-04 5xx, 401 còn sót, thân không phải JSON ⇒ câu chung + "Thử lại"; không bao giờ vào Bước 4', async () => {
-    const cases: (() => Response)[] = [
-      () => apiError(500, 'LOI_HE_THONG'),
-      () => apiError(503, 'HE_THONG_DANG_BAN'),
-      () => apiError(401, 'PHIEN_HET_HIEU_LUC'),
-      () => new Response('<html>502</html>', { status: 502 }),
+    // Cột phải: 5xx và phản hồi lạ là màn lỗi lớn; lỗi phiên (lỗi nghiệp vụ theo mã) giữ hộp nhỏ
+    const cases: [() => Response, boolean][] = [
+      [() => apiError(500, 'LOI_HE_THONG'), true],
+      [() => apiError(503, 'HE_THONG_DANG_BAN'), true],
+      [() => apiError(401, 'PHIEN_HET_HIEU_LUC'), false],
+      [() => new Response('<html>502</html>', { status: 502 }), true],
     ];
-    for (const makeResponse of cases) {
+    for (const [makeResponse, big] of cases) {
       booking.failNext(() => makeResponse());
       renderGate();
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        GENERIC_ERROR_MESSAGE,
-      );
+      if (big) {
+        await findPageError(new UnexpectedResponseError(500));
+      } else {
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          GENERIC_ERROR_MESSAGE,
+        );
+      }
       expect(retryButton()).toBeVisible();
       expect(screen.queryByText(BODY)).toBeNull();
       cleanup();

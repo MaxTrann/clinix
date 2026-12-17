@@ -79,9 +79,14 @@ export function ReceptionDetailPage({ maLichHen }: { maLichHen: string }) {
       {view.kind === 'loading' && (
         <LoadingState message={DETAIL_TEXT.loading} />
       )}
+      {/* Vừa đổi lịch hộ xong mà tải trang hỏng: câu báo vẫn phải thấy, không thì Lễ tân tưởng chưa đổi được */}
+      {view.kind === 'error' && doneNotice === 'DaDoi' && (
+        <ReceptionRescheduleDoneNotice />
+      )}
       {view.kind === 'error' && (
         <DetailFailure
           error={view.error}
+          reload={view.previous !== null}
           onRetry={reload}
           texts={DETAIL_TEXT}
         />

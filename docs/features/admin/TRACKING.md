@@ -6506,3 +6506,43 @@ Gộp bằng `istanbul-lib-coverage` từ hai tệp `coverage-final.json`. Chưa
 ### 17.4 X3 (#528): hoãn
 
 Trung chọn hoãn (16/12/2026): giới hạn request theo IP cho `/staff-activation/*` và API admin là việc "trước khi mở công khai", ngoài phạm vi TLCN; làm cùng auth X3 (#42). Ghi `docs/TECH_DEBT.md` dòng 447. Issue #528 đóng tay ở trạng thái "not planned".
+
+## 18. Màn lỗi hệ thống giữ khung (quyết định 16/12/2026, làm 17/12/2026; Đại và Claude Code (Claude Sonnet 5.5) viết)
+
+Nhánh `feat/web-man-loi-trang`. Chỉ web, không đổi API, không đổi DB.
+
+### 18.1 Quyết định (Đại, 16/12/2026)
+
+Khi hệ thống hỏng thì giữ khung, không chiếm cả màn hình, và báo bằng một màn lỗi lớn trong vùng nội dung. **Thay một phần quyết định UX4 ngày 23/11/2026 (mục 9A.16):**
+
+| Chỗ | Trước | Nay |
+|---|---|---|
+| Trang danh sách, trang chi tiết: không tải được dữ liệu chính vì lỗi hệ thống hoặc kết nối | khối lỗi nhỏ `ErrorState` | màn lỗi lớn thay vùng kết quả; giữ thanh bên, thanh trên, tiêu đề, bộ lọc |
+| Trang chủ công khai: cả bốn khối đều hỏng | mỗi khối một khối nhỏ | một màn lỗi lớn, một "Thử lại" gọi lại cả bốn |
+| Ba khung Bệnh nhân, Lễ tân, Bác sĩ khi trang con ném lỗi (`ShellContentError`) | khối gọn | màn lỗi lớn, "Thử lại" tải lại trang |
+| Khung Quản trị khi trang con ném lỗi | màn 500 thay cả khung, mất thanh bên | giữ thanh bên, cùng màn lỗi lớn trong khung |
+
+**Giữ nguyên:** khối nhỏ khi một khối phụ hỏng; lỗi nghiệp vụ theo `maLoi` (không tìm thấy, hết phiên, không đủ quyền, bộ lọc sai); lỗi khi bấm nút hoặc gửi biểu mẫu (câu tại chỗ, không mất chữ đã gõ); 404 và 403; màn 500 cả trang (`ServerErrorCard`) ở route gốc.
+
+### 18.2 Quy tắc áp dụng
+
+1. Màn lớn chỉ khi `isSystemFailure(error)` (5xx, `LOI_HE_THONG`, phản hồi lạ, mất mạng, quá thời gian) **và** trang chưa có gì để hiện. Đang hiện dữ liệu mà lần tải lại hỏng thì ở lại khối nhỏ (chi tiết lịch hẹn, danh sách Thông báo, khung chat đang mở hội thoại).
+2. Câu "đã lưu", "đã đổi lịch", "đã tiếp đón" vẫn hiện phía trên màn lớn.
+3. "Thử lại" gọi lại dữ liệu chính, kèm các nguồn phụ đang lỗi (`retryFailed`) `[đề xuất]`. Nút "Về Tổng quan" hoặc "Về trang chủ" theo vai, ẩn khi đang ở chính trang đó.
+4. Không chuyển focus; `role="alert"` chỉ bọc tiêu đề và câu; tiêu đề là `h2`.
+
+Component: `shared/ui/page-load-error.tsx` (`PageLoadError` đã có từ đợt làm Tổng quan; thêm `MainLoadError` chọn giữa màn lớn và khối nhỏ).
+
+### 18.3 Kiểm
+
+- Ca mới `[đề xuất]`: `MLB-11` (chọn màn theo loại lỗi), `MLB-12` (`retryFailed`), `MLB-13` (khung Quản trị), `MLB-14`, `MLB-15` (Trang chủ), `MLB-16` (chat), `MLB-17` (Thông báo), `MLB-18` (huỷ lịch xong, tải lại hỏng), `MLB-19` (đã lưu bài), `MLB-20` (đã đổi lịch). Ca cũ đổi theo quy tắc mới: lỗi hệ thống và kết nối khẳng định màn lớn; lỗi nghiệp vụ giữ khẳng định khối nhỏ.
+- Cả bộ web (6 mẻ, 1 worker): 667 file, 11.552/11.552. `lint`, `build`, `tsc --noEmit` đạt.
+- Đột biến có khôi phục (kiểm sha256), 10/10 bị bắt: lỗi nghiệp vụ cũng ra màn lớn; "Thử lại" gọi cả nguồn chưa hỏng; một khối hỏng đã gộp màn; "Thử lại" ở Trang chủ quên một nguồn; chi tiết đang hiện mà tải lại hỏng ra màn lớn; Thông báo đang hiện mà tải lại hỏng ra màn lớn; chat đang mở hội thoại ra màn lớn; mất câu đã lưu bài; mất câu đã đổi lịch; khung Quản trị bỏ boundary của trang con.
+- Trình duyệt: Vite của nhánh (cổng 5499) với API giả (cổng 3434) trả 500 đủ `maLoi`, `thongBao`, `requestId`; Chromium ở 1280 và 390 px, khách và bốn vai, 26 đường dẫn mỗi bề rộng. Không màn nào tràn ngang. Màn lỗi lớn đúng ở trang danh sách, trang chi tiết, Trang chủ và các Tổng quan (Tổng quan Bác sĩ kiểm thêm với số tin chưa đọc cũng lỗi để mọi nguồn đều hỏng); khối phụ giữ hộp nhỏ; "Ví của tôi" (hai khối) giữ hai hộp nhỏ. "Thử lại" gọi lại API rồi trang hiện bình thường; mất mạng thật ra tiêu đề "Không kết nối được tới hệ thống"; trang con sập (chặn tải mô-đun) ở khung Quản trị vẫn còn thanh bên. Ảnh lưu ngoài repo.
+
+### 18.4 Nợ và ca kiểm tay đã cũ
+
+- `TECH_DEBT` 223 (khung Quản trị mất thanh bên khi lỗi): PR này đóng được.
+- `TECH_DEBT` 222 (các hộp lỗi theo mã tự vẽ kiểu cũ): **chưa đóng**; PR này chỉ đổi đường lỗi hệ thống và kết nối, hộp theo mã còn nguyên.
+- Ca kiểm tay đã cũ: `ABK-08` bước 1 và 3a (`docs/features/article/KIEM_TAY.md`) còn ghi câu của khối nhỏ; trang chưa có dữ liệu nay hiện "Không kết nối được tới hệ thống". Số đo khối nhỏ ở mục 9A.16 (`DUX4-58`) là số của giao diện trước.
+- Không sửa `TECH_DEBT`, file Word, Excel trong PR này.

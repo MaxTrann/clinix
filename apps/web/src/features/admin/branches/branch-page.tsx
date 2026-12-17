@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { useAdminScope } from '../use-admin-scope';
 import { BranchForm } from './branch-form';
@@ -199,7 +199,7 @@ export function BranchPage({
           <LoadingState message="Đang tải danh sách chi nhánh…" />
         )}
         {state.status === 'error' && (
-          <ErrorState error={state.error} onRetry={retry} />
+          <MainLoadError error={state.error} onRetry={retry} />
         )}
         {state.status === 'success' && state.data.items.length === 0 && (
           <div className={styles.emptyState}>
