@@ -340,6 +340,7 @@ interface CatalogEntry {
 | `RutTienDaGui` | Vi | Đã gửi yêu cầu rút tiền | Bệnh nhân | không | Vi | wallet `withdrawal-notifier` | CoMa |
 | `RutTienDuocDuyet` | Vi | Yêu cầu rút tiền được duyệt | Bệnh nhân | có | Vi | wallet | CoMa |
 | `RutTienBiTuChoi` | Vi | Yêu cầu rút tiền bị từ chối | Bệnh nhân | có | Vi | wallet | CoMa |
+| `RutTienChoDuyet` (thêm 17/12/2026, payment TRACKING mục 12) | Vi | Có yêu cầu rút tiền mới | Quản trị viên Toàn hệ thống | không | Vi | wallet `withdrawal-notifier` | CoMa |
 | `HoanCocThanhCong` | Vi | Đã hoàn tiền cọc | Bệnh nhân | có | LichHen | wallet `refund-notifier` | CoMa |
 | `HoanCocCanXuLy` | Vi | Có khoản hoàn cọc cần xử lý | Quản trị viên Toàn hệ thống | không | Vi | wallet | CoMa |
 | `HoanTienDacBiet` | Vi | Hoàn tiền đặc biệt | Bệnh nhân | có | LichHen | wallet `special-refund` | CoMa |

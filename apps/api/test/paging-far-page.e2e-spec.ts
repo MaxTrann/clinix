@@ -33,13 +33,10 @@ describe('Phân trang: trang rất xa trả danh sách rỗng, không lỗi', ()
     const fx = new DoctorFixtures(db);
     const world = await fx.world();
     await fx.leaveRequest({ bacSiId: world.doctor.account.taiKhoanId });
-    await db.query(
-      "INSERT INTO thong_bao (tai_khoan_id, noi_dung, loai_su_kien, trang_thai_doc, thoi_diem_tao) VALUES (?, 'Nội dung', 'NapViThanhCong', 0, NOW())",
-      [world.systemAdmin.account.taiKhoanId],
-    );
     const wallets = new WalletFixtures(db);
     const patient = await wallets.patientWithWallet();
     await wallets.fundWallet(patient.walletId, '350000.00');
+    // Yêu cầu rút này cũng là dòng thông báo DUY NHẤT của Quản trị viên (TTB-03): hệ thống báo mỗi Admin Toàn hệ thống
     await withdrawalStack(db).request(patient.patientId, '100000');
 
     const sessions = app.get(SessionService);

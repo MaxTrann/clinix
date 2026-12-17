@@ -178,7 +178,11 @@ export function NotificationCenterPage() {
   const detail = selected && (
     <NotificationDetail
       item={{ ...selected, daDoc: isRead(selected) }}
-      linkPath={notificationLinkPath(selected.lienKet, user.vaiTro)}
+      linkPath={notificationLinkPath(
+        selected.lienKet,
+        user.vaiTro,
+        selected.loai,
+      )}
       markFailed={markFailedId === selected.id}
       onBack={wide ? undefined : close}
       headingRef={headingRef}

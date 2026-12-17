@@ -431,6 +431,7 @@ Chung: DTO `class-validator` qua `ValidationPipe` toàn cục (`whitelist`, `for
 | `HoanCocThanhCong` | hoàn cọc xong | Bệnh nhân | **có**: lịch bị huỷ (4.7 #8; điều kiện đo DTT-16, thấy 1213 thì quay về không gắn) | `680:2` |
 | `HoanCocCanXuLy` | hoàn cọc hết lượt thử | Quản trị viên `ToanHeThong` | **có**: lịch bị huỷ (4.7 #8) | — |
 | `RutTienDaGui` | tạo yêu cầu (2.4 RTV b5) | Bệnh nhân | không | — |
+| `RutTienChoDuyet` (Đại chốt 17/12/2026) | tạo yêu cầu, cùng giao dịch; yêu cầu bị từ chối ngay (thiếu số dư, đang có yêu cầu chờ) thì không ghi | mỗi Quản trị viên `ToanHeThong` đang hoạt động (Quản trị viên chi nhánh không nhận vì không có quyền xem, duyệt rút) | không | — (nội dung chỉ có số tiền) |
 | `RutTienDuocDuyet` / `RutTienBiTuChoi` | duyệt / từ chối | Bệnh nhân | không | `682:2` / `683:2` |
 | `HoanTienDacBiet` | hoàn đặc biệt | Bệnh nhân | **có**: lịch của khoản thanh toán (4.7 #8; 5.3 trường hợp 3) | `680:2` `[đề xuất]` dùng chung mẫu hoàn tiền |
 
@@ -1048,6 +1049,9 @@ Loại: **U** đơn vị, **I** tích hợp (MySQL thật), **E** e2e qua `AppMo
 | TDT-08 | I | audit lỗi ⇒ hoàn tác tất cả (ví không đổi) | HĐK · B12 |
 | TDT-09 | I | `EmailOutboxService` bỏ qua loại mới khi chưa mở rộng (không lỗi); khi đã mở rộng gửi đúng bốn mẫu | Q18 · B17 |
 | TDT-10 | U | mẫu thư mới: `escapeHtml`, một dòng, không liên kết, không script | 5.12 · B17 |
+| TDT-11 | I + web | gửi yêu cầu rút ⇒ mỗi Quản trị viên `ToanHeThong` đang hoạt động đúng một `RutTienChoDuyet`; chi nhánh và tài khoản ngừng hoạt động không nhận; web mở `/admin/yeu-cau-rut-tien` (thông báo `NapViCanXuLy` vẫn mở tab "Nạp ví chưa cộng") | Đại chốt 17/12/2026 |
+| TDT-12 | I | yêu cầu bị từ chối ngay (thiếu số dư, đang có yêu cầu chờ) ⇒ không Quản trị viên nào được báo | Đại chốt 17/12/2026 |
+| TDT-13 | I | ghi thông báo Quản trị viên lỗi ⇒ hoàn tác cả yêu cầu, phần tiền giữ và mọi thông báo | 5.12 |
 
 ### 7.20 Giao diện (WVI, WNT, WTT, WTQ, WCP, WRT, WQL) — mức GỌN; đột biến web bốn loại cho mỗi task (kho trình duyệt, URL, log; bấm đúp; tính tiền ở client; chặn theo trạng thái)
 

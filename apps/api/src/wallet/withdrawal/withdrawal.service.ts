@@ -5,6 +5,7 @@ import { AppException } from '../../common/errors/app.exception.js';
 import { nowVN, toSecond } from '../../common/time/time.js';
 import { compareMoney, fromCents, toCents } from '../../pricing/money.js';
 import { availableOf, WalletLedger } from '../ledger/wallet-ledger.js';
+import { RefundRepository } from '../refund/refund.queries.js';
 import {
   WALLET_ERROR_CODES,
   WALLET_ERROR_MESSAGES,
@@ -28,7 +29,8 @@ type RequestOutcome =
  *
  *  1. Ngoài giao dịch: số tiền ≥ tối thiểu Q20 (`WITHDRAW_MIN`), dưới ⇒ 400 `SO_TIEN_NGOAI_HAN_MUC`.
  *  2. MỘT giao dịch: khoá ví (7b) → đã có yêu cầu `ChoDuyet` ⇒ 409 `DA_CO_YEU_CAU_CHO_DUYET` → `WalletLedger.hold` (KIỂM DƯỚI KHOÁ số khả dụng = số dư − đang giữ; thiếu ⇒ 409
- *     `SO_DU_KHONG_DU`) → `INSERT yeu_cau_rut_tien` `ChoDuyet` → thông báo `RutTienDaGui`.
+ *     `SO_DU_KHONG_DU`) → `INSERT yeu_cau_rut_tien` `ChoDuyet` → thông báo `RutTienDaGui` (Bệnh nhân) → `RutTienChoDuyet` (mỗi Quản trị viên `ToanHeThong` đang hoạt động).
+ *     Yêu cầu bị từ chối ngay (bước 1, 2) không tới được đây nên không ai được báo.
  *  3. KHÔNG ghi sổ cái `giao_dich_vi` lúc tạo: tiền chưa ra khỏi ví, chỉ bị GIỮ (`so_tien_dang_giu`); sổ cái ghi khi Quản trị viên duyệt (B12).
  * Đua thanh toán cọc hay nạp trên cùng ví: cùng khoá ví X, số khả dụng tính lại dưới khoá (H6, M7), nên `chk_vi_so_du` (3819) không bao giờ là con đường báo "không đủ" (RTV-06).
  * Mỗi lần gọi là một yêu cầu mới; bấm đúp thì lần hai gặp `DA_CO_YEU_CAU_CHO_DUYET` (không giữ tiền hai lần).
@@ -41,6 +43,9 @@ export class WithdrawalService {
     private readonly repository: WithdrawalRepository,
     @Inject(WalletLedger) private readonly ledger: WalletLedger,
     @Inject(WithdrawalNotifier) private readonly notifier: WithdrawalNotifier,
+    // Chỉ dùng `findSystemAdmins` (cùng module wallet): một câu lấy danh sách Quản trị viên, không chép bản thứ hai
+    @Inject(RefundRepository)
+    private readonly systemAdmins: RefundRepository,
   ) {}
 
   async request(
@@ -74,6 +79,12 @@ export class WithdrawalService {
         });
         await this.notifier.notifySubmitted(em, {
           benhNhanId: accountId,
+          soTien,
+          now,
+        });
+        // CÙNG giao dịch: ghi thông báo lỗi thì yêu cầu, phần tiền giữ và mọi thông báo cùng hoàn tác
+        await this.notifier.notifyPendingApproval(em, {
+          adminIds: await this.systemAdmins.findSystemAdmins(em),
           soTien,
           now,
         });

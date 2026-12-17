@@ -67,6 +67,8 @@ export const WITHDRAWAL_NOTIFICATION_EVENTS = {
   SUBMITTED: 'RutTienDaGui',
   APPROVED: 'RutTienDuocDuyet',
   REJECTED: 'RutTienBiTuChoi',
+  // Báo Quản trị viên Toàn hệ thống có yêu cầu mới chờ duyệt (Đại chốt 17/12/2026); chỉ trong ứng dụng
+  PENDING_APPROVAL: 'RutTienChoDuyet',
 } as const;
 
 /** Ghi chú của Quản trị viên khi duyệt hoặc từ chối: tối đa 200 ký tự (Trung chốt 19/11/2026; nằm dưới giới hạn 255 của nhật ký). */
