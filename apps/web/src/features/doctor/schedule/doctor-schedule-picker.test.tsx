@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { formatWeekdayDate } from '../../../shared/schedule/week';
 import { withEmptyLeaveHistory } from '../testing/fetch-routing';
 import { DoctorSchedulePage } from './doctor-schedule-page';
+import { findPageError } from '../../../test/page-error';
+import { NetworkError } from '../../../shared/api/errors';
 
 // doctor UX5 (G2), cả trang "Lịch làm việc" của Bác sĩ: hộp chọn tuần/tháng từ nhãn kỳ. Mã DUX5-nn [đề xuất]; WL-03 = chuyển tuần và "Hôm nay", WL-11 = biên tuần
 // (chủ nhật, đổi tháng/năm, giờ VN), WL-12 [đề xuất] = hộp chọn kỳ. Hôm nay mặc định = thứ Tư 14/10/2026 10:00 giờ VN (chỉ giả `Date`, timer thật).
@@ -100,7 +103,7 @@ const repeat = (times: number, key: string, init: KeyboardEventInit = {}) => {
 };
 
 async function renderPage() {
-  render(<DoctorSchedulePage />);
+  render(<DoctorSchedulePage />, { wrapper: MemoryRouter });
   await screen.findByText('Tuần 12/10 – 18/10/2026');
 }
 
@@ -358,7 +361,7 @@ describe('vùng đọc và khoảng gửi cho API', () => {
 
   it('DUX5-48 WL-11 múi giờ giờ VN: 17:30 UTC ngày 22/11 là 00:30 ngày 23/11 (hôm nay 23/11); 16:30 UTC là 23:30 ngày 22/11 (hôm nay 22/11)', async () => {
     vi.setSystemTime(new Date('2026-11-22T17:30:00Z'));
-    const first = render(<DoctorSchedulePage />);
+    const first = render(<DoctorSchedulePage />, { wrapper: MemoryRouter });
     expect(await screen.findByText('Tuần 23/11 – 29/11/2026')).toBeVisible();
     open();
     expect(
@@ -370,7 +373,7 @@ describe('vùng đọc và khoảng gửi cho API', () => {
     first.unmount();
 
     vi.setSystemTime(new Date('2026-11-22T16:30:00Z'));
-    render(<DoctorSchedulePage />);
+    render(<DoctorSchedulePage />, { wrapper: MemoryRouter });
     expect(await screen.findByText('Tuần 16/11 – 22/11/2026')).toBeVisible();
     open();
     expect(
@@ -389,9 +392,9 @@ describe('vùng đọc và khoảng gửi cho API', () => {
     open();
     fireEvent.click(cell('2026-10-29'));
 
-    const alert = await screen.findByRole('alert');
+    await findPageError(new NetworkError());
     expect(screen.getByText('Tuần 26/10 – 01/11/2026')).toBeVisible();
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
 
     await vi.waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
     expect(lastRange()).toEqual({

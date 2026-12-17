@@ -9,13 +9,16 @@ import { BookingBlockerNotice } from '../booking-blocker-notice';
 export function CheckFailure({
   error,
   onRetry,
+  main,
 }: {
   error: unknown;
   onRetry: () => void;
+  // Bước 5: cả bước phụ thuộc kết quả kiểm tra; ở Bước 4 đây là thẻ phụ bên cạnh biểu mẫu nên không truyền
+  main?: boolean;
 }) {
   const known = knownBookingError(error);
   if (known === undefined) {
-    return <ListFailure error={error} onRetry={onRetry} />;
+    return <ListFailure main={main} error={error} onRetry={onRetry} />;
   }
   return (
     <BookingBlockerNotice

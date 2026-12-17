@@ -1,7 +1,9 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Pencil, Plus, Search } from 'lucide-react';
 import { useRemote } from '../../../shared/hooks/use-remote';
+import { retryFailed } from '../../../shared/ui/error-variant';
 import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { AdminPagination } from '../components/admin-pagination';
 import { listSpecialtyOptions } from '../doctor-profiles/doctor-profile-service';
@@ -180,7 +182,13 @@ export function ServicesTab({ canEdit }: { canEdit: boolean }) {
         <LoadingState message="Đang tải dịch vụ khám…" />
       )}
       {state.status === 'error' && (
-        <ErrorState error={state.error} onRetry={retry} />
+        <MainLoadError
+          error={state.error}
+          onRetry={() => {
+            retry();
+            retryFailed({ state: groupsState, retry: retryGroups });
+          }}
+        />
       )}
       {state.status === 'success' && (
         <section

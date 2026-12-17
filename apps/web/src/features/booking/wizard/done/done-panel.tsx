@@ -52,7 +52,7 @@ export function DonePanel({ maLichHen }: { maLichHen: string }) {
     <div aria-busy={view.kind === 'ready' ? view.refreshing : undefined}>
       {view.kind === 'loading' && <LoadingState message={DONE_TEXT.loading} />}
       {view.kind === 'error' && (
-        <DoneFailure error={view.error} onRetry={reload} />
+        <DoneFailure error={view.error} reload={view.reload} onRetry={reload} />
       )}
       {view.kind === 'ready' && (
         <DoneBody detail={view.detail} headingRef={headingRef} />

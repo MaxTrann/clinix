@@ -1,7 +1,7 @@
 import { Link, Navigate, useParams } from 'react-router';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { NotFoundCard } from '../../../shared/ui/error-page-card';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { useArticleApi } from '../api/article-api-context';
 import { ARTICLE_ERROR, collectErrorCodes } from '../common/article-errors';
@@ -81,7 +81,7 @@ function ArticleDetailContent({ id, idSlug }: { id: string; idSlug: string }) {
         )}
         {unavailable && <ArticleUnavailable />}
         {state.status === 'error' && !unavailable && (
-          <ErrorState error={state.error} onRetry={retry} />
+          <MainLoadError error={state.error} onRetry={retry} />
         )}
         {article !== null && (
           <article className="max-w-3xl">

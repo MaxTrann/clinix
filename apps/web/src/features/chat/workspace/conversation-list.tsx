@@ -7,6 +7,7 @@ import {
 } from 'react';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import type {
   ChatRole,
   ConversationFilter,
@@ -89,6 +90,8 @@ interface ConversationListProps {
   onSelect: (id: string) => void;
   onLoadMore: () => void;
   onRetry: () => void;
+  /** Chưa mở hội thoại nào: danh sách là dữ liệu chính của trang, lỗi hệ thống hay kết nối ra màn lỗi lớn. */
+  main?: boolean;
   /** Nút hành động ở đầu cột (Bệnh nhân: "Tin nhắn mới"); vai khác không có. */
   headerAction?: ReactNode;
 }
@@ -108,6 +111,7 @@ export function ConversationList({
   onSelect,
   onLoadMore,
   onRetry,
+  main,
   headerAction = null,
 }: ConversationListProps) {
   const [draft, setDraft] = useState(keyword);
@@ -191,6 +195,7 @@ export function ConversationList({
           returnFocusRef={returnFocusRef}
           onSelect={onSelect}
           onRetry={onRetry}
+          main={main}
         />
         {state.status === 'ready' && state.data.next !== null && (
           <div className="p-3">
@@ -232,6 +237,7 @@ function ListBody({
   returnFocusRef,
   onSelect,
   onRetry,
+  main,
 }: Pick<
   ConversationListProps,
   | 'state'
@@ -242,6 +248,7 @@ function ListBody({
   | 'returnFocusRef'
   | 'onSelect'
   | 'onRetry'
+  | 'main'
 >) {
   if (state.status === 'loading')
     return (
@@ -264,9 +271,10 @@ function ListBody({
           {FORBIDDEN_MESSAGE}
         </p>
       );
+    const Fallback = main ? MainLoadError : ErrorState;
     return (
       <div className="p-3">
-        <ErrorState error={state.error} onRetry={onRetry} />
+        <Fallback error={state.error} onRetry={onRetry} />
       </div>
     );
   }

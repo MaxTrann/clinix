@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useState } from 'react';
 import { Pencil, Plus, Search, Trash2 } from 'lucide-react';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { AdminConfirmationDialog } from '../components/admin-confirmation-dialog';
 import { AdminPagination } from '../components/admin-pagination';
@@ -148,7 +148,7 @@ export function ServiceGroupsTab({ canEdit }: { canEdit: boolean }) {
         <LoadingState message="Đang tải nhóm dịch vụ…" />
       )}
       {state.status === 'error' && (
-        <ErrorState error={state.error} onRetry={retry} />
+        <MainLoadError error={state.error} onRetry={retry} />
       )}
       {state.status === 'success' && (
         <section

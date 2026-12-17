@@ -96,7 +96,7 @@ export function ConfirmPanel({
           <LoadingState message="Đang kiểm tra lịch hẹn..." />
         )}
         {check.state.status === 'error' && (
-          <CheckFailure error={check.state.error} onRetry={check.retry} />
+          <CheckFailure main error={check.state.error} onRetry={check.retry} />
         )}
         {data !== undefined && (
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">

@@ -3,6 +3,8 @@ import { makeDetail } from '../testing/article-fixtures';
 import { createFakeArticleApi } from '../testing/fake-article-api';
 import { addTag, clickSave, field, fill } from '../testing/form-helpers';
 import { renderArticlePages } from '../testing/render-article-pages';
+import { findPageError } from '../../../test/page-error';
+import { UnexpectedResponseError, ApiError } from '../../../shared/api/errors';
 
 // article F1, ABW-07 (bấm đúp "Lưu" một lời gọi) cùng luồng lưu: tạo mới ⇒ sang trang sửa kèm thông báo; sửa chỉ gửi ô đã đổi (PLAN 5.7, 2.4.55 b3 đến b5). Bản giả; dữ liệu giả.
 const saveButton = () =>
@@ -54,6 +56,21 @@ describe('tạo bài mới (ABW-07)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(field('Tiêu đề')).toHaveValue('Bài mới');
     expect(screen.getByRole('button', { name: 'Bỏ thẻ trẻ-em' })).toBeVisible();
+  });
+
+  it('MLB-19 [đề xuất] tạo bài xong mà tải trang sửa hỏng (500) ⇒ "Đã lưu bài viết." vẫn thấy phía trên màn lỗi lớn', async () => {
+    const api = createFakeArticleApi();
+    api.failNext(
+      'get',
+      new ApiError(500, { maLoi: 'LOI_HE_THONG', thongBao: 'x' }),
+    );
+    renderArticlePages({ api, path: '/admin/bai-viet/moi' });
+    fill('Tiêu đề', 'Bài mới');
+    clickSave();
+
+    await findPageError(new UnexpectedResponseError(500));
+    expect(screen.getByRole('status')).toHaveTextContent('Đã lưu bài viết.');
+    expect(api.callsTo('create')).toHaveLength(1);
   });
 
   it('ABW-07 tạo bài đã xuất bản ngay: thân có trangThai DaXuatBan và mô tả đã trim', async () => {

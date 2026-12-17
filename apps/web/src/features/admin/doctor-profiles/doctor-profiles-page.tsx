@@ -2,6 +2,7 @@ import { Eye, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useRemote } from '../../../shared/hooks/use-remote';
+import { retryFailed } from '../../../shared/ui/error-variant';
 import { ROLE_HOME_PATHS } from '../../auth/roles';
 import { formatVnd } from '../../../shared/money/format-vnd';
 import { LoadingState } from '../../../shared/ui/loading-state';
@@ -237,7 +238,14 @@ export function DoctorProfilesPage() {
         <LoadingState message="Đang tải danh sách bác sĩ…" />
       )}
       {list.state.status === 'error' && (
-        <AccountLoadError error={list.state.error} onRetry={list.retry} />
+        <AccountLoadError
+          main
+          error={list.state.error}
+          onRetry={() => {
+            list.retry();
+            retryFailed(specialties);
+          }}
+        />
       )}
       {list.state.status === 'ready' && (
         <AdminTable

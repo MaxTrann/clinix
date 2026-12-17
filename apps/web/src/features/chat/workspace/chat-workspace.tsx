@@ -3,6 +3,7 @@ import { MessageCircle } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { useMediaQuery } from '../../../shared/hooks/use-media-query';
 import { CHAT_QUERY } from '../../../shared/routes/chat-paths';
+import { isSystemFailure } from '../../../shared/ui/error-variant';
 import type { StartTarget } from '../api/chat-api';
 import type { ChatRole, ConversationFilter } from '../api/chat-types';
 import { useChatConnectionStatus } from '../realtime/chat-connection';
@@ -153,6 +154,11 @@ export function ChatWorkspace({
   };
 
   const showList = wide || openKey === null;
+  // Danh sách hỏng vì hệ thống mà chưa mở hội thoại nào: màn lỗi lớn chiếm cả khung (ô tìm, hàng lọc vẫn còn). Đang đọc một hội thoại thì giữ, lỗi báo ở cột danh sách
+  const listBroken =
+    openKey === null &&
+    list.state.status === 'error' &&
+    isSystemFailure(list.state.error);
 
   return (
     <section
@@ -186,13 +192,13 @@ export function ChatWorkspace({
       <div
         className={`grid min-h-[32rem] min-w-0 overflow-hidden rounded-[15px] border border-gray-200 bg-white ${
           wide
-            ? 'h-[calc(100vh-10.5rem)] grid-cols-[360px_minmax(0,1fr)]'
+            ? `h-[calc(100vh-10.5rem)] ${listBroken ? 'grid-cols-1' : 'grid-cols-[360px_minmax(0,1fr)]'}`
             : 'grid-cols-1'
         }`}
       >
         {showList && (
           <div
-            className={`min-h-0 min-w-0 ${wide ? 'border-r border-gray-200' : ''}`}
+            className={`min-h-0 min-w-0 ${wide && !listBroken ? 'border-r border-gray-200' : ''}`}
           >
             <ConversationList
               role={role}
@@ -211,6 +217,7 @@ export function ChatWorkspace({
               onSelect={select}
               onLoadMore={list.loadMore}
               onRetry={list.retry}
+              main={openKey === null}
               headerAction={
                 role === 'BenhNhan' ? (
                   <NewMessageMenu
@@ -246,7 +253,8 @@ export function ChatWorkspace({
             onBack={wide ? null : back}
           />
         ) : (
-          wide && (
+          wide &&
+          !listBroken && (
             // Trạng thái chưa chọn (Figma 419:256): nền xám rất nhạt, biểu tượng bong bóng trong vòng tròn
             <div className="flex min-h-0 items-center justify-center bg-gray-50/50 p-[22.5px]">
               <div className="flex flex-col items-center gap-[11.25px]">

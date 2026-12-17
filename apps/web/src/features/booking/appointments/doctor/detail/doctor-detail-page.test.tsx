@@ -19,6 +19,8 @@ import {
   makeDoctorDetail,
 } from '../../../testing/fake-doctor-api';
 import { DETAIL_TEXT } from './detail-messages';
+import { findPageError } from '../../../../../test/page-error';
+import { UnexpectedResponseError } from '../../../../../shared/api/errors';
 // Nạp SỚM `features/doctor` (doctor-exam F1): nó kéo theo `auth-session`, nơi `setApiAuthHooks` chạy ở MỨC MODULE. Nếu để route `lazy` của trang chi tiết nạp nó lúc render đầu tiên thì nó ghi đè hook xác thực
 // giả của harness và ca đầu tiên (DAD-01) mất token. Nạp sớm thì module chạy trước khi harness đặt hook.
 import '../../../../doctor';
@@ -439,9 +441,10 @@ describe('booking F11 — chi tiết của Bác sĩ: lỗi, quay lại, riêng t
         };
       },
     });
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await findPageError(new UnexpectedResponseError(200));
     expect(screen.queryByText(/Triệu chứng/)).toBeNull();
-    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    // Tiêu đề cấp 2 duy nhất là của màn lỗi: không thẻ dữ liệu nào được vẽ
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
   });
 
   it('DAD-13 `← Lịch hẹn` khôi phục đúng bộ lọc lúc bấm `Chi tiết`; vào thẳng chi tiết thì về danh sách trơn', async () => {

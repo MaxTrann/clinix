@@ -76,6 +76,7 @@ export function RequestDetailView(props: {
       {view?.kind === 'error' && (
         <DetailFailure
           error={view.error}
+          reload={view.previous !== null}
           onRetry={props.reload}
           texts={DETAIL_TEXTS}
         />

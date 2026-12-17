@@ -44,7 +44,7 @@ export function ListResults<T extends PagedData>(props: {
     return <LoadingState message={props.loadingText} />;
   }
   if (view.kind === 'error') {
-    return <ListFailure error={view.error} onRetry={props.retry} />;
+    return <ListFailure main error={view.error} onRetry={props.retry} />;
   }
 
   const { data, refreshing } = view;

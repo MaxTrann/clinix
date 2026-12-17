@@ -7,7 +7,8 @@ import {
 } from '../../../admin';
 import { ApiError } from '../../../../shared/api/errors';
 import { errorMessageFor } from '../../../../shared/api/error-message';
-import { ErrorState } from '../../../../shared/ui/error-state';
+import { retryFailed } from '../../../../shared/ui/error-variant';
+import { MainLoadError } from '../../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../../shared/ui/loading-state';
 import {
   ADMIN_LEAVE_PAGE_SIZE,
@@ -288,7 +289,13 @@ export function LeaveApprovalPage() {
         <LoadingState message="Đang tải yêu cầu nghỉ phép…" />
       )}
       {list.state.status === 'error' && (
-        <ErrorState error={list.state.error} onRetry={list.retry} />
+        <MainLoadError
+          error={list.state.error}
+          onRetry={() => {
+            list.retry();
+            retryFailed(doctors);
+          }}
+        />
       )}
       {list.state.status === 'success' &&
         // Ở trang sau mà hết dòng thì vẫn vẽ bảng để phân trang lùi về trang 1

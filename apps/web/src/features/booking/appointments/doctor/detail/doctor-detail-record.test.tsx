@@ -13,6 +13,8 @@ import {
 } from '../../../testing/fake-doctor-api';
 import { doctorAppointmentDetailPath } from '../../../../../shared/routes/booking-paths';
 import type { DoctorExamRecord } from '../api/doctor-appointment-types';
+import { findPageError } from '../../../../../test/page-error';
+import { UnexpectedResponseError } from '../../../../../shared/api/errors';
 
 // doctor-exam F2, mức TRANG: thẻ "Hồ sơ khám bệnh" của module `doctor` (`ExamRecordCard`, chỉ đọc) thay `RecordCard` của booking và nhận `ghiChuKham` từ chi tiết (Q20 phương án C: import CHỈ qua `features/doctor/index.ts`).
 // Mã WHS-13 [đề xuất] (từ phản hồi API tới màn hình), WHS-10 và BDK-09 mức trang; phần thẻ ở `features/doctor/examination/doctor/exam-record-card.test.tsx`, bộ đọc ở `api/doctor-appointments-api.test.ts` (DAD-02). Dựng bằng harness có
@@ -143,9 +145,10 @@ describe('doctor-exam F2 — thẻ Hồ sơ khám bệnh trên trang chi tiết'
         };
       },
     });
-    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await findPageError(new UnexpectedResponseError(200));
     expect(screen.queryByText(/NỘI DUNG KHÔNG ĐƯỢC HIỆN/)).toBeNull();
-    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    // Tiêu đề cấp 2 duy nhất là của màn lỗi: không thẻ dữ liệu nào được vẽ
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
   });
 
   it('BDK-09 có hồ sơ trên trang: không ghi `localStorage`, `sessionStorage`, URL, `document.title`, `console`', async () => {

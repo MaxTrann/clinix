@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import type { DoctorItem, Paged } from '../api/search-types';
 import type { RemoteState } from '../../../shared/hooks/use-remote';
 import { DoctorSlotPanel } from '../slots/doctor-slot-panel';
@@ -30,6 +31,8 @@ interface DoctorResultsProps {
   // Ngày đang xem và kiểu đặt lưới khung giờ trong thẻ (search PR-C2)
   slotDate: SlotDate;
   variant: ResultsVariant;
+  // Danh sách này là dữ liệu chính của trang (không phải khối phụ ở trang chuyên khoa): lỗi hệ thống hay kết nối ra màn lỗi lớn
+  main?: boolean;
 }
 
 // Kết quả danh sách bác sĩ: đang tải / lỗi (có "Thử lại") / rỗng (A1) / danh sách + phân trang. Bộ lọc đứng ngoài nên không mất khi lỗi (TBS-22).
@@ -43,10 +46,12 @@ export function DoctorResults({
   emptyHint = DOCTOR_EMPTY_HINT,
   slotDate,
   variant,
+  main,
 }: DoctorResultsProps) {
   if (state.status === 'loading') return <LoadingState />;
   if (state.status === 'error') {
-    return <ErrorState error={state.error} onRetry={retry} />;
+    const Fallback = main ? MainLoadError : ErrorState;
+    return <Fallback error={state.error} onRetry={retry} />;
   }
   const { items, total, pageSize } = state.data;
   if (items.length === 0) {

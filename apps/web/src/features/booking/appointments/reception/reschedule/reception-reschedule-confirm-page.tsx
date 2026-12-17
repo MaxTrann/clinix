@@ -7,12 +7,16 @@ import {
   receptionAppointmentReschedulePath,
 } from '../../../../../shared/routes/booking-paths';
 import { LoadingState } from '../../../../../shared/ui/loading-state';
+import { PageLoadError } from '../../../../../shared/ui/page-load-error';
 import { BookingNotice } from '../../../wizard/booking-notice';
 import { readSlotId } from '../../../wizard/slot-id';
 import { CurrentAppointmentCard } from '../../common/current-appointment-card';
 import { DetailPageFrame } from '../../common/detail-frame';
 import { RescheduleConfirmForm } from '../../common/reschedule-confirm-form';
-import { rescheduleReasonMessage } from '../../common/reschedule-errors';
+import {
+  isRescheduleSystemFailure,
+  rescheduleReasonMessage,
+} from '../../common/reschedule-errors';
 import {
   candidateReasonMessage,
   describeRescheduleFailure,
@@ -226,17 +230,20 @@ function Confirm({
         {state.status === 'loading' && (
           <LoadingState message={RESCHEDULE_TEXT.loading} />
         )}
-        {state.status === 'error' && (
-          <RescheduleFailureCard
-            failure={describeRescheduleFailure(
-              state.error,
-              'load',
-              RECEPTION_FAILURE_CONTEXT,
-            )}
-            links={links}
-            onRetry={retry}
-          />
-        )}
+        {state.status === 'error' &&
+          (isRescheduleSystemFailure(state.error) ? (
+            <PageLoadError error={state.error} onRetry={retry} />
+          ) : (
+            <RescheduleFailureCard
+              failure={describeRescheduleFailure(
+                state.error,
+                'load',
+                RECEPTION_FAILURE_CONTEXT,
+              )}
+              links={links}
+              onRetry={retry}
+            />
+          ))}
         {state.status === 'ready' && (
           <ConfirmBody
             preview={state.data}

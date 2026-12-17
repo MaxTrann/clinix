@@ -1,3 +1,4 @@
+import { retryFailed } from '../../../../shared/ui/error-variant';
 import { countLabel, LIST_TEXT } from './list-messages';
 import { ReceptionFilters } from './reception-filters';
 import { ReceptionResults } from './reception-results';
@@ -31,7 +32,13 @@ export function ReceptionListPage() {
         </p>
       </div>
       <ReceptionFilters list={list} options={options} />
-      <ReceptionResults list={list} />
+      <ReceptionResults
+        list={list}
+        onRetry={() => {
+          list.retry();
+          retryFailed(options.specialties, options.doctors);
+        }}
+      />
     </section>
   );
 }

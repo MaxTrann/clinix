@@ -18,6 +18,8 @@ import { resetAuthForTest } from '../../auth/auth-session';
 import { setAuthState } from '../../auth/auth-store';
 import { DoctorTeamPage } from '../doctors/doctor-team-page';
 import { HomePage } from './home-page';
+import { findPageError } from '../../../test/page-error';
+import { ApiError } from '../../../shared/api/errors';
 
 vi.mock('../api/search-service');
 
@@ -771,4 +773,52 @@ describe('sắp xếp bác sĩ nổi bật trên URL', () => {
       expect(link.getAttribute('href')).not.toContain('sapXep');
     }
   });
+});
+
+const serverDown = () =>
+  new ApiError(500, { maLoi: 'LOI_HE_THONG', thongBao: 'x' });
+const services = [
+  'getOverview',
+  'getServiceGroups',
+  'getSpecialties',
+  'getDoctors',
+] as const;
+
+it('MLB-14 [đề xuất] cả bốn nguồn hỏng ⇒ MỘT màn lỗi lớn thay các khối, hero và khối quy trình còn; "Thử lại" gọi lại cả bốn', async () => {
+  for (const name of services)
+    vi.mocked(api[name]).mockRejectedValueOnce(serverDown());
+  openHome();
+  const alert = await findPageError(serverDown());
+  expect(screen.getAllByRole('alert')).toEqual([alert]);
+  expect(screen.getAllByRole('button', { name: 'Thử lại' })).toHaveLength(1);
+  expect(
+    screen.queryByRole('region', { name: 'Chọn dịch vụ khám' }),
+  ).toBeNull();
+  expect(screen.queryByRole('region', { name: 'Chuyên khoa' })).toBeNull();
+  expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+  expect(
+    screen.getByRole('heading', { name: 'Đặt lịch khám tại CLINIX' }),
+  ).toBeInTheDocument();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+  expect(
+    await within(
+      await screen.findByRole('region', { name: 'Chọn dịch vụ khám' }),
+    ).findByText('Sắp triển khai'),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).toBeNull();
+  for (const name of services)
+    expect(vi.mocked(api[name])).toHaveBeenCalledTimes(2);
+});
+
+it('MLB-15 [đề xuất] ba nguồn hỏng, còn một đọc được ⇒ không màn lỗi lớn: mỗi khối tự báo, khối đọc được vẫn hiện', async () => {
+  vi.mocked(api.getOverview).mockRejectedValue(serverDown());
+  vi.mocked(api.getServiceGroups).mockRejectedValue(serverDown());
+  vi.mocked(api.getDoctors).mockRejectedValue(serverDown());
+  openHome();
+  expect(await screen.findByText('Sắp có bác sĩ')).toBeInTheDocument();
+  expect(screen.getAllByRole('button', { name: 'Thử lại' })).toHaveLength(3);
+  expect(
+    screen.queryByRole('heading', { name: 'Hệ thống đang gặp sự cố' }),
+  ).toBeNull();
 });

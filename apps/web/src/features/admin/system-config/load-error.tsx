@@ -1,5 +1,5 @@
 import { ApiError } from '../../../shared/api/errors';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { FORBIDDEN_MESSAGE } from './system-config-errors';
 
 // Lỗi khi TẢI (cấu hình hoặc lịch sử): 403 có câu riêng (route đã chặn Admin Chi nhánh, đây là lớp thứ ba khi máy chủ vẫn từ chối),
@@ -21,5 +21,5 @@ export function LoadError({
       </p>
     );
   }
-  return <ErrorState error={error} onRetry={onRetry} />;
+  return <MainLoadError error={error} onRetry={onRetry} />;
 }

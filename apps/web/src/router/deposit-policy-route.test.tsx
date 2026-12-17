@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ADMIN_DEPOSIT_POLICY_PATH } from '../shared/routes/wallet-paths';
 import {
@@ -7,6 +7,8 @@ import {
   deferred,
   renderDepositPolicy,
 } from './deposit-policy-harness';
+import { findPageError } from '../test/page-error';
+import { UnexpectedResponseError, NetworkError } from '../shared/api/errors';
 
 // payment F5 — màn "Đặt cọc & Hoàn tiền" của Quản trị viên qua ROUTER THẬT (khung Admin, guard, menu) với API giả: WCP-01…WCP-05, WCP-07 (WCP-06 ở `policy-form.test.ts`). Dữ liệu giả.
 afterEach(cleanUpDepositPolicy);
@@ -262,25 +264,18 @@ describe('màn Đặt cọc & Hoàn tiền (payment F5)', () => {
         status: 500,
       }),
     );
-    const panel = await servicesPanel();
-    expect(await within(panel).findByRole('alert')).toHaveTextContent(
-      'Đã có lỗi xảy ra. Vui lòng thử lại sau.',
-    );
-    fireEvent.click(within(panel).getByRole('button', { name: 'Thử lại' }));
-    await waitFor(() =>
-      expect(within(panel).getByRole('alert')).toHaveTextContent(
-        'Đã có lỗi xảy ra. Vui lòng thử lại sau.',
-      ),
-    );
-    fireEvent.click(within(panel).getByRole('button', { name: 'Thử lại' }));
+    // Màn lỗi lớn thay hai khung dịch vụ và đặt cọc; khung "mặc định" ở trên tải riêng nên còn
+    await findPageError(new UnexpectedResponseError(500));
+    expect(screen.queryByRole('region', { name: 'Dịch vụ' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await findPageError(new UnexpectedResponseError(500));
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    await findPageError(new NetworkError());
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(
-      await within(panel).findByText(
-        'Không có kết nối mạng. Vui lòng kiểm tra và thử lại.',
+      await within(await servicesPanel()).findByText(
+        'Chưa có dịch vụ khám nào.',
       ),
-    ).toBeVisible();
-    fireEvent.click(within(panel).getByRole('button', { name: 'Thử lại' }));
-    expect(
-      await within(panel).findByText('Chưa có dịch vụ khám nào.'),
     ).toBeVisible();
   });
 

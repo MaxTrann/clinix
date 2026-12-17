@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { getServices, getSpecialties } from '../api/search-service';
 import { Breadcrumb } from '../breadcrumb';
 import { useRemote } from '../../../shared/hooks/use-remote';
+import { retryFailed } from '../../../shared/ui/error-variant';
 import { DateStrip } from '../slots/date-strip';
 import { DoctorFilters } from './doctor-filters';
 import { DoctorResults } from './doctor-results';
@@ -130,7 +131,11 @@ function DoctorTeamContent({
       <div className="mt-6">
         <DoctorResults
           state={search.doctors.state}
-          retry={search.doctors.retry}
+          retry={() => {
+            search.retryAll();
+            retryFailed(specialties);
+          }}
+          main
           page={search.page}
           onPageChange={search.setPage}
           onResetFilters={() => search.resetWith(dropServiceParam)}

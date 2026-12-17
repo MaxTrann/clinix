@@ -30,6 +30,7 @@ import { apiError, createFakeAuthApi } from '../test/fake-auth-api';
 import { fakeMatchMedia } from '../test/fake-match-media';
 import { createAppRoutes } from './routes';
 import { findEmptyPatientOverview } from '../test/empty-patient-overview';
+import { findPageError } from '../test/page-error';
 
 // patient F1 (TRACKING F1-H): khung Bệnh nhân ghép vào router thật. Mã ca PL-nn là [đề xuất]; mỗi ca ghi mã KG của PLAN mục 7.5.
 const PATIENT_MENU = [
@@ -301,6 +302,50 @@ describe('khung Bệnh nhân', () => {
     ).toBeNull();
   });
 
+  it('MLB-13 [đề xuất] trang con của khung Admin ném lỗi: thanh bên và Đăng xuất còn, màn lỗi trong vùng nội dung; "Thử lại" tải lại trang', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const reload = vi
+      .spyOn(window.location, 'reload')
+      .mockImplementation(() => undefined);
+    signedInAs('QuanTriVien');
+    api.failNext(
+      '/admin/me',
+      () =>
+        new Response(JSON.stringify({ phamVi: 'ToanHeThong' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    );
+    function Broken(): never {
+      throw new Error('chi tiết nội bộ');
+    }
+    const routes = createAppRoutes();
+    const adminRoute = routes[0].children
+      ?.flatMap((route) => route.children ?? [])
+      .find((route) => route.path === ROLE_HOME_PATHS.QuanTriVien);
+    const pages = adminRoute?.children?.[0].children;
+    pages?.push({ path: 'hong', element: <Broken /> });
+    onTestFinished(() => void pages?.pop());
+    renderAt(`${ROLE_HOME_PATHS.QuanTriVien}/hong`, routes);
+
+    const alert = await findPageError(new Error());
+    expect(screen.queryByText(/chi tiết nội bộ/)).toBeNull();
+    const aside = await screen.findByRole('complementary', {
+      name: 'Điều hướng Admin',
+    });
+    expect(screen.getByRole('main')).toContainElement(alert);
+    expect(aside).not.toContainElement(alert);
+    expect(logoutButtons()).toHaveLength(1);
+    expect(
+      within(screen.getByRole('main')).getByRole('link', {
+        name: 'Về Tổng quan',
+      }),
+    ).toHaveAttribute('href', ROLE_HOME_PATHS.QuanTriVien);
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
   it('PL-06 F1-F trang con ném lỗi: khung và nút Đăng xuất còn, lỗi hiện câu chung, không lộ chi tiết', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -319,8 +364,7 @@ describe('khung Bệnh nhân', () => {
     onTestFinished(() => void pages?.pop());
     renderAt(`${ROLE_HOME_PATHS.BenhNhan}/hong`, routes);
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Đã có lỗi xảy ra');
+    const alert = await findPageError(new Error());
     expect(screen.queryByText(/chi tiết nội bộ/)).toBeNull();
     const aside = await shell();
     expect(screen.getByRole('main')).toContainElement(alert);
@@ -569,8 +613,7 @@ describe('khung Lễ tân', () => {
     onTestFinished(() => void pages?.pop());
     renderAt(`${ROLE_HOME_PATHS.LeTan}/hong`, routes);
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Đã có lỗi xảy ra');
+    const alert = await findPageError(new Error());
     expect(screen.queryByText(/chi tiết nội bộ/)).toBeNull();
     const aside = await receptionShell();
     expect(screen.getByRole('main')).toContainElement(alert);

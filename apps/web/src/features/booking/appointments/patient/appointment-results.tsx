@@ -44,8 +44,11 @@ function EmptyList({ list }: { list: AppointmentListController }) {
 // hay bộ lọc, danh sách và số đếm của truy vấn trước vẫn hiện (`aria-busy`, mờ đi) tới khi truy vấn mới về, không nhấp nháy về "Đang tải".
 export function AppointmentResults({
   list,
+  onRetry,
 }: {
   list: AppointmentListController;
+  // "Thử lại" của màn lỗi lớn: trang truyền hàm gọi lại cả ô lọc đã lỗi
+  onRetry: () => void;
 }) {
   const asTable = useMediaQuery(TABLE_QUERY);
   const { view } = list;
@@ -53,7 +56,7 @@ export function AppointmentResults({
     return <LoadingState message={LIST_TEXT.loading} />;
   }
   if (view.kind === 'error') {
-    return <ListFailure error={view.error} onRetry={list.retry} />;
+    return <ListFailure main error={view.error} onRetry={onRetry} />;
   }
 
   const { data, refreshing } = view;

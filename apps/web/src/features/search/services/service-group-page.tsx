@@ -8,7 +8,7 @@ import { Link } from 'react-router';
 import { useSelectedBranch } from '../../../shared/branch-selection';
 import { BookingStepper } from '../../../shared/ui/booking-stepper';
 import { EmptyState } from '../../../shared/ui/empty-state';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { getServiceGroups } from '../api/search-service';
 import type { ServiceGroupItem } from '../api/search-types';
@@ -133,7 +133,7 @@ export function ServiceGroupPage() {
       <div className="mt-6">
         {state.status === 'loading' && <LoadingState />}
         {state.status === 'error' && (
-          <ErrorState error={state.error} onRetry={retry} />
+          <MainLoadError error={state.error} onRetry={retry} />
         )}
         {state.status === 'ready' && state.data.items.length === 0 && (
           <EmptyState message={SERVICE_GROUP_EMPTY_MESSAGE} />

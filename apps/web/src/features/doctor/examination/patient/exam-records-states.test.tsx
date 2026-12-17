@@ -11,6 +11,11 @@ import {
   routeExamRequest,
   type FakeExamData,
 } from './testing/fake-patient-exam-api';
+import { findPageError } from '../../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+} from '../../../../shared/api/errors';
 
 // doctor-exam F5, WXH-06 (patient Q22: trạng thái chưa có frame Figma làm theo nếp): đang tải, rỗng ba mức (Q6, L6), lỗi kèm `Thử lại` chạy lại ĐÚNG bước vừa lỗi (lưới, danh sách tháng, ngăn chi tiết), mất mạng, phản hồi sai hình dạng,
 // 404 của chi tiết, và đổi bộ lọc hay ca nhanh: yêu cầu cũ bị HUỶ, kết quả muộn không đè kết quả mới. Hết giờ (15 giây) kiểm ở `record-pane.test.tsx` (`FailureBox`).
@@ -156,9 +161,7 @@ describe('doctor-exam F5 — lỗi kèm Thử lại chạy lại đúng bước'
         return undefined;
       },
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Đã có lỗi xảy ra. Vui lòng thử lại sau.',
-    );
+    await findPageError(new UnexpectedResponseError(503));
     expect(screen.queryByRole('group')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     await monthCard('Tháng 10 2026');
@@ -172,9 +175,7 @@ describe('doctor-exam F5 — lỗi kèm Thử lại chạy lại đúng bước'
     renderExamPage({
       respond: () => Promise.reject(new TypeError('Failed to fetch')),
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Không có kết nối mạng. Vui lòng kiểm tra và thử lại.',
-    );
+    await findPageError(new NetworkError());
     expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
   });
 
@@ -194,9 +195,7 @@ describe('doctor-exam F5 — lỗi kèm Thử lại chạy lại đúng bước'
         return jsonOk(body);
       },
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Đã có lỗi xảy ra. Vui lòng thử lại sau.',
-    );
+    await findPageError(new UnexpectedResponseError(200));
     expect(screen.queryByRole('group', { name: 'Chọn tháng' })).toBeNull();
   });
 
@@ -223,9 +222,7 @@ describe('doctor-exam F5 — lỗi kèm Thử lại chạy lại đúng bước'
         name: 'Bùi Minh Khoa · Con',
       }),
     );
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Đã có lỗi xảy ra. Vui lòng thử lại sau.',
-    );
+    await findPageError(new UnexpectedResponseError(503));
     expect(
       screen.getByRole('group', { name: 'Lọc theo người khám' }),
     ).toBeInTheDocument();
@@ -247,7 +244,7 @@ describe('doctor-exam F5 — lỗi kèm Thử lại chạy lại đúng bước'
     ).toHaveLength(2);
   });
 
-  it('WXH-06 danh sách tháng lỗi (503): hộp lỗi ở cột trái, lưới và ngăn phải vẫn hiện; `Thử lại` chạy lại CHỈ danh sách tháng (lưới không gọi lại)', async () => {
+  it('WXH-06 danh sách tháng lỗi (503): màn lỗi lớn thay danh sách và ngăn hồ sơ, lưới tháng vẫn hiện; `Thử lại` chạy lại CHỈ danh sách tháng (lưới không gọi lại)', async () => {
     let failures = 1;
     const { api } = renderExamPage({
       respond: (url) => {
@@ -258,15 +255,11 @@ describe('doctor-exam F5 — lỗi kèm Thử lại chạy lại đúng bước'
         return undefined;
       },
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Đã có lỗi xảy ra. Vui lòng thử lại sau.',
-    );
+    await findPageError(new UnexpectedResponseError(503));
     expect(
       screen.getByRole('group', { name: 'Chọn tháng' }),
     ).toBeInTheDocument();
-    expect(
-      within(pane()).getByText('Chọn một ca khám để xem hồ sơ'),
-    ).toBeInTheDocument();
+    expect(screen.queryByText('Chọn một ca khám để xem hồ sơ')).toBeNull();
     const countsBefore = api
       .listCalls()
       .filter((call) => call.params.thang === undefined).length;
@@ -297,9 +290,7 @@ describe('doctor-exam F5 — lỗi kèm Thử lại chạy lại đúng bước'
         return jsonOk(body);
       },
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Đã có lỗi xảy ra. Vui lòng thử lại sau.',
-    );
+    await findPageError(new UnexpectedResponseError(200));
     expect(screen.queryByRole('region', { name: 'Tháng 10 2026' })).toBeNull();
     expect(screen.queryByText('Nhi khoa')).toBeNull();
   });

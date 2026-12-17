@@ -13,7 +13,8 @@ export interface PaymentDetailData {
 
 export type PaymentDetailView =
   | { kind: 'loading' }
-  | { kind: 'error'; error: unknown }
+  // `reload`: đã từng có dữ liệu (đồng hồ giữ chỗ về 0 rồi tải lại hỏng) ⇒ giữ hộp nhỏ, không ra màn lỗi lớn
+  | { kind: 'error'; error: unknown; reload: boolean }
   | { kind: 'ready'; data: PaymentDetailData; refreshing: boolean };
 
 // Số thứ tự tăng ở MỖI lần tải xong (không phải lúc render): chỉ cần khác nhau giữa hai lần tải liên tiếp để `key` đổi
@@ -41,6 +42,8 @@ export function usePaymentDetail(maLichHen: string) {
 
   // Lỗi thì chỉ hiện lỗi (kèm `Thử lại`), không hiện bản cũ: như trang chi tiết và Bước 6
   const view: PaymentDetailView =
-    kept.kind === 'error' ? { kind: 'error', error: kept.error } : kept;
+    kept.kind === 'error'
+      ? { kind: 'error', error: kept.error, reload: kept.previous !== null }
+      : kept;
   return { view, reload: retry };
 }

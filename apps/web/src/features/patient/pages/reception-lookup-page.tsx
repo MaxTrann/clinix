@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMediaQuery } from '../../../shared/hooks/use-media-query';
+import { isSystemFailure } from '../../../shared/ui/error-variant';
 import { LoadingState } from '../../../shared/ui/loading-state';
+import { PageLoadError } from '../../../shared/ui/page-load-error';
 import { LookupDetailPanel } from '../lookup/lookup-detail-panel';
 import { LookupError } from '../lookup/lookup-error';
 import { resultCountLabel, LOOKUP_TEXT } from '../lookup/lookup-messages';
@@ -84,6 +86,11 @@ export function ReceptionLookupPage() {
 
   const { state } = search;
   const ready = state.status === 'ready' ? state.data : null;
+  // Tìm hỏng vì hệ thống mà chưa có hồ sơ nào đang mở: một màn lỗi lớn chiếm cả hai cột (ô tìm ở trên vẫn dùng được). Đang mở hồ sơ thì giữ hồ sơ, lỗi báo ở cột danh sách
+  const broken =
+    state.status === 'error' &&
+    selectedId === null &&
+    isSystemFailure(state.error);
 
   return (
     <div
@@ -111,7 +118,7 @@ export function ReceptionLookupPage() {
           tabIndex={-1}
           aria-label={LOOKUP_TEXT.resultsRegion}
           hidden={showDetailOnly}
-          className={`flex shrink-0 flex-col border-r border-gray-100 bg-white ${wide ? 'w-[24rem]' : 'w-full'}`}
+          className={`flex shrink-0 flex-col border-r border-gray-100 bg-white ${wide && !broken ? 'w-[24rem]' : 'w-full'}`}
         >
           {state.status === 'idle' && <LookupPane kind="idle" />}
           {state.status === 'loading' && (
@@ -121,7 +128,11 @@ export function ReceptionLookupPage() {
           )}
           {state.status === 'error' && (
             <div className="px-[1rem] py-[0.5rem]">
-              <LookupError error={state.error} onRetry={search.retry} />
+              {broken ? (
+                <PageLoadError error={state.error} onRetry={search.retry} />
+              ) : (
+                <LookupError error={state.error} onRetry={search.retry} />
+              )}
             </div>
           )}
           {ready !== null && ready.items.length === 0 && (
@@ -165,7 +176,7 @@ export function ReceptionLookupPage() {
           tabIndex={-1}
           aria-label={LOOKUP_TEXT.detailRegion}
           aria-busy={detail.state.status === 'loading'}
-          hidden={showListOnly}
+          hidden={showListOnly || broken}
           className="flex min-w-0 flex-1 flex-col"
         >
           <LookupDetailPanel

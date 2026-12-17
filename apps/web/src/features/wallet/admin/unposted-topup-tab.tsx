@@ -2,7 +2,7 @@ import { Info } from 'lucide-react';
 import { useState } from 'react';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { formatVnd } from '../../../shared/money/format-vnd';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import {
   AdminDetailPanel,
@@ -178,7 +178,7 @@ export function UnpostedTopupTab() {
         <LoadingState message={UNPOSTED_TEXT.loading} />
       )}
       {state.status === 'error' && (
-        <ErrorState error={state.error} onRetry={retry} />
+        <MainLoadError error={state.error} onRetry={retry} />
       )}
       {state.status === 'ready' && (
         <AdminTable

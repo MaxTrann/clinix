@@ -1,5 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
-import { errorMessageFor } from '../../../shared/api/error-message';
+import { fireEvent, screen } from '@testing-library/react';
 import { UnexpectedResponseError } from '../../../shared/api/errors';
 import {
   makeDetail,
@@ -8,6 +7,7 @@ import {
 } from '../testing/article-fixtures';
 import { createFakeArticleApi } from '../testing/fake-article-api';
 import { renderArticlePages } from '../testing/render-article-pages';
+import { findPageError } from '../../../test/page-error';
 
 // article F1, ABW-12 (phần trang): máy chủ trả thân SAI HÌNH DẠNG (thiếu khoá cần) ⇒ trang hiện ErrorState kèm "Thử lại", KHÔNG trắng trang, không văng lỗi chưa bắt.
 // Đi qua lớp HTTP thật (`httpArticleApi` + `fetch` giả) để chứng minh cả chuỗi: kiểm hình dạng ⇒ lỗi ⇒ giao diện. Hợp đồng gọi đúng ở `api/article-api.test.ts`.
@@ -56,17 +56,14 @@ describe('thân phản hồi sai hình dạng (ABW-12)', () => {
       );
       renderArticlePages();
 
-      const alert = await screen.findByRole('alert');
-      expect(alert).toHaveTextContent(
-        errorMessageFor(new UnexpectedResponseError(200)),
-      );
+      await findPageError(new UnexpectedResponseError(200));
       expect(screen.queryByRole('table')).toBeNull();
       expect(
         screen.getByRole('heading', { level: 1, name: 'Bài viết' }),
       ).toBeVisible();
       expect(screen.getByRole('link', { name: 'Viết bài mới' })).toBeVisible();
 
-      fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
 
       expect(
         await screen.findByRole('table', { name: 'Danh sách bài viết' }),
@@ -85,13 +82,10 @@ describe('thân phản hồi sai hình dạng (ABW-12)', () => {
     );
     renderArticlePages({ path: '/admin/bai-viet/7' });
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(
-      errorMessageFor(new UnexpectedResponseError(200)),
-    );
+    await findPageError(new UnexpectedResponseError(200));
     expect(screen.queryByLabelText('Tiêu đề')).toBeNull();
 
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
 
     expect(
       await screen.findByRole('heading', { name: 'Sửa bài viết' }),

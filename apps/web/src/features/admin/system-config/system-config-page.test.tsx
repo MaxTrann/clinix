@@ -13,6 +13,11 @@ import {
   saveButton,
   typeInto,
 } from './testing/system-config-test-kit';
+import { findPageError } from '../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+} from '../../../shared/api/errors';
 
 // admin F5, trang: tải, trạng thái tải/lỗi, mở hộp xác nhận, "không đổi gì", Hủy thay đổi (PLAN CH-20; mã CHF5-20 đến CHF5-25 là [đề xuất], TRACKING 9A.8 mục 3).
 
@@ -158,9 +163,8 @@ describe('CHF5-21, 22 đang tải và lỗi khi tải', () => {
     });
     renderConfigPage();
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Không có kết nối mạng');
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    await findPageError(new NetworkError());
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(await screen.findByLabelText(/Thời hạn giữ chỗ/)).toHaveValue('15');
     expect(api.gets(CONFIG_PATH)).toHaveLength(2);
   });
@@ -168,12 +172,9 @@ describe('CHF5-21, 22 đang tải và lỗi khi tải', () => {
   it('CHF5-22 lỗi máy chủ 500: câu chung có "Thử lại", không lộ chữ của API', async () => {
     installFetch(() => apiError(500, 'LOI_HE_THONG'));
     renderConfigPage();
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Đã có lỗi xảy ra');
+    const alert = await findPageError(new UnexpectedResponseError(500));
     expect(alert).not.toHaveTextContent('câu của API');
-    expect(
-      within(alert).getByRole('button', { name: 'Thử lại' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
     expect(screen.queryByLabelText(/Thời hạn giữ chỗ/)).toBeNull();
   });
 });

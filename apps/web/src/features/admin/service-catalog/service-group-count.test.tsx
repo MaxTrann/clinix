@@ -5,10 +5,13 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import type { AdminMe } from '../admin-me';
 import { AdminMeProvider } from '../admin-me-context';
 import { ServiceCatalogPage } from './service-catalog-page';
 import type { ServiceGroupListItem } from './service-catalog-types';
+import { findPageError } from '../../../test/page-error';
+import { UnexpectedResponseError } from '../../../shared/api/errors';
 
 // PR3-W02, PR3-W03: cột "Số dịch vụ" của tab Nhóm dịch vụ hiện số thật từ API, và phản hồi sai hình dạng ra hộp lỗi
 // (bộ đọc chặt `service-group-reader`), không vẽ dòng dở. Chạy qua đường thật: trang → hook → API client → bộ đọc.
@@ -46,10 +49,13 @@ const oldShapeRow = {
 };
 
 function renderPage(scope: AdminMe = { phamVi: 'ToanHeThong' }) {
+  // Màn lỗi lớn có liên kết về trang đầu nên cần bộ định tuyến (app thật luôn có)
   return render(
-    <AdminMeProvider value={scope}>
-      <ServiceCatalogPage />
-    </AdminMeProvider>,
+    <MemoryRouter>
+      <AdminMeProvider value={scope}>
+        <ServiceCatalogPage />
+      </AdminMeProvider>
+    </MemoryRouter>,
   );
 }
 
@@ -140,14 +146,13 @@ describe('Tab Nhóm dịch vụ: phản hồi sai hình dạng (PR3-W03)', () =>
       .mockResolvedValueOnce(response(page([row(1, 2)])));
     renderPage();
 
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(GENERIC_ERROR);
+    await findPageError(new UnexpectedResponseError(200));
     expect(screen.queryByRole('table')).toBeNull();
     expect(screen.queryByText('Nhóm 1')).toBeNull();
     expect(screen.queryByText('—')).toBeNull();
     expect(screen.queryByText('NaN')).toBeNull();
 
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
 
     expect(await screen.findByText('Nhóm 1')).toBeInTheDocument();
     expect(serviceCounts()).toEqual(['2']);
@@ -160,7 +165,7 @@ describe('Tab Nhóm dịch vụ: phản hồi sai hình dạng (PR3-W03)', () =>
     );
     renderPage();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(GENERIC_ERROR);
+    await findPageError(new UnexpectedResponseError(200));
     expect(screen.queryByText('Nhóm 1')).toBeNull();
     expect(screen.queryByText('Nhóm 3')).toBeNull();
   });

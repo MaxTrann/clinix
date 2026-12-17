@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { AdminConfirmationDialog } from '../../admin';
 import { ARTICLE_ADMIN_NEW_PATH } from '../common/article-paths';
@@ -55,7 +55,7 @@ export function ArticleListPage() {
         <LoadingState message={LIST_TEXT.loading} />
       )}
       {state.status === 'error' && (
-        <ErrorState error={state.error} onRetry={list.retry} />
+        <MainLoadError error={state.error} onRetry={list.retry} />
       )}
       {state.status === 'ready' && (
         <ArticleListTable

@@ -22,6 +22,8 @@ import { DOCTOR_EMPTY_MESSAGE } from '../doctors/doctor-results';
 import { SPECIALTY_EMPTY_MESSAGE } from './specialty-list-page';
 import { FOOTER_SPECIALTY_COUNT } from '../shell/public-footer';
 import { SPECIALTY_NOT_FOUND_MESSAGE } from './specialty-detail-page';
+import { findPageError } from '../../../test/page-error';
+import { UnexpectedResponseError } from '../../../shared/api/errors';
 
 // search F4. Mã ca TCK-09 (danh sách), TCK-10 (chi tiết) lấy từ PLAN search mục 7.2.
 const STORAGE_KEY = 'clinix.chiNhanhDangChon';
@@ -270,10 +272,9 @@ describe('Trang Chuyên khoa', () => {
   it('TCK-09 lỗi máy chủ ⇒ thông báo + "Thử lại" tải lại được', async () => {
     listFails = true;
     renderAt('/chuyen-khoa');
-    const alert = await screen.findByRole('alert');
-    expect(within(alert).getByText(/Đã có lỗi xảy ra/)).toBeInTheDocument();
+    await findPageError(new UnexpectedResponseError(500));
     listFails = false;
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(await screen.findByText('Tim mạch')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
@@ -342,8 +343,7 @@ describe('Trang Chi tiết chuyên khoa', () => {
   it('TCK-10 lỗi máy chủ (không phải 404) ⇒ thông báo lỗi chung, không nói "không tìm thấy"', async () => {
     detail = 'ERROR';
     renderAt('/chuyen-khoa/10');
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Đã có lỗi xảy ra');
+    await findPageError(new UnexpectedResponseError(500));
     expect(screen.queryByText(SPECIALTY_NOT_FOUND_MESSAGE)).toBeNull();
   });
 });

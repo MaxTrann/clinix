@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useSearchParams } from 'react-router';
 import { useMediaQuery } from '../../../shared/hooks/use-media-query';
 import { useRemote } from '../../../shared/hooks/use-remote';
+import { isSystemFailure } from '../../../shared/ui/error-variant';
+import { PageLoadError } from '../../../shared/ui/page-load-error';
 import { useAuth } from '../../auth';
 import {
   getNotifications,
@@ -79,6 +81,19 @@ export function NotificationCenterPage() {
     else if (data && filter === 'da-doc')
       setAllTotal(data.total + data.soChuaDoc);
   }
+
+  // Bộ lọc và trang này đã từng hiện dữ liệu chưa. Tải lại (có tin mới, sau "Đánh dấu đã đọc") mà hỏng thì người dùng vừa thấy danh sách: giữ hộp nhỏ,
+  // không thay cả thẻ bằng màn lỗi lớn. Đổi bộ lọc hay trang thì tính lại từ đầu
+  const viewKey = `${filter}|${page}`;
+  const [shownKey, setShownKey] = useState<string | null>(null);
+  const nextShownKey = data || shownKey === viewKey ? viewKey : null;
+  if (nextShownKey !== shownKey) setShownKey(nextShownKey);
+  const broken =
+    state.status === 'error' &&
+    shownKey !== viewKey &&
+    isSystemFailure(state.error)
+      ? state
+      : null;
 
   // Đồng bộ chuông với số của máy chủ trả kèm danh sách
   useEffect(() => {
@@ -382,7 +397,11 @@ export function NotificationCenterPage() {
               })}
             </div>
 
-            {wide ? (
+            {broken !== null ? (
+              <div className="px-[15px]">
+                <PageLoadError error={broken.error} onRetry={retry} />
+              </div>
+            ) : wide ? (
               <div className="grid min-h-[420px] grid-cols-[360px_minmax(0,1fr)]">
                 <div className="min-w-0 border-r border-gray-100">
                   {listColumn}

@@ -11,7 +11,8 @@ import type { PatientAppointmentDetail } from '../api/patient-appointment-types'
 // `loading`: lần tải đầu. `ready` + `refreshing`: đang tải lại, vẫn hiện bản trước (kèm `aria-busy`).
 export type DetailView =
   | { kind: 'loading' }
-  | { kind: 'error'; error: unknown }
+  // `reload`: đã từng hiện lịch này rồi (tải lại sau thao tác hỏng) ⇒ nơi vẽ giữ hộp nhỏ, không ra màn lỗi lớn
+  | { kind: 'error'; error: unknown; reload: boolean }
   | { kind: 'ready'; detail: PatientAppointmentDetail; refreshing: boolean };
 
 export function useAppointmentDetail(maLichHen: string) {
@@ -34,7 +35,7 @@ export function useAppointmentDetail(maLichHen: string) {
   // `kept` có thêm `previous` ở nhánh lỗi: bình thường trang không dùng, lỗi thì chỉ hiện lỗi (như trước khi nâng hook)
   let view: DetailView =
     kept.kind === 'error'
-      ? { kind: 'error', error: kept.error }
+      ? { kind: 'error', error: kept.error, reload: kept.previous !== null }
       : kept.kind === 'ready'
         ? { kind: 'ready', detail: kept.data, refreshing: kept.refreshing }
         : kept;

@@ -126,27 +126,33 @@ const ROLE_ROUTES: Record<VaiTro, RouteObject> = {
     element: <AdminShell />,
     // doctor F6, F8: Lịch làm việc bác sĩ và Duyệt yêu cầu của Quản trị viên (đã bọc AdminScopeGuard ở từng mảng route)
     children: [
-      // dashboard F1: trang Tổng quan là route `index` của `/admin` (đã bọc AdminScopeGuard Any)
-      ...ADMIN_OVERVIEW_ROUTES,
-      ...ADMIN_ROUTES,
-      ...ADMIN_PROFILE_ROUTES,
-      ...ADMIN_SCHEDULE_ROUTES,
-      // reschedule F5: route con của booking truyền vào trang host của doctor
-      ...createAdminApprovalsRoutes(ADMIN_RESCHEDULE_REQUEST_ROUTES),
-      // doctor-exam F7: Kiểm duyệt đánh giá của Quản trị viên (đã bọc AdminScopeGuard)
-      ...ADMIN_REVIEWS_ROUTES,
-      // article F1: Bài viết của Quản trị viên (đã bọc AdminScopeGuard ToanHeThong)
-      ...ARTICLE_ADMIN_ROUTES,
-      // booking F10: Lịch hẹn của Quản trị viên (đã bọc AdminScopeGuard)
-      ...ADMIN_APPOINTMENT_ROUTES,
-      // payment F5: Đặt cọc & Hoàn tiền (đã bọc AdminScopeGuard ToanHeThong)
-      ...ADMIN_DEPOSIT_POLICY_ROUTES,
-      // payment F7: Quản lý tài chính ví, tab Yêu cầu rút tiền (đã bọc AdminScopeGuard ToanHeThong)
-      ...ADMIN_FINANCE_ROUTES,
-      // notification F3: Thông báo (cả hai phạm vi: dữ liệu của chính tài khoản, không bọc AdminScopeGuard)
-      ...NOTIFICATION_ROUTES,
+      {
+        // Lỗi của trang con hiện trong vùng nội dung, thanh bên và thanh trên vẫn còn như ba khung kia (chốt 16/12/2026)
+        errorElement: <ShellContentError />,
+        children: [
+          // dashboard F1: trang Tổng quan là route `index` của `/admin` (đã bọc AdminScopeGuard Any)
+          ...ADMIN_OVERVIEW_ROUTES,
+          ...ADMIN_ROUTES,
+          ...ADMIN_PROFILE_ROUTES,
+          ...ADMIN_SCHEDULE_ROUTES,
+          // reschedule F5: route con của booking truyền vào trang host của doctor
+          ...createAdminApprovalsRoutes(ADMIN_RESCHEDULE_REQUEST_ROUTES),
+          // doctor-exam F7: Kiểm duyệt đánh giá của Quản trị viên (đã bọc AdminScopeGuard)
+          ...ADMIN_REVIEWS_ROUTES,
+          // article F1: Bài viết của Quản trị viên (đã bọc AdminScopeGuard ToanHeThong)
+          ...ARTICLE_ADMIN_ROUTES,
+          // booking F10: Lịch hẹn của Quản trị viên (đã bọc AdminScopeGuard)
+          ...ADMIN_APPOINTMENT_ROUTES,
+          // payment F5: Đặt cọc & Hoàn tiền (đã bọc AdminScopeGuard ToanHeThong)
+          ...ADMIN_DEPOSIT_POLICY_ROUTES,
+          // payment F7: Quản lý tài chính ví, tab Yêu cầu rút tiền (đã bọc AdminScopeGuard ToanHeThong)
+          ...ADMIN_FINANCE_ROUTES,
+          // notification F3: Thông báo (cả hai phạm vi: dữ liệu của chính tài khoản, không bọc AdminScopeGuard)
+          ...NOTIFICATION_ROUTES,
+        ],
+      },
     ],
-    // doctor UX4 (G18): cùng màn 500 với route gốc (thay AdminErrorBoundary)
+    // Khung tự vỡ (không phải trang con): cùng màn 500 cả trang với route gốc (doctor UX4, G18)
     errorElement: <RouteErrorElement />,
   },
 };

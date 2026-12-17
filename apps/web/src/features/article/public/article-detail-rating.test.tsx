@@ -3,6 +3,8 @@ import { makePublished, toPublicDetail } from '../testing/article-fixtures';
 import { createFakeArticleApi } from '../testing/fake-article-api';
 import { resetSession } from '../testing/rating-session';
 import { renderPublicPages } from '../testing/render-public-pages';
+import { findPageError } from '../../../test/page-error';
+import { UnexpectedResponseError } from '../../../shared/api/errors';
 
 // article F3: khối "Bài viết có ích không?" trong trang chi tiết công khai (PLAN 5.12, 5.13). ABU-12: chi tiết thiếu hay sai kiểu hai số đếm ⇒ `ErrorState` (không trắng trang, không khối nửa vời);
 // vị trí: dưới thân bài, trong `<article>`; không thêm `h1`, `h2`. Hợp đồng gọi đúng ở `api/article-rating-api.test.ts`, hành vi nút ở thư mục `rating/`.
@@ -127,9 +129,9 @@ describe('chi tiết: thân thiếu hay sai kiểu hai số đếm (ABU-12)', ()
       serve(body);
       renderPublicPages({ path: PATH });
 
-      const alert = await screen.findByRole('alert');
+      const alert = await findPageError(new UnexpectedResponseError(200));
       expect(
-        within(alert).getByRole('button', { name: 'Thử lại' }),
+        screen.getByRole('button', { name: 'Thử lại' }),
       ).toBeInTheDocument();
       expect(alert).not.toHaveTextContent('Bài viết không còn tồn tại');
       expect(screen.queryByRole('heading', { level: 1 })).toBeNull();

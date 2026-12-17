@@ -1,9 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-  GENERIC_ERROR_MESSAGE,
-  NETWORK_ERROR_MESSAGE,
-} from '../../../../../shared/api/error-message';
+import { GENERIC_ERROR_MESSAGE } from '../../../../../shared/api/error-message';
 import { apiErrorResponse } from '../../../testing/fake-appointment-list-api';
 import { fakeRecord } from '../../../testing/fake-reschedule-requests-api';
 import {
@@ -18,6 +15,11 @@ import {
 } from '../../../testing/reschedule-requests-harness';
 import { REQUEST_TEXT } from '../../common/reschedule-requests/request-text';
 import type { RequestDetail } from '../../common/reschedule-requests/request-types';
+import { findPageError } from '../../../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+} from '../../../../../shared/api/errors';
 
 // reschedule F4: trang chi tiết MỘT yêu cầu đổi lịch của Lễ tân (WXD-05 theo PLAN reschedule 7.11; WXD-69…WXD-73 `[đề xuất]`; hợp đồng THẬT của B8: 19 khoá). Hiển thị thuần: nút Duyệt, Từ chối là việc của Pha B.
 // Giờ theo GIỜ VIỆT NAM; lý do và ghi chú là chữ tự do hiển thị dạng chữ thuần. Dữ liệu giả.
@@ -346,9 +348,14 @@ describe('lỗi tải chi tiết', () => {
           api.failNext('detail', () => apiErrorResponse(status, 'MA_LOI_LA')),
         entry: `${DETAIL}/101`,
       });
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        GENERIC_ERROR_MESSAGE,
-      );
+      // Chỉ 5xx là lỗi hệ thống (màn lỗi lớn); mã HTTP khác kèm `maLoi` lạ giữ hộp nhỏ
+      if (status === 500) {
+        await findPageError(new UnexpectedResponseError(500));
+      } else {
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          GENERIC_ERROR_MESSAGE,
+        );
+      }
       expect(
         screen.getByRole('button', { name: 'Thử lại' }),
       ).toBeInTheDocument();
@@ -366,9 +373,7 @@ describe('lỗi tải chi tiết', () => {
       },
       entry: `${DETAIL}/101`,
     });
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      NETWORK_ERROR_MESSAGE,
-    );
+    await findPageError(new NetworkError());
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     await screen.findByRole('region', { name: REQUEST_TEXT.summary });
     expect(detailCalls(api)).toHaveLength(2);
@@ -379,21 +384,21 @@ describe('lỗi tải chi tiết', () => {
     [
       'HTML 200',
       () => new Response('<html>bad gateway</html>', { status: 200 }),
+      200,
     ],
     [
       'HTML 502',
       () => new Response('<html>bad gateway</html>', { status: 502 }),
+      502,
     ],
-  ])(
+  ] as const)(
     'WXD-73 %s ⇒ câu chung kèm "Thử lại", trang không trắng',
-    async (_name, bad) => {
+    async (_name, bad, status) => {
       renderRequests({
         before: (api) => api.failNext('detail', bad),
         entry: `${DETAIL}/101`,
       });
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        GENERIC_ERROR_MESSAGE,
-      );
+      await findPageError(new UnexpectedResponseError(status));
       expect(
         screen.getByRole('heading', { name: REQUEST_TEXT.detailTitle }),
       ).toBeInTheDocument();
@@ -444,9 +449,7 @@ describe('lỗi tải chi tiết', () => {
         },
         entry: `${DETAIL}/101`,
       });
-      expect(await screen.findByRole('alert')).toHaveTextContent(
-        GENERIC_ERROR_MESSAGE,
-      );
+      await findPageError(new UnexpectedResponseError(200));
       expect(
         screen.queryByRole('region', { name: REQUEST_TEXT.summary }),
       ).toBeNull();

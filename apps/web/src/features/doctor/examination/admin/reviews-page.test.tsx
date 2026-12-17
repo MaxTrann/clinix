@@ -24,6 +24,7 @@ import {
   Q7,
   setupReviewsHarness,
 } from './testing/render-reviews-page';
+import { findPageError, getPageError } from '../../../../test/page-error';
 
 // doctor-exam F7: WKD-02 (phạm vi), WKD-03 (chip, lọc, tìm, trang), WKD-09 (đang tải, rỗng, lỗi, mất mạng, hết giờ), WKD-10 (nhận xét chữ thuần), WKD-16 (hàng). Mức trang qua app thật (`createAppRoutes`), `fetch` giả theo hợp đồng B7. Dữ liệu giả.
 const { handlers, renderPage, listCalls, detailCalls, fetchMock } =
@@ -292,12 +293,8 @@ describe('trang Kiểm duyệt đánh giá — trạng thái (WKD-09)', () => {
     handlers.list = () =>
       jsonResponse({ maLoi: 'LOI_HE_THONG', thongBao: 'câu của API' }, 500);
     await renderPage();
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent(
-      errorMessageFor(
-        new ApiError(500, { maLoi: 'LOI_HE_THONG', thongBao: 'câu của API' }),
-      ),
-    );
+    const alert = await findPageError(new UnexpectedResponseError(500));
+    expect(alert).not.toHaveTextContent('câu của API');
     expect(screen.queryByRole('table')).toBeNull();
     expect(
       screen.queryByRole('list', { name: 'Số đánh giá theo trạng thái' }),
@@ -305,7 +302,7 @@ describe('trang Kiểm duyệt đánh giá — trạng thái (WKD-09)', () => {
     const first = Object.fromEntries(lastList().searchParams);
 
     handlers.list = () => jsonResponse(pageBody());
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(await table()).toBeVisible();
     expect(listCalls()).toHaveLength(2);
     expect(Object.fromEntries(lastList().searchParams)).toEqual(first);
@@ -314,9 +311,7 @@ describe('trang Kiểm duyệt đánh giá — trạng thái (WKD-09)', () => {
   it('WKD-09 mất mạng: câu mất kết nối, không dữ liệu dở dang', async () => {
     handlers.list = () => Promise.reject(new TypeError('Failed to fetch'));
     await renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      errorMessageFor(new NetworkError()),
-    );
+    await findPageError(new NetworkError());
     expect(screen.queryByRole('table')).toBeNull();
   });
 
@@ -333,9 +328,7 @@ describe('trang Kiểm duyệt đánh giá — trạng thái (WKD-09)', () => {
   ])('WKD-09 %s ⇒ hộp lỗi chung, không vẽ dòng nào', async (_name, body) => {
     handlers.list = () => jsonResponse(body);
     await renderPage();
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      errorMessageFor(new UnexpectedResponseError(200)),
-    );
+    await findPageError(new UnexpectedResponseError(200));
     expect(screen.queryByRole('table')).toBeNull();
   });
 
@@ -363,9 +356,7 @@ describe('trang Kiểm duyệt đánh giá — trạng thái (WKD-09)', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1);
     });
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      errorMessageFor(new TimeoutError()),
-    );
+    getPageError(new TimeoutError());
     await act(async () => {
       await vi.advanceTimersByTimeAsync(60_000);
     });

@@ -2,7 +2,9 @@ import { Info } from 'lucide-react';
 import { useState } from 'react';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { ErrorState } from '../../../shared/ui/error-state';
+import { isSystemFailure } from '../../../shared/ui/error-variant';
 import { LoadingState } from '../../../shared/ui/loading-state';
+import { PageLoadError } from '../../../shared/ui/page-load-error';
 import {
   getPolicyGroups,
   type PolicyServiceItem,
@@ -45,6 +47,8 @@ export function DepositPolicyPage() {
           })),
         }))
       : [];
+  const broken =
+    state.status === 'error' && isSystemFailure(state.error) ? state : null;
   const selected =
     groups
       .flatMap((group) => group.dichVu)
@@ -55,65 +59,70 @@ export function DepositPolicyPage() {
       <h1 className="sr-only">{POLICY_TEXT.pageTitle}</h1>
       <DefaultPolicyPanel />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
-        <section
-          aria-labelledby="policy-services-title"
-          className="overflow-hidden rounded-2xl border border-gray-200 bg-white"
-        >
-          <div className="border-b border-gray-100 px-4 py-3">
-            <h2
-              id="policy-services-title"
-              className="text-sm font-semibold text-gray-800"
-            >
-              {POLICY_TEXT.servicesTitle}
-            </h2>
-            <p className="pt-0.5 text-xs text-gray-500">
-              {POLICY_TEXT.servicesSubtitle}
-            </p>
-          </div>
-          {state.status === 'loading' && (
-            <div className="p-3">
-              <LoadingState message={POLICY_TEXT.listLoading} />
-            </div>
-          )}
-          {state.status === 'error' && (
-            <div className="p-3">
-              <ErrorState error={state.error} onRetry={retry} />
-            </div>
-          )}
-          {state.status === 'ready' && (
-            <ServiceList
-              groups={groups}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-            />
-          )}
-        </section>
-
-        <section
-          aria-label={selected?.ten ?? POLICY_TEXT.tiersTitle}
-          className="min-h-[180px] rounded-2xl border border-gray-200 bg-white"
-        >
-          {selected === null ? (
-            <div className="flex flex-col items-center px-6 py-16 text-center">
-              <Info
-                aria-hidden="true"
-                className="size-[37.5px] text-gray-300"
-              />
-              <p className="pt-3 text-sm text-gray-500">
-                {POLICY_TEXT.emptyPanel}
+      {/* Danh sách dịch vụ là dữ liệu chính: lỗi hệ thống hay kết nối thì một màn lỗi lớn thay cả hai khung (khung mặc định ở trên tải riêng, giữ nguyên) */}
+      {broken !== null ? (
+        <PageLoadError error={broken.error} onRetry={retry} />
+      ) : (
+        <div className="grid items-start gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
+          <section
+            aria-labelledby="policy-services-title"
+            className="overflow-hidden rounded-2xl border border-gray-200 bg-white"
+          >
+            <div className="border-b border-gray-100 px-4 py-3">
+              <h2
+                id="policy-services-title"
+                className="text-sm font-semibold text-gray-800"
+              >
+                {POLICY_TEXT.servicesTitle}
+              </h2>
+              <p className="pt-0.5 text-xs text-gray-500">
+                {POLICY_TEXT.servicesSubtitle}
               </p>
             </div>
-          ) : (
-            // `key` theo dịch vụ: đổi dịch vụ thì dựng lại khung sửa từ đầu (không mang bản nháp của dịch vụ trước)
-            <PolicyEditor
-              key={selected.dichVuKhamId}
-              service={selected}
-              onSaved={onSaved}
-            />
-          )}
-        </section>
-      </div>
+            {state.status === 'loading' && (
+              <div className="p-3">
+                <LoadingState message={POLICY_TEXT.listLoading} />
+              </div>
+            )}
+            {state.status === 'error' && (
+              <div className="p-3">
+                <ErrorState error={state.error} onRetry={retry} />
+              </div>
+            )}
+            {state.status === 'ready' && (
+              <ServiceList
+                groups={groups}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+              />
+            )}
+          </section>
+
+          <section
+            aria-label={selected?.ten ?? POLICY_TEXT.tiersTitle}
+            className="min-h-[180px] rounded-2xl border border-gray-200 bg-white"
+          >
+            {selected === null ? (
+              <div className="flex flex-col items-center px-6 py-16 text-center">
+                <Info
+                  aria-hidden="true"
+                  className="size-[37.5px] text-gray-300"
+                />
+                <p className="pt-3 text-sm text-gray-500">
+                  {POLICY_TEXT.emptyPanel}
+                </p>
+              </div>
+            ) : (
+              // `key` theo dịch vụ: đổi dịch vụ thì dựng lại khung sửa từ đầu (không mang bản nháp của dịch vụ trước)
+              <PolicyEditor
+                key={selected.dichVuKhamId}
+                service={selected}
+                onSaved={onSaved}
+              />
+            )}
+          </section>
+        </div>
+      )}
     </section>
   );
 }

@@ -2,7 +2,7 @@ import { CalendarDays } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { ApiError } from '../../../shared/api/errors';
 import { useSelectedBranch } from '../../../shared/branch-selection';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { getSpecialtyDetail } from '../api/search-service';
 import { BackToListLink } from '../back-to-list-link';
@@ -62,7 +62,7 @@ export function SpecialtyDetailPage() {
           </div>
         )}
         {state.status === 'error' && !notFound && (
-          <ErrorState error={state.error} onRetry={retry} />
+          <MainLoadError error={state.error} onRetry={retry} />
         )}
         {state.status === 'ready' && (
           <section className="overflow-hidden rounded-[15px] border border-gray-200 bg-white md:grid md:grid-cols-[220px_minmax(0,1fr)]">

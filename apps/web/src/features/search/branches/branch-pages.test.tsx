@@ -20,6 +20,8 @@ import { resetAuthForTest } from '../../auth/auth-session';
 import { setAuthState } from '../../auth/auth-store';
 import type { BranchDetail, BranchSummary } from '../api/search-types';
 import { selectedFirst } from './selected-first';
+import { findPageError } from '../../../test/page-error';
+import { UnexpectedResponseError } from '../../../shared/api/errors';
 
 // search F3. Mã ca TCN-12 (danh sách), TCN-13 (chi tiết), CNC-08 lấy từ PLAN search mục 7.1, 7.3.
 const STORAGE_KEY = 'clinix.chiNhanhDangChon';
@@ -246,10 +248,9 @@ describe('Trang Chi nhánh', () => {
     listFails = true;
     renderAt('/chi-nhanh');
     expect(screen.getByRole('status')).toHaveTextContent('Đang tải');
-    const alert = await screen.findByRole('alert');
-    expect(within(alert).getByText(/Đã có lỗi xảy ra/)).toBeInTheDocument();
+    await findPageError(new UnexpectedResponseError(500));
     listFails = false;
-    fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
     expect(await screen.findByText('3 chi nhánh.')).toBeInTheDocument();
   });
 
@@ -369,8 +370,7 @@ describe('Trang Chi tiết chi nhánh', () => {
   it('lỗi máy chủ (không phải 404) ⇒ thông báo lỗi chung, không nói "không tìm thấy"', async () => {
     detail = 'ERROR';
     renderAt('/chi-nhanh/3');
-    const alert = await screen.findByRole('alert');
-    expect(alert).toHaveTextContent('Đã có lỗi xảy ra');
+    await findPageError(new UnexpectedResponseError(500));
     expect(screen.queryByText('Không tìm thấy chi nhánh này.')).toBeNull();
   });
 });

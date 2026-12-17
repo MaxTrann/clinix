@@ -3,7 +3,7 @@ import { Info } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { ApiError } from '../../../shared/api/errors';
 import { errorMessageFor } from '../../../shared/api/error-message';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import {
   clinicInfoFieldError,
@@ -377,7 +377,7 @@ function GeneralInfoPanel() {
         <LoadingState message="Đang tải thông tin phòng khám…" />
       )}
       {state.status === 'error' && (
-        <ErrorState error={state.error} onRetry={retry} />
+        <MainLoadError error={state.error} onRetry={retry} />
       )}
       {state.status === 'success' && (
         <ClinicInfoForm info={state.data} readOnly={readOnly} />

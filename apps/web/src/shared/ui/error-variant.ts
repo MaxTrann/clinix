@@ -57,6 +57,20 @@ export function isSystemFailure(error: unknown): boolean {
 }
 
 /**
+ * "Thử lại" của màn lỗi lớn gọi lại cả những nguồn PHỤ đã lỗi (danh sách cho ô lọc): nguồn đang tải hay đã có dữ liệu thì để yên, không tải lại vô ích.
+ * Nhận cả `useRemote` (`ready`) lẫn `useLoad` của doctor (`success`) vì chỉ nhìn trạng thái `error`.
+ */
+export function retryFailed(
+  ...sources: readonly {
+    state: { status: string };
+    retry: () => void;
+  }[]
+): void {
+  for (const source of sources)
+    if (source.state.status === 'error') source.retry();
+}
+
+/**
  * Trang nhiều nguồn: MỌI nguồn đều hỏng vì hệ thống hay kết nối thì trả lỗi của nguồn đầu (để chọn chữ), ngược lại `null`. Còn một nguồn đang tải,
  * đã có dữ liệu hay lỗi nghiệp vụ là `null`, nên màn lỗi lớn không bao giờ che dữ liệu đã tải được.
  */

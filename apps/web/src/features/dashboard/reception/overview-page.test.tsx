@@ -672,11 +672,11 @@ describe('dashboard F3 — sau khi ghi: không thao tác trên dữ liệu cũ',
   );
 
   it.each([
-    ['tiếp đón', checkInB],
-    ['thu tiền', collectA],
-  ])(
-    'DLW-17 [đề xuất]: %s xong mà tải lại CẢ HAI mất mạng ⇒ màn lỗi lớn, không còn dòng cũ',
-    async (_case, act) => {
+    ['tiếp đón', checkInB, 'Đã tiếp đón Trần Thị B.'],
+    ['thu tiền', collectA, null],
+  ] as const)(
+    'DLW-17 [đề xuất]: %s xong mà tải lại CẢ HAI mất mạng ⇒ màn lỗi lớn, không còn dòng cũ, câu đã tiếp đón vẫn thấy',
+    async (_case, act, notice) => {
       await openPage();
       const offline = () => Promise.reject(new TypeError('Failed to fetch'));
       api.failNext(DASHBOARD, offline);
@@ -689,6 +689,8 @@ describe('dashboard F3 — sau khi ghi: không thao tác trên dữ liệu cũ',
       ).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: COLLECT_A })).toBeNull();
       expect(screen.queryByRole('button', { name: CHECK_IN_B })).toBeNull();
+      // Việc vừa làm xong không được biến mất theo bảng cũ
+      if (notice !== null) expect(screen.getByText(notice)).toBeVisible();
     },
   );
 });

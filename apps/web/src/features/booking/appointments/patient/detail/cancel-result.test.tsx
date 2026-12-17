@@ -276,6 +276,13 @@ describe('HH-02: huỷ xong thì tải lại chi tiết, khối kết quả vẫ
       expect(
         screen.queryByRole('region', { name: DETAIL_TEXT.summary }),
       ).toBeNull();
+      // MLB-18 [đề xuất]: đã hiện chi tiết rồi mà tải lại hỏng thì chỉ hộp nhỏ, không màn lỗi lớn
+      expect(
+        screen.queryByRole('heading', {
+          level: 2,
+          name: 'Không kết nối được tới hệ thống',
+        }),
+      ).toBeNull();
       expect(detailGets(api)).toHaveLength(2);
     },
   );

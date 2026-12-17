@@ -1,7 +1,7 @@
 import { Stethoscope } from 'lucide-react';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ErrorState } from '../../../../shared/ui/error-state';
+import { MainLoadError } from '../../../../shared/ui/page-load-error';
 import { BookingNotice } from '../../wizard/booking-notice';
 import { COMMON_ACTION_TEXT } from './action-text';
 import { DetailCard, DetailRow } from './detail-card';
@@ -128,7 +128,7 @@ export function RescheduleLoadFailure({
   }
   const known = rescheduleMessageForError(error);
   if (known === undefined) {
-    return <ErrorState error={error} onRetry={onRetry} />;
+    return <MainLoadError error={error} onRetry={onRetry} />;
   }
   return (
     <BookingNotice message={known.message}>

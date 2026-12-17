@@ -1,6 +1,8 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { makePublicItem, makePublicPage } from '../testing/article-fixtures';
 import { renderPublicPages } from '../testing/render-public-pages';
+import { findPageError } from '../../../test/page-error';
+import { UnexpectedResponseError } from '../../../shared/api/errors';
 
 // article F2, ABG-14: API trả thân SAI HÌNH DẠNG ở danh sách và chi tiết ⇒ `ErrorState` (có "Thử lại"), KHÔNG trắng trang và không vẽ nửa vời; thẻ phổ biến sai dạng chỉ làm mất chip.
 // Đi qua lớp HTTP thật (`httpArticleApi` + `fetch` giả, không Provider) để chứng minh cả chuỗi: kiểm hình dạng ⇒ lỗi ⇒ giao diện. Hợp đồng gọi đúng ở `api/article-public-api.test.ts`.
@@ -52,11 +54,12 @@ describe('danh sách: thân sai hình dạng (ABG-14)', () => {
       serve({ '/api/public/articles': () => json(body) });
       renderPublicPages();
 
-      const alert = await screen.findByRole('alert');
+      await findPageError(new UnexpectedResponseError(200));
       expect(
-        within(alert).getByRole('button', { name: 'Thử lại' }),
+        screen.getByRole('button', { name: 'Thử lại' }),
       ).toBeInTheDocument();
-      expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+      // Tiêu đề cấp 2 duy nhất là của màn lỗi: không thẻ bài nào được vẽ
+      expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(1);
       expect(screen.queryByText('Không tìm thấy bài viết phù hợp.')).toBeNull();
       // Trang vẫn còn khung: tiêu đề, ô tìm
       expect(
@@ -125,9 +128,9 @@ describe('chi tiết: thân sai hình dạng (ABG-14)', () => {
       serve({ '/api/public/articles/12': () => json(body) });
       renderPublicPages({ path: '/cam-nang/12-sot-xuat-huyet' });
 
-      const alert = await screen.findByRole('alert');
+      const alert = await findPageError(new UnexpectedResponseError(200));
       expect(
-        within(alert).getByRole('button', { name: 'Thử lại' }),
+        screen.getByRole('button', { name: 'Thử lại' }),
       ).toBeInTheDocument();
       expect(alert).not.toHaveTextContent('Bài viết không còn tồn tại');
       expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
@@ -142,10 +145,8 @@ describe('chi tiết: thân sai hình dạng (ABG-14)', () => {
     );
     renderPublicPages({ path: '/cam-nang/12-x' });
 
-    const alert = await screen.findByRole('alert');
+    const alert = await findPageError(new UnexpectedResponseError(502));
     expect(alert).not.toHaveTextContent('Bad Gateway');
-    expect(
-      within(alert).getByRole('button', { name: 'Thử lại' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument();
   });
 });

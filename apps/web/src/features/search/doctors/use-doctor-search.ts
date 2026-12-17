@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router';
 import { useSelectedBranch } from '../../../shared/branch-selection';
 import { getBranches, getDoctors } from '../api/search-service';
 import { useRemote } from '../../../shared/hooks/use-remote';
+import { retryFailed } from '../../../shared/ui/error-variant';
 import {
   DEFAULT_SORT,
   hasFilterErrors,
@@ -189,6 +190,12 @@ export function useDoctorSearch(base: DoctorSearchBase) {
     [params, withSpecialty, writeParams],
   );
 
+  // "Thử lại" của màn lỗi lớn: gọi lại danh sách bác sĩ và danh sách chi nhánh của ô lọc (nếu nó đã lỗi)
+  const retryAll = () => {
+    doctors.retry();
+    retryFailed(branches);
+  };
+
   return {
     values,
     errors,
@@ -197,6 +204,7 @@ export function useDoctorSearch(base: DoctorSearchBase) {
     resetWith,
     page,
     setPage,
+    retryAll,
     doctors,
     branches:
       branches.state.status === 'ready' ? branches.state.data.items : [],

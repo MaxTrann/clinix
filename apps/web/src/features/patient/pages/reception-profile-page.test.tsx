@@ -5,11 +5,6 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import {
-  GENERIC_ERROR_MESSAGE,
-  NETWORK_ERROR_MESSAGE,
-  TIMEOUT_ERROR_MESSAGE,
-} from '../../../shared/api/error-message';
 import { logout } from '../../auth';
 import { getAuthState } from '../../auth/auth-store';
 import { hang, json, SAMPLE_RECEPTIONIST } from '../testing/fake-profile-api';
@@ -18,6 +13,12 @@ import {
   rowLabels,
   rowValue,
 } from '../testing/reception-profile-harness';
+import { findPageError, getPageError } from '../../../test/page-error';
+import {
+  UnexpectedResponseError,
+  NetworkError,
+  TimeoutError,
+} from '../../../shared/api/errors';
 
 // patient F4 (TRACKING F4-E, F4-H): trang "Thông tin cá nhân" của Lễ tân, chế độ xem, tải và lỗi tải. Mã ca TT-nn là [đề xuất];
 // mỗi ca ghi mã HS của PLAN mục 7.1. Chế độ sửa ở `reception-profile-edit.test.tsx`, đường dẫn và menu ở `reception-profile-routing.test.tsx`.
@@ -246,37 +247,36 @@ describe('tải và lỗi tải (HS-17)', () => {
       () => {
         throw new TypeError('Failed to fetch');
       },
-      NETWORK_ERROR_MESSAGE,
+      new NetworkError(),
     ],
     [
       '500',
       () => json(500, { maLoi: 'LOI_HE_THONG', thongBao: 'CÂU CỦA API' }),
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(500),
     ],
     [
       '502 HTML',
       () => new Response('<html>Bad Gateway</html>', { status: 502 }),
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(502),
     ],
     [
       'phản hồi sai hình dạng',
       () => json(200, { ok: true }),
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(200),
     ],
     [
       'chiNhanh sai hình dạng',
       () => json(200, { ...SAMPLE_RECEPTIONIST, chiNhanh: 5 }),
-      GENERIC_ERROR_MESSAGE,
+      new UnexpectedResponseError(200),
     ],
   ])(
     'TT-11 HS-17 lỗi tải (%s) ⇒ câu lỗi + "Thử lại" ⇒ GET lần hai ⇒ dữ liệu; h1 và khối đổi mật khẩu vẫn có',
-    async (_label, failure, message) => {
+    async (_label, failure, error) => {
       const { profile } = await renderReceptionProfilePage({
         before: ({ profile }) => profile.failNext('GET', failure),
       });
 
-      const alert = await screen.findByRole('alert');
-      expect(alert).toHaveTextContent(message);
+      await findPageError(error);
       expect(
         screen.getByRole('heading', { level: 1, name: 'Thông tin cá nhân' }),
       ).toBeInTheDocument();
@@ -287,7 +287,7 @@ describe('tải và lỗi tải (HS-17)', () => {
 
       // Giữ GET lần hai: trong lúc chờ quay lại "Đang tải", câu lỗi và nút "Thử lại" biến mất
       const release = profile.hold('GET');
-      fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
       expect(screen.getByRole('status')).toHaveTextContent('Đang tải');
       expect(screen.queryByRole('alert')).toBeNull();
       expect(screen.queryByRole('button', { name: 'Thử lại' })).toBeNull();
@@ -310,7 +310,7 @@ describe('tải và lỗi tải (HS-17)', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(15_000);
     });
-    expect(screen.getByRole('alert')).toHaveTextContent(TIMEOUT_ERROR_MESSAGE);
+    getPageError(new TimeoutError());
     expect(screen.getByRole('button', { name: 'Thử lại' })).toBeVisible();
   });
 

@@ -49,6 +49,32 @@ export interface RowHandlers {
   onCollect: (row: ReceptionRow, trigger: HTMLButtonElement) => void;
 }
 
+// Câu báo sau khi bấm "Tiếp đón": nằm trong thẻ bảng, và đứng riêng phía trên màn lỗi lớn khi tải lại hỏng
+export function CheckInNoticeLine({
+  notice,
+  noticeRef,
+  className,
+}: {
+  notice: CheckInNotice;
+  noticeRef: RefObject<HTMLParagraphElement | null>;
+  className: string;
+}) {
+  return (
+    <p
+      ref={noticeRef}
+      tabIndex={-1}
+      role={notice.kind === 'error' ? 'alert' : 'status'}
+      className={`px-[15px] py-2 text-sm ${className} ${
+        notice.kind === 'error'
+          ? 'border-danger-line bg-danger-soft text-danger-strong'
+          : 'border-emerald-100 bg-emerald-50 text-emerald-800'
+      }`}
+    >
+      {notice.message}
+    </p>
+  );
+}
+
 export function AppointmentsCard({
   state,
   onRetry,
@@ -152,18 +178,11 @@ export function AppointmentsCard({
         </form>
       </div>
       {notice !== null && (
-        <p
-          ref={noticeRef}
-          tabIndex={-1}
-          role={notice.kind === 'error' ? 'alert' : 'status'}
-          className={`border-b px-[15px] py-2 text-sm ${
-            notice.kind === 'error'
-              ? 'border-danger-line bg-danger-soft text-danger-strong'
-              : 'border-emerald-100 bg-emerald-50 text-emerald-800'
-          }`}
-        >
-          {notice.message}
-        </p>
+        <CheckInNoticeLine
+          notice={notice}
+          noticeRef={noticeRef}
+          className="border-b"
+        />
       )}
       {/* Đổi tab hay từ khoá là truy vấn khác: dựng lại thân để không hiện dòng của truy vấn trước */}
       <CardBody

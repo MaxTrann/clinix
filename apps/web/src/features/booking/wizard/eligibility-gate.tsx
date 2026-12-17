@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { RequestAbortedError } from '../../../shared/api/errors';
-import { ErrorState } from '../../../shared/ui/error-state';
+import { MainLoadError } from '../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import {
   BOOKING_ERROR_CODES,
@@ -84,7 +84,7 @@ export function EligibilityGate({ children }: { children: ReactNode }) {
   if (state.status === 'error') {
     const known = knownBookingError(state.error);
     if (known === undefined) {
-      return <ErrorState error={state.error} onRetry={retry} />;
+      return <MainLoadError error={state.error} onRetry={retry} />;
     }
     return (
       <BookingBlockerNotice

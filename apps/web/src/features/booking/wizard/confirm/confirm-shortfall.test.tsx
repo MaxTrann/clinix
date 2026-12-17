@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { setApiAuthHooks } from '../../../../shared/api/auth-hooks';
-import { GENERIC_ERROR_MESSAGE } from '../../../../shared/api/error-message';
 import { resetAuthForTest } from '../../../auth/auth-session';
 import { setAuthState } from '../../../auth/auth-store';
 import {
@@ -13,6 +12,8 @@ import {
   WALLET_SHORT,
   makeCheckResult,
 } from '../../testing/fake-booking-api';
+import { findPageError } from '../../../../test/page-error';
+import { UnexpectedResponseError } from '../../../../shared/api/errors';
 
 // PR giao diện ví và thanh toán (Đại chốt 01 và 02/12/2026), phần Bước 5: B5-02 (thiếu tiền chỉ cảnh báo, số thiếu do MÁY CHỦ trả) và B5-07 (dòng "Người thân · <quan hệ>").
 // UITT-08…UITT-09 và UITT-14 là [đề xuất]. Phần đọc và kiểm bất biến của `tomTat` ở `booking-confirmation.test.ts` (UITT-07).
@@ -168,7 +169,7 @@ describe('B5-02 thiếu tiền ở Bước 5 chỉ cảnh báo (UITT-08)', () =>
         });
       },
     });
-    expect(await screen.findByText(GENERIC_ERROR_MESSAGE)).toBeInTheDocument();
+    await findPageError(new UnexpectedResponseError(200));
     expect(screen.queryByRole('region', { name: 'Chi phí' })).toBeNull();
     expect(screen.queryByText(/Ví còn thiếu/)).toBeNull();
     expect(confirmButton()).toBeDisabled();

@@ -278,7 +278,7 @@ export function PatientAccountsPage() {
         <LoadingState message="Đang tải danh sách bệnh nhân…" />
       )}
       {list.state.status === 'error' && (
-        <AccountLoadError error={list.state.error} onRetry={list.retry} />
+        <AccountLoadError main error={list.state.error} onRetry={list.retry} />
       )}
       {list.state.status === 'ready' && (
         <AdminTable

@@ -1,7 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
 import { MessageSquare } from 'lucide-react';
 import { useAdminScope } from '../../../admin';
-import { ErrorState } from '../../../../shared/ui/error-state';
+import { retryFailed } from '../../../../shared/ui/error-variant';
+import { MainLoadError } from '../../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../../shared/ui/loading-state';
 import { useReceptionDoctors } from '../../reception/use-reception-data';
 import type { AdminReviewItem } from '../api/admin-review-types';
@@ -103,7 +104,13 @@ export function ReviewsPage() {
         <LoadingState message={REVIEWS_TEXT.loading} />
       )}
       {state.status === 'error' && (
-        <ErrorState error={state.error} onRetry={reviews.list.retry} />
+        <MainLoadError
+          error={state.error}
+          onRetry={() => {
+            reviews.list.retry();
+            retryFailed(doctors);
+          }}
+        />
       )}
       {state.status === 'ready' &&
         (state.data.total === 0 ? (

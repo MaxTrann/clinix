@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router';
 import { ApiError } from '../../../shared/api/errors';
 import { BookingStepper } from '../../../shared/ui/booking-stepper';
 import { ErrorState } from '../../../shared/ui/error-state';
+import { retryFailed } from '../../../shared/ui/error-variant';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { getServices } from '../api/search-service';
 import { BOOKING_PATH, serviceListPath } from '../search-paths';
@@ -108,7 +109,11 @@ export function DoctorListPage() {
           <div className="mt-6">
             <DoctorResults
               state={search.doctors.state}
-              retry={search.doctors.retry}
+              retry={() => {
+                search.retryAll();
+                retryFailed(services);
+              }}
+              main
               page={search.page}
               onPageChange={search.setPage}
               onResetFilters={search.reset}

@@ -130,7 +130,9 @@ export function PaymentPanel({
     return <LoadingState message={PAYMENT_TEXT.loading} />;
   }
   if (view.kind === 'error') {
-    return <DoneFailure error={view.error} onRetry={reload} />;
+    return (
+      <DoneFailure error={view.error} reload={view.reload} onRetry={reload} />
+    );
   }
   return (
     <div aria-busy={view.refreshing}>
