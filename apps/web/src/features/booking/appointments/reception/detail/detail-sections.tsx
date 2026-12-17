@@ -131,7 +131,7 @@ export function ReceptionAppointmentCard({
   );
 }
 
-// Thẻ `Chi phí & Thanh toán`: giá khám, tiền cọc, hạn thanh toán (khi có), còn phải thu (khi `conPhaiThu` khác `null`)
+// Thẻ `Chi phí & Thanh toán`: giá khám, tiền cọc, hạn thanh toán (khi có), đã thu tại quầy (khi `daThuTaiQuay` khác `null`), còn phải thu (khi `conPhaiThu` khác `null`)
 export function ReceptionCostCard({
   detail,
 }: {
@@ -151,6 +151,11 @@ export function ReceptionCostCard({
               formatVietnamWeekdayDate(detail.hanThanhToan),
               formatVietnamTime(detail.hanThanhToan),
             )}
+          </DetailRow>
+        )}
+        {detail.daThuTaiQuay !== null && (
+          <DetailRow label={rows.collectedAtCounter}>
+            {formatVnd(detail.daThuTaiQuay)}
           </DetailRow>
         )}
         {detail.conPhaiThu !== null && (

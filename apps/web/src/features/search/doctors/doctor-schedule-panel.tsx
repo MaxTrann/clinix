@@ -12,8 +12,8 @@ import type { ScheduleChoice } from './use-schedule-choice';
 
 // Thanh "đã chọn" theo Make `DoctorDetailPage.tsx:221–234`: dính đáy khung nhìn khi lưới còn dài. Vùng `role="status"` có sẵn từ đầu
 // (chưa chọn thì rỗng, ẩn trực quan) để trình đọc màn hình đọc được ngày giờ vừa chọn. Nút là LIÊN KẾT sang Bước 4: chọn giờ chưa giữ chỗ.
-// `sm:max-lg:pr-28`: ở 640–1023 px hai nút nổi "Tin nhắn", "Trợ lý AI" (`shared/ui/floating-panels.ts`) nằm đúng dải thanh dính đáy, đệm phải
-// để nút cam đứng bên trái cột nút đó (đo Chromium 640x844 thấy bị che gần nửa).
+// `sm:max-lg:pr-16`: ở 640–1023 px hai nút nổi "Tin nhắn", "Trợ lý AI" (`shared/ui/floating-panels.ts`) nằm đúng dải thanh dính đáy, đệm phải
+// để nút cam đứng bên trái cột nút đó (nút tròn 48 px từ 17/12/2026; trước đó nút có chữ cần `pr-28`).
 function ChosenSlotBar({
   chosen,
   date,
@@ -27,7 +27,7 @@ function ChosenSlotBar({
     <div
       className={
         chosen
-          ? 'sticky bottom-3 mt-5 flex flex-col gap-3 rounded-[13.375px] border border-cyan-200 bg-brand-soft p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:max-lg:pr-28'
+          ? 'sticky bottom-3 mt-5 flex flex-col gap-3 rounded-[13.375px] border border-cyan-200 bg-brand-soft p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:max-lg:pr-16'
           : undefined
       }
     >

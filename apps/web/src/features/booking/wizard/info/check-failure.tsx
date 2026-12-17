@@ -1,7 +1,10 @@
 import { ListFailure } from '../../appointments/common/list-failure';
-import { knownBookingError } from '../../api/booking-errors';
+import { isOwnSlotError, knownBookingError } from '../../api/booking-errors';
 import { blockerOfError } from '../blocker';
-import { BookingBlockerNotice } from '../booking-blocker-notice';
+import {
+  BLOCKER_LINK_CLASS,
+  BookingBlockerNotice,
+} from '../booking-blocker-notice';
 
 // Thông báo khi `POST /booking/checks` lỗi (Bước 4; F5 dùng lại cho Bước 5): chọn câu theo `maLoi` ở bảng chung `knownBookingError` (A2, A3, A6, ngừng hồ sơ, A4), KHÔNG
 // theo mã HTTP. Bốn nhóm lỗi chặn có tiêu đề và nút (lỗi của KHUNG GIỜ: nút chọn lại, đổi hồ sơ không cứu được); lỗi đáng thử lại có `Thử lại`. Lỗi không có trong bảng
@@ -20,15 +23,21 @@ export function CheckFailure({
   if (known === undefined) {
     return <ListFailure main={main} error={error} onRetry={onRetry} />;
   }
+  const blocker = blockerOfError(error);
   return (
     <BookingBlockerNotice
-      blocker={blockerOfError(error)}
+      blocker={blocker}
+      title={known.title}
       message={known.message}
+      ownSlot={isOwnSlotError(error)}
+      inCard={!main}
     >
       {known.retryable && (
         <button
           type="button"
-          className="mt-2 block font-medium underline"
+          className={
+            blocker ? BLOCKER_LINK_CLASS : 'mt-2 block font-medium underline'
+          }
           onClick={onRetry}
         >
           Thử lại

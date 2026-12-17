@@ -32,22 +32,24 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
       'A2 đã đặt',
       api(409, 'KHUNG_GIO_DA_DAT'),
       {
-        message:
-          'Khung giờ này vừa có người đặt. Vui lòng chọn khung giờ khác.',
+        title: 'Khung giờ này đã được đặt',
+        message: 'Nếu chính bạn vừa đặt, lịch đã nằm trong danh sách của bạn.',
         kind: 'final',
         links: [],
         blocker: 'slot',
+        ownSlot: true,
       },
     ],
     [
       'A2 đang giữ (thử lại được)',
       api(409, 'KHUNG_GIO_DANG_GIU'),
       {
-        message:
-          'Khung giờ này đang được người khác giữ chỗ. Vui lòng chọn khung giờ khác hoặc thử lại sau ít phút.',
+        title: 'Khung giờ đang được giữ chỗ',
+        message: 'Chọn khung khác, hoặc thử lại sau ít phút.',
         kind: 'retry',
         links: [],
         blocker: 'slot',
+        ownSlot: true,
       },
     ],
     [
@@ -191,6 +193,8 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
       links: expected.links,
       message: expected.message,
       ...(expected.blocker && { blocker: expected.blocker }),
+      ...(expected.ownSlot && { ownSlot: expected.ownSlot }),
+      ...(expected.title && { title: expected.title }),
     });
   });
 
@@ -298,6 +302,8 @@ describe('booking F5 — câu lỗi của lời gọi tạo lịch (XNE)', () =>
       expect(without.links).toEqual([]);
       expect(withHint.note).toBe(CREATE_FAILURE_TEXT.afterUncertainNote);
       expect(withHint.links).toEqual(['myAppointments']);
+      // GY-02: nút "Lịch hẹn của tôi" của hộp chỉ có khi CHƯA có liên kết cùng đích, không hiện hai lần
+      expect([without.ownSlot, withHint.ownSlot]).toEqual([true, undefined]);
       // Nút chọn lại của nhóm khung giờ còn nguyên ở cả hai lần (C-02)
       expect([without.blocker, withHint.blocker]).toEqual(['slot', 'slot']);
       // Câu chính và loại không đổi vì gợi ý

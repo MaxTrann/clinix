@@ -427,7 +427,9 @@ WHERE h.trang_thai = 'ThatBai' AND NOT EXISTS (SELECT 1 FROM lich_su_hoan_tien s
 | Thay đổi chi nhánh | `yeu_cau_thay_doi_chi_nhanh` | `chi_nhanh_id` | có | có (ghi chú "Quản trị viên Toàn hệ thống duyệt") | `/admin/thong-tin-phong-kham?tab=chi-nhanh` (phương án lùi ở T10) |
 | Rút tiền | `yeu_cau_rut_tien` | không có | có (MH1) | **ẩn** (`null`) | `/admin/yeu-cau-rut-tien` |
 
-**(8) Không có dữ liệu (A1; MH2).** `coDuLieu = false` khi trong khoảng: không lịch nào theo `thoi_gian` (lịch đã huỷ cũng tính là có dữ liệu, 16/12/2026), không điểm xu hướng nào lớn hơn 0, không khoản cọc, không khoản hoàn.
+**(8) Không có dữ liệu (A1; MH2).** `coDuLieu = false` khi trong khoảng: không lịch nào theo `thoi_gian` (lịch đã huỷ cũng tính là có dữ liệu, 16/12/2026), không điểm xu hướng nào lớn hơn 0, không khoản cọc, không khoản hoàn. **Từ 17/12/2026 (Đại chốt, góp ý kiểm tay):** trang KHÔNG hiện dải thông báo ở đầu trang khi `coDuLieu = false` (API vẫn trả khoá này); các thẻ số hiện 0 và từng biểu đồ giữ câu rỗng riêng.
+
+**GY-09 (Đại chốt 17/12/2026, lệch Figma `507:2` có chủ đích):** hàng lọc KHÔNG còn nhãn "Toàn hệ thống" của Quản trị viên Toàn hệ thống (nhãn vẫn đứng đó khi đang lọc một chi nhánh nên gây hiểu nhầm; ô chọn chi nhánh đã nói phạm vi). Quản trị viên Chi nhánh giữ nhãn "Chi nhánh: …". Ghi chú "toàn hệ thống" của số yêu cầu rút tiền khi đang lọc (MH1) giữ nguyên.
 
 **(9) Bổ sung B4 (02/12/2026; Q23 đến Q25, mở một phần L10).** (a) **Tiền khám đã thu** = Σ `giao_dich_thanh_toan.so_tien` có `loai = 'ThanhToanLichHen'`, `trang_thai = 'ThanhCong'`, `so_tien > 0`, MỌI phương thức (ví và `TienMatTaiQuay`), `thoi_diem_tao` trong `[tu, denKe)`; chi nhánh của lịch gốc (MH6); KHÔNG trừ hoàn; tách riêng phần tiền mặt. Tổng của khoảng cộng các ngày bằng số nguyên xu (`addMoney`). (b) **Lượt khám hoàn thành theo ngày**: lịch `HoanThanh` theo `thoi_gian` (cùng tập với thẻ). (c) **Dịch vụ dùng nhiều**: nhóm theo `lich_hen.dich_vu_kham_id` (dịch vụ đã lưu lúc đặt), theo lượt khám (b) hay theo tiền (a), tối đa 6, hoà theo tên rồi id. (d) **Khung giờ theo ngày**: đúng câu Q2 thêm ngày của ca vào nhóm; điểm tuần cộng tử, mẫu rồi mới tính phần trăm; cộng mọi điểm bằng thẻ tổng. Mọi chuỗi dùng chung một cách chia điểm (`trendBuckets`, Q5, T8). `coDuLieu` thêm điều kiện "có khoản tiền khám".
 
@@ -468,7 +470,7 @@ WHERE h.trang_thai = 'ThatBai' AND NOT EXISTS (SELECT 1 FROM lich_su_hoan_tien s
 | `KHONG_TIM_THAY` | 404 | chi nhánh ngoài phạm vi hay không có | "Không tìm thấy chi nhánh." kèm nút "Xem phạm vi của tôi" (bỏ bộ lọc chi nhánh) |
 | `KHONG_DU_QUYEN` | 403 | sai vai hay phạm vi hỏng | trang không đủ quyền có sẵn |
 | `LOI_HE_THONG`, mất mạng, quá giờ | 500, — | | câu lỗi chung sẵn có và nút "Thử lại" |
-| (rỗng, A1) | 200 | `coDuLieu = false` | "Không có dữ liệu trong khoảng thời gian đã chọn." |
+| (rỗng, A1) | 200 | `coDuLieu = false` | Không có câu ở đầu trang (từ 17/12/2026); câu rỗng riêng của từng biểu đồ |
 | Dòng giải thích thẻ | — | — | "x trên y lịch đã có kết quả" · "x trên y khung giờ đã phát ra (trừ nghỉ phép đã duyệt)" · "N khoản hoàn đang lỗi, chưa vào ví" · "Chưa đủ dữ liệu" khi mẫu 0 |
 
 ### 5.9 Quyền riêng tư và log
@@ -983,7 +985,7 @@ Yêu cầu: đổi lịch chờ duyệt cho L5, L10, N1 và một yêu cầu t�
 |---|---|---|
 | DWB-01 | mở `/admin` | "Tổng quan"; khoảng mặc định là hôm nay (16/12/2026), gửi đủ hai ngày; mục thanh bên sáng |
 | DWB-02 | đang tải; 500; mất mạng; quá giờ; bấm "Thử lại" | trạng thái đúng; gọi lại |
-| DWB-03 | `coDuLieu` `false` | thông báo A1; số 0 và "Chưa đủ dữ liệu"; khối chờ duyệt còn |
+| DWB-03 | `coDuLieu` `false` | không có dải thông báo ở đầu trang (GY-07, 17/12/2026); số 0 và "Chưa đủ dữ liệu"; khối chờ duyệt còn |
 | DWB-04 | đổi ngày rồi "Áp dụng"; thiếu, đảo, quá 366 ngày | gọi đúng tham số; lỗi tại chỗ, không gọi |
 | DWB-05 | Toàn hệ thống và Chi nhánh | ô chi nhánh chỉ ở Toàn hệ thống; Chi nhánh không gửi `chiNhanhId` |
 | DWB-06 | thẻ số với `phanTram` có và `null`; tiền lớn | hiện đúng số máy chủ trả, "x trên y", "—"; định dạng VND |

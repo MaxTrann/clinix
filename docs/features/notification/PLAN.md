@@ -319,7 +319,7 @@ interface CatalogEntry {
 | Mã | Nhóm | Tiêu đề hiển thị | Người nhận | Thư | Liên kết | Nguồn | Trạng thái |
 |---|---|---|---|---|---|---|---|
 | `LichHenDaXacNhan` | LichHen | Đặt lịch thành công | Bệnh nhân (tài khoản đặt) | có | LichHen | booking `BookingNotifier` | CoMa |
-| `LichHenDaHuy` | LichHen | Lịch hẹn đã huỷ | Bệnh nhân | có | LichHen | booking (kể cả huỷ do nghỉ phép) | CoMa |
+| `LichHenDaHuy` | LichHen | Lịch hẹn đã hủy | Bệnh nhân | có | LichHen | booking (kể cả huỷ do nghỉ phép) | CoMa |
 | `LichHenVangMat` | LichHen | Ghi nhận vắng mặt | Bệnh nhân | có | LichHen | booking | CoMa |
 | `KhoaDatLichNoShow` | LichHen | Hạn chế đặt lịch | Bệnh nhân | có | LichHen | booking | CoMa |
 | `LichHenHoanThanh` | LichHen | Đã hoàn thành lịch khám | Bệnh nhân | **có (B4)** | LichHen | doctor-exam `ExamNotifier` | CoMa |
@@ -346,7 +346,7 @@ interface CatalogEntry {
 | `HoanTienDacBiet` | Vi | Hoàn tiền đặc biệt | Bệnh nhân | có | LichHen | wallet `special-refund` | CoMa |
 | `KetQuaYeuCauThayDoiChiNhanh` | ChiNhanh | Kết quả yêu cầu thay đổi chi nhánh | Người đề xuất (Quản trị viên) | có | ThayDoiChiNhanh | admin `BranchChangeNotifier` | CoMa |
 | `ThayDoiChiNhanhAnhHuongLichHen` (`:v{n}`) | ChiNhanh | Chi nhánh thay đổi, ảnh hưởng lịch hẹn | Bệnh nhân có lịch bị ảnh hưởng | có | ThayDoiChiNhanh | admin | CoMa |
-| `HuyThayDoiChiNhanh` | ChiNhanh | Thay đổi chi nhánh đã bị huỷ | Bệnh nhân đã được báo, người đề xuất | có | ThayDoiChiNhanh | admin | CoMa |
+| `HuyThayDoiChiNhanh` | ChiNhanh | Thay đổi chi nhánh đã bị hủy | Bệnh nhân đã được báo, người đề xuất | có | ThayDoiChiNhanh | admin | CoMa |
 | `DoiHieuLucThayDoiChiNhanh` (`:v{n}`) | ChiNhanh | Thay đổi chi nhánh dời ngày hiệu lực | Bệnh nhân | có | ThayDoiChiNhanh | admin | CoMa |
 | `KetQuaDoiHieuLucThayDoiChiNhanh` (`:v{n}`) | ChiNhanh | Đã dời hiệu lực thay đổi chi nhánh | Người đề xuất | không | ThayDoiChiNhanh | admin | CoMa |
 | `YeuCauThayDoiChiNhanhQuaHan` (`:v{n}`) | ChiNhanh | Yêu cầu thay đổi chi nhánh quá hạn | Quản trị viên Toàn hệ thống, người đề xuất | không | ThayDoiChiNhanh | admin | CoMa |

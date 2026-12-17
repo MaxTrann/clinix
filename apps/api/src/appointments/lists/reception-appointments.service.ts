@@ -17,6 +17,7 @@ import {
   allowedTargets,
   type TransitionContext,
 } from '../state/appointment-state.matrix.js';
+import { readCashCollected } from './cash-collected.js';
 import {
   toOperationsDetail,
   toReceptionRowItem,
@@ -120,13 +121,15 @@ export class ReceptionAppointmentsService {
         row.trangThai === 'DaXacNhan'
           ? await this.payments.remainingToCollect(manager, row.lichHenId)
           : null;
+      // Tiền mặt đã thu tại quầy (chỉ khác `null` khi đã thu), cùng ảnh chụp với hàng lịch
+      const daThuTaiQuay = await readCashCollected(this.payments, manager, row);
       // Cùng ảnh chụp với hàng lịch; vai `DoiHo` trong chi nhánh của Lễ tân (không phải quy tắc của Bệnh nhân)
       const reschedule = await this.reschedule.forReception(manager, {
         chiNhanhId: scope.chiNhanhId,
         maLichHen,
         now: rescheduleNow,
       });
-      return { row, conPhaiThu, reschedule };
+      return { row, conPhaiThu, daThuTaiQuay, reschedule };
     });
     // Ném SAU khi giao dịch đã đóng, ở MỘT chỗ duy nhất cho mọi lý do "không xem được"
     if (read === null)
@@ -147,6 +150,7 @@ export class ReceptionAppointmentsService {
       ...toOperationsDetail(read.row),
       chuyenDuoc: allowedTargets('LeTan', read.row.trangThai, ctx),
       conPhaiThu: read.conPhaiThu,
+      daThuTaiQuay: read.daThuTaiQuay,
       choPhepDoiLich: read.reschedule.choPhepDoiLich,
       coYeuCauChoDuyet: read.reschedule.coYeuCauChoDuyet,
     };

@@ -110,7 +110,7 @@ describe('NTF-01 (đơn vị) chuỗi câu: đọc, ghi thong_bao, ghi email —
       }),
     );
     expect(em.queries[1]!.params[1]).toBe(
-      `Lịch hẹn ${MA_LICH_HEN} đã bị hủy do bác sĩ nghỉ phép. Hoàn dự kiến 100.000 VNĐ (100% tiền cọc).`,
+      `Lịch hẹn ${MA_LICH_HEN} đã bị hủy do bác sĩ nghỉ phép. Hoàn dự kiến 100.000đ (100% tiền cọc).`,
     );
   });
 

@@ -102,7 +102,7 @@ export function DetailCostCard({
           />
         )}
         <p className="pt-2 pb-3 text-xs text-gray-600">
-          {DETAIL_TEXT.costNote}
+          {noCounterCharge ? DETAIL_TEXT.priceNote : DETAIL_TEXT.costNote}
         </p>
       </div>
     </DetailCard>

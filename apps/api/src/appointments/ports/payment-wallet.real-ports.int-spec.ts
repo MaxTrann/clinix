@@ -210,7 +210,7 @@ describe('PWR-02 tạo lịch qua CreateAppointmentService của module với Pa
 });
 
 describe('PWR-03 chi tiết Lễ tân với PaymentSummaryReader thật (HDT-09, HDT-07)', () => {
-  it('conPhaiThu = giá trừ tổng đã thu (ví và tiền mặt), không âm; chuyenDuoc[] chỉ có DaTiepDon khi đủ tiền', async () => {
+  it('GY-03 conPhaiThu = giá trừ tổng đã thu (ví và tiền mặt), không âm; daThuTaiQuay chỉ là tiền mặt; chuyenDuoc[] chỉ có DaTiepDon khi đủ tiền', async () => {
     const w = await world();
     const lich = await w.booked('DaXacNhan', 0);
     await setPrice(lich.lichHenId);
@@ -226,6 +226,7 @@ describe('PWR-03 chi tiết Lễ tân với PaymentSummaryReader thật (HDT-09,
     // chưa thu đồng nào: còn nguyên giá, chỉ huỷ được
     expect(await detail()).toMatchObject({
       conPhaiThu: PRICE,
+      daThuTaiQuay: null,
       chuyenDuoc: ['DaHuy'],
     });
     // thu một phần bằng ví: còn lại 60.000, vẫn chưa tiếp đón được
@@ -238,6 +239,7 @@ describe('PWR-03 chi tiết Lễ tân với PaymentSummaryReader thật (HDT-09,
     });
     expect(await detail()).toMatchObject({
       conPhaiThu: '60000.00',
+      daThuTaiQuay: null,
       chuyenDuoc: ['DaHuy'],
     });
     // thu nốt bằng tiền mặt tại quầy: đủ tiền, DaTiepDon mở
@@ -250,6 +252,7 @@ describe('PWR-03 chi tiết Lễ tân với PaymentSummaryReader thật (HDT-09,
     });
     expect(await detail()).toMatchObject({
       conPhaiThu: '0.00',
+      daThuTaiQuay: '60000.00',
       chuyenDuoc: ['DaTiepDon', 'DaHuy'],
     });
     // thu thừa: không âm

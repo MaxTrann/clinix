@@ -45,15 +45,15 @@ describe('NTF-09 ba biến thể huỷ theo reason (Q30; TB-07 phần chữ)', (
 });
 
 describe('NTF-09 câu hoàn tiền (Q18: chỉ khi có số, chữ "dự kiến")', () => {
-  it('đã thu cọc, hoàn 50%: có số tiền định dạng VNĐ và tỷ lệ', () => {
+  it('GY-06 đã thu cọc, hoàn 50%: số tiền viết "50.000đ" (cùng kiểu thông báo ví) và tỷ lệ', () => {
     expect(cancelled('BenhNhanHuy', { tyLe: 50, soTien: '50000.00' })).toBe(
-      `Lịch hẹn ${MA_LICH_HEN} đã được hủy theo yêu cầu của bạn. Hoàn dự kiến 50.000 VNĐ (50% tiền cọc).`,
+      `Lịch hẹn ${MA_LICH_HEN} đã được hủy theo yêu cầu của bạn. Hoàn dự kiến 50.000đ (50% tiền cọc).`,
     );
   });
 
   it('hoàn 100% của nghỉ phép: câu hoàn đủ số', () => {
     expect(cancelled('BacSiNghiPhep', { tyLe: 100, soTien: '100000.00' })).toBe(
-      `Lịch hẹn ${MA_LICH_HEN} đã bị hủy do bác sĩ nghỉ phép. Hoàn dự kiến 100.000 VNĐ (100% tiền cọc).`,
+      `Lịch hẹn ${MA_LICH_HEN} đã bị hủy do bác sĩ nghỉ phép. Hoàn dự kiến 100.000đ (100% tiền cọc).`,
     );
   });
 

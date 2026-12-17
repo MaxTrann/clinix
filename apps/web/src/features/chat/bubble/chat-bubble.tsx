@@ -13,18 +13,14 @@ import { CHAT_BUBBLE_OPEN_HASH } from '../../../shared/routes/chat-paths';
 import {
   BUBBLE_LAUNCHER_BOTTOM,
   FLOATING_LAUNCHER_SIZE,
-  FLOATING_LAUNCHER_WIDE_WIDTH,
   floatingLauncherNarrowClass,
+  floatingLauncherScrollClass,
   useExclusiveFloatingPanel,
+  useLauncherHiddenByScroll,
 } from '../../../shared/ui/floating-panels';
 import { LOGIN_PATH, REGISTER_PATH, useAuth } from '../../auth';
 import { useChatUnreadCount } from '../unread/use-chat-unread-count';
-import {
-  BUBBLE_LABEL,
-  BUBBLE_OWNER,
-  BUBBLE_WIDE_QUERY,
-  bubbleLabel,
-} from './bubble-text';
+import { BUBBLE_OWNER, BUBBLE_WIDE_QUERY, bubbleLabel } from './bubble-text';
 import { isBubbleVisible } from './bubble-visibility';
 import { BubblePanelShell, MiniChat } from './mini-chat';
 
@@ -33,7 +29,8 @@ import { BubblePanelShell, MiniChat } from './mini-chat';
 // - Khách: bảng mời đăng nhập (MH7); đăng nhập xong quay lại ĐÚNG trang đang xem và tự mở khung chat (dấu `CHAT_BUBBLE_OPEN_HASH`, `returnPathFor` của auth nhận dấu này).
 // - Bệnh nhân: khung chat thu nhỏ (`mini-chat.tsx`).
 // - Đặt ngay trên nút "Trợ lý AI" (cùng mép phải). Mỗi lúc chỉ một bảng nổi mở (`shared/ui/floating-panels.ts`); hai bảng mở ra cùng một chỗ bên trái cột nút, không che nút nào.
-// - Kiểu nút ĐỒNG BỘ với nút "Trợ lý AI" (Trung yêu cầu 29/11/2026): cùng cỡ 48 px, cùng màu `bg-brand-strong`, từ 640 px có thêm chữ, cùng bóng đổ.
+// - Kiểu nút ĐỒNG BỘ với nút "Trợ lý AI" (Trung yêu cầu 29/11/2026): cùng cỡ 48 px, cùng màu `bg-brand-strong`, cùng bóng đổ, cùng ẩn/hiện khi cuộn.
+//   Từ 17/12/2026 (Đại đổi quyết định, chờ Trung duyệt PR): tròn chỉ có biểu tượng ở mọi cỡ màn hình; trước đó từ 640 px có thêm chữ (Trung yêu cầu 29/11/2026).
 //   Figma vẽ nút tròn 52 px màu #49BCE2; không theo vì hai nút nằm chồng nhau phải cùng kiểu, và biểu tượng trắng trên #49BCE2 chỉ khoảng 2,3 : 1 (dưới 3 : 1, WCAG 1.4.11).
 
 export function ChatBubble() {
@@ -105,8 +102,16 @@ function BubbleLauncherAndPanel({
     setOpenKey(null);
     launcherRef.current?.focus();
   }, []);
-  // Mở bảng này thì bảng Trợ lý AI đóng (hai bảng cùng một chỗ). Bảng nằm bên trái cột nút nên không che bong bóng: bong bóng luôn hiện (30/11/2026)
-  useExclusiveFloatingPanel(BUBBLE_OWNER, open, closeSilently);
+  // Mở bảng này thì bảng Trợ lý AI đóng (hai bảng cùng một chỗ). Bảng nằm bên trái cột nút nên không che bong bóng (30/11/2026); nút chỉ tự ẩn khi cuộn xuống lúc không mở bảng nào
+  const openPanel = useExclusiveFloatingPanel(
+    BUBBLE_OWNER,
+    open,
+    closeSilently,
+  );
+  const hiddenByScroll = useLauncherHiddenByScroll(
+    location.pathname,
+    openPanel,
+  );
 
   return (
     <>
@@ -114,16 +119,14 @@ function BubbleLauncherAndPanel({
         ref={launcherRef}
         type="button"
         aria-label={bubbleLabel(unread)}
+        title={bubbleLabel(unread)}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
         onClick={() => (open ? close() : setOpenKey(key))}
         // Cùng lớp với nút Trợ lý AI (`chatbot-widget.tsx`), chỉ khác đáy: ngay trên nút đó. Ẩn dưới 640 px từ Bước 4 của đặt lịch (A-04)
-        className={`fixed right-4 ${BUBBLE_LAUNCHER_BOTTOM} z-30 inline-flex ${FLOATING_LAUNCHER_SIZE} items-center justify-center gap-2 rounded-full bg-brand-strong text-white shadow-lg hover:bg-cyan-800 ${FLOATING_LAUNCHER_WIDE_WIDTH} sm:px-4 ${floatingLauncherNarrowClass(location.pathname)}`}
+        className={`fixed right-4 ${BUBBLE_LAUNCHER_BOTTOM} z-30 inline-flex ${FLOATING_LAUNCHER_SIZE} items-center justify-center rounded-full bg-brand-strong text-white shadow-lg hover:bg-cyan-800 ${floatingLauncherScrollClass(hiddenByScroll)} ${floatingLauncherNarrowClass(location.pathname)}`}
       >
         <MessageSquare aria-hidden="true" className="size-6 shrink-0" />
-        <span className="hidden text-sm font-medium sm:inline">
-          {BUBBLE_LABEL}
-        </span>
         {unread > 0 && (
           <span
             aria-hidden="true"

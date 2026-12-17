@@ -395,6 +395,27 @@ describe('thẻ chi phí theo trạng thái và nhãn tiền hoàn', () => {
     },
   );
 
+  // Góp ý kiểm tay 17/12/2026: câu cũ "Thanh toán trực tiếp tại quầy." đứng dưới nút cọc dễ hiểu là trả cọc ở quầy. Chữ viết nguyên văn để đổi hằng là đỏ
+  const COST_NOTE =
+    'Giá khám chỉ mang tính tham khảo. Phần còn lại sau cọc thanh toán tại quầy.';
+  const PRICE_NOTE = 'Giá khám chỉ mang tính tham khảo.';
+  it.each([
+    ['ChoThanhToan', COST_NOTE],
+    ['DaXacNhan', COST_NOTE],
+    ['DaTiepDon', COST_NOTE],
+    ['HoanThanh', COST_NOTE],
+    ['DaHuy', PRICE_NOTE],
+    ['VangMat', PRICE_NOTE],
+  ] as const)(
+    'GY-04 %s: câu dưới thẻ chi phí nói đúng phần nào trả ở quầy',
+    async (trangThai, note) => {
+      await open({ trangThai, thanhToan: null });
+      expect(
+        screen.getByText(/^Giá khám chỉ mang tính tham khảo/).textContent,
+      ).toBe(note);
+    },
+  );
+
   it.each(['DaHuy', 'VangMat'])(
     'UILH-03 %s với thanhToan = null: giữ "Chưa ghi nhận thanh toán", vẫn "Không thu", không bịa "Đã thu"',
     async (trangThai) => {

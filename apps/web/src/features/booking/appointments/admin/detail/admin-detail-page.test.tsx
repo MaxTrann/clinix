@@ -127,6 +127,23 @@ describe('trang chi tiết: tải, nội dung theo Figma 512:2', () => {
     expect(factOf(cost, 'Hạn thanh toán')).toBeNull();
   });
 
+  it('GY-03 đã thu tiền mặt ⇒ dòng "Đã thu tại quầy" đúng số của máy chủ, không phụ thuộc trạng thái; `daThuTaiQuay` là null ⇒ KHÔNG có dòng', async () => {
+    const cost = 'Chi phí & Thanh toán';
+    const first = await openAdminDetail({
+      trangThai: 'HoanThanh',
+      conPhaiThu: null,
+      daThuTaiQuay: '200000.00',
+      chuyenDuoc: [],
+    });
+    expect(factOf(cost, 'Đã thu tại quầy')).toBe('200.000đ');
+    expect(factOf(cost, 'Còn phải thu')).toBeNull();
+    first.unmount();
+    cleanUpAdminAppointments();
+
+    await openAdminDetail();
+    expect(factOf(cost, 'Đã thu tại quầy')).toBeNull();
+  });
+
   it('AQD-04 người khám khác người đặt: dòng `Người đặt` và chú thích `Người thân`, `Của người đặt`; SĐT là của người đặt', async () => {
     await openAdminDetail({
       nguoiKham: { hoTen: 'Trần Thị Con', laBanThan: false },

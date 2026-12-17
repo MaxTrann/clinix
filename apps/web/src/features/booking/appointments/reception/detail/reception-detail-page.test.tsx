@@ -150,6 +150,28 @@ describe('mở trang và tải chi tiết', () => {
     expect(within(page).queryByText('Hạn thanh toán')).toBeNull();
   });
 
+  it('GY-03 đã thu tiền mặt ⇒ thẻ chi phí có dòng "Đã thu tại quầy" đúng số của máy chủ; `daThuTaiQuay` là null ⇒ KHÔNG có dòng', async () => {
+    const paid = await openReceptionDetail({
+      trangThai: 'DaTiepDon',
+      conPhaiThu: null,
+      daThuTaiQuay: '200000.00',
+      chuyenDuoc: [],
+    });
+    const term = within(paid.page).getByText('Đã thu tại quầy', {
+      selector: 'dt',
+    });
+    expect(term.nextElementSibling).toHaveTextContent('200.000đ');
+    paid.unmount();
+    cleanUpReceptionPage();
+
+    const unpaid = await openReceptionDetail({
+      trangThai: 'DaTiepDon',
+      conPhaiThu: null,
+      chuyenDuoc: [],
+    });
+    expect(within(unpaid.page).queryByText('Đã thu tại quầy')).toBeNull();
+  });
+
   it('LTC-05 `conPhaiThu` là chuỗi decimal đưa nguyên ra, KHÔNG qua Number (số lớn hơn 2^53 giữ đủ chữ số); lý do khám rỗng ⇒ "Không ghi lý do"', async () => {
     const { page } = await openReceptionDetail({
       conPhaiThu: '9007199254740993.00',
@@ -674,7 +696,7 @@ describe('payment F4 — hộp "Thu tiền & tiếp đón" gắn vào trang chi 
     expect(api.writes()).toEqual([]);
   });
 
-  it('WTQ-05 ★ thu thành công ⇒ phiếu thu trong hộp, chi tiết TẢI LẠI (Đã tiếp đón, hết nút thu); đóng hộp không gọi thêm', async () => {
+  it('WTQ-05, GY-03 ★ thu thành công ⇒ phiếu thu trong hộp, chi tiết TẢI LẠI (Đã tiếp đón, hết nút thu, có dòng "Đã thu tại quầy"); đóng hộp không gọi thêm', async () => {
     const { page, api } = await openDue();
     fireEvent.click(
       within(page).getByRole('button', { name: /Thu tiền & tiếp đón/ }),
@@ -696,6 +718,10 @@ describe('payment F4 — hộp "Thu tiền & tiếp đón" gắn vào trang chi 
         within(page).queryByRole('button', { name: /Thu tiền & tiếp đón/ }),
       ).toBeNull(),
     );
+    expect(
+      within(page).getByText('Đã thu tại quầy', { selector: 'dt' })
+        .nextElementSibling,
+    ).toHaveTextContent('200.000đ');
     fireEvent.click(
       within(dialog).getAllByRole('button', { name: 'Đóng' })[1]!,
     );

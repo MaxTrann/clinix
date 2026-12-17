@@ -10,6 +10,7 @@ import { formatVnd } from '../../../shared/money/format-vnd';
 import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
+import { WarningCallout } from '../../../shared/ui/warning-callout';
 import {
   getDepositPreview,
   payDeposit,
@@ -22,7 +23,7 @@ import { PaymentNotice, type PaymentNoticeTone } from '../ui/payment-notice';
 // Thành phần thanh toán cọc bằng ví (payment F3; Figma `452:2`, khối "Số tiền cần thanh toán" `452:185` và nút `452:207`). Trang Bước Thanh toán của booking F6 (Đại) gắn
 // thành phần này và tự lo đồng hồ giữ chỗ, khung tóm tắt lịch, nút "Quay lại xác nhận" (Q19). Hai thẻ "Thanh toán cọc / toàn bộ" của Figma KHÔNG làm: chỉ cọc (Q14).
 //  - Số tiền, số dư, số dư sau thanh toán đều do máy chủ tính (`payment-preview`); client KHÔNG tự trừ (WTT-01).
-//  - `duSoDu = false` ⇒ gợi ý nạp thêm kèm liên kết tới ví, nút vô hiệu (WTT-02).
+//  - `duSoDu = false` ⇒ thẻ thêm dòng "Còn thiếu" (số của máy chủ) và nút chính đổi thành "Nạp tiền vào ví", không có nút thanh toán bị mờ (WTT-02; mẫu Đại duyệt 17/12/2026).
 //  - Gửi: nút vô hiệu và khoá bằng `useRef` nên bấm đúp chỉ MỘT lời gọi; `daXuLyTruocDo` ⇒ vẫn là đã thanh toán (WTT-03).
 //  - Lỗi theo `maLoi` (WTT-04). Hết giờ chờ hay mất mạng lúc gửi ⇒ cho bấm lại vì máy chủ idempotent (TLK-04), không tự gửi lại.
 //  - Thành công ⇒ gọi `onPaid` qua props; thành phần KHÔNG import `features/booking` (WTT-05).
@@ -79,16 +80,9 @@ function Notice({
   );
 }
 
-function TopupLink() {
-  return (
-    <Link
-      to={PATIENT_WALLET_PATH}
-      className="mt-[4px] block font-semibold text-brand-strong underline"
-    >
-      {DEPOSIT_TEXT.topupLink}
-    </Link>
-  );
-}
+// Nút chính dưới thẻ: thanh toán, hoặc nạp ví khi thiếu tiền (cùng một chỗ, cùng một kiểu)
+const PRIMARY_CLASS =
+  'mt-[18.75px] flex h-[45px] w-full items-center justify-center rounded-[13.375px] bg-brand-strong px-[22.5px] text-[15px] leading-[22.5px] font-semibold text-white hover:bg-brand-hover';
 
 function MoneyRow({
   label,
@@ -117,7 +111,8 @@ function AmountCard({
   // Sau khi thanh toán: số dư hiện tại lấy từ kết quả của máy chủ, bỏ dòng "sau thanh toán" (đã xảy ra)
   const balance = paid?.soDuKhaDung ?? preview.soDuKhaDung;
   const after = paid === null ? preview.soDuSauThanhToan : null;
-  // TT-05 (02/12/2026): số dư màu đỏ khi KHÔNG ĐỦ (cờ `duSoDu` của máy chủ), để không ai tưởng đủ tiền vì màu xanh; đã thanh toán thì luôn đủ
+  // TT-05 (02/12/2026): không bao giờ tô xanh số dư KHÔNG ĐỦ; từ 17/12/2026 màu đỏ chuyển sang dòng "Còn thiếu" (số của máy chủ), số dư để màu chữ thường. Đã thanh toán thì luôn đủ
+  const shortfall = paid === null ? preview.soTienThieu : null;
   return (
     <div className="rounded-[15px] border border-gray-200 bg-white p-[22.5px]">
       <p className="text-[13px] leading-[19.5px] text-gray-600">
@@ -130,10 +125,15 @@ function AmountCard({
         <MoneyRow
           label={DEPOSIT_TEXT.currentBalance}
           value={formatVnd(balance)}
-          valueClass={
-            paid === null && !preview.duSoDu ? 'text-danger' : 'text-success'
-          }
+          valueClass={shortfall === null ? 'text-success' : 'text-gray-900'}
         />
+        {shortfall !== null && (
+          <MoneyRow
+            label={DEPOSIT_TEXT.shortfallLabel}
+            value={formatVnd(shortfall)}
+            valueClass="text-danger"
+          />
+        )}
         {after !== null && (
           <MoneyRow
             label={DEPOSIT_TEXT.balanceAfter}
@@ -170,6 +170,9 @@ export function DepositPaymentPanel({
 
   const preview = state.data;
   const paid = outcome?.kind === 'paid' ? outcome.result : null;
+  const shortfall = paid === null ? preview.soTienThieu : null;
+  // Máy chủ báo thiếu tiền lúc bấm trả (số dư đổi sau khi xem trước): không còn gì để bấm thanh toán, chỉ còn nạp ví
+  const shortAtPay = outcome?.kind === 'blocked' && outcome.topup;
   const canPay =
     preview.duSoDu &&
     !sending &&
@@ -188,7 +191,10 @@ export function DepositPaymentPanel({
       onPaid(result);
       return;
     } catch (caught) {
-      setOutcome(outcomeFromPayError(caught));
+      const next = outcomeFromPayError(caught);
+      setOutcome(next);
+      // Máy chủ báo thiếu tiền: số dư trên thẻ đã cũ. Đọc lại để thẻ nêu số dư và số còn thiếu mới, không để số cũ nằm cạnh câu "không đủ"
+      if (next.kind === 'blocked' && next.topup) retry();
     }
     inFlight.current = false;
     setSending(false);
@@ -198,25 +204,25 @@ export function DepositPaymentPanel({
     <div>
       <AmountCard preview={preview} paid={paid} />
 
-      {preview.soTienThieu !== null &&
-        paid === null &&
-        outcome?.kind !== 'blocked' && (
-          <Notice tone="warning">
-            <p className="font-semibold text-gray-900">
-              {DEPOSIT_TEXT.insufficientTitle(formatVnd(preview.soTienThieu))}
-            </p>
-            <p>
-              {DEPOSIT_TEXT.insufficientBody(formatVnd(preview.soTienThieu))}
-            </p>
-            <TopupLink />
-          </Notice>
-        )}
-      {outcome?.kind === 'blocked' && (
-        <Notice tone="danger">
-          {outcome.message}
-          {outcome.topup && <TopupLink />}
-        </Notice>
+      {/* Người nhìn thấy số thiếu ở thẻ; trình đọc màn hình được báo ngay bằng câu này */}
+      {shortfall !== null && !shortAtPay && (
+        <p role="alert" className="sr-only">
+          {DEPOSIT_TEXT.insufficientTitle(formatVnd(shortfall))}
+        </p>
       )}
+      {outcome?.kind === 'blocked' &&
+        (outcome.topup ? (
+          <div
+            role="alert"
+            className="mt-[18.75px] rounded-[14px] border border-gray-200 bg-white p-3.5"
+          >
+            <WarningCallout>
+              <p>{outcome.message}</p>
+            </WarningCallout>
+          </div>
+        ) : (
+          <Notice tone="danger">{outcome.message}</Notice>
+        ))}
       {outcome?.kind === 'retry' && (
         <Notice tone={outcome.tone}>{outcome.message}</Notice>
       )}
@@ -225,12 +231,16 @@ export function DepositPaymentPanel({
         <Notice tone="success">
           {paid.daXuLyTruocDo ? DEPOSIT_TEXT.paidBefore : DEPOSIT_TEXT.paid}
         </Notice>
+      ) : shortfall !== null || shortAtPay ? (
+        <Link to={PATIENT_WALLET_PATH} className={PRIMARY_CLASS}>
+          {DEPOSIT_TEXT.topupLink}
+        </Link>
       ) : (
         <button
           type="button"
           disabled={!canPay}
           onClick={() => void pay()}
-          className="mt-[18.75px] flex h-[45px] w-full items-center justify-center rounded-[13.375px] bg-brand-strong px-[22.5px] text-[15px] leading-[22.5px] font-semibold text-white hover:bg-brand-hover disabled:opacity-60"
+          className={`${PRIMARY_CLASS} disabled:opacity-60`}
         >
           {sending
             ? DEPOSIT_TEXT.submitting

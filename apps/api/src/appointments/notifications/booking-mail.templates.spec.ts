@@ -329,7 +329,8 @@ describe('MLT-07 huỷ: biến thể và câu hoàn nằm trong noi_dung, thư i
       ...common(),
       noiDung: sentence('BenhNhanHuy', { tyLe: 50, soTien: '50000.00' }),
     });
-    expect(refund.text).toContain('Hoàn dự kiến 50.000 VNĐ (50% tiền cọc).');
+    // Thư huỷ in nguyên `noi_dung` của thông báo nên theo kiểu "50.000đ" (GY-06); bảng tiền của thư xác nhận vẫn "VNĐ" (Đại giữ mẫu email, 17/12/2026)
+    expect(refund.text).toContain('Hoàn dự kiến 50.000đ (50% tiền cọc).');
     const none = renderCancellationMail({
       ...common(),
       noiDung: sentence('BenhNhanHuy', null),

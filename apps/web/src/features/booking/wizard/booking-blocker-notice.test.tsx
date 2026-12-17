@@ -30,6 +30,9 @@ const TITLE = {
   slot: 'Khung giờ không đặt được',
   noShowLock: 'Tài khoản tạm khóa đặt lịch',
 };
+// Hai mã "khung giờ đã có lịch" có tiêu đề riêng (mẫu Đại duyệt 17/12/2026)
+const TAKEN_TITLE = 'Khung giờ này đã được đặt';
+const HELD_TITLE = 'Khung giờ đang được giữ chỗ';
 const MANAGE = 'Quản lý lịch hẹn (mở trong tab mới)';
 const VIEW = 'Xem lịch hẹn của tôi';
 const RESELECT_SLOT = 'Chọn lại bác sĩ & giờ';
@@ -85,7 +88,7 @@ const linksIn = (element: HTMLElement) =>
     .queryAllByRole('link')
     .map((link) => [link.textContent, link.getAttribute('href')]);
 function expectNoBlocker() {
-  for (const title of Object.values(TITLE)) {
+  for (const title of [...Object.values(TITLE), TAKEN_TITLE, HELD_TITLE]) {
     expect(screen.queryByText(title)).toBeNull();
   }
   for (const name of [MANAGE, VIEW, RESELECT_SLOT]) {
@@ -154,33 +157,89 @@ describe('Bước 5: hộp lỗi tạo lịch', () => {
   ])(
     'UI35-08 lỗi khung giờ, đường dẫn %s ⇒ tiêu đề và ĐÚNG MỘT nút chọn lại, đích đi cùng chữ; câu giữ nguyên',
     (_name, path, label, href) => {
-      renderAt(path, createNotice(apiError('KHUNG_GIO_DA_DAT')));
+      renderAt(path, createNotice(apiError('BAC_SI_NGHI_PHEP')));
       const alert = screen.getByRole('alert');
       expect(alert.firstElementChild).toHaveTextContent(TITLE.slot);
       expect(alert).toHaveTextContent(
-        'Khung giờ này vừa có người đặt. Vui lòng chọn khung giờ khác.',
+        'Bác sĩ nghỉ vào thời gian này. Vui lòng chọn khung giờ khác.',
       );
       expect(linksIn(alert)).toEqual([[label, href]]);
       expect(screen.getByRole('link', { name: label })).toHaveClass(
         'bg-brand-strong',
         'w-full',
-        'sm:w-auto',
         'justify-center',
       );
+      // Mẫu 17/12/2026: nút chính rộng hết hộp ở mọi cỡ màn hình
+      expect(screen.getByRole('link', { name: label })).not.toHaveClass(
+        'sm:w-auto',
+      );
+    },
+  );
+
+  it.each([
+    [
+      'KHUNG_GIO_DA_DAT',
+      TAKEN_TITLE,
+      'Nếu chính bạn vừa đặt, lịch đã nằm trong danh sách của bạn.',
+    ],
+    [
+      'KHUNG_GIO_DANG_GIU',
+      HELD_TITLE,
+      'Chọn khung khác, hoặc thử lại sau ít phút.',
+    ],
+  ])(
+    'GY-02 Bước 5 %s (chính mình có thể vừa đặt) ⇒ tiêu đề và câu riêng, nút chọn lại rồi "Lịch hẹn của tôi" mở CÙNG tab, mỗi đích một lần',
+    (code, title, message) => {
+      renderAt(WITH_CHOICE, createNotice(apiError(code)));
+      const alert = screen.getByRole('alert');
+      expect(alert.firstElementChild).toHaveTextContent(title);
+      expect(alert).toHaveTextContent(message);
+      expect(alert).not.toHaveTextContent(TITLE.slot);
+      expect(linksIn(alert)).toEqual([
+        [RESELECT_SLOT, STEP3],
+        ['Lịch hẹn của tôi', APPOINTMENTS],
+      ]);
+      expect(
+        within(alert).getByRole('link', { name: 'Lịch hẹn của tôi' }),
+      ).not.toHaveAttribute('target');
     },
   );
 
   it('UI35-08 sau một lần "chưa rõ" mà khung giờ báo đang giữ ⇒ thứ tự: tiêu đề, câu, ghi chú, nút chọn lại, rồi "Lịch hẹn của tôi"', () => {
     renderAt(WITH_CHOICE, createNotice(apiError('KHUNG_GIO_DANG_GIU'), true));
-    const parts = Array.from(screen.getByRole('alert').children).map(
-      (child) => child.textContent ?? '',
+    const text = screen.getByRole('alert').textContent ?? '';
+    const places = [
+      HELD_TITLE,
+      'Chọn khung khác',
+      'có thể chính là lịch bạn vừa đặt',
+      RESELECT_SLOT,
+      'Lịch hẹn của tôi (mở trong tab mới)',
+    ].map((part) => text.indexOf(part));
+    expect(places).not.toContain(-1);
+    expect(places).toStrictEqual([...places].sort((a, b) => a - b));
+  });
+
+  it('GY-02 kiểu hộp chặn (mẫu 17/12/2026): nền trắng viền xám, biểu tượng "!" ẩn với trình đọc màn hình, hành động phụ thành một hàng căn giữa; lỗi ngoài bốn nhóm vẫn nền vàng', () => {
+    const view = renderAt(
+      WITH_CHOICE,
+      createNotice(apiError('KHUNG_GIO_DA_DAT')),
     );
-    expect(parts).toHaveLength(5);
-    expect(parts[0]).toBe(TITLE.slot);
-    expect(parts[1]).toContain('đang được người khác giữ chỗ');
-    expect(parts[2]).toContain('có thể chính là lịch bạn vừa đặt');
-    expect(parts[3]).toBe(RESELECT_SLOT);
-    expect(parts[4]).toContain('Lịch hẹn của tôi');
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveClass('bg-white', 'border-gray-200');
+    expect(alert).not.toHaveClass('bg-warning-soft');
+    expect(within(alert).getByText('!')).toHaveAttribute('aria-hidden', 'true');
+    const row = within(alert).getByRole('link', {
+      name: 'Lịch hẹn của tôi',
+    }).parentElement;
+    expect(row).toHaveClass('flex', 'justify-center');
+    // Nút chính đứng riêng, không nằm trong hàng liên kết
+    expect(row).not.toContainElement(
+      screen.getByRole('link', { name: RESELECT_SLOT }),
+    );
+    view.unmount();
+
+    renderAt(WITH_CHOICE, createNotice(apiError('HE_THONG_DANG_BAN')));
+    expect(screen.getByRole('alert')).toHaveClass('bg-warning-soft');
   });
 
   it('UI35-08 nối đúng vào trang: tạo lịch bị trùng giờ thì hộp ở Bước 5 có tiêu đề và nút', async () => {
@@ -277,11 +336,20 @@ describe('Bước 4 và lần kiểm của Bước 5', () => {
   it('UI35-08 Bước 4 khung giờ đang giữ ⇒ khối bên phải có tiêu đề, nút về Bước 3 và vẫn còn "Thử lại"', async () => {
     openInfo('KHUNG_GIO_DANG_GIU', bookingInfoPath('5', CHOICE));
     const alert = await within(slotCard()).findByRole('alert');
-    expect(alert.firstElementChild).toHaveTextContent(TITLE.slot);
-    expect(linksIn(alert)).toEqual([[RESELECT_SLOT, STEP3]]);
-    expect(
-      within(alert).getByRole('button', { name: 'Thử lại' }),
-    ).toBeInTheDocument();
+    expect(alert.firstElementChild).toHaveTextContent(HELD_TITLE);
+    // GY-02: thêm "Lịch hẹn của tôi" (người vừa đặt rồi bấm Back về Bước 4 rơi vào đây)
+    expect(linksIn(alert)).toEqual([
+      [RESELECT_SLOT, STEP3],
+      ['Lịch hẹn của tôi', APPOINTMENTS],
+    ]);
+    // Mẫu 17/12/2026: trong thẻ có sẵn thì không vẽ khung thứ hai; "Lịch hẹn của tôi" và "Thử lại" cùng một hàng
+    expect(alert).not.toHaveClass('border');
+    const retry = within(alert).getByRole('button', { name: 'Thử lại' });
+    expect(retry.parentElement).toBe(
+      within(alert).getByRole('link', { name: 'Lịch hẹn của tôi' })
+        .parentElement,
+    );
+    expect(retry).toHaveClass('text-brand-strong', 'underline');
   });
 
   it('UI35-08 Bước 4 bị khoá ở lần kiểm ⇒ tiêu đề và "Xem lịch hẹn của tôi"', async () => {
@@ -295,11 +363,14 @@ describe('Bước 4 và lần kiểm của Bước 5', () => {
     renderAt(
       WITH_CHOICE,
       <CheckFailure
+        main
         error={apiError('BAC_SI_NGHI_PHEP')}
         onRetry={() => undefined}
       />,
     );
     const alert = screen.getByRole('alert');
+    // Đứng riêng trên trang thì có khung
+    expect(alert).toHaveClass('border', 'bg-white');
     expect(alert.firstElementChild).toHaveTextContent(TITLE.slot);
     expect(linksIn(alert)).toEqual([[RESELECT_SLOT, STEP3]]);
   });

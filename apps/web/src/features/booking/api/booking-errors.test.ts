@@ -3,6 +3,7 @@ import { ApiError } from '../../../shared/api/errors';
 import { isoWeekdayLabel } from '../appointments/common/appointment-format';
 import {
   BOOKING_ERROR_CODES,
+  isOwnSlotError,
   knownBookingError,
   type KnownBookingErrorScope,
 } from './booking-errors';
@@ -15,7 +16,9 @@ const known = (maLoi: string, chiTiet?: unknown) =>
 
 describe('booking F4 — bảng câu lỗi của bước kiểm trước khi đặt', () => {
   it('BRD-06 mỗi mã có đúng câu của PLAN 5.14, đúng nguyên nhân (khung giờ, hồ sơ, tài khoản) và đúng khả năng thử lại', () => {
-    const table: [string, string, KnownBookingErrorScope, boolean][] = [
+    // Phần tử thứ năm: tiêu đề riêng của hộp chặn (chỉ hai mã "khung giờ đã có lịch")
+    type Row = [string, string, KnownBookingErrorScope, boolean, string?];
+    const table: Row[] = [
       [
         'KHUNG_GIO_KHONG_TON_TAI',
         'Không tìm thấy khung giờ này.',
@@ -24,15 +27,17 @@ describe('booking F4 — bảng câu lỗi của bước kiểm trước khi đ�
       ],
       [
         'KHUNG_GIO_DA_DAT',
-        'Khung giờ này vừa có người đặt. Vui lòng chọn khung giờ khác.',
+        'Nếu chính bạn vừa đặt, lịch đã nằm trong danh sách của bạn.',
         'slot',
         false,
+        'Khung giờ này đã được đặt',
       ],
       [
         'KHUNG_GIO_DANG_GIU',
-        'Khung giờ này đang được người khác giữ chỗ. Vui lòng chọn khung giờ khác hoặc thử lại sau ít phút.',
+        'Chọn khung khác, hoặc thử lại sau ít phút.',
         'slot',
         true,
+        'Khung giờ đang được giữ chỗ',
       ],
       [
         'KHUNG_GIO_DA_QUA',
@@ -101,9 +106,28 @@ describe('booking F4 — bảng câu lỗi của bước kiểm trước khi đ�
         true,
       ],
     ];
-    for (const [maLoi, message, scope, retryable] of table) {
-      expect(known(maLoi), maLoi).toEqual({ message, scope, retryable });
+    for (const [maLoi, message, scope, retryable, title] of table) {
+      expect(known(maLoi), maLoi).toStrictEqual({
+        message,
+        scope,
+        retryable,
+        ...(title !== undefined && { title }),
+      });
     }
+  });
+
+  it('GY-02 chỉ hai mã "khung giờ đã có lịch" được coi là có thể của chính người đang đặt', () => {
+    expect(isOwnSlotError(apiError('KHUNG_GIO_DA_DAT'))).toBe(true);
+    expect(isOwnSlotError(apiError('KHUNG_GIO_DANG_GIU'))).toBe(true);
+    for (const maLoi of [
+      'KHUNG_GIO_DA_QUA',
+      'BAC_SI_NGHI_PHEP',
+      'LICH_HEN_TRUNG_THOI_GIAN',
+      'MA_LA',
+    ]) {
+      expect(isOwnSlotError(apiError(maLoi)), maLoi).toBe(false);
+    }
+    expect(isOwnSlotError(new TypeError('Failed to fetch'))).toBe(false);
   });
 
   it('BRD-06 A6 dùng `chiTiet`: chi nhánh nghỉ vào thứ mấy, giờ mở và đóng; thiếu hay sai ⇒ câu không có số liệu', () => {

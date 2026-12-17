@@ -30,6 +30,17 @@ export const BOOKING_ERROR_CODES = {
   RELATIVE_DEACTIVATED: 'HO_SO_NGUOI_THAN_DA_NGUNG',
 } as const;
 
+// Hai mã "khung giờ đã có lịch": lịch đó có thể của CHÍNH người đang đặt (đặt xong rồi bấm Back về Bước 4, hay lần gửi trước chưa rõ kết quả).
+// Hộp lỗi của chúng có tiêu đề riêng và thêm liên kết "Lịch hẹn của tôi" (góp ý kiểm tay, Đại chốt 17/12/2026); chữ vẫn đúng khi người khác đặt.
+export const OWN_SLOT_CODES: ReadonlySet<string> = new Set([
+  BOOKING_ERROR_CODES.SLOT_TAKEN,
+  BOOKING_ERROR_CODES.SLOT_HELD,
+]);
+
+export function isOwnSlotError(error: unknown): boolean {
+  return error instanceof ApiError && OWN_SLOT_CODES.has(error.maLoi);
+}
+
 // Câu của A4 lấy từ PLAN 5.14. Ba câu còn lại là [đề xuất], chờ nhóm duyệt (Figma không có frame cho các trạng thái này, PLAN 4.5).
 export const NO_SHOW_LOCK_MESSAGE =
   'Tài khoản đang bị khoá đặt lịch trực tuyến do vắng mặt nhiều lần. Vui lòng liên hệ Lễ tân hoặc Quản trị viên.';
@@ -47,6 +58,8 @@ export type KnownBookingErrorScope = 'account' | 'slot' | 'profile';
 
 export interface KnownBookingError {
   message: string;
+  // Tiêu đề riêng của hộp chặn; vắng thì hộp dùng tiêu đề của nhóm (`BLOCKER_TITLE`)
+  title?: string;
   // Có đáng thử lại không: lỗi quyền thì không, hệ thống chưa cấu hình thì có thể đã được cấu hình sau đó
   retryable: boolean;
   scope: KnownBookingErrorScope;
@@ -65,8 +78,18 @@ export const APPOINTMENT_CODE = /^[A-Za-z0-9_-]{1,40}$/;
 
 // Câu cố định (không cần `chiTiet`)
 const fixed =
-  (scope: KnownBookingErrorScope, message: string, retryable = false) =>
-  (): KnownBookingError => ({ message, retryable, scope });
+  (
+    scope: KnownBookingErrorScope,
+    message: string,
+    retryable = false,
+    title?: string,
+  ) =>
+  (): KnownBookingError => ({
+    message,
+    retryable,
+    scope,
+    ...(title !== undefined && { title }),
+  });
 
 // A6: "Chi nhánh nghỉ vào Thứ {thứ}." (`thuTrongTuan` theo ISO, 1 đến 7)
 function branchClosed(chiTiet: unknown): KnownBookingError {
@@ -144,15 +167,18 @@ const KNOWN_ERRORS = new Map<string, (chiTiet: unknown) => KnownBookingError>([
     BOOKING_ERROR_CODES.SLOT_TAKEN,
     fixed(
       'slot',
-      'Khung giờ này vừa có người đặt. Vui lòng chọn khung giờ khác.',
+      'Nếu chính bạn vừa đặt, lịch đã nằm trong danh sách của bạn.',
+      false,
+      'Khung giờ này đã được đặt',
     ),
   ],
   [
     BOOKING_ERROR_CODES.SLOT_HELD,
     fixed(
       'slot',
-      'Khung giờ này đang được người khác giữ chỗ. Vui lòng chọn khung giờ khác hoặc thử lại sau ít phút.',
+      'Chọn khung khác, hoặc thử lại sau ít phút.',
       true,
+      'Khung giờ đang được giữ chỗ',
     ),
   ],
   [

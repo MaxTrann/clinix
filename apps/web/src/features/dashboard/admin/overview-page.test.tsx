@@ -19,7 +19,6 @@ import { SLOT_USAGE_EMPTY_TEXT } from '../chart/slot-usage-chart';
 import {
   BRANCH_NOT_FOUND_TEXT,
   CHART_WINDOW_FAILED_TEXT,
-  EMPTY_TEXT,
 } from './overview-page';
 import {
   SERVICES_EMPTY_FEES,
@@ -278,19 +277,21 @@ describe('dashboard F1 — mở trang và trạng thái', () => {
     ).toBeInTheDocument();
   });
 
-  it('DWB-03: `coDuLieu` false ⇒ thông báo A1, số 0 và "—", khối chờ duyệt vẫn hiện', async () => {
+  it('DWB-03, GY-07: `coDuLieu` false ⇒ số 0 và "—", khối chờ duyệt vẫn hiện; KHÔNG có dải "Không có dữ liệu" ở đầu trang (17/12/2026)', async () => {
     await signIn();
     answer(EMPTY_ADMIN_DASHBOARD);
     renderAt('/admin');
-    expect(await screen.findByText(EMPTY_TEXT)).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Việc cần xử lý' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('Không có dữ liệu trong khoảng thời gian đã chọn.'),
+    ).toBeNull();
     const noShow = card('Vắng mặt');
     expect(within(noShow).getByText('0')).toBeInTheDocument();
     expect(within(noShow).getByText('Chưa đủ dữ liệu')).toBeInTheDocument();
     // Tổng tiền, thu tại quầy, đã hoàn
     expect(screen.getAllByText('0đ')).toHaveLength(3);
-    expect(
-      screen.getByRole('heading', { name: 'Việc cần xử lý' }),
-    ).toBeInTheDocument();
     // DWB-14 [đề xuất]: "Tình trạng lịch hẹn" tổng 0 ⇒ một câu thay vòng tròn (như Make), không vẽ "Tổng cộng 0"
     const status = region('Tình trạng lịch hẹn');
     expect(
@@ -341,9 +342,8 @@ describe('dashboard F2 — biểu đồ xu hướng trên trang', () => {
     await signIn();
     answer(EMPTY_ADMIN_DASHBOARD);
     renderAt(MONTH_URL);
-    expect(await screen.findByText(EMPTY_TEXT)).toBeInTheDocument();
     expect(
-      screen.getByRole('region', { name: 'Tiền khám đã thu' }),
+      await screen.findByRole('region', { name: 'Tiền khám đã thu' }),
     ).toBeInTheDocument();
   });
 
@@ -410,17 +410,19 @@ describe('dashboard F1 — bộ lọc', () => {
     ).toBeInTheDocument();
   });
 
-  it('DWB-12 [đề xuất]: bộ lọc MỘT hàng như Figma 507:2 (phạm vi, ô chi nhánh, nút kỳ, nút khoảng ngày, "Tải lại"); nút khoảng ngày mở, đóng hàng ô ngày (518:2)', async () => {
+  it('DWB-12 [đề xuất]: bộ lọc MỘT hàng như Figma 507:2 (ô chi nhánh, nút kỳ, nút khoảng ngày, "Tải lại"); nút khoảng ngày mở, đóng hàng ô ngày (518:2)', async () => {
     await signIn();
     answer(SAMPLE);
     renderAt(MONTH_URL);
     await ready();
     const rangeButton = screen.getByRole('button', { name: /^Khoảng ngày / });
-    // Cùng một hàng điều khiển với nhãn phạm vi, nút kỳ và "Tải lại"
+    // Cùng một hàng điều khiển với ô chi nhánh, nút kỳ và "Tải lại"
     const row = screen.getByRole('group', { name: 'Chọn nhanh kỳ' })
       .parentElement as HTMLElement;
     expect(row).toContainElement(rangeButton);
-    expect(row).toContainElement(screen.getByText('Toàn hệ thống'));
+    expect(row).toContainElement(
+      screen.getByRole('combobox', { name: 'Chi nhánh' }),
+    );
     expect(row).toContainElement(
       screen.getByRole('button', { name: 'Tải lại' }),
     );
@@ -506,7 +508,7 @@ describe('dashboard F1 — bộ lọc', () => {
     expect(screen.queryByText(/30 ngày gần nhất/)).toBeNull();
   });
 
-  it('DWB-05: Toàn hệ thống có ô chi nhánh và gửi `chiNhanhId`; Chi nhánh KHÔNG có ô và không gửi kể cả khi URL có', async () => {
+  it('DWB-05, GY-09: Toàn hệ thống có ô chi nhánh (KHÔNG có nhãn "Toàn hệ thống", kể cả khi đang lọc) và gửi `chiNhanhId`; Chi nhánh KHÔNG có ô và không gửi kể cả khi URL có', async () => {
     await signIn();
     api.failNext('/admin/branches', () =>
       json({
@@ -522,16 +524,19 @@ describe('dashboard F1 — bộ lọc', () => {
     answer(SAMPLE);
     renderAt(MONTH_URL);
     await ready();
-    expect(screen.getByText('Toàn hệ thống')).toBeInTheDocument();
+    expect(screen.queryByText('Toàn hệ thống')).toBeNull();
     const select = await screen.findByRole('combobox', { name: 'Chi nhánh' });
     await screen.findByRole('option', { name: 'Phòng khám B' });
     answer({ ...SAMPLE, boLoc: { ...SAMPLE.boLoc, chiNhanhId: '8' } });
     fireEvent.change(select, { target: { value: '8' } });
     await waitFor(() => expect(dashboardCalls()).toHaveLength(2));
     expect(dashboardCalls()[1]).toEqual({ ...MONTH, chiNhanhId: '8' });
+    await ready();
+    expect(screen.queryByText('Toàn hệ thống')).toBeNull();
+    expect(screen.queryByText(/^Chi nhánh: /)).toBeNull();
   });
 
-  it('DWB-05: Quản trị viên Chi nhánh: nhãn chi nhánh, không ô chọn, không gửi `chiNhanhId` của URL', async () => {
+  it('DWB-05, GY-09: Quản trị viên Chi nhánh: nhãn chi nhánh, không ô chọn, không gửi `chiNhanhId` của URL', async () => {
     await signIn(BRANCH_ADMIN);
     answer({ ...SAMPLE, choDuyet: { ...SAMPLE.choDuyet, rutTien: null } });
     renderAt('/admin?chiNhanhId=8');
@@ -829,8 +834,7 @@ describe('dashboard F1 — số liệu, việc cần xử lý, lỗi', () => {
     await signIn();
     answer(EMPTY_ADMIN_DASHBOARD);
     renderAt('/admin');
-    expect(await screen.findByText(EMPTY_TEXT)).toBeInTheDocument();
-    const services = screen.getByRole('region', {
+    const services = await screen.findByRole('region', {
       name: 'Dịch vụ được sử dụng nhiều',
     });
     expect(

@@ -1135,3 +1135,7 @@ Theo AGENTS mục 5 và CONTRIBUTING: nhánh `feat/payment-<việc>` hay `feat/w
 ### Bổ sung kiểm quay lại Ví sau đăng nhập (16/12/2026)
 
 WALLET_002 bước 1: khách mở `/benh-nhan/vi-cua-toi` được đưa tới đăng nhập, đăng nhập đúng Bệnh nhân thì quay về đúng Ví. Đăng nhập không có trang đích vẫn về `/`. Chỉ thêm đúng trang Ví vào allowlist, giữ kiểm đường dẫn nội bộ và vai trò. Hai mã kiểm bổ sung [đề xuất]: WVI-R01 (đường dẫn/query/hash, ranh giới đường dẫn, vai khác, đường ngoài), WVI-R02 (router thật: khách mở Ví, đăng nhập, quay lại và Back không vào lại trang đăng nhập).
+
+### Góp ý kiểm tay Payment (Đại chốt 17/12/2026)
+
+Phần thuộc ví và thanh toán của sáu góp ý (đủ bảng ở PLAN booking, mục "Góp ý kiểm tay Payment"): GY-01 ngăn "Xác nhận hoàn tiền đặc biệt" không tràn ngang khi lý do dài không dấu cách; GY-05 thiếu tiền ở trang Thanh toán cọc: thẻ số tiền thêm dòng "Còn thiếu", một nút "Nạp tiền vào ví" thay nút thanh toán bị mờ, không còn hộp vàng (hộp "Ví còn thiếu" của Bước 5 cùng kiểu mới); GY-03 chi tiết lịch hẹn của nhân sự hiện "Đã thu tại quầy", đọc qua `findPayment` của cổng thanh toán (module `payment` không đổi mã).

@@ -11,7 +11,7 @@ import {
 
 // booking F8: bộ đọc và lời gọi `GET /reception/appointments/:maLichHen`. Mã LTC là [đề xuất] (PLAN booking mục 7.34). Hợp đồng đọc từ mã backend B3 (TRACKING 3.28 F8-D):
 // chi tiết ĐÚNG mười sáu khoá = mười một khoá của dòng cộng `lyDoKham`, `lyDoHuy`, `hanThanhToan`, `chuyenDuoc`, `conPhaiThu`; reschedule F3 (WDO-10): cộng hai cờ đổi lịch của B5, `choPhepDoiLich` và
-// `coYeuCauChoDuyet` ⇒ mười tám khoá (bộ đọc CHUNG với Quản trị viên vẫn mười sáu, hai cờ chỉ có ở Lễ tân).
+// `coYeuCauChoDuyet` ⇒ mười tám khoá (bộ đọc CHUNG với Quản trị viên vẫn mười sáu, hai cờ chỉ có ở Lễ tân). 17/12/2026 (GY-03) thêm `daThuTaiQuay` ở bộ đọc chung.
 const DETAIL_KEYS = [
   'bacSi',
   'chiNhanh',
@@ -20,6 +20,7 @@ const DETAIL_KEYS = [
   'chuyenDuoc',
   'chuyenKhoa',
   'conPhaiThu',
+  'daThuTaiQuay',
   'dichVu',
   'giaSnapshot',
   'hanThanhToan',
@@ -40,7 +41,7 @@ afterEach(() => {
 });
 
 describe('parseReceptionAppointmentDetail', () => {
-  it('LTC-05 giữ đúng mười chín khoá (WDO-10, RTL-03) và đúng kiểu', () => {
+  it('LTC-05 giữ đúng hai mươi khoá (WDO-10, RTL-03, GY-03) và đúng kiểu', () => {
     const parsed = parseReceptionAppointmentDetail(
       makeReceptionDetail({
         trangThai: 'ChoThanhToan',
@@ -75,6 +76,7 @@ describe('parseReceptionAppointmentDetail', () => {
       'lyDoHuy',
       'hanThanhToan',
       'conPhaiThu',
+      'daThuTaiQuay',
       'chuyenDuoc',
     ]) {
       const body = { ...missing };
@@ -82,6 +84,25 @@ describe('parseReceptionAppointmentDetail', () => {
       expect(() => parseReceptionAppointmentDetail(body), key).toThrow(
         UnexpectedResponseError,
       );
+    }
+  });
+
+  it('GY-03 `daThuTaiQuay` là chuỗi decimal của máy chủ hay `null`; số, chuỗi rỗng, số âm ⇒ không dùng được', () => {
+    expect(
+      parseReceptionAppointmentDetail(
+        makeReceptionDetail({ daThuTaiQuay: '9007199254740993.00' }),
+      ).daThuTaiQuay,
+    ).toBe('9007199254740993.00');
+    expect(
+      parseReceptionAppointmentDetail(makeReceptionDetail()).daThuTaiQuay,
+    ).toBeNull();
+    for (const bad of [200000, '', '-1', undefined]) {
+      expect(() =>
+        parseReceptionAppointmentDetail({
+          ...makeReceptionDetail(),
+          daThuTaiQuay: bad,
+        }),
+      ).toThrow(UnexpectedResponseError);
     }
   });
 

@@ -169,7 +169,7 @@ describe('NTF-01 bốn sự kiện ghi đúng tài khoản ĐẶT, đúng loại
       cancelledOutcome(lich.maLichHen, HALF_REFUND),
     );
     expect((await readThongBao(db))[0]!.noiDung).toBe(
-      `Lịch hẹn ${lich.maLichHen} đã được hủy theo yêu cầu của bạn. Hoàn dự kiến 50.000 VNĐ (50% tiền cọc).`,
+      `Lịch hẹn ${lich.maLichHen} đã được hủy theo yêu cầu của bạn. Hoàn dự kiến 50.000đ (50% tiền cọc).`,
     );
   });
 

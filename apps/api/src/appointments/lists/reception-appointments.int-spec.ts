@@ -107,6 +107,7 @@ const DETAIL_KEYS = [
   'chuyenKhoa',
   'coYeuCauChoDuyet',
   'conPhaiThu',
+  'daThuTaiQuay',
   'dichVu',
   'giaSnapshot',
   'hanThanhToan',

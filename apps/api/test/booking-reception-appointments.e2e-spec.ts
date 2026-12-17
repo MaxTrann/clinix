@@ -112,6 +112,7 @@ const DETAIL_KEYS = [
   'chuyenKhoa',
   'coYeuCauChoDuyet',
   'conPhaiThu',
+  'daThuTaiQuay',
   'dichVu',
   'giaSnapshot',
   'hanThanhToan',
@@ -343,7 +344,7 @@ describe('GET /reception/appointments — kiểm query (DSV-14)', () => {
 });
 
 describe('GET /reception/appointments/:maLichHen', () => {
-  it('DSV-13, DSV-08 chi tiết: đúng mười chín khoá (booking B19: thêm `moc`; reschedule B5: thêm `choPhepDoiLich`, `coYeuCauChoDuyet`); lịch bản thân có lyDoKham; không khoá lộ id, email, băm; không SĐT bác sĩ', async () => {
+  it('DSV-13, DSV-08 chi tiết: đúng hai mươi khoá (booking B19: thêm `moc`; reschedule B5: thêm `choPhepDoiLich`, `coYeuCauChoDuyet`; GY-03: thêm `daThuTaiQuay`); lịch bản thân có lyDoKham; không khoá lộ id, email, băm; không SĐT bác sĩ', async () => {
     const w = await world();
     const res = await get(`/${CODES.a1}`, w.tokenA);
     expect(res.status).toBe(200);
