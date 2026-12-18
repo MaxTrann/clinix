@@ -100,7 +100,7 @@ export function createAppRoutes(
         },
         ...AUTH_PAGE_ROUTES,
         ...STAFF_ACTIVATION_ROUTES,
-        { element: <RequireAuth />, children: protectedChildren },
+        { element: <RequireAuth fullPageError />, children: protectedChildren },
         ...createRoleRoutes(),
       ],
     },

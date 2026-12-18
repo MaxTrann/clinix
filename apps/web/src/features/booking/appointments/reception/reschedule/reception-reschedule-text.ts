@@ -17,6 +17,8 @@ export const RECEPTION_RESCHEDULE_TEXT = {
   // `coYeuCauChoDuyet = true`: KHÔNG chặn đổi hộ (KDL-19); yêu cầu cũ thành tồn, chỉ từ chối được (Q7 g)
   pendingRequest:
     'Lịch hẹn này đang có yêu cầu đổi lịch chờ duyệt. Nếu đổi hộ, yêu cầu đó không thể duyệt nữa (chỉ từ chối được).',
+  // API chỉ trả `coYeuCauChoDuyet` (không có id yêu cầu) nên dẫn tới DANH SÁCH yêu cầu đổi lịch (17/12/2026)
+  seeRequests: 'Xem yêu cầu đổi lịch đang chờ',
   // Ô lý do BẮT BUỘC (Q9): hai dòng nhắc nằm cùng chỗ gợi ý của ô
   reasonLabel: RESCHEDULE_TEXT.reasonLabel,
   reasonHint:

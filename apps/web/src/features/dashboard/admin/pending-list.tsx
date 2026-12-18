@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router';
 import { ADMIN_RESCHEDULE_REQUESTS_PATH } from '../../../shared/routes/booking-paths';
+import { ADMIN_BRANCH_CHANGES_PATH } from '../../../shared/routes/clinic-info-paths';
 import { ADMIN_WITHDRAWALS_PATH } from '../../../shared/routes/wallet-paths';
 import type { AdminDashboard } from '../api/dashboard-api';
 import { formatCount } from '../format';
@@ -20,9 +21,6 @@ import { formatCount } from '../format';
 export const ADMIN_LEAVE_APPROVALS_PATH = '/admin/duyet-yeu-cau/nghi-phep';
 /** Trang "Duyệt yêu cầu" (host của nghỉ phép và đổi lịch): liên kết "Xem tất cả". */
 export const ADMIN_APPROVALS_PATH = '/admin/duyet-yeu-cau';
-/** Trang Thông tin phòng khám mở thẳng tab Chi nhánh (T10), nơi có khối yêu cầu thay đổi chi nhánh. */
-export const ADMIN_BRANCH_CHANGES_PATH =
-  '/admin/thong-tin-phong-kham?tab=chi-nhanh';
 
 interface PendingRow {
   label: string;

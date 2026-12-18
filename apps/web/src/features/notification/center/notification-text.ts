@@ -3,7 +3,12 @@ import {
   NetworkError,
   TimeoutError,
 } from '../../../shared/api/errors';
-import type { NotificationGroup, ReadFilter } from '../api/notification-types';
+import type { VaiTro } from '../../auth';
+import type {
+  LinkKind,
+  NotificationGroup,
+  ReadFilter,
+} from '../api/notification-types';
 
 // Câu chữ của trang Trung tâm thông báo (notification F2; PLAN 5.11, Đại đồng ý ở Q15, nhóm duyệt khi review). Chọn câu lỗi theo `maLoi`, không theo câu của máy chủ.
 
@@ -64,7 +69,7 @@ export const GROUP_LABELS: Record<NotificationGroup | 'Khac', string> = {
   Khac: 'Khác',
 };
 
-/** Chữ của nút liên kết trong panel, theo kiểu `[đề xuất]`. */
+/** Chữ mặc định của nút liên kết trong panel, theo kiểu `[đề xuất]`. */
 export const LINK_LABELS = {
   LichHen: 'Xem lịch hẹn',
   // 17/12/2026 `[đề xuất]`
@@ -76,6 +81,25 @@ export const LINK_LABELS = {
   // chat F1 `[đề xuất]`
   HoiThoai: 'Mở hội thoại',
 } as const;
+
+/**
+ * Chữ của nút theo kiểu, vai trò và loại thông báo (Đại chốt 17/12/2026): Quản trị viên cần biết nút dẫn tới VIỆC nào, không chỉ "Xem ví".
+ * Nhánh `Vi` phải đi cùng đích ở `notification-links.ts`. Vai trò khác dùng chữ mặc định theo kiểu.
+ */
+export function linkLabelFor(
+  kieu: LinkKind,
+  vaiTro: VaiTro,
+  loai: string,
+): string {
+  if (vaiTro === 'QuanTriVien') {
+    if (kieu === 'Vi')
+      return loai === 'RutTienChoDuyet'
+        ? 'Xem yêu cầu rút'
+        : 'Xem giao dịch nạp';
+    if (kieu === 'ThayDoiChiNhanh') return 'Xem chi nhánh';
+  }
+  return LINK_LABELS[kieu];
+}
 
 export const LOAD_ERROR_TEXT = {
   invalid: 'Bộ lọc không hợp lệ. Vui lòng tải lại trang.',

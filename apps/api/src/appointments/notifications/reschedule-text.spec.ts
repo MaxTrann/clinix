@@ -113,6 +113,23 @@ describe('NDL-09 nguyên văn bốn sự kiện (PLAN reschedule 5.10; Q9, Q10, 
     );
   });
 
+  it.each(['.', '!', '?', '…'])(
+    'chữ người nhập đã kết thúc bằng "%s": không thêm dấu chấm nữa (đổi hộ, duyệt, từ chối)',
+    (mark) => {
+      const note = `Theo yêu cầu${mark}`;
+      expect(rescheduled({ via: 'DoiHo', lyDo: note })).toMatch(
+        new RegExp(`Lý do: Theo yêu cầu[${mark}]$`),
+      );
+      expect(
+        request(REQUEST_APPROVED, { maLichHenMoi: MA_MOI, ghiChu: note }),
+      ).toMatch(new RegExp(`Ghi chú: Theo yêu cầu[${mark}]$`));
+      // khoảng trắng và xuống dòng ở cuối không che mất dấu câu
+      expect(request(REQUEST_REJECTED, { ghiChu: `${note} \n ` })).toMatch(
+        new RegExp(`Ghi chú: Theo yêu cầu[${mark}]$`),
+      );
+    },
+  );
+
   it('duyệt hay từ chối thiếu hoặc rỗng ghi chú: bỏ câu ghi chú, phần còn lại nguyên', () => {
     expect(request(REQUEST_REJECTED)).toBe(
       `Yêu cầu đổi lịch hẹn ${MA_LICH_HEN} bị từ chối. Lịch hẹn giữ nguyên 07:45 09/11/2026.`,
@@ -145,7 +162,7 @@ describe('NDL-06 `noi_dung` ≤ 500; cắt có chủ đích ở phần chữ t�
     }
   });
 
-  it('đổi hộ với lý do 255 ký tự, bác sĩ và chi nhánh đều 100 ký tự (phần cố định 337): vượt 500 nên CẮT lý do, đúng 500 đơn vị, kết thúc "…."; phần cố định nguyên vẹn', () => {
+  it('đổi hộ với lý do 255 ký tự, bác sĩ và chi nhánh đều 100 ký tự (phần cố định 337): vượt 500 nên CẮT lý do, đúng 500 đơn vị, kết thúc "…" (không thêm chấm); phần cố định nguyên vẹn', () => {
     const full = rescheduled(
       { via: 'DoiHo', lyDo: NOTE_255, maLichHenCu: 'E'.repeat(20) },
       LONGEST,
@@ -160,7 +177,7 @@ describe('NDL-06 `noi_dung` ≤ 500; cắt có chủ đích ở phần chữ t�
       NOTIFICATION_MAX_LENGTH,
     );
     expect(full.startsWith(`${fixed} Lý do: `)).toBe(true);
-    expect(full.endsWith('….')).toBe(true);
+    expect(full.endsWith('Ư…')).toBe(true);
     expect(full).toContain('Ư');
   });
 
@@ -183,7 +200,7 @@ describe('NDL-06 `noi_dung` ≤ 500; cắt có chủ đích ở phần chữ t�
     expect(fit500).toHaveLength(500);
     expect(fit500).not.toContain('…');
     expect(over501).toHaveLength(500);
-    expect(over501.endsWith('x….')).toBe(true);
+    expect(over501.endsWith('x…')).toBe(true);
   });
 
   it('chữ tự do dài 1000 ký tự vẫn ra ≤ 500', () => {
@@ -197,22 +214,22 @@ describe('NDL-06 `noi_dung` ≤ 500; cắt có chủ đích ở phần chữ t�
 
   it('emoji (cặp thay thế) đúng ở chỗ cắt: không còn nửa cặp nào; emoji nằm trọn trong phần giữ thì được giữ', () => {
     const fixedLength = fixedDoiHo().length;
-    // kept = (500 − (fixed + 9) − 1) đơn vị chữ tự do... tính từ biên: ngân sách = 500 − (fixedLength + 8) − 1, phần giữ = ngân sách − 1
-    const kept = 500 - (fixedLength + 8) - 1 - 1;
+    // Chỗ còn lại cho chữ tự do = 500 − (phần cố định + " Lý do: " 8 ký tự); phần giữ = chỗ đó trừ 1 cho "…"
+    const kept = 500 - (fixedLength + 8) - 1;
     const split = rescheduled({
       via: 'DoiHo',
       lyDo: `${'a'.repeat(kept - 1)}😀${'b'.repeat(40)}`,
     });
-    expect(split).toHaveLength(fixedLength + 8 + (kept - 1) + 1 + 1);
+    expect(split).toHaveLength(fixedLength + 8 + (kept - 1) + 1);
     expect(split).not.toMatch(LONE_SURROGATE);
-    expect(split.endsWith(`${'a'.repeat(kept - 1)}….`)).toBe(true);
+    expect(split.endsWith(`${'a'.repeat(kept - 1)}…`)).toBe(true);
 
     const whole = rescheduled({
       via: 'DoiHo',
       lyDo: `${'a'.repeat(kept - 2)}😀${'b'.repeat(40)}`,
     });
     expect(whole).not.toMatch(LONE_SURROGATE);
-    expect(whole.endsWith(`${'a'.repeat(kept - 2)}😀….`)).toBe(true);
+    expect(whole.endsWith(`${'a'.repeat(kept - 2)}😀…`)).toBe(true);
     expect(whole).toHaveLength(500);
   });
 

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { UnexpectedResponseError } from '../../../../../shared/api/errors';
 import { useRemote } from '../../../../../shared/hooks/use-remote';
 import {
+  RECEPTION_RESCHEDULE_REQUESTS_PATH,
   receptionAppointmentDetailPath,
   receptionAppointmentReschedulePath,
 } from '../../../../../shared/routes/booking-paths';
@@ -140,7 +141,19 @@ function ConfirmBody({
           {RECEPTION_RESCHEDULE_TEXT.intro}
           {preview.coYeuCauChoDuyet && (
             <span className="mt-1 block">
-              {RECEPTION_RESCHEDULE_TEXT.pendingRequest}
+              {RECEPTION_RESCHEDULE_TEXT.pendingRequest}{' '}
+              {/* Đang gửi thì không rời trang (nếp liên kết quay lại, WDO-06) */}
+              <Link
+                to={RECEPTION_RESCHEDULE_REQUESTS_PATH}
+                aria-disabled={submit.state.kind === 'submitting'}
+                onClick={(event) => {
+                  if (submit.state.kind === 'submitting')
+                    event.preventDefault();
+                }}
+                className={RESCHEDULE_LINK_CLASS}
+              >
+                {RECEPTION_RESCHEDULE_TEXT.seeRequests}
+              </Link>
             </span>
           )}
         </>

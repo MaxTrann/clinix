@@ -206,14 +206,16 @@ describe('chat F5 — hộp thư Bác sĩ (WCH-18)', () => {
 });
 
 describe('chat F5 — hộp thư Lễ tân (WCH-19)', () => {
-  it('WCH-19 CIB-05 dòng có họ tên và SĐT Bệnh nhân (Q23); nhãn "Chờ trả lời", "Đã trả lời · {tên}", "Đã trả lời · Bạn" (Q15); không chip quan hệ', async () => {
+  it('WCH-19 CIB-05 dòng có họ tên và SĐT Bệnh nhân (Q23); KHÔNG nhãn "Chờ trả lời", "Đã trả lời" (bỏ 14/12/2026); không chip quan hệ', async () => {
     seedReceptionInbox();
     await renderInbox('LeTan');
     const [wait, other, self] = rows();
     expect(wait).toHaveTextContent('Nguyễn An · 0901234567');
-    expect(wait).toHaveTextContent('Chờ trả lời');
-    expect(other).toHaveTextContent('Đã trả lời · Phạm Dung');
-    expect(self).toHaveTextContent('Đã trả lời · Bạn');
+    expect(other).toHaveTextContent('Lê Chi · 0907654321');
+    expect(self).toHaveTextContent('Võ Em · 0911111111');
+    // Máy chủ vẫn trả `trangThaiTraLoi`, `traLoiBoi`; web không hiện
+    for (const row of [wait, other, self])
+      expect(row).not.toHaveTextContent(/trả lời|Phạm Dung/);
     expect(wait).not.toHaveTextContent(/từng khám/);
     expect(tabs()).toEqual(['Tất cả', 'Chưa đọc']);
     expect(screen.queryByRole('button', { name: 'Nhắn lễ tân' })).toBeNull();

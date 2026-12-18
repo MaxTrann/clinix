@@ -8,6 +8,7 @@ import {
   receptionAppointmentDetailPath,
   receptionRescheduleRequestDetailPath,
 } from '../../../shared/routes/booking-paths';
+import { ADMIN_BRANCH_CHANGES_PATH } from '../../../shared/routes/clinic-info-paths';
 import {
   ADMIN_UNPOSTED_TOPUPS_PATH,
   ADMIN_WITHDRAWALS_PATH,
@@ -64,9 +65,10 @@ const LINKS: LinkTable = {
     BacSi: () => DOCTOR_PATHS.leave,
     QuanTriVien: () => ADMIN_APPROVALS_PATH,
   },
-  // Quản trị viên: "trang chi nhánh" của PLAN 5.10 chưa có hằng đường dẫn chung `[cần điền]` (notification F3 chốt cùng khung Admin)
+  // Quản trị viên: tab Chi nhánh của Thông tin phòng khám, nơi có khối yêu cầu thay đổi chi nhánh (sửa UI trước demo, 17/12/2026)
   ThayDoiChiNhanh: {
     BenhNhan: () => PATIENT_APPOINTMENTS_PATH,
+    QuanTriVien: () => ADMIN_BRANCH_CHANGES_PATH,
   },
   // chat F1 (TBC-08, PLAN chat 5.10): trang Tin nhắn của vai trò, mở đúng hội thoại (`?hoiThoai=`). Quản trị viên không có trang Tin nhắn ⇒ không nút
   HoiThoai: {

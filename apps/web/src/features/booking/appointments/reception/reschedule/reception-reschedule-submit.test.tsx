@@ -10,6 +10,7 @@ import {
 } from '../../../testing/appointment-detail-harness';
 import { NEW_APPOINTMENT_CODE } from '../../../testing/fake-reschedule-api';
 import { cleanUpReceptionPage } from '../../../testing/reception-harness';
+import { makeReceptionPreview } from '../../../testing/fake-reception-reschedule-api';
 import { renderReceptionReschedule } from '../../../testing/reception-reschedule-harness';
 import {
   CONFIRM_PATH,
@@ -198,6 +199,26 @@ describe('đang gửi, bấm đúp, rời trang (WDO-06)', () => {
     hold.release();
     await onNewDetail();
     expect(currentUrl()).toBe(NEW_DETAIL_PATH);
+  });
+
+  it('WDO-06 đang gửi ⇒ đường dẫn tới yêu cầu đổi lịch cũng vô hiệu (bấm không rời trang)', async () => {
+    const hold = holdResponse(doneResponse);
+    renderReceptionReschedule({
+      path: CONFIRM_PATH,
+      before: (fake) => {
+        fake.preview = makeReceptionPreview({ coYeuCauChoDuyet: true });
+        fake.failNext('submit', hold.override);
+      },
+    });
+    await formLoaded();
+    typeReason(REASON);
+    const requests = screen.getByRole('link', { name: RTEXT.seeRequests });
+    expect(requests).not.toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(confirmButton());
+    await screen.findByRole('button', { name: TEXT.sending });
+    expect(requests).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(requests);
+    expect(currentUrl()).toBe(CONFIRM_PATH);
   });
 
   it('WDO-06 BẤM ĐÚP (hai cú bấm trong cùng một nhịp render) ⇒ máy chủ chỉ nhận MỘT POST', async () => {

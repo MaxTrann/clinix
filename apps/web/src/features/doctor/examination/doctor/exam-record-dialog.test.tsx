@@ -212,6 +212,117 @@ describe('doctor-exam F3 — hộp Ghi chú khám (Figma 460:2)', () => {
   });
 });
 
+// Sửa UI trước demo, mục 11 (Đại chốt 17/12/2026): hỏi "Bỏ nội dung đang ghi?" khi và CHỈ khi đóng sẽ làm mất chữ
+describe('doctor-exam F3 — đóng hộp khi đang ghi dở (WHS-03)', () => {
+  const question = () =>
+    within(dialog()).queryByRole('group', { name: 'Bỏ nội dung đang ghi?' });
+  const keepWriting = () =>
+    within(dialog()).getByRole('button', { name: 'Ghi tiếp' });
+  const discard = () => within(dialog()).getByRole('button', { name: 'Bỏ' });
+  const backdrop = () => dialog().parentElement as HTMLElement;
+
+  it.each([
+    ['nút `Hủy`', () => fireEvent.click(cancelButton())],
+    ['nút ×', () => fireEvent.click(closeIcon())],
+    ['phím Esc', () => fireEvent.keyDown(document, { key: 'Escape' })],
+    ['bấm nền', () => fireEvent.click(backdrop())],
+  ])(
+    'WHS-03 đã gõ mà đóng bằng %s ⇒ hỏi trong hộp, chưa đóng; tiêu điểm ở `Ghi tiếp`',
+    (_name, close) => {
+      renderDialog();
+      type(diagnosis(), 'Viêm họng cấp');
+      close();
+      expect(question()).toBeInTheDocument();
+      expect(keepWriting()).toHaveFocus();
+      expect(onClose).not.toHaveBeenCalled();
+      // Đang hỏi thì không còn `Hủy`, `Lưu ghi chú`: chỉ hai lựa chọn
+      expect(
+        within(dialog()).queryByRole('button', { name: 'Hủy' }),
+      ).toBeNull();
+      expect(
+        within(dialog()).queryByRole('button', { name: 'Lưu ghi chú' }),
+      ).toBeNull();
+      expect(diagnosis()).toHaveValue('Viêm họng cấp');
+    },
+  );
+
+  it('WHS-03 `Ghi tiếp` ⇒ về lại hộp, chữ còn nguyên, tiêu điểm về ô đang gõ; đóng lần nữa lại hỏi', () => {
+    renderDialog();
+    advice().focus();
+    type(advice(), 'Uống đủ nước');
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.click(keepWriting());
+    expect(question()).toBeNull();
+    expect(advice()).toHaveValue('Uống đủ nước');
+    expect(advice()).toHaveFocus();
+    expect(saveButton()).toBeEnabled();
+    fireEvent.click(cancelButton());
+    expect(question()).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('WHS-03 đang hỏi mà bấm Esc, × hay nền ⇒ là `Ghi tiếp`, không bao giờ là `Bỏ`', () => {
+    renderDialog();
+    type(symptoms(), 'Ho khan');
+    for (const close of [
+      () => fireEvent.keyDown(document, { key: 'Escape' }),
+      () => fireEvent.click(closeIcon()),
+      () => fireEvent.click(backdrop()),
+    ]) {
+      fireEvent.click(cancelButton());
+      close();
+      expect(question()).toBeNull();
+    }
+    expect(symptoms()).toHaveValue('Ho khan');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('WHS-03 `Bỏ` ⇒ đóng MỘT lần, không giữ nháp', () => {
+    renderDialog(editProps());
+    type(advice(), 'Gõ dở');
+    fireEvent.click(cancelButton());
+    fireEvent.click(discard());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledWith(null);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('WHS-03 gõ rồi xoá về đúng nội dung máy chủ (kể cả thừa khoảng trắng) ⇒ đóng ngay, không hỏi', () => {
+    renderDialog(editProps());
+    type(advice(), 'Gõ dở');
+    type(advice(), `  ${NOTE.huongXuLy}\n`);
+    fireEvent.click(cancelButton());
+    expect(question()).toBeNull();
+    expect(onClose).toHaveBeenCalledWith(null);
+  });
+
+  it('WHS-16 mở lại từ nháp, KHÔNG gõ thêm, đóng ⇒ vẫn hỏi (đóng là mất nháp)', () => {
+    renderDialog({
+      note: NOTE,
+      initial: {
+        values: { ...valuesOf(NOTE), huongXuLy: 'Nháp chưa lưu' },
+        baseToken: NOTE.capNhatLanCuoi,
+      },
+    });
+    fireEvent.click(cancelButton());
+    expect(question()).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('WHS-05 có lỗi nhưng hồ sơ máy chủ đã đổi (thẻ sẽ bỏ nháp) ⇒ đóng thì hỏi', async () => {
+    const view = renderDialog(editProps());
+    type(advice(), 'Bản của tôi');
+    fetchMock.mockResolvedValueOnce(apiError(409, 'HO_SO_KHAM_DA_THAY_DOI'));
+    fireEvent.click(saveButton());
+    await within(dialog()).findByText(/vừa được cập nhật ở nơi khác/);
+    fireEvent.click(reloadButton() as HTMLElement);
+    view.rerenderWith({ ...editProps(), note: NEWER });
+    fireEvent.click(cancelButton());
+    expect(question()).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
 describe('doctor-exam F3 — ba trường bắt buộc, lỗi theo ô, giữ nội dung (WHS-02)', () => {
   it.each([
     ['trieuChung', symptoms, 'Vui lòng nhập triệu chứng.'],
@@ -972,6 +1083,7 @@ describe('doctor-exam F3 — hiển thị an toàn và dữ liệu sức khoẻ 
     fireEvent.click(reloadButton() as HTMLElement);
     view.rerenderWith({ ...editProps(), note: NEWER });
     fireEvent.click(cancelButton());
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Bỏ' }));
 
     expect(setLocal).not.toHaveBeenCalled();
     expect(window.localStorage.length).toBe(0);

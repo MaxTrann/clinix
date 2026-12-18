@@ -18,7 +18,10 @@ import {
   TEXT,
   typeReason,
 } from '../../../testing/reception-reschedule-helpers';
-import { RECEPTION_APPOINTMENTS_PATH } from '../../../../../shared/routes/booking-paths';
+import {
+  RECEPTION_APPOINTMENTS_PATH,
+  RECEPTION_RESCHEDULE_REQUESTS_PATH,
+} from '../../../../../shared/routes/booking-paths';
 import { rescheduleMessageForCode } from '../../common/reschedule-errors';
 import { DETAIL_TEXT } from '../detail/detail-messages';
 
@@ -162,6 +165,9 @@ describe('màn xác nhận: các trạng thái của preview (WDO-03)', () => {
     });
     expect(screen.getByText(RTEXT.pendingRequest)).toBeInTheDocument();
     expect(screen.getByText(RTEXT.intro)).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: RTEXT.seeRequests }),
+    ).toHaveAttribute('href', RECEPTION_RESCHEDULE_REQUESTS_PATH);
     typeReason('Bác sĩ báo bận');
     fireEvent.click(confirmButton());
     await screen.findByText(RTEXT.doneNotice);
@@ -171,6 +177,7 @@ describe('màn xác nhận: các trạng thái của preview (WDO-03)', () => {
   it('WDO-03 `coYeuCauChoDuyet = false` ⇒ không có dòng yêu cầu chờ', async () => {
     await openConfirm();
     expect(screen.queryByText(RTEXT.pendingRequest)).toBeNull();
+    expect(screen.queryByRole('link', { name: RTEXT.seeRequests })).toBeNull();
   });
 
   it('WDO-03 `hopLe = false` ⇒ thẻ "Lịch hiện tại", câu theo `lyDoKhongHopLe` và liên kết "Chọn khung giờ khác"; KHÔNG ô lý do, KHÔNG nút gửi', async () => {

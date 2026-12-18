@@ -20,7 +20,6 @@ import {
   isKeywordInvalid,
   RELATIONSHIP_LABELS,
   listTimeLabel,
-  replyLabel,
   rowLabel,
   unreadText,
 } from './chat-format';
@@ -325,13 +324,9 @@ function ConversationRow({
   onSelect: (id: string) => void;
 }) {
   const badge = unreadText(item.soTinChuaDoc);
-  const reply = replyLabel(item);
-  // Nhãn phụ: Lễ tân thấy nhãn trả lời; hội thoại bác sĩ có thêm quan hệ khám (Q16). Bệnh nhân phân biệt Bác sĩ, Lễ tân bằng ảnh đại diện (Figma)
-  // nên không còn nhãn loại.
-  const tags = [
-    reply,
-    item.quanHe ? RELATIONSHIP_LABELS[item.quanHe] : null,
-  ].filter((tag): tag is string => tag !== null);
+  // Nhãn phụ: chỉ quan hệ khám ở hội thoại bác sĩ (Q16). Bệnh nhân phân biệt Bác sĩ, Lễ tân bằng ảnh đại diện (Figma) nên không còn nhãn loại.
+  // Nhãn "Chờ trả lời", "Đã trả lời" của Lễ tân đã bỏ (Đại chốt 14/12/2026, thay Q15); API vẫn trả `trangThaiTraLoi`, `traLoiBoi`.
+  const relationship = item.quanHe ? RELATIONSHIP_LABELS[item.quanHe] : null;
   return (
     <button
       ref={buttonRef}
@@ -383,16 +378,11 @@ function ConversationRow({
             </span>
           )}
         </span>
-        {tags.length > 0 && (
+        {relationship && (
           <span className="flex flex-wrap gap-1 pt-1">
-            {tags.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-full bg-gray-100 px-2 text-[11px] leading-[16.5px] text-gray-600"
-              >
-                {tag}
-              </span>
-            ))}
+            <span className="rounded-full bg-gray-100 px-2 text-[11px] leading-[16.5px] text-gray-600">
+              {relationship}
+            </span>
           </span>
         )}
       </span>
