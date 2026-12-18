@@ -12,6 +12,7 @@ import { parseStatusCounts } from '../../common/status-counts';
 import type {
   AppointmentListQuery,
   PatientAppointment,
+  PatientAppointmentListItem,
   PatientAppointmentPage,
 } from './patient-appointment-types';
 
@@ -30,12 +31,22 @@ export function parseAppointment(raw: unknown): PatientAppointment {
   };
 }
 
+// Dòng của danh sách: mười ba khoá chung + `daDanhGia` (18/12/2026, G5). Khoá vắng ⇒ không đưa vào kết quả (chưa biết, không bịa false); khoá có mà không phải boolean ⇒ phản hồi hỏng, không đoán.
+// Chi tiết KHÔNG dùng hàm này (chi tiết không có khoá này).
+function parseListItem(raw: unknown): PatientAppointmentListItem {
+  const item = parseAppointment(raw);
+  const { daDanhGia } = readRecord(raw);
+  return daDanhGia === undefined
+    ? item
+    : { ...item, daDanhGia: readFlag(daDanhGia) };
+}
+
 export function parsePatientAppointmentPage(
   raw: unknown,
 ): PatientAppointmentPage {
   const body = readRecord(raw);
   return {
-    items: readList(body.items).map(parseAppointment),
+    items: readList(body.items).map(parseListItem),
     total: readCount(body.total),
     page: readCount(body.page, 1),
     pageSize: readCount(body.pageSize, 1),

@@ -13,6 +13,7 @@ import {
   digitsOf,
   isAllowedRedirect,
   knownGateways,
+  prefillAmount,
   quickAmountsWithin,
   type TopupGateway,
 } from './topup-form';
@@ -29,6 +30,11 @@ export interface TopupPanelProps {
   limits: { toiThieu: string; toiDa: string };
   /** `congThanhToan` thô của API; tên cổng lạ bị bỏ qua. */
   gateways: readonly string[];
+  /**
+   * Số còn thiếu (phần nguyên đồng, chuỗi chữ số) để điền sẵn vào ô "Số tiền nạp" (góp ý khảo sát 18/12/2026, G2 nhẹ). CHỈ đọc ở lần dựng đầu của tab: người dùng sửa tiếp thì thôi, đổi prop về sau không ghi đè.
+   * Qua `prefillAmount` với `limits` của chính tab này nên ô không bao giờ nhận số máy chủ sẽ từ chối (dưới tối thiểu ⇒ tối thiểu; trên tối đa, bằng 0 ⇒ để trống).
+   */
+  initialAmount?: string;
   /** Chỉ cho test: thay `window.location.assign`. */
   navigate?: (url: string) => void;
 }
@@ -88,7 +94,12 @@ function StepTitle({ index, label }: { index: number; label: string }) {
   );
 }
 
-export function TopupPanel({ limits, gateways, navigate }: TopupPanelProps) {
+export function TopupPanel({
+  limits,
+  gateways,
+  initialAmount,
+  navigate,
+}: TopupPanelProps) {
   const baseId = useId();
   const inputId = `${baseId}-amount`;
   const hintId = `${baseId}-hint`;
@@ -100,7 +111,9 @@ export function TopupPanel({ limits, gateways, navigate }: TopupPanelProps) {
     max: formatVnd(limits.toiDa),
   };
 
-  const [digits, setDigits] = useState('');
+  const [digits, setDigits] = useState(() =>
+    prefillAmount(initialAmount, limits),
+  );
   const [chosen, setChosen] = useState<TopupGateway | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<FormError | null>(null);

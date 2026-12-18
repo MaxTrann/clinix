@@ -1,9 +1,10 @@
 import { Link } from 'react-router';
 import type { BookingChoice } from '../../../../shared/routes/booking-paths';
+import { topupPrefillState } from '../../../../shared/routes/topup-prefill';
 import { PATIENT_WALLET_PATH } from '../../../../shared/routes/wallet-paths';
 import { WarningCallout } from '../../../../shared/ui/warning-callout';
 import { useAuth } from '../../../auth';
-import { rememberBookingReturn } from '../../../payment';
+import { WALLET_REASON_TEXT, rememberBookingReturn } from '../../../payment';
 import { formatVnd } from '../../appointments/common/appointment-format';
 import type { BookingDraft } from '../booking-draft-context';
 
@@ -17,10 +18,11 @@ import type { BookingDraft } from '../booking-draft-context';
 // Chữ [đề xuất] (Đại chọn 13/12/2026): phải đúng sự thật (nút xác nhận vẫn tạo lịch và giữ chỗ khi thiếu tiền, B5-02), không ghi cứng số phút giữ chỗ.
 // Hộp KHÔNG có câu giữ chỗ riêng (Đại bỏ 14/12/2026): câu "Khi bấm xác nhận, khung giờ được giữ chỗ…" ngay dưới hộp (`cost-card.tsx`) đã nói đủ, thêm một câu nữa là trùng ý.
 // `role="status"` (như Figma): thông tin, không phải lỗi chặn. Kiểu (mẫu Đại duyệt 17/12/2026): nền trắng viền xám, biểu tượng "!", nút nạp ví kiểu VIỀN vì nút chính của trang là nút xác nhận.
+// Góp ý khảo sát 18/12/2026 (G2 nhẹ): câu đầu của hộp nói VÌ SAO phải có ví (cọc trừ từ ví, hoàn cọc cộng vào ví; câu dùng chung với trang thanh toán cọc, `WALLET_REASON_TEXT`), thay câu "Nạp thêm tiền vào ví để thanh toán cọc."
+// Liên kết gửi kèm số còn thiếu của máy chủ trong `state` để trang ví điền sẵn ô "Số tiền nạp" (`shared/routes/topup-prefill.ts`); không đổi gì ở việc ghi nhớ nơi quay lại.
 const SHORTFALL_TEXT = {
   title: (shortfall: string) => `Ví còn thiếu ${shortfall}`,
-  message:
-    'Nạp thêm tiền vào ví để thanh toán cọc. Nạp xong, bạn quay lại đúng khung giờ này để tiếp tục.',
+  message: `${WALLET_REASON_TEXT} Nạp thêm tiền rồi quay lại đúng khung giờ này để tiếp tục.`,
   topup: 'Nạp tiền vào ví',
 } as const;
 
@@ -49,6 +51,7 @@ export function ShortfallNotice({
       </WarningCallout>
       <Link
         to={PATIENT_WALLET_PATH}
+        state={topupPrefillState(shortfall)}
         onClick={() =>
           rememberBookingReturn({
             khungGioId,

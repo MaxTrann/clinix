@@ -5,7 +5,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   MA_LICH_HEN,
@@ -15,7 +15,9 @@ import {
   paidBody,
   previewBody,
 } from '../testing/fake-deposit-api';
+import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
 import { DepositPaymentPanel } from './deposit-payment-panel';
+import { WALLET_REASON_TEXT } from './deposit-text';
 
 // payment F3: thành phần thanh toán cọc bằng ví với API giả (WTT-01 đến WTT-05, WTT-07). Hình theo Figma `452:2`. Dữ liệu giả.
 
@@ -397,4 +399,92 @@ describe('DepositPaymentPanel (payment F3)', () => {
       expect(screen.queryByRole('button')).toBeNull();
     },
   );
+});
+
+// Góp ý khảo sát 18/12/2026 (G2 nhẹ): thiếu tiền thì có một dòng xám nói vì sao phải nạp ví, và liên kết mang số còn thiếu của máy chủ sang trang ví. Mã ca TPF-nn là [đề xuất].
+describe('thiếu tiền: lý do nạp ví và số điền sẵn (TPF-40)', () => {
+  function WalletProbe() {
+    const location = useLocation();
+    return (
+      <output data-testid="wallet">{JSON.stringify(location.state)}</output>
+    );
+  }
+  function renderRouted() {
+    render(
+      <MemoryRouter initialEntries={['/thanh-toan']}>
+        <Routes>
+          <Route
+            path="/thanh-toan"
+            element={
+              <DepositPaymentPanel maLichHen={MA_LICH_HEN} onPaid={vi.fn()} />
+            }
+          />
+          <Route path={PATIENT_WALLET_PATH} element={<WalletProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+  }
+  const SHORT = {
+    soDuKhaDung: '40000.00',
+    soDuSauThanhToan: null,
+    duSoDu: false,
+    soTienThieu: '60000.00',
+  };
+
+  it('TPF-40 thiếu tiền ⇒ đúng MỘT dòng lý do (chữ xám nhỏ), đứng TRƯỚC liên kết, đúng câu dùng chung', async () => {
+    const api = installFakeDepositApi();
+    api.handlers.preview = () => ({ body: previewBody(SHORT) });
+    renderRouted();
+    const link = await topupLink();
+    const reason = screen.getByText(WALLET_REASON_TEXT);
+    expect(WALLET_REASON_TEXT).toBe(
+      'Cọc được trả từ số dư ví, và tiền hoàn cọc cũng được cộng vào ví.',
+    );
+    expect(screen.getAllByText(WALLET_REASON_TEXT)).toHaveLength(1);
+    expect(reason).toHaveClass('text-gray-600', 'text-[13px]');
+    expect(reason.compareDocumentPosition(link)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    // không phải vùng thông báo: người dùng không bị ngắt lời
+    expect(reason.closest('[role="alert"], [aria-live]')).toBeNull();
+  });
+
+  it('TPF-40 đủ tiền ⇒ KHÔNG có dòng lý do (chỉ hiện khi thiếu)', async () => {
+    installFakeDepositApi();
+    renderRouted();
+    await payButton();
+    expect(screen.queryByText(WALLET_REASON_TEXT)).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('TPF-40 ★ bấm "Nạp tiền vào ví" ⇒ trang ví nhận `state` đúng MỘT khoá `soTienThieu` là số máy chủ trả (cố ý khác 100.000 − 40.000)', async () => {
+    const api = installFakeDepositApi();
+    api.handlers.preview = () => ({
+      body: previewBody({ ...SHORT, soTienThieu: '61250.00' }),
+    });
+    renderRouted();
+    fireEvent.click(await topupLink());
+    expect((await screen.findByTestId('wallet')).textContent).toBe(
+      JSON.stringify({ soTienThieu: '61250.00' }),
+    );
+  });
+
+  it('TPF-40 máy chủ báo thiếu lúc bấm trả ⇒ vẫn có dòng lý do, và `state` mang số thiếu MỚI của lần đọc lại', async () => {
+    const api = installFakeDepositApi();
+    let previews = 0;
+    api.handlers.preview = () => ({
+      body: previewBody(
+        ++previews === 1 ? {} : { ...SHORT, soTienThieu: '70000.00' },
+      ),
+    });
+    api.handlers.pay = () => apiError(409, 'SO_DU_KHONG_DU');
+    renderRouted();
+    fireEvent.click(await payButton());
+    const link = await topupLink();
+    expect(screen.getByText(WALLET_REASON_TEXT)).toBeVisible();
+    fireEvent.click(link);
+    expect((await screen.findByTestId('wallet')).textContent).toBe(
+      JSON.stringify({ soTienThieu: '70000.00' }),
+    );
+  });
 });

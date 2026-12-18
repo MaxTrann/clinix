@@ -1,10 +1,17 @@
+import { ADMIN_NOTIFICATIONS_PATH } from '../../../../../shared/routes/notification-paths';
 import { COMMON_ACTION_TEXT } from '../../common/action-text';
 import { COMMON_LIST_TEXT } from '../../common/list-text';
+import type { BackTargets } from '../../common/source-back';
 import type { OverrideTarget } from '../api/admin-appointment-types';
 
 // Chữ của trang chi tiết lịch hẹn của Quản trị viên và hộp override (booking F10). Chữ của Figma `512:2` khi có (`Quay lại danh sách`, `Chi tiết lịch hẹn`, tiêu đề các thẻ, nhãn dòng, câu rỗng
 // của panel lịch sử); còn lại là [đề xuất], chờ nhóm duyệt (Figma chưa có frame cho hộp override, đang gửi, lỗi, panel khi lỗi: PLAN 4.5, TRACKING 3.35 F10-F). Đã bỏ `Email`, `Giới tính`,
 // `Ngày sinh` (B4 không trả, Q32), `Kênh đặt` (không có cột) và thẻ `Thanh toán` (B4 không trả `thanhToan`).
+// "Quay lại" về đúng nơi đã bấm vào (góp ý khảo sát 18/12/2026): bảng trắng của Quản trị viên chỉ có Thông báo (Tổng quan của Quản trị viên không có liên kết tới chi tiết lịch hẹn); khoá khác ⇒ về danh sách như cũ.
+export const DETAIL_BACK_TARGETS: BackTargets = {
+  ThongBao: { pathname: ADMIN_NOTIFICATIONS_PATH, label: 'Thông báo' },
+};
+
 export const DETAIL_TEXT = {
   back: 'Quay lại danh sách',
   title: 'Chi tiết lịch hẹn',

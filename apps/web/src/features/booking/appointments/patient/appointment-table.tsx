@@ -7,7 +7,9 @@ import {
   formatVnd,
 } from '../common/appointment-format';
 import { StatusChip } from '../common/status-chip';
-import type { PatientAppointment } from './api/patient-appointment-types';
+import type { PatientAppointmentListItem } from './api/patient-appointment-types';
+import { RatedMark, RateDoctorLink } from './appointment-rating-action';
+import { ratingActionOf } from './appointment-rating-rule';
 import { detailLinkSuffix, LIST_TEXT } from './list-messages';
 
 const HEADER_CELL = 'px-3.5 py-2.5 text-xs font-semibold text-gray-700';
@@ -17,10 +19,11 @@ function AppointmentRow({
   appointment,
   listSearch,
 }: {
-  appointment: PatientAppointment;
+  appointment: PatientAppointmentListItem;
   listSearch: string;
 }) {
   const { nguoiKham } = appointment;
+  const rating = ratingActionOf(appointment);
   return (
     <tr className="border-t border-gray-100">
       {/* F12 (UI-02, UI-03; Đại 14/11/2026): thứ, ngày và giờ CÙNG một hàng (lệch Figma `411:2` có chủ ý: Figma để giờ ở dòng riêng); dòng chính (bác sĩ, người khám) `font-medium`
@@ -56,16 +59,26 @@ function AppointmentRow({
       <td className={BODY_CELL}>
         {/* F2 bật liên kết tới trang chi tiết. Tên truy cập kèm mã lịch hẹn để các liên kết `Chi tiết` trong bảng phân biệt được với nhau. `state.listSearch` (chỉ bộ lọc đã kiểm, KHÔNG có `q`)
             để `Lịch hẹn của tôi` ở trang chi tiết khôi phục đúng bộ lọc và trang (Đại chốt 14/12/2026) */}
-        <Link
-          to={patientAppointmentDetailPath(appointment.maLichHen)}
-          state={{ listSearch }}
-          className="inline-block rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
-        >
-          {LIST_TEXT.detail}
-          <span className="sr-only">
-            {detailLinkSuffix(appointment.maLichHen)}
-          </span>
-        </Link>
+        {/* 18/12/2026 (G5 mục 3c): lịch hoàn thành chưa đánh giá thêm nút "Đánh giá bác sĩ" cạnh "Chi tiết" (xuống dòng khi bảng hẹp); đã đánh giá thì chữ nhỏ và sao vàng, không phải nút */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
+          <Link
+            to={patientAppointmentDetailPath(appointment.maLichHen)}
+            state={{ listSearch }}
+            className="inline-block rounded-lg border border-gray-200 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+          >
+            {LIST_TEXT.detail}
+            <span className="sr-only">
+              {detailLinkSuffix(appointment.maLichHen)}
+            </span>
+          </Link>
+          {rating === 'rate' && (
+            <RateDoctorLink
+              maLichHen={appointment.maLichHen}
+              listSearch={listSearch}
+            />
+          )}
+          {rating === 'rated' && <RatedMark />}
+        </div>
       </td>
     </tr>
   );
@@ -77,7 +90,7 @@ export function AppointmentTable({
   appointments,
   listSearch,
 }: {
-  appointments: readonly PatientAppointment[];
+  appointments: readonly PatientAppointmentListItem[];
   listSearch: string;
 }) {
   const { columns } = LIST_TEXT;

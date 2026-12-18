@@ -353,7 +353,7 @@ Mọi route mới: `@Roles(...)` ghi **trên từng route** (khách ⇒ 401, sai
 
 | Sự kiện | Khi nào | Gửi cho | Nội dung (`[đề xuất]`, ≤ 500, một dòng, không dữ liệu khám) | Ghi chú |
 |---|---|---|---|---|
-| `thong_bao` `LichHenHoanThanh` | HTK `Completed`, trong giao dịch | tài khoản đặt (`lich_hen.benh_nhan_id`) | "Lịch hẹn `<mã>` đã hoàn thành. Bạn có thể xem hồ sơ khám bệnh và đánh giá bác sĩ trong mục Hồ sơ khám bệnh." (mã qua `toSingleLine`) | Gắn `lich_hen_id`; UNIQUE chống ghi kép; **không** email (E6) |
+| `thong_bao` `LichHenHoanThanh` | HTK `Completed`, trong giao dịch | tài khoản đặt (`lich_hen.benh_nhan_id`) | "Lịch hẹn `<mã>` đã hoàn thành. Bạn có thể xem hồ sơ khám bệnh và đánh giá bác sĩ ngay trong chi tiết lịch hẹn." (mã qua `toSingleLine`). **Thay thế 18/12/2026 (GKS-01, góp ý khảo sát):** câu cũ "… đánh giá bác sĩ ~~trong mục Hồ sơ khám bệnh~~." bị thay vì trang Hồ sơ khám bệnh không có phần đánh giá, thẻ đánh giá nằm ở chi tiết lịch hẹn; thông báo đã lưu trước đó giữ chữ cũ (không có migration) | Gắn `lich_hen_id`; UNIQUE chống ghi kép; **không** email (E6) |
 | `nhat_ky_hanh_dong` `SuaGhiChuKham` | HSK sửa khi lịch `HoanThanh` và đã có hồ sơ | — | `{ truoc: {…các trường có đổi}, sau: {…cùng khoá} }`, `branchId` = chi nhánh của lịch, `targetId` = `ho_so_kham_id` | **Có nội dung khám** (Q15, L3): dòng nợ TECH_DEBT; màn nhật ký phải che |
 | `nhat_ky_hanh_dong` `AnDanhGia` | KDD ẩn | — | `{ truoc: { bi_an: false }, sau: { bi_an: true }, ly_do, bac_si_id }`, `branchId` = chi nhánh của lịch, `targetId` = `danh_gia_bac_si_id` | Không tên, SĐT, nhận xét |
 

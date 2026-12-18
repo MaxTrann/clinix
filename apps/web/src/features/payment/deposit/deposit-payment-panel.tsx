@@ -7,6 +7,7 @@ import {
 } from '../../../shared/api/errors';
 import { useRemote } from '../../../shared/hooks/use-remote';
 import { formatVnd } from '../../../shared/money/format-vnd';
+import { topupPrefillState } from '../../../shared/routes/topup-prefill';
 import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
@@ -81,8 +82,9 @@ function Notice({
 }
 
 // Nút chính dưới thẻ: thanh toán, hoặc nạp ví khi thiếu tiền (cùng một chỗ, cùng một kiểu)
-const PRIMARY_CLASS =
-  'mt-[18.75px] flex h-[45px] w-full items-center justify-center rounded-[13.375px] bg-brand-strong px-[22.5px] text-[15px] leading-[22.5px] font-semibold text-white hover:bg-brand-hover';
+const PRIMARY_BASE_CLASS =
+  'flex h-[45px] w-full items-center justify-center rounded-[13.375px] bg-brand-strong px-[22.5px] text-[15px] leading-[22.5px] font-semibold text-white hover:bg-brand-hover';
+const PRIMARY_CLASS = `mt-[18.75px] ${PRIMARY_BASE_CLASS}`;
 
 function MoneyRow({
   label,
@@ -232,9 +234,20 @@ export function DepositPaymentPanel({
           {paid.daXuLyTruocDo ? DEPOSIT_TEXT.paidBefore : DEPOSIT_TEXT.paid}
         </Notice>
       ) : shortfall !== null || shortAtPay ? (
-        <Link to={PATIENT_WALLET_PATH} className={PRIMARY_CLASS}>
-          {DEPOSIT_TEXT.topupLink}
-        </Link>
+        <>
+          {/* Vì sao phải nạp ví (18/12/2026): chữ xám nhỏ, một dòng ngay trên nút; chỉ khi thiếu tiền */}
+          <p className="mt-3 text-[13px] leading-5 text-gray-600">
+            {DEPOSIT_TEXT.walletReason}
+          </p>
+          {/* `state` mang số còn thiếu của máy chủ để trang ví điền sẵn ô "Số tiền nạp"; số sai dạng hay vắng thì không đính state */}
+          <Link
+            to={PATIENT_WALLET_PATH}
+            state={topupPrefillState(preview.soTienThieu)}
+            className={`mt-3 ${PRIMARY_BASE_CLASS}`}
+          >
+            {DEPOSIT_TEXT.topupLink}
+          </Link>
+        </>
       ) : (
         <button
           type="button"

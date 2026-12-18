@@ -1,6 +1,7 @@
 import { APPOINTMENT_STATES } from '../appointments/common/appointment-status';
 import type {
   PatientAppointment,
+  PatientAppointmentListItem,
   StatusCounts,
 } from '../appointments/patient/api/patient-appointment-types';
 
@@ -65,9 +66,10 @@ export function apiErrorResponse(
 }
 
 // Một lịch hẹn mẫu: dữ liệu giả, không phải của ai (dự án chỉ dùng dữ liệu mẫu)
+// `daDanhGia` (góp ý khảo sát 18/12/2026) chỉ có trong kết quả khi test đặt: vắng khoá là trường hợp "máy chủ chưa trả"
 export function makeAppointment(
-  overrides: Partial<PatientAppointment> = {},
-): PatientAppointment {
+  overrides: Partial<PatientAppointmentListItem> = {},
+): PatientAppointmentListItem {
   return {
     maLichHen: 'CP20261020001',
     trangThai: 'DaXacNhan',

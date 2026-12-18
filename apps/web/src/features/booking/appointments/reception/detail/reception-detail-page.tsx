@@ -9,13 +9,13 @@ import {
 } from '../../common/appointment-format';
 import { DetailFailure } from '../../common/detail-failure';
 import { DetailColumns, DetailPageFrame } from '../../common/detail-frame';
-import { readListSearch } from '../../common/list-search';
+import { sourceBackOf } from '../../common/source-back';
 import { buildStepNotes } from '../../common/status-notes';
 import { StatusTimeline } from '../../common/status-timeline';
 import { useOneShotNotice } from '../../common/reschedule-notice-state';
 import { ActionNotice } from './action-notice';
 import { CancelDialog } from './cancel-dialog';
-import { DETAIL_TEXT } from './detail-messages';
+import { DETAIL_BACK_TARGETS, DETAIL_TEXT } from './detail-messages';
 import {
   ReceptionAppointmentCard,
   ReceptionCostCard,
@@ -44,6 +44,11 @@ export function ReceptionDetailPage({ maLichHen }: { maLichHen: string }) {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const { view, reload } = useReceptionDetail(maLichHen);
   const ready = view.kind === 'ready' ? view : null;
+  // "Quay lại" về nơi đã bấm vào (Tổng quan, Thông báo) hoặc danh sách kèm bộ lọc (góp ý khảo sát 18/12/2026); chặn rời trang khi đang gửi vẫn do `backDisabled` và `onBackClick` bên dưới
+  const back = sourceBackOf(location.state, DETAIL_BACK_TARGETS, {
+    pathname: RECEPTION_APPOINTMENTS_PATH,
+    label: DETAIL_TEXT.back,
+  });
   const actions = useReceptionActions({
     maLichHen,
     patientName: ready?.data.nguoiKham.hoTen ?? '',
@@ -60,11 +65,8 @@ export function ReceptionDetailPage({ maLichHen }: { maLichHen: string }) {
   return (
     <DetailPageFrame
       headingRef={headingRef}
-      backTo={{
-        pathname: RECEPTION_APPOINTMENTS_PATH,
-        search: readListSearch(location.state),
-      }}
-      backLabel={DETAIL_TEXT.back}
+      backTo={back.to}
+      backLabel={back.label}
       title={DETAIL_TEXT.title}
       busy={ready?.refreshing ?? view.kind === 'loading'}
       // Đang gửi thì không rời trang: rời giữa chừng làm mất kết quả (máy chủ vẫn xử lý)

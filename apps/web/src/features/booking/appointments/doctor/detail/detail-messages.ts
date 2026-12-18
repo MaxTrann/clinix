@@ -1,9 +1,19 @@
+import { DOCTOR_NOTIFICATIONS_PATH } from '../../../../../shared/routes/notification-paths';
+import { ROLE_HOME_PATHS } from '../../../../auth';
 import { relationshipLabel } from '../../../api/booking-labels';
 import type { DetailFailureTexts } from '../../common/detail-failure';
 import { COMMON_LIST_TEXT } from '../../common/list-text';
+import type { BackTargets } from '../../common/source-back';
 
 // Chữ của trang chi tiết "Chi tiết ca khám" của Bác sĩ (booking F11). Chữ của Figma `458:2`, `459:2`, `462:2`, `465:2`, `692:2` khi có (liên kết quay lại, h1, tên thẻ, nhãn hàng, câu của thẻ hồ sơ, tên bước và
 // chữ phụ của timeline); còn lại là [đề xuất], chờ nhóm duyệt (Figma chưa có frame cho đang tải, không tìm thấy, lỗi: PLAN 4.5). KHÔNG có chữ cho Email, Giá khám, cọc, thanh toán (Q33, H10).
+// "Quay lại" về đúng nơi đã bấm vào (góp ý khảo sát 18/12/2026): bảng trắng của Bác sĩ. Hiện có Tổng quan (ba danh sách ca của hôm nay và sắp tới) và Thông báo; khoá khác ⇒ về danh sách "Lịch hẹn".
+// Đường dẫn lấy từ hằng của trang đó nên đổi đường dẫn thì đích đi theo. Cách tra: `common/source-back.ts`.
+export const DETAIL_BACK_TARGETS: BackTargets = {
+  TongQuan: { pathname: ROLE_HOME_PATHS.BacSi, label: 'Tổng quan' },
+  ThongBao: { pathname: DOCTOR_NOTIFICATIONS_PATH, label: 'Thông báo' },
+};
+
 export const DETAIL_TEXT = {
   back: 'Lịch hẹn',
   title: 'Chi tiết ca khám',

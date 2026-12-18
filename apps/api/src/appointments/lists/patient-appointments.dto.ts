@@ -116,6 +116,19 @@ export interface PatientAppointmentItem {
 }
 
 /**
+ * Một dòng của DANH SÁCH `GET /patient/appointments` (góp ý khảo sát 18/12/2026, G5): ĐÚNG mười bốn khoá = mười ba khoá của `PatientAppointmentItem` cộng `daDanhGia`. Khoá này CHỈ ở danh sách:
+ * chi tiết trải lại `PatientAppointmentItem` nên vẫn đúng hai mươi mốt khoá (`coTheDanhGia` của chi tiết nằm ở `GET /patient/exam-records/:maLichHen` của module `doctor`).
+ */
+export interface PatientAppointmentListItem extends PatientAppointmentItem {
+  /**
+   * Có dòng `danh_gia_bac_si` cho lịch này hay không (cột `lich_hen_id` UNIQUE), kể cả đánh giá đã bị Quản trị viên ẩn (Q19: ẩn không cho đánh giá lại; cùng nghĩa với `daDanhGia` của
+   * danh sách Hồ sơ khám bệnh). CHỈ có nghĩa khi lịch `HoanThanh`: mọi trạng thái khác luôn `false`, dù có dòng đánh giá (ví dụ lịch bị Quản trị viên override sau khi hoàn thành).
+   * Không lộ nội dung đánh giá. Giao diện dùng để hiện nút "Đánh giá bác sĩ" ở hàng đã hoàn thành mà chưa đánh giá.
+   */
+  daDanhGia: boolean;
+}
+
+/**
  * Chi tiết MỘT lịch hẹn (task B2; PLAN booking 5.8, 5.9, L17; TRACKING 3.15.1): ĐÚNG hai mươi mốt khoá = mười ba khoá của một dòng danh sách (cùng hàm ánh xạ) cộng
  * `lyDoKham` (chuỗi hoặc `null`), `thanhToan` và `hoanTien` (`null` tới khi `payment` và `wallet` có, qua cổng), `thoiGianMayChu` (ISO 8601 UTC, giữ mili giây:
  * để giao diện bù lệch đồng hồ khi đếm ngược theo `hanThanhToan`), `moc` (booking B19: ba mốc `xacNhan`, `tiepDon`, `hoanThanh`) và hai khoá đổi lịch (reschedule B5: `choPhepDoiLich`, `yeuCauDoiLich`;
@@ -145,6 +158,6 @@ export interface PatientAppointmentDetail extends PatientAppointmentItem {
 /** Số lịch theo từng trạng thái hiển thị: đủ sáu khoá, trạng thái không có dòng nào là `0`. */
 export type StatusCounts = Record<PatientVisibleState, number>;
 
-export interface PatientAppointmentsPage extends Paged<PatientAppointmentItem> {
+export interface PatientAppointmentsPage extends Paged<PatientAppointmentListItem> {
   demTheoTrangThai: StatusCounts;
 }

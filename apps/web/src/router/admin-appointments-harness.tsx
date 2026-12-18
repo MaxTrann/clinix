@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
-import { createMemoryRouter } from 'react-router';
+import { createMemoryRouter, parsePath } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { setApiAuthHooks } from '../shared/api/auth-hooks';
 import { resetAuthForTest } from '../features/auth/auth-session';
@@ -25,6 +25,8 @@ export interface AdminHarnessOptions {
   vaiTro?: VaiTro | null;
   // Chạy sau khi API giả đã có và trước khi render: đặt dữ liệu, giữ hay làm lỗi yêu cầu đầu tiên
   before?: (api: ReturnType<typeof createFakeAdminApi>) => void;
+  // `location.state` lúc vào trang (nơi bấm vào gửi `backFrom` hay `listSearch` cho "Quay lại"; góp ý khảo sát 18/12/2026)
+  state?: unknown;
 }
 
 export function renderAdminAppointments(
@@ -58,7 +60,12 @@ export function renderAdminAppointments(
   });
   options.before?.(api);
   const router = createMemoryRouter(createAppRoutes(), {
-    initialEntries: ['/', path],
+    initialEntries: [
+      '/',
+      options.state === undefined
+        ? path
+        : { ...parsePath(path), state: options.state },
+    ],
     initialIndex: 1,
   });
   const view = render(<RouterProvider router={router} />);

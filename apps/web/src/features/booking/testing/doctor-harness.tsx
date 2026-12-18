@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { createMemoryRouter, Outlet } from 'react-router';
+import { createMemoryRouter, Outlet, parsePath } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { setApiAuthHooks } from '../../../shared/api/auth-hooks';
 import {
@@ -23,6 +23,8 @@ import { LocationProbe } from './location-probe';
 export interface DoctorHarnessOptions {
   // Chạy sau khi API giả đã có và trước khi render: đặt dữ liệu, giữ hay làm lỗi yêu cầu đầu tiên
   before?: (api: ReturnType<typeof createFakeDoctorApi>) => void;
+  // `location.state` lúc vào trang (nơi bấm vào gửi `backFrom` hay `listSearch` cho "Quay lại"; góp ý khảo sát 18/12/2026)
+  state?: unknown;
 }
 
 export const currentUrl = () => screen.getByTestId('url').textContent;
@@ -54,7 +56,13 @@ export function renderDoctorAppointments(
         ],
       },
     ],
-    { initialEntries: [path] },
+    {
+      initialEntries: [
+        options.state === undefined
+          ? path
+          : { ...parsePath(path), state: options.state },
+      ],
+    },
   );
   const view = render(<RouterProvider router={router} />);
   return { api, router, ...view };
@@ -117,6 +125,7 @@ export async function openDoctorDetail(
   code: string = DOCTOR_CODE,
 ) {
   const view = renderDoctorAppointments(doctorAppointmentDetailPath(code), {
+    state: options.state,
     before: (api) => {
       api.appointments = [makeDoctorAppointment({ maLichHen: code })];
       api.details[code] = makeDoctorDetail({ maLichHen: code, ...detail });

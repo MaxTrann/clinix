@@ -123,16 +123,113 @@ describe('biểu mẫu', () => {
     expect(password()).toHaveAttribute('type', 'password');
   });
 
-  it('RG-22 D8 câu quy tắc gắn với ô; có lỗi thì chỉ còn câu lỗi', async () => {
+  // Góp ý khảo sát 18/12/2026 (G4): câu gợi ý xám một dòng được thay bằng danh sách bốn điều kiện sống; RG-22 (D8) cũ nay chia thành các ca PCL-20 đến PCL-25 bên dưới.
+  it('RG-22, PCL-20 danh sách điều kiện gắn với ô mật khẩu; không còn câu gợi ý một dòng', async () => {
     await renderRegister();
-    expect(password()).toHaveAccessibleDescription(RULE);
-    submit({ matKhau: 'Mậtkhẩu1!', xacNhan: 'Mậtkhẩu1!' });
-    const error =
-      'Mật khẩu chỉ được dùng chữ không dấu, chữ số, dấu câu/ký hiệu và dấu cách.';
-    expect(await screen.findByText(error)).toBeInTheDocument();
+    const list = screen.getByRole('list');
+    expect(list).toHaveTextContent('Từ 8 đến 64 ký tự');
+    expect(password()).toHaveAttribute(
+      'aria-describedby',
+      expect.stringContaining(list.id),
+    );
+    expect(password()).toHaveAccessibleDescription(
+      /Từ 8 đến 64 ký tự.*Có ít nhất một chữ số.*Có ít nhất một ký tự đặc biệt.*Chỉ dùng chữ không dấu/,
+    );
     expect(screen.queryByText(RULE)).toBeNull();
-    expect(password()).toHaveAccessibleDescription(error);
+    // chưa bấm gửi: chưa đánh dấu lỗi
+    expect(password()).not.toHaveAttribute('aria-invalid');
+    expect(password().className).not.toContain('border-danger');
+  });
+
+  it('PCL-21 gõ mật khẩu thì các dòng đổi trạng thái ngay, không cần bấm gửi', async () => {
+    await renderRegister();
+    fireEvent.change(password(), { target: { value: 'Clinix12' } });
+    // happy-dom ghép chữ ẩn với một dấu cách đứng trước dấu hai chấm; trình duyệt thật thì không (\s? chấp nhận cả hai)
+    expect(password()).toHaveAccessibleDescription(
+      /Từ 8 đến 64 ký tự\s?: đạt.*chữ số\s?: đạt.*\(ví dụ ! @ # \$ % \.\)\s?: chưa đạt.*dấu cách\s?: đạt/,
+    );
+    fireEvent.change(password(), { target: { value: 'Clinix@12' } });
+    expect(
+      screen
+        .getAllByRole('listitem')
+        .every((item) => item.className.includes('text-success')),
+    ).toBe(true);
+  });
+
+  it('PCL-22 bấm gửi với mật khẩu sai luật: KHÔNG có câu đỏ dài, ô vẫn aria-invalid và viền đỏ, dòng chưa đạt chuyển đỏ, tiêu điểm về ô mật khẩu, không gọi API', async () => {
+    await renderRegister();
+    submit({ matKhau: 'Clinix12', xacNhan: 'Clinix12' });
+    await waitFor(() => expect(password()).toHaveFocus());
     expect(password()).toHaveAttribute('aria-invalid', 'true');
+    expect(password().className).toContain('border-danger');
+    expect(screen.queryByText(RULE)).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    const items = screen.getAllByRole('listitem');
+    expect(items[2]?.className).toContain('text-danger-strong');
+    for (const index of [0, 1, 3])
+      expect(items[index]?.className).toContain('text-success');
+    expect(bodies).toHaveLength(0);
+  });
+
+  it('PCL-23 mật khẩu có chữ có dấu: chỉ dòng ký tự đỏ, không còn câu "chỉ được dùng chữ không dấu…" dưới ô', async () => {
+    await renderRegister();
+    submit({ matKhau: 'Mậtkhẩu1!', xacNhan: 'Mậtkhẩu1!' });
+    await waitFor(() => expect(password()).toHaveFocus());
+    expect(
+      screen.queryByText(/Mật khẩu chỉ được dùng chữ không dấu/),
+    ).toBeNull();
+    expect(password()).toHaveAttribute('aria-invalid', 'true');
+    const items = screen.getAllByRole('listitem');
+    expect(items[3]?.className).toContain('text-danger-strong');
+    expect(items[3]).toHaveTextContent('chưa đạt');
+    for (const index of [0, 1, 2])
+      expect(items[index]?.className).toContain('text-success');
+  });
+
+  it('PCL-24 bấm gửi khi để trống mật khẩu: ba dòng đầu đỏ, dòng ký tự vẫn xám (ô trống không vi phạm ký tự)', async () => {
+    await renderRegister();
+    submit({ matKhau: '', xacNhan: '' });
+    await waitFor(() => expect(password()).toHaveFocus());
+    const items = screen.getAllByRole('listitem');
+    for (const index of [0, 1, 2])
+      expect(items[index]?.className).toContain('text-danger-strong');
+    expect(items[3]?.className).toContain('text-gray-500');
+  });
+
+  it('PCL-25 sửa ô mật khẩu thì cờ đỏ tắt (như các lỗi khác); chỉ lỗi xác nhận không khớp thì danh sách KHÔNG đỏ', async () => {
+    await renderRegister();
+    submit({ matKhau: 'Clinix12', xacNhan: 'Clinix12' });
+    await waitFor(() => expect(password()).toHaveFocus());
+    fireEvent.change(password(), { target: { value: 'Clinix1' } });
+    expect(password()).not.toHaveAttribute('aria-invalid');
+    for (const item of screen.getAllByRole('listitem'))
+      expect(item.className).not.toContain('text-danger-strong');
+
+    // mật khẩu hợp lệ, xác nhận lệch: lỗi ở ô xác nhận, danh sách xanh hết, ô mật khẩu không đánh dấu lỗi
+    submit({ matKhau: 'Clinix@12', xacNhan: 'Khac@1234' });
+    expect(
+      await screen.findByText('Mật khẩu xác nhận không khớp.'),
+    ).toBeInTheDocument();
+    expect(password()).not.toHaveAttribute('aria-invalid');
+    for (const item of screen.getAllByRole('listitem'))
+      expect(item.className).toContain('text-success');
+  });
+
+  it('PCL-26 lỗi MAT_KHAU_KHONG_HOP_LE do MÁY CHỦ trả về vẫn hiện câu như cũ, kèm danh sách điều kiện', async () => {
+    fail(400, {
+      maLoi: 'DU_LIEU_KHONG_HOP_LE',
+      loi: [{ truong: 'matKhau', ma: 'MAT_KHAU_KHONG_HOP_LE' }],
+    });
+    await renderRegister();
+    submit();
+    expect(await screen.findByText(RULE)).toBeInTheDocument();
+    expect(password()).toHaveAttribute('aria-invalid', 'true');
+    expect(password()).toHaveAccessibleDescription(
+      new RegExp(`${RULE.replace(/[.()$]/g, '\\$&')}.*Từ 8 đến 64 ký tự`),
+    );
+    // lỗi của máy chủ không phải "lỗi tự kiểm": danh sách không tự tô đỏ
+    for (const item of screen.getAllByRole('listitem'))
+      expect(item.className).not.toContain('text-danger-strong');
   });
 
   it('RG-23 liên kết Đăng nhập', async () => {

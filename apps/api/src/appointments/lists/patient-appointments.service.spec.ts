@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 import type { TrangThaiLichHen } from '../../admin/entities/enums.js';
 import { PATIENT_VISIBLE_STATES } from './patient-appointments.dto.js';
 import type {
-  PatientAppointmentRow,
+  PatientAppointmentListRow,
   PatientAppointmentsRepository,
 } from './patient-appointments.repository.js';
 import { PatientAppointmentsService } from './patient-appointments.service.js';
@@ -48,8 +48,8 @@ beforeEach(() => {
 const baseQuery = { page: 1, pageSize: 20, offset: 0 };
 
 function row(
-  overrides: Partial<PatientAppointmentRow> = {},
-): PatientAppointmentRow {
+  overrides: Partial<PatientAppointmentListRow> = {},
+): PatientAppointmentListRow {
   return {
     maLichHen: 'CLX-20261110-ABCDE',
     trangThai: 'DaXacNhan',
@@ -64,6 +64,7 @@ function row(
     tienCoc: '50000.00',
     hanThanhToan: null,
     chucDanhBacSi: 'ThS_BS',
+    daDanhGia: 0,
     ...overrides,
   };
 }
@@ -275,7 +276,7 @@ describe('hình dạng kết quả (LSH-05, LSH-13, LSH-19)', () => {
         benhNhanId: '1',
         email: 'bs@mail.invalid',
         soDienThoaiBacSi: '0900000000',
-      } as PatientAppointmentRow,
+      } as PatientAppointmentListRow,
     ]);
     const result = await service.list(PATIENT, baseQuery);
     expect(Object.keys(result).sort()).toStrictEqual([
@@ -292,6 +293,7 @@ describe('hình dạng kết quả (LSH-05, LSH-13, LSH-19)', () => {
       'choPhepHuy',
       'chucDanhBacSi',
       'chuyenKhoa',
+      'daDanhGia',
       'dichVu',
       'giaSnapshot',
       'hanThanhToan',
@@ -330,6 +332,23 @@ describe('hình dạng kết quả (LSH-05, LSH-13, LSH-19)', () => {
       nguoiKham: { hoTen: 'Con của tôi', laBanThan: false },
     });
     expect(items[2]?.nguoiKham.laBanThan).toBe(false);
+  });
+
+  it('GKS-03 daDanhGia là boolean từ cột 0/1 của driver (số hay chuỗi); mặc định false', async () => {
+    repo.count.mockResolvedValue(4);
+    repo.findPage.mockResolvedValue([
+      row({ trangThai: 'HoanThanh', daDanhGia: 1 }),
+      row({ trangThai: 'HoanThanh', daDanhGia: '1' }),
+      row({ trangThai: 'HoanThanh', daDanhGia: 0 }),
+      row({ trangThai: 'DaXacNhan' }),
+    ]);
+    const { items } = await service.list(PATIENT, baseQuery);
+    expect(items.map((item) => item.daDanhGia)).toStrictEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 
   it('LSH-13 choPhepHuy đúng ở ChoThanhToan và DaXacNhan, sai ở DaTiepDon, HoanThanh, DaHuy, VangMat (lấy từ ma trận, không viết cứng)', async () => {

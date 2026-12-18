@@ -737,7 +737,7 @@ describe('LSH-17 nhom cùng trangThai[]', () => {
 });
 
 describe('LSH-19 hình dạng và nội dung từng khoá', () => {
-  it('LSH-19, UICD-02 đúng mười ba khoá; thoiGian ISO UTC của giờ VN, hanThanhToan ISO hoặc null, tiền là chuỗi decimal, tên bác sĩ, chức danh, chuyên khoa, chi nhánh, dịch vụ, người khám', async () => {
+  it('LSH-19, UICD-02, GKS-04 đúng mười bốn khoá (mười ba của toItem cộng `daDanhGia`); thoiGian ISO UTC của giờ VN, hanThanhToan ISO hoặc null, tiền là chuỗi decimal, tên bác sĩ, chức danh, chuyên khoa, chi nhánh, dịch vụ, người khám', async () => {
     const s = await lf.scene({
       doctorName: 'Bác Sĩ Hình Dạng',
       patientName: 'Bệnh Nhân Hình Dạng',
@@ -783,6 +783,7 @@ describe('LSH-19 hình dạng và nội dung từng khoá', () => {
       'choPhepHuy',
       'chucDanhBacSi',
       'chuyenKhoa',
+      'daDanhGia',
       'dichVu',
       'giaSnapshot',
       'hanThanhToan',
@@ -807,6 +808,7 @@ describe('LSH-19 hình dạng và nội dung từng khoá', () => {
       tienCoc: '0.00',
       hanThanhToan: new Date(T0.getTime() + 15 * 60 * 1000).toISOString(),
       choPhepHuy: true,
+      daDanhGia: false,
     });
     expect(second).toMatchObject({
       trangThai: 'DaXacNhan',
@@ -851,5 +853,103 @@ describe('LSH-19 hình dạng và nội dung từng khoá', () => {
     expect(
       codesOf(await list(s.patientId, { bacSiId: second.account.taiKhoanId })),
     ).toStrictEqual([b.maLichHen]);
+  });
+});
+
+// Góp ý khảo sát 18/12/2026 (G5, mục 3b): cờ `daDanhGia` của dòng danh sách. Đánh giá chèn thẳng bằng SQL (chỉ để dựng dữ liệu; mã sản xuất của appointments/ chỉ ĐỌC `danh_gia_bac_si`). Mã GKS-nn là [đề xuất].
+describe('GKS-04 cờ `daDanhGia` ở danh sách của Bệnh nhân', () => {
+  const rate = (lichHenId: string, hidden = false) =>
+    db.query(
+      'INSERT INTO danh_gia_bac_si (lich_hen_id, so_sao, bi_an, ly_do_an, thoi_diem_tao) VALUES (?, 5, ?, ?, NOW())',
+      [
+        lichHenId,
+        hidden ? 1 : 0,
+        hidden ? 'Nội dung không phù hợp với quy định' : null,
+      ],
+    );
+  const flagsOf = (page: PatientAppointmentsPage) =>
+    Object.fromEntries(page.items.map((i) => [i.maLichHen, i.daDanhGia]));
+
+  it('GKS-04 HoanThanh đã có đánh giá ⇒ true; HoanThanh chưa có ⇒ false; trạng thái khác ⇒ false', async () => {
+    const s = await patientWithEveryState();
+    const rated = await lf.book(s.doctor.profile, 'HoanThanh', {
+      patientId: s.patientId,
+      ngay: '2026-11-04',
+    });
+    await rate(rated.lichHenId);
+
+    const flags = flagsOf(await list(s.patientId));
+    expect(flags[rated.maLichHen]).toBe(true);
+    // lịch HoanThanh còn lại của `patientWithEveryState` chưa được đánh giá
+    expect(flags[s.booked['HoanThanh'] ?? '']).toBe(false);
+    for (const state of [
+      'ChoThanhToan',
+      'DaTiepDon',
+      'DaXacNhan',
+      'DaHuy',
+      'VangMat',
+    ])
+      expect(flags[s.booked[state] ?? '']).toBe(false);
+  });
+
+  it('GKS-04 lịch KHÔNG HoanThanh nhưng có dòng đánh giá (Quản trị viên override sau khi hoàn thành) ⇒ vẫn false', async () => {
+    const s = await lf.scene();
+    const overridden = await lf.book(s.doctor.profile, 'DaXacNhan', {
+      patientId: s.patientId,
+      ngay: '2026-11-10',
+    });
+    await rate(overridden.lichHenId);
+    expect(flagsOf(await list(s.patientId))[overridden.maLichHen]).toBe(false);
+  });
+
+  it('GKS-04 đánh giá đã bị Quản trị viên ẩn vẫn là đã đánh giá (Q19: ẩn không cho đánh giá lại)', async () => {
+    const s = await lf.scene();
+    const done = await lf.book(s.doctor.profile, 'HoanThanh', {
+      patientId: s.patientId,
+      ngay: '2026-11-05',
+    });
+    await rate(done.lichHenId, true);
+    expect(flagsOf(await list(s.patientId))[done.maLichHen]).toBe(true);
+  });
+
+  it('GKS-04 đánh giá của lịch NGƯỜI KHÁC không làm lịch của mình thành true, và lịch của họ không lọt vào danh sách của mình', async () => {
+    const s = await lf.scene();
+    const other = await fx.admin.patient();
+    const otherId = other.account.taiKhoanId;
+    const mine = await lf.book(s.doctor.profile, 'HoanThanh', {
+      patientId: s.patientId,
+      ngay: '2026-11-05',
+    });
+    const theirs = await lf.book(s.doctor.profile, 'HoanThanh', {
+      patientId: otherId,
+      ngay: '2026-11-06',
+    });
+    await rate(theirs.lichHenId);
+
+    const myPage = await list(s.patientId);
+    expect(flagsOf(myPage)).toStrictEqual({ [mine.maLichHen]: false });
+    // người kia thấy đúng cờ của họ
+    expect(flagsOf(await list(otherId))).toStrictEqual({
+      [theirs.maLichHen]: true,
+    });
+  });
+
+  it('GKS-04 một dòng đánh giá không nhân dòng danh sách: tổng, số dòng của trang và số đếm theo trạng thái không đổi', async () => {
+    const s = await lf.scene();
+    const a = await lf.book(s.doctor.profile, 'HoanThanh', {
+      patientId: s.patientId,
+      ngay: '2026-11-05',
+    });
+    await lf.book(s.doctor.profile, 'HoanThanh', {
+      patientId: s.patientId,
+      ngay: '2026-11-04',
+    });
+    const before = await list(s.patientId);
+    await rate(a.lichHenId);
+    const after = await list(s.patientId);
+    expect(after.total).toBe(before.total);
+    expect(after.items).toHaveLength(2);
+    expect(after.demTheoTrangThai).toStrictEqual(before.demTheoTrangThai);
+    expect(sorted(codesOf(after))).toStrictEqual(sorted(codesOf(before)));
   });
 });

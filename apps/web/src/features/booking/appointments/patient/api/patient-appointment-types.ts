@@ -16,11 +16,17 @@ export interface PatientAppointment extends AppointmentCore {
   choPhepHuy: boolean;
 }
 
+// Một dòng của DANH SÁCH = dòng chung + cờ `daDanhGia` (góp ý khảo sát 18/12/2026, G5 mục 3b: API chỉ thêm khoá này ở danh sách, chi tiết vẫn hai mươi mốt khoá nên KHÔNG nằm ở `PatientAppointment`).
+// `true` = lịch đã có đánh giá (kể cả đã bị ẩn), `false` = chưa; chỉ có nghĩa khi `HoanThanh`. VẮNG khoá = chưa biết (máy chủ cũ): giao diện không thêm nút hay chữ nào, danh sách không hỏng.
+export interface PatientAppointmentListItem extends PatientAppointment {
+  daDanhGia?: boolean;
+}
+
 // Số lịch theo từng trạng thái: kiểu chuyển lên `common/status-counts.ts` ở F11 (Bác sĩ cũng có `demTheoTrangThai`); xuất lại để các import cũ vẫn chạy.
 export type { StatusCounts };
 
 export interface PatientAppointmentPage {
-  items: PatientAppointment[];
+  items: PatientAppointmentListItem[];
   total: number;
   page: number;
   pageSize: number;

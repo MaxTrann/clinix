@@ -1,5 +1,5 @@
 import { Clock, Lock, Mail, Phone, User } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ALERT_BOX, FormAlert } from '../auth-form-parts';
@@ -8,10 +8,10 @@ import { withReturnTo } from '../return-to';
 import { LOGIN_PATH, VERIFY_EMAIL_PATH } from '../roles';
 import { usePageActive } from '../use-page-active';
 import { trimAsciiWhitespace } from '../validation/account-policy';
+import { PasswordChecklist } from '../validation/password-checklist';
 import type { PendingVerification } from '../verify/verify-state';
 import {
   MAIL_FAILED_MESSAGE,
-  PASSWORD_RULE_MESSAGE,
   REGISTER_FIELDS,
   TOO_SOON_MESSAGE,
   describeRegisterError,
@@ -73,6 +73,13 @@ export function RegisterForm({ prefill, returnTo = null }: RegisterFormProps) {
 
   const waiting = wait.remaining > 0;
   const fieldErrors = failure?.kind === 'fields' ? failure.fields : {};
+  // Bấm gửi mà mật khẩu sai luật (tự kiểm): KHÔNG hiện câu đỏ dài, danh sách điều kiện tự tô đỏ các dòng chưa đạt, ô vẫn `aria-invalid`.
+  // Lỗi `MAT_KHAU_KHONG_HOP_LE` của máy chủ (không `local`) vẫn hiện câu như trước.
+  const passwordRulesFlagged =
+    failure?.kind === 'fields' &&
+    failure.local === true &&
+    failure.fields.matKhau !== undefined;
+  const passwordRulesId = `${useId()}-password-rules`;
 
   useEffect(() => {
     if (failure === null) return;
@@ -135,7 +142,7 @@ export function RegisterForm({ prefill, returnTo = null }: RegisterFormProps) {
 
     const fields = validateRegisterForm(values);
     if (Object.keys(fields).length > 0) {
-      setFailure({ kind: 'fields', fields });
+      setFailure({ kind: 'fields', fields, local: true });
       return;
     }
 
@@ -234,18 +241,26 @@ export function RegisterForm({ prefill, returnTo = null }: RegisterFormProps) {
             inputRef={soDienThoaiRef}
             onChange={(event) => update('soDienThoai', event.target.value)}
           />
-          <RegisterFieldInput
-            label="Mật khẩu"
-            icon={Lock}
-            secret
-            autoComplete="new-password"
-            placeholder="Nhập mật khẩu"
-            value={values.matKhau}
-            error={fieldErrors.matKhau}
-            hint={PASSWORD_RULE_MESSAGE}
-            inputRef={matKhauRef}
-            onChange={(event) => update('matKhau', event.target.value)}
-          />
+          <div>
+            <RegisterFieldInput
+              label="Mật khẩu"
+              icon={Lock}
+              secret
+              autoComplete="new-password"
+              placeholder="Nhập mật khẩu"
+              value={values.matKhau}
+              error={passwordRulesFlagged ? undefined : fieldErrors.matKhau}
+              invalid={passwordRulesFlagged}
+              describedBy={passwordRulesId}
+              inputRef={matKhauRef}
+              onChange={(event) => update('matKhau', event.target.value)}
+            />
+            <PasswordChecklist
+              id={passwordRulesId}
+              value={values.matKhau}
+              flagUnmet={passwordRulesFlagged}
+            />
+          </div>
           <RegisterFieldInput
             label="Xác nhận mật khẩu"
             icon={Lock}

@@ -201,9 +201,10 @@ export function NotificationCenterPage() {
         user.vaiTro,
         selected.loai,
       )}
-      // Chi tiết lịch hẹn của Bệnh nhân "Quay lại" về đây, giữ `?loc=&trang=` (góp ý của Trung, 18/12/2026). Chỉ gắn cho đúng liên kết đó: các liên kết khác không có nơi nhận state
+      // Chi tiết lịch hẹn "Quay lại" về đây, giữ `?loc=&trang=` (góp ý của Trung, 18/12/2026 cho Bệnh nhân; góp ý khảo sát 18/12/2026 mở ra cả Bác sĩ, Lễ tân, Quản trị viên: trang chi tiết của mỗi vai trò tự
+      // tra bảng trắng của mình). Chỉ gắn cho đúng liên kết kiểu `LichHen`: các liên kết khác (yêu cầu đổi lịch, ví, hội thoại…) không có nơi nhận state
       linkState={
-        user.vaiTro === 'BenhNhan' && selected.lienKet?.kieu === 'LichHen'
+        selected.lienKet?.kieu === 'LichHen'
           ? appointmentBackState('ThongBao', search)
           : undefined
       }

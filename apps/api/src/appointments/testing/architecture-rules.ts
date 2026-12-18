@@ -457,3 +457,71 @@ export function findHealthRecordTableViolations(
   }
   return found;
 }
+
+// AR-10 (góp ý khảo sát 18/12/2026, G5 mục 3b; Đại chọn phương án A cùng ngày): bảng `danh_gia_bac_si` thuộc `doctor/` (doctor-exam; Bệnh nhân đánh giá bác sĩ sau lịch `HoanThanh`). Trong `appointments/` mã sản xuất chỉ được ĐỌC
+// nó (`FROM`/`JOIN`) ở MỘT file, `lists/patient-appointments.repository.ts` (cột cờ `daDanhGia` của danh sách Bệnh nhân: chỉ "có hay chưa", không lộ số sao hay nội dung), và KHÔNG có câu ghi nào: mọi ghi đi qua
+// `doctor/` (rating). Nhờ đó nội dung đánh giá không lọt vào các câu SQL dùng chung của danh sách chỉ vì ai đó thêm một `JOIN`. Cùng giới hạn đã biết của AR-08, AR-09 (văn bản, không bắt SQL ghép chuỗi; chỉ bắt câu SQL,
+// không bắt tên bảng đứng một mình ở `locking/lock-order.ts`).
+export const RATING_TABLE_READER =
+  'appointments/lists/patient-appointments.repository.ts';
+
+const RATING_TABLE = 'danh_gia_bac_si';
+// Tên bảng khớp theo ranh giới từ (`danh_gia_bac_si_id`, `danh_gia_bac_si_cu` KHÔNG bị bắt nhầm); không phân biệt hoa thường như AR-08, AR-09
+const RATING_READ = /\b(?:FROM|JOIN)\s+`?danh_gia_bac_si`?(?!\w)/i;
+const RATING_WRITES: readonly Rule[] = [
+  {
+    name: `INSERT INTO ${RATING_TABLE}`,
+    patterns: [
+      /\b(?:INSERT|REPLACE)\s+(?:IGNORE\s+)?INTO\s+`?danh_gia_bac_si`?(?!\w)/i,
+    ],
+  },
+  {
+    name: `UPDATE ${RATING_TABLE}`,
+    patterns: [/\bUPDATE\s+(?:IGNORE\s+)?`?danh_gia_bac_si`?(?!\w)/i],
+  },
+  {
+    name: `DELETE FROM ${RATING_TABLE}`,
+    patterns: [/\bDELETE\s+(?:IGNORE\s+)?FROM\s+`?danh_gia_bac_si`?(?!\w)/i],
+  },
+  {
+    name: `TRUNCATE ${RATING_TABLE}`,
+    patterns: [/\bTRUNCATE\s+(?:TABLE\s+)?`?danh_gia_bac_si`?(?!\w)/i],
+  },
+  {
+    name: 'ghi thực thể DanhGiaBacSi',
+    patterns: [
+      new RegExp(
+        String.raw`\.\s*(?:${ENTITY_WRITE_METHODS})\s*\(\s*DanhGiaBacSi\b`,
+      ),
+      new RegExp(
+        String.raw`getRepository\s*(?:<[^>]*>)?\s*\(\s*DanhGiaBacSi\s*\)\s*\.\s*(?:${ENTITY_WRITE_METHODS})\b`,
+      ),
+    ],
+  },
+];
+
+/**
+ * AR-10: câu ghi `danh_gia_bac_si` ở BẤT KỲ đâu trong `appointments/`, và câu ĐỌC (`FROM`/`JOIN`) ngoài `readerPath`. Trả danh sách thông điệp (rỗng = đạt). Cùng giới hạn đã biết của AR-01 (văn bản, không bắt SQL ghép
+ * chuỗi từ nhiều biến). File ngoài `appointments/` không bị quét (đó là bảng của chính `doctor/`).
+ */
+export function findRatingTableViolations(
+  files: readonly SourceFile[],
+  readerPath: string = RATING_TABLE_READER,
+): string[] {
+  const found: string[] = [];
+  for (const file of files) {
+    if (!file.path.startsWith(OWN_DIR)) continue;
+    const code = stripComments(file.source);
+    for (const rule of RATING_WRITES) {
+      if (rule.patterns.some((pattern) => pattern.test(code)))
+        found.push(
+          `${file.path}: ${rule.name} — booking không ghi đánh giá bác sĩ: mọi ghi đi qua doctor/ (đánh giá của doctor-exam)`,
+        );
+    }
+    if (file.path !== readerPath && RATING_READ.test(code))
+      found.push(
+        `${file.path}: đọc ${RATING_TABLE} — chỉ ${readerPath} được đọc bảng này (bảng của doctor/, chỉ để tính cờ daDanhGia của danh sách Bệnh nhân); nội dung đánh giá không được lọt vào câu SQL dùng chung`,
+      );
+  }
+  return found;
+}

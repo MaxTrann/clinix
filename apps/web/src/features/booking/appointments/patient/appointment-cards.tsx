@@ -17,7 +17,9 @@ import {
   isPositiveAmount,
 } from '../common/appointment-format';
 import { StatusChip } from '../common/status-chip';
-import type { PatientAppointment } from './api/patient-appointment-types';
+import type { PatientAppointmentListItem } from './api/patient-appointment-types';
+import { RatedMark, RateDoctorLink } from './appointment-rating-action';
+import { ratingActionOf } from './appointment-rating-rule';
 import { cardCostLine, detailLinkSuffix, LIST_TEXT } from './list-messages';
 
 // Một dòng của thẻ: biểu tượng trang trí đứng đầu (ẩn với trình đọc màn hình, chữ bên cạnh đã đủ nghĩa) và nội dung được phép xuống dòng
@@ -48,10 +50,11 @@ function AppointmentCard({
   appointment,
   listSearch,
 }: {
-  appointment: PatientAppointment;
+  appointment: PatientAppointmentListItem;
   listSearch: string;
 }) {
   const { nguoiKham, tienCoc } = appointment;
+  const rating = ratingActionOf(appointment);
   return (
     <li className="min-w-0 rounded-xl border border-gray-200 bg-white p-4 text-sm break-words">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -96,6 +99,21 @@ function AppointmentCard({
           </p>
         </CardLine>
       </div>
+      {/* 18/12/2026 (G5 mục 3c): nút rộng hết thẻ, cao `min-h-11` (cùng cỡ nút "Chi tiết"), ĐỨNG TRÊN dòng chân thẻ; đã đánh giá thì chữ nhỏ và sao vàng ở đúng chỗ đó (không phải nút) */}
+      {rating === 'rate' && (
+        <div className="mt-3">
+          <RateDoctorLink
+            block
+            maLichHen={appointment.maLichHen}
+            listSearch={listSearch}
+          />
+        </div>
+      )}
+      {rating === 'rated' && (
+        <p className="mt-3">
+          <RatedMark />
+        </p>
+      )}
       <div className="mt-3 flex items-center justify-between gap-3 border-t border-gray-100 pt-3">
         <p className="min-w-0 font-mono text-xs break-all text-gray-700">
           {appointment.maLichHen}
@@ -120,7 +138,7 @@ export function AppointmentCards({
   appointments,
   listSearch,
 }: {
-  appointments: readonly PatientAppointment[];
+  appointments: readonly PatientAppointmentListItem[];
   listSearch: string;
 }) {
   return (

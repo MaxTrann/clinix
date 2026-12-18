@@ -6,11 +6,11 @@ import { ActionNotice } from '../../common/action-notice';
 import { appointmentStateLabel } from '../../common/appointment-status';
 import { DetailColumns, DetailPageFrame } from '../../common/detail-frame';
 import { DetailFailure } from '../../common/detail-failure';
-import { readListSearch } from '../../common/list-search';
+import { sourceBackOf } from '../../common/source-back';
 import { refundResultLine } from '../../common/refund-text';
 import { StatusTimeline } from '../../common/status-timeline';
 import { buildStepNotes } from '../../common/status-notes';
-import { DETAIL_TEXT, doneLabel } from './detail-messages';
+import { DETAIL_BACK_TARGETS, DETAIL_TEXT, doneLabel } from './detail-messages';
 import {
   AdminAppointmentCard,
   AdminCostCard,
@@ -39,15 +39,17 @@ export function AdminDetailPage({ maLichHen }: { maLichHen: string }) {
     fallbackFocusRef: backRef,
   });
   const dialog = override.dialog;
+  // "Quay lại" về nơi đã bấm vào (Thông báo) hoặc danh sách kèm bộ lọc (góp ý khảo sát 18/12/2026); chặn rời trang khi đang gửi vẫn do `backDisabled` và `onBackClick` bên dưới
+  const back = sourceBackOf(location.state, DETAIL_BACK_TARGETS, {
+    pathname: ADMIN_APPOINTMENTS_PATH,
+    label: DETAIL_TEXT.back,
+  });
 
   return (
     <DetailPageFrame
       backRef={backRef}
-      backTo={{
-        pathname: ADMIN_APPOINTMENTS_PATH,
-        search: readListSearch(location.state),
-      }}
-      backLabel={DETAIL_TEXT.back}
+      backTo={back.to}
+      backLabel={back.label}
       title={DETAIL_TEXT.title}
       busy={ready?.refreshing ?? view.kind === 'loading'}
       // Đang gửi thì không rời trang: rời giữa chừng làm mất kết quả (máy chủ vẫn xử lý)

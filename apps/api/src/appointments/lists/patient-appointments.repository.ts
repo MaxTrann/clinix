@@ -52,6 +52,14 @@ export interface PatientAppointmentRow extends ListItemRow<PatientVisibleState> 
 }
 
 /**
+ * Hàng thô của câu TRANG: thêm `daDanhGia` (góp ý khảo sát 18/12/2026, G5), cờ logic 0/1 nên driver trả số hay chuỗi (mapper đọc bằng `Number(...) === 1`). Chỉ câu trang có cột này; câu chi tiết
+ * (`PatientAppointmentDetailRow`) và hai câu đếm không đọc `danh_gia_bac_si`.
+ */
+export interface PatientAppointmentListRow extends PatientAppointmentRow {
+  daDanhGia: number | string;
+}
+
+/**
  * Hàng thô của câu chi tiết (task B2): thêm `lichHenId` (BIGINT ra chuỗi nhờ cấu hình driver) CHỈ để service gọi cổng thanh toán và hoàn tiền, nó không bao giờ
  * ra JSON (`toDetail` ánh xạ từng khoá; LSH-14), và `lyDoKham`. Không đọc `ly_do_huy`: lý do Lễ tân, Quản trị viên nhập là chữ tự do dùng để truy vết nội bộ
  * (Q27), chưa trả cho Bệnh nhân (TRACKING 3.15, câu (h)). Booking UI6 (phiếu hẹn Bước 6): thêm hai cột chỉ của chi tiết, mã ENUM THÔ (nhãn là việc của giao diện):
@@ -68,6 +76,14 @@ export interface PatientAppointmentDetailRow
 // Cột của Bệnh nhân = cột chung bốn vai trò (`ITEM_COLUMNS`, không đổi) cộng chức danh bác sĩ, từ bảng ĐÃ JOIN ở `FROM_APPOINTMENTS` (`bs`).
 const PATIENT_ITEM_COLUMNS = `${ITEM_COLUMNS},
   bs.chuc_danh AS chucDanhBacSi`;
+
+// Câu trang: thêm cờ `daDanhGia` (góp ý khảo sát 18/12/2026, G5). MỘT biểu thức trong cùng câu SQL, không câu thứ hai nên không N+1: `EXISTS` tra chỉ mục UNIQUE `danh_gia_bac_si.lich_hen_id`, không nhân dòng, không lộ cột
+// nào của đánh giá (chỉ có/không). Là đọc thường trong `runReadOnly` (không `FOR UPDATE`, `FOR SHARE`) nên booking vẫn KHÔNG xin khoá nào trên `danh_gia_bac_si` (`locking/lock-order.ts`). Đánh giá đã ẩn (`bi_an = 1`)
+// vẫn tính là đã đánh giá (Q19). Chỉ lịch `HoanThanh` mới có thể true: trạng thái khác luôn 0 dù có dòng đánh giá (lịch bị override sau khi hoàn thành). Điều kiện chủ sở hữu vẫn ở `filterOf` (`lh.benh_nhan_id = ?`).
+// Luật AR-10 (`architecture.spec.ts`) khoá nơi đọc: trong `appointments/` CHỈ file này được đọc `danh_gia_bac_si`, và không file nào được ghi bảng này.
+const LIST_COLUMNS = `${PATIENT_ITEM_COLUMNS},
+  (lh.trang_thai = 'HoanThanh'
+    AND EXISTS (SELECT 1 FROM danh_gia_bac_si dg WHERE dg.lich_hen_id = lh.lich_hen_id)) AS daDanhGia`;
 
 // Chi tiết: `lich_hen_id` chỉ để gọi cổng; `ly_do_kham` là văn bản tự do của chính Bệnh nhân (Q9). Hai cột UI6 cũng từ bảng đã JOIN (`cn`, `hs`), không thêm JOIN.
 const DETAIL_COLUMNS = `${PATIENT_ITEM_COLUMNS},
@@ -140,10 +156,10 @@ export class PatientAppointmentsRepository {
     order: ListOrder,
     limit: number,
     offset: number,
-  ): Promise<PatientAppointmentRow[]> {
+  ): Promise<PatientAppointmentListRow[]> {
     const { sql, params } = filterOf(patientId, filter);
-    return em.query<PatientAppointmentRow[]>(
-      `${PATIENT_ITEM_COLUMNS} ${sql}\n${ORDER_BY[order]} LIMIT ? OFFSET ?`,
+    return em.query<PatientAppointmentListRow[]>(
+      `${LIST_COLUMNS} ${sql}\n${ORDER_BY[order]} LIMIT ? OFFSET ?`,
       [...params, limit, offset],
     );
   }

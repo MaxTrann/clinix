@@ -4,11 +4,15 @@ import { LoadingState } from '../../../../../shared/ui/loading-state';
 import { ExamHeaderActions, ExamRecordCard } from '../../../../doctor';
 import { DetailFailure } from '../../common/detail-failure';
 import { DetailColumns, DetailPageFrame } from '../../common/detail-frame';
-import { readListSearch } from '../../common/list-search';
+import { sourceBackOf } from '../../common/source-back';
 import { StatusTimeline } from '../../common/status-timeline';
 import { buildStepNotes } from '../../common/status-notes';
 import { BookedOnRow } from './booked-on-row';
-import { DETAIL_FAILURE_TEXTS, DETAIL_TEXT } from './detail-messages';
+import {
+  DETAIL_BACK_TARGETS,
+  DETAIL_FAILURE_TEXTS,
+  DETAIL_TEXT,
+} from './detail-messages';
 import { AppointmentHero, ExamineeCard, ScheduleCard } from './detail-sections';
 import { useDoctorDetail } from './use-doctor-detail';
 
@@ -22,14 +26,16 @@ export function DoctorDetailPage({ maLichHen }: { maLichHen: string }) {
   const location = useLocation();
   const { view, reload } = useDoctorDetail(maLichHen);
   const ready = view.kind === 'ready' ? view : null;
+  // "Quay lại" về nơi đã bấm vào (Tổng quan, Thông báo) hoặc danh sách "Lịch hẹn" kèm bộ lọc (góp ý khảo sát 18/12/2026)
+  const back = sourceBackOf(location.state, DETAIL_BACK_TARGETS, {
+    pathname: DOCTOR_APPOINTMENTS_PATH,
+    label: DETAIL_TEXT.back,
+  });
 
   return (
     <DetailPageFrame
-      backTo={{
-        pathname: DOCTOR_APPOINTMENTS_PATH,
-        search: readListSearch(location.state),
-      }}
-      backLabel={DETAIL_TEXT.back}
+      backTo={back.to}
+      backLabel={back.label}
       title={DETAIL_TEXT.title}
       busy={ready?.refreshing ?? view.kind === 'loading'}
       headerAside={

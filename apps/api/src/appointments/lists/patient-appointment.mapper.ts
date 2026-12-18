@@ -7,10 +7,12 @@ import { toMilestones } from './status-milestones.mapper.js';
 import type {
   PatientAppointmentDetail,
   PatientAppointmentItem,
+  PatientAppointmentListItem,
   PatientVisibleState,
 } from './patient-appointments.dto.js';
 import type {
   PatientAppointmentDetailRow,
+  PatientAppointmentListRow,
   PatientAppointmentRow,
 } from './patient-appointments.repository.js';
 
@@ -30,6 +32,14 @@ export function toItem(row: PatientAppointmentRow): PatientAppointmentItem {
     hanThanhToan: row.hanThanhToan?.toISOString() ?? null,
     choPhepHuy: canPatientCancel(row.trangThai),
   };
+}
+
+// Dòng của DANH SÁCH = `toItem` cộng cờ `daDanhGia` (góp ý khảo sát 18/12/2026, G5). Khoá này không nằm trong `toItem` vì chi tiết trải lại `toItem`: chi tiết vẫn đúng hai mươi mốt khoá.
+// Cột là cờ logic 0/1 của MySQL (số hay chuỗi tuỳ driver) nên đọc bằng `Number(...) === 1`, như `laBanThan`.
+export function toListItem(
+  row: PatientAppointmentListRow,
+): PatientAppointmentListItem {
+  return { ...toItem(row), daDanhGia: Number(row.daDanhGia) === 1 };
 }
 
 // Cổng là mã của module khác: ánh xạ TỪNG khoá của hình dạng đã khai, để bản thật có trả thừa trường (mã cổng thanh toán, id ví, người thu) thì cũng không lọt ra JSON.

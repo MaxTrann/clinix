@@ -990,3 +990,48 @@ describe('dashboard F3 — trợ năng và màn hẹp', () => {
     expect(within(board()).getByText('Quá giờ tiếp đón')).toBeInTheDocument();
   });
 });
+
+// Góp ý khảo sát 18/12/2026 (mục 4): liên kết "Chi tiết" từ Tổng quan tới chi tiết lịch hẹn mang `state` để trang chi tiết có nút "Quay lại" về Tổng quan (bảng đích ở
+// `booking/appointments/reception/detail/reception-detail-back.test.tsx`, SBK-3x). Mã SBK-6x là [đề xuất]. Router thật: bấm liên kết rồi đọc `location.state` sau khi điều hướng xong.
+describe('SBK-61 liên kết tới chi tiết lịch hẹn mang state "quay lại về Tổng quan"', () => {
+  it('SBK-61 bảng (màn rộng): bấm "Chi tiết" ⇒ tới chi tiết đúng mã với state `{ backFrom: TongQuan, backSearch: "" }`', async () => {
+    const router = await openPage();
+    fireEvent.click(
+      within(rowOf('Nguyễn Văn A')).getByRole('link', {
+        name: 'Chi tiết lịch 08:00 của Nguyễn Văn A',
+      }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        receptionAppointmentDetailPath('LH-1'),
+      ),
+    );
+    expect(router.state.location.state).toEqual({
+      backFrom: 'TongQuan',
+      backSearch: '',
+    });
+  });
+
+  it('SBK-61 thẻ (màn hẹp 390 px): bấm "Chi tiết" ⇒ cùng state', async () => {
+    fakeMatchMedia(390);
+    await signIn();
+    answer();
+    const router = renderAt('/le-tan');
+    await ready();
+    expect(await within(board()).findByText(/Trần Thị B/)).toBeInTheDocument();
+    fireEvent.click(
+      within(board()).getByRole('link', {
+        name: 'Chi tiết lịch 08:00 của Nguyễn Văn A',
+      }),
+    );
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(
+        receptionAppointmentDetailPath('LH-1'),
+      ),
+    );
+    expect(router.state.location.state).toEqual({
+      backFrom: 'TongQuan',
+      backSearch: '',
+    });
+  });
+});

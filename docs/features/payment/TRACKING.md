@@ -295,3 +295,13 @@ Nút chính là `Tiếp tục thanh toán lịch đang giữ chỗ`: 1280 px gi�
 - GY-03 đọc `findPayment` của cổng thanh toán; module `payment` không đổi mã.
 - Ca cũ đã đổi theo kiểu mới: `WTT-02`, `WTT-04`, `TT-05`, `TT-06`, `WPF6-33` và hai ca `GY-05` viết đầu ngày. Đột biến M5, M16 bị bắt.
 - Kiểm: số đo ở TRACKING booking mục 16.
+
+## 14. Điền sẵn số tiền nạp và câu "vì sao cần ví" (góp ý khảo sát 18/12/2026; bản nhẹ; Đại chốt; Claude Code (Claude Sonnet 5.5) viết; nhánh `fix/sua-gop-y-khao-sat-18-12` trên `origin/main` `43cc2cf`; chỉ web; chờ Đại commit và mở PR)
+
+Quyết định ở PLAN payment, mục cuối ("Điền sẵn số tiền nạp khi ví thiếu…"). Bản đầy đủ của PR (số đo, đột biến, ca kiểm tay bị ảnh hưởng) ở TRACKING booking mục 19.
+
+- **Mới:** `shared/routes/topup-prefill.ts` (đặt ở `shared/` vì Bước 5 của booking và trang Ví của wallet không được import nhau). **Sửa:** `payment/topup/topup-form.ts` (`prefillAmount`), `topup-panel.tsx` (`initialAmount`), `wallet/patient/wallet-page.tsx` (đọc `useLocation().state`), `payment/deposit/deposit-text.ts` (`WALLET_REASON_TEXT`), `deposit-payment-panel.tsx`, `payment/index.ts`, `booking/wizard/confirm/shortfall-notice.tsx`.
+- **Số đo ở Chromium** (máy chủ giả; 1440 và 390 px): thiếu 80.000đ ⇒ ô "80.000"; thiếu 20.000đ ⇒ "50.000"; thiếu 3.000.000đ (trên tối đa) ⇒ ô trống; mở thẳng trang Ví ⇒ ô trống; F5 trên trang Ví giữ số điền (`history.state`).
+- **Mã ca** `[đề xuất]`: TPF-01, TPF-02, TPF-10, TPF-20, TPF-30, TPF-40, TPF-50. Ca cũ liên quan vẫn đạt (không phải sửa kỳ vọng).
+- **Đột biến** M06…M12: 7/7 bị bắt (thừa khoá state được nhận, regex số tiền bỏ neo, dưới tối thiểu thì bỏ trống, biên bằng tối đa, trang Ví bỏ đọc state, Bước 5 và trang Thanh toán cọc bỏ state). Đảo nhóm file mã về `origin/main`: 31 trên 169 ca đỏ.
+- **Không đổi:** API, DB, `WalletApi`, hạn mức, WVI-06 (không URL, không kho trình duyệt, không log).

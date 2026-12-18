@@ -14,6 +14,7 @@ import {
 } from '../../testing/fake-booking-api';
 import { findPageError } from '../../../../test/page-error';
 import { UnexpectedResponseError } from '../../../../shared/api/errors';
+import { WALLET_REASON_TEXT } from '../../../payment';
 
 // PR giao diện ví và thanh toán (Đại chốt 01 và 02/12/2026), phần Bước 5: B5-02 (thiếu tiền chỉ cảnh báo, số thiếu do MÁY CHỦ trả) và B5-07 (dòng "Người thân · <quan hệ>").
 // UITT-08…UITT-09 và UITT-14 là [đề xuất]. Phần đọc và kiểm bất biến của `tomTat` ở `booking-confirmation.test.ts` (UITT-07).
@@ -60,7 +61,7 @@ describe('B5-02 thiếu tiền ở Bước 5 chỉ cảnh báo (UITT-08)', () =>
 
     const notice = within(costRegion()).getByRole('status');
     expect(notice).toHaveTextContent('Ví còn thiếu 70.000đ');
-    expect(notice).toHaveTextContent('Nạp thêm tiền vào ví để thanh toán cọc.');
+    expect(notice).toHaveTextContent(WALLET_REASON_TEXT);
     // Số tự trừ ở client sẽ là 80.000đ: không được xuất hiện
     expect(costRegion()).not.toHaveTextContent('80.000đ');
     // Câu thứ hai của Figma sai với ứng dụng (lịch được tạo và giữ chỗ ngay): Đại chốt cắt (02/12/2026)
@@ -86,9 +87,14 @@ describe('B5-02 thiếu tiền ở Bước 5 chỉ cảnh báo (UITT-08)', () =>
     await ready({ ...WALLET_SHORT, soTienThieu: '70000.00' });
     const notice = within(costRegion()).getByRole('status');
     expect(notice).toHaveTextContent('Ví còn thiếu 70.000đ');
+    // 18/12/2026 (G2 nhẹ, góp ý khảo sát): câu đầu nói vì sao phải có ví; câu sau mời quay lại đúng khung giờ
     expect(notice).toHaveTextContent(
-      'Nạp thêm tiền vào ví để thanh toán cọc. Nạp xong, bạn quay lại đúng khung giờ này để tiếp tục.',
+      'Cọc được trả từ số dư ví, và tiền hoàn cọc cũng được cộng vào ví. Nạp thêm tiền rồi quay lại đúng khung giờ này để tiếp tục.',
     );
+    expect(notice).not.toHaveTextContent(
+      'Nạp thêm tiền vào ví để thanh toán cọc',
+    );
+    expect(notice).not.toHaveTextContent('Nạp xong, bạn quay lại');
     // Đại bỏ câu nhỏ xám "Khung giờ chỉ được giữ chỗ sau khi bạn bấm …" vì trùng ý với câu ⓘ ngay dưới hộp: trả câu lại thì ca này đỏ
     expect(notice).not.toHaveTextContent('chỉ được giữ chỗ sau khi');
     expect(notice).not.toHaveTextContent('giữ chỗ');
@@ -408,5 +414,51 @@ describe('nút "Nạp tiền vào ví" nhớ nơi quay lại (QLN-1x)', () => {
     await ready(WALLET_ENOUGH);
     expect(screen.queryByRole('link', { name: 'Nạp tiền vào ví' })).toBeNull();
     expect(window.sessionStorage.length).toBe(0);
+  });
+});
+
+// Góp ý khảo sát 18/12/2026 (G2 nhẹ): liên kết "Nạp tiền vào ví" mang số còn thiếu của MÁY CHỦ sang trang ví qua `location.state` (trang ví điền sẵn ô, `wallet-page.test.tsx` TPF-30). Mã ca TPF-nn là [đề xuất].
+describe('liên kết "Nạp tiền vào ví" mang số còn thiếu sang trang ví (TPF-50)', () => {
+  const link = () =>
+    within(within(costRegion()).getByRole('status')).getByRole('link', {
+      name: 'Nạp tiền vào ví',
+    });
+
+  it('TPF-50 bấm ⇒ tới trang ví với `state` đúng MỘT khoá `soTienThieu` giữ nguyên chuỗi của máy chủ; URL không có query', async () => {
+    const { router } = await ready({
+      ...WALLET_SHORT,
+      soTienThieu: '70000.00',
+    });
+    fireEvent.click(link());
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/benh-nhan/vi-cua-toi'),
+    );
+    expect(router.state.location.state).toStrictEqual({
+      soTienThieu: '70000.00',
+    });
+    expect(router.state.location.search).toBe('');
+    expect(router.state.location.hash).toBe('');
+  });
+
+  it('TPF-50 số mang đi là số MÁY CHỦ trả (cố ý khác 100.000 − 20.000), không tự tính ở client', async () => {
+    const { router } = await ready({
+      ...WALLET_SHORT,
+      soTienThieu: '73500.00',
+    });
+    fireEvent.click(link());
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/benh-nhan/vi-cua-toi'),
+    );
+    expect(router.state.location.state).toStrictEqual({
+      soTienThieu: '73500.00',
+    });
+  });
+
+  it('TPF-50 câu "vì sao phải có ví" của hộp là hằng dùng chung `WALLET_REASON_TEXT` (một nơi định nghĩa, trang thanh toán cọc dùng cùng câu)', async () => {
+    await ready(WALLET_SHORT);
+    const notice = within(costRegion()).getByRole('status');
+    expect(notice.textContent).toContain(WALLET_REASON_TEXT);
+    // hộp vẫn đúng hai đoạn: tiêu đề và câu hướng dẫn
+    expect(notice.querySelectorAll('p')).toHaveLength(2);
   });
 });

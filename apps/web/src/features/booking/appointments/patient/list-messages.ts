@@ -36,6 +36,9 @@ export const LIST_TEXT = {
   ownPerson: 'Bản thân',
   relativePerson: 'Người thân',
   detail: 'Chi tiết',
+  // Góp ý khảo sát 18/12/2026 (G5 mục 3c): lịch đã hoàn thành chưa đánh giá có nút; đã đánh giá có chữ nhỏ
+  rateDoctor: 'Đánh giá bác sĩ',
+  rated: 'Đã đánh giá',
 } as const;
 
 // Dòng tiền trên thẻ lịch ở màn hẹp (HD-01). Đại chốt 03/12/2026: dùng đúng chữ đã có ở trang Tổng quan và phiếu Bước 6. `deposit` null = dịch vụ không cọc

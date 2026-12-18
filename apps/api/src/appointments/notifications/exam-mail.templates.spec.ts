@@ -32,11 +32,13 @@ describe('EMT-02 mẫu thư hoàn thành lịch khám', () => {
       'Bác sĩ: TS.BS.',
       'Ngày giờ: Thứ Ba, 10/11/2026 — 09:30',
       'Chi nhánh: ',
-      'đánh giá bác sĩ trong mục Hồ sơ khám bệnh',
+      // GKS-02 (góp ý khảo sát 18/12/2026): thẻ đánh giá nằm ở chi tiết lịch hẹn, không phải mục Hồ sơ khám bệnh
+      'đánh giá bác sĩ ngay trong chi tiết lịch hẹn khi đăng nhập CLINIX',
       'Nếu cần thêm thông tin về lần khám này, vui lòng liên hệ phòng khám trực tiếp.',
       '1900 5555',
     ])
       expect(mail.text).toContain(line);
+    expect(mail.text).not.toContain('trong mục Hồ sơ khám bệnh');
     expect(mail.text).not.toContain('(đặt hộ)');
   });
 
