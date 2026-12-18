@@ -568,11 +568,13 @@ describe('doctor-exam F3 — lưu xong, bản nháp (WHS-16 [đề xuất])', ()
     expect(screen.queryByRole('status')).toBeNull();
   });
 
-  it('WHS-16 đóng hộp khi KHÔNG có lỗi ⇒ mở lại là nội dung của máy chủ (không giữ bản gõ dở)', () => {
+  it('WHS-16 đóng hộp khi KHÔNG có lỗi và chọn `Bỏ` ⇒ mở lại là nội dung của máy chủ (không giữ bản gõ dở)', () => {
     renderCard('HoanThanh', NOTE);
     fireEvent.click(openButton('Chỉnh sửa ghi chú'));
     type(box(/^Hướng xử lý/), 'Gõ dở rồi bỏ');
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Hủy' }));
+    fireEvent.click(within(dialog()).getByRole('button', { name: 'Bỏ' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(openButton('Chỉnh sửa ghi chú'));
     expect(box(/^Hướng xử lý/)).toHaveValue(NOTE.huongXuLy);
   });

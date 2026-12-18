@@ -139,6 +139,10 @@ export const SAVE_TEXT = {
   latest: 'Bản mới nhất',
   keepMine: 'Giữ bản của tôi',
   useLatest: 'Dùng bản mới nhất',
+  // Đóng hộp khi đang ghi dở (sửa UI trước demo, 17/12/2026) [đề xuất]
+  discardPrompt: 'Bỏ nội dung đang ghi?',
+  keepWriting: 'Ghi tiếp',
+  discard: 'Bỏ',
   required: {
     trieuChung: 'Vui lòng nhập triệu chứng.',
     chanDoanSoBo: 'Vui lòng nhập chẩn đoán sơ bộ.',

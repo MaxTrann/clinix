@@ -534,6 +534,20 @@ describe('B9 yêu cầu thay đổi chi nhánh — MySQL thật', () => {
       await expect(w.propose()).resolves.toBeDefined();
     });
 
+    it('CN-60 lý do đã kết thúc bằng dấu câu ⇒ thông báo không có hai dấu chấm', async () => {
+      const w = await world();
+      const id = await w.propose();
+      await service.reject(
+        system,
+        w.sysAdmin.account.taiKhoanId,
+        id,
+        'Thiếu bác sĩ thay thế.',
+      );
+      const [sent] = await notifications();
+      expect(sent?.noiDung).toMatch(/Lý do: Thiếu bác sĩ thay thế\.$/);
+      expect(sent?.noiDung).not.toContain('..');
+    });
+
     it('CN-56 Quản trị viên Chi nhánh từ chối ⇒ 403, yêu cầu vẫn ChoDuyet', async () => {
       const w = await world();
       const id = await w.propose();

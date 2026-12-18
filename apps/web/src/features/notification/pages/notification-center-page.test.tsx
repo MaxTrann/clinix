@@ -288,21 +288,43 @@ describe('mở chi tiết (WTB-08, WTB-11, WTB-12)', () => {
   });
 
   it.each([
-    ['RutTienChoDuyet', '/admin/yeu-cau-rut-tien'],
-    ['NapViCanXuLy', '/admin/yeu-cau-rut-tien?tab=nap-vi-chua-cong'],
+    ['RutTienChoDuyet', 'Xem yêu cầu rút', '/admin/yeu-cau-rut-tien'],
+    [
+      'NapViCanXuLy',
+      'Xem giao dịch nạp',
+      '/admin/yeu-cau-rut-tien?tab=nap-vi-chua-cong',
+    ],
   ])(
-    'WTB-11 TDT-11 web: nút của thông báo %s (Quản trị viên) trỏ %s',
-    async (loai, href) => {
+    'WTB-11 TDT-11 web: nút của thông báo %s (Quản trị viên) ghi "%s", trỏ %s',
+    async (loai, label, href) => {
       signedInAs('QuanTriVien');
       api.inbox.push(notice({ id: '9', loai }));
       renderPage();
       fireEvent.click((await rows())[0]!);
-      expect(screen.getByRole('link', { name: 'Xem ví' })).toHaveAttribute(
+      expect(screen.getByRole('link', { name: label })).toHaveAttribute(
         'href',
         href,
       );
     },
   );
+
+  it('WTB-11 Quản trị viên: thông báo chi nhánh có nút "Xem chi nhánh" tới tab Chi nhánh', async () => {
+    signedInAs('QuanTriVien');
+    api.inbox.push(
+      notice({
+        id: '9',
+        loai: 'ThayDoiChiNhanhChoDuyet',
+        nhom: 'ChiNhanh',
+        lienKet: { kieu: 'ThayDoiChiNhanh' },
+      }),
+    );
+    renderPage();
+    fireEvent.click((await rows())[0]!);
+    expect(screen.getByRole('link', { name: 'Xem chi nhánh' })).toHaveAttribute(
+      'href',
+      '/admin/thong-tin-phong-kham?tab=chi-nhanh',
+    );
+  });
 
   it('WTB-11 NCP-10 ô (kiểu, vai trò) không có đích ⇒ không nút (ví của Bác sĩ; liên kết `null`)', async () => {
     signedInAs('BacSi');

@@ -9,9 +9,11 @@ import { DateField } from '../../../../shared/masked-input/date-field';
 import { ModalFrame } from '../../components/modal-frame';
 import { fieldMessage, formatCount, SAVE_TEXT } from '../exam-messages';
 import {
+  EMPTY_VALUES,
   EXAM_TEXT_MAX,
   followUpRange,
   reconcile,
+  sameContent,
   textLength,
   TEXT_FIELDS,
   valuesOf,
@@ -66,6 +68,49 @@ const NORMAL_BORDER = 'border-gray-300';
 const BUTTON =
   'rounded-[13.375px] px-[15px] py-[7.5px] text-sm whitespace-nowrap disabled:cursor-not-allowed disabled:opacity-60';
 const SECONDARY = `${BUTTON} border border-gray-300 font-medium text-gray-700 transition-colors hover:bg-gray-50`;
+
+// Câu hỏi thay chân hộp khi đóng sẽ làm mất chữ (17/12/2026). Tiêu điểm vào nút an toàn `Ghi tiếp` (nếp `CompleteConfirm`); Esc, ×, bấm nền lúc này cũng là `Ghi tiếp`.
+function DiscardConfirm({
+  onKeep,
+  onDiscard,
+}: {
+  onKeep: () => void;
+  onDiscard: () => void;
+}) {
+  const keepRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    keepRef.current?.focus();
+  }, []);
+  return (
+    <div
+      role="group"
+      aria-labelledby="exam-discard-title"
+      className="flex flex-wrap items-center justify-end gap-3 border-t border-gray-100 px-6 py-4"
+    >
+      <p
+        id="exam-discard-title"
+        className="mr-auto text-sm font-medium text-gray-900"
+      >
+        {SAVE_TEXT.discardPrompt}
+      </p>
+      <button
+        type="button"
+        onClick={onDiscard}
+        className={`${BUTTON} border border-danger-line font-medium text-danger-strong transition-colors hover:bg-danger-soft`}
+      >
+        {SAVE_TEXT.discard}
+      </button>
+      <button
+        ref={keepRef}
+        type="button"
+        onClick={onKeep}
+        className={`${BUTTON} bg-brand-strong font-semibold text-white transition-colors hover:bg-cyan-800`}
+      >
+        {SAVE_TEXT.keepWriting}
+      </button>
+    </div>
+  );
+}
 
 function FieldError({ id, message }: { id: string; message: string }) {
   return (
@@ -220,7 +265,36 @@ export function ExamRecordDialog({
     resolve();
   }
 
+  // Đang hỏi "Bỏ nội dung đang ghi?"; `resumeRef` là chỗ tiêu điểm đang đứng lúc hỏi, để `Ghi tiếp` trả về đúng ô
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const resumeRef = useRef<Element | null>(null);
+
+  function keepWriting() {
+    setConfirmingDiscard(false);
+    const resume = resumeRef.current;
+    if (
+      resume instanceof HTMLTextAreaElement ||
+      resume instanceof HTMLInputElement
+    )
+      resume.focus();
+    else firstRef.current?.focus();
+  }
+
+  // Mọi đường đóng (Hủy, ×, Esc, bấm nền) đi qua đây. Hỏi khi và chỉ khi đóng sẽ làm mất chữ: nội dung khác bản MÁY CHỦ đang có (không so với `initial`:
+  // mở lại từ nháp rồi đóng ngay vẫn mất nháp) và thẻ không giữ được nháp (không có lỗi, hoặc hồ sơ máy chủ đã đổi nên lần mở sau thẻ bỏ nháp).
   function handleClose() {
+    if (confirmingDiscard) {
+      keepWriting();
+      return;
+    }
+    const keptByCard =
+      failure !== null && baseToken === (note?.capNhatLanCuoi ?? null);
+    const server = note === null ? EMPTY_VALUES : valuesOf(note);
+    if (!keptByCard && !sameContent(values, server)) {
+      resumeRef.current = document.activeElement;
+      setConfirmingDiscard(true);
+      return;
+    }
     onClose(failure !== null ? { values, baseToken } : null);
   }
 
@@ -336,23 +410,30 @@ export function ExamRecordDialog({
           )}
         </div>
 
-        <div className="flex justify-end gap-3 border-t border-gray-100 px-6 py-4">
-          <button
-            type="button"
-            disabled={saving}
-            onClick={handleClose}
-            className={SECONDARY}
-          >
-            {SAVE_TEXT.cancel}
-          </button>
-          <button
-            type="submit"
-            disabled={saving || locked}
-            className={`${BUTTON} bg-brand-strong font-semibold text-white transition-colors hover:bg-cyan-800`}
-          >
-            {saving ? SAVE_TEXT.saving : SAVE_TEXT.save}
-          </button>
-        </div>
+        {confirmingDiscard ? (
+          <DiscardConfirm
+            onKeep={keepWriting}
+            onDiscard={() => onClose(null)}
+          />
+        ) : (
+          <div className="flex justify-end gap-3 border-t border-gray-100 px-6 py-4">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleClose}
+              className={SECONDARY}
+            >
+              {SAVE_TEXT.cancel}
+            </button>
+            <button
+              type="submit"
+              disabled={saving || locked}
+              className={`${BUTTON} bg-brand-strong font-semibold text-white transition-colors hover:bg-cyan-800`}
+            >
+              {saving ? SAVE_TEXT.saving : SAVE_TEXT.save}
+            </button>
+          </div>
+        )}
       </form>
     </ModalFrame>
   );

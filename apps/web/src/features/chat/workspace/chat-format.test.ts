@@ -11,7 +11,6 @@ import {
   dayDividerLabel,
   formatClock,
   listTimeLabel,
-  replyLabel,
   rowLabel,
   sendErrorMessage,
   unreadText,
@@ -46,16 +45,6 @@ describe('chat F3 — định dạng (WCH-08)', () => {
     expect(rowLabel(item({ soTinChuaDoc: 3 }))).toBe(
       'BS. Trần Bình, 3 tin chưa đọc',
     );
-  });
-
-  it('WCH-07 CFM-03 nhãn trả lời của Lễ tân (Q15); vai trò khác không có nhãn', () => {
-    expect(replyLabel(item({ trangThaiTraLoi: 'ChoTraLoi' }))).toBe(
-      'Chờ trả lời',
-    );
-    expect(
-      replyLabel(item({ trangThaiTraLoi: 'DaTraLoi', traLoiBoi: 'Phạm Dung' })),
-    ).toBe('Đã trả lời · Phạm Dung');
-    expect(replyLabel(item())).toBeNull();
   });
 
   it('WCH-09 CFM-04 đếm theo điểm mã sau khi cắt hai đầu (emoji là một)', () => {

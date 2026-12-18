@@ -115,7 +115,7 @@ const ROLE_ROUTES: Record<VaiTro, RouteObject> = {
           ...RECEPTION_SCHEDULE_ROUTES,
           // notification F1: Thông báo
           ...NOTIFICATION_ROUTES,
-          // chat F1: Tin nhắn; chat F5: hộp thư chung của chi nhánh (tìm theo họ tên, SĐT, email; nhãn trả lời)
+          // chat F1: Tin nhắn; chat F5: hộp thư chung của chi nhánh (tìm theo họ tên, SĐT, email)
           ...CHAT_ROUTES,
         ],
       },
@@ -159,7 +159,7 @@ const ROLE_ROUTES: Record<VaiTro, RouteObject> = {
 
 export function createRoleRoutes(): RouteObject[] {
   return (Object.keys(ROLE_ROUTES) as VaiTro[]).map((vaiTro) => ({
-    element: <RequireAuth roles={[vaiTro]} />,
+    element: <RequireAuth roles={[vaiTro]} fullPageError />,
     children: [ROLE_ROUTES[vaiTro]],
   }));
 }

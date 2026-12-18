@@ -193,6 +193,7 @@ export function NotificationCenterPage() {
   const detail = selected && (
     <NotificationDetail
       item={{ ...selected, daDoc: isRead(selected) }}
+      vaiTro={user.vaiTro}
       linkPath={notificationLinkPath(
         selected.lienKet,
         user.vaiTro,
@@ -351,7 +352,8 @@ export function NotificationCenterPage() {
         </p>
       )}
 
-      <div className="min-w-0 overflow-hidden rounded-[15px] border border-gray-100 bg-white shadow-sm">
+      {/* `overflow-clip` (không phải `hidden`): vẫn cắt theo góc bo nhưng không thành vùng cuộn, để panel chi tiết bám được theo cửa sổ */}
+      <div className="min-w-0 overflow-clip rounded-[15px] border border-gray-100 bg-white shadow-sm">
         {detailAsScreen ? (
           detail
         ) : (
@@ -406,7 +408,16 @@ export function NotificationCenterPage() {
                 <div className="min-w-0 border-r border-gray-100">
                   {listColumn}
                 </div>
-                {detail ?? (
+                {selected ? (
+                  // Bám theo khi cuộn danh sách (17/12/2026). `self-start`: ô lưới không bị kéo cao bằng hàng thì mới dính được. Panel cao hơn màn hình thì tự cuộn
+                  // để vẫn đọc hết; `key`: chọn thông báo khác là về đầu panel.
+                  <div
+                    key={selected.id}
+                    className="sticky top-4 max-h-[calc(100vh-2rem)] min-w-0 self-start overflow-y-auto"
+                  >
+                    {detail}
+                  </div>
+                ) : (
                   // Chưa chọn (Figma 412:261): biểu tượng chuông và câu gợi ý ở giữa
                   <div className="flex flex-col items-center justify-center gap-[15px] p-[30px] text-center">
                     <span

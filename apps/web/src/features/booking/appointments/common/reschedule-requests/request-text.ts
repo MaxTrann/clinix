@@ -59,6 +59,8 @@ export const REQUEST_TEXT = {
     doctor: 'Bác sĩ',
     branch: 'Chi nhánh',
     time: 'Giờ hẹn hiện tại',
+    // Yêu cầu đã xử lý hoặc lịch đã đổi: giờ trong yêu cầu không còn là giờ hiện tại (17/12/2026)
+    timeAtRequest: 'Giờ hẹn lúc gửi yêu cầu',
     appointmentStatus: 'Trạng thái lịch hẹn',
     sent: 'Ngày gửi yêu cầu',
     selfChanges: 'Số lần đã tự đổi',
@@ -72,6 +74,8 @@ export const REQUEST_TEXT = {
   relativePerson: 'Người thân',
   noLimitConfigured: 'chưa cấu hình số lần tối đa',
   waitingDecision: 'Yêu cầu đang chờ xử lý.',
+  // Lịch gốc `DaDoiLich`: chỉ thẻ "Lịch hẹn gốc" gọi tên này (nhãn trạng thái lịch dùng chung giữ nguyên)
+  rescheduledAppointment: 'Đã đổi lịch',
 } as const;
 
 // Dòng đếm ở góc tab: LUÔN là `total` của API, không đếm lại `items`

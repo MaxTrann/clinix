@@ -3,6 +3,7 @@ import type { EntityManager } from 'typeorm';
 import { AuditService } from '../../audit/audit.service.js';
 import { AppException } from '../../common/errors/app.exception.js';
 import type { Paged } from '../../common/paging/paged.js';
+import { endSentence } from '../../common/text/end-sentence.js';
 import { nowVN, toSecond } from '../../common/time/time.js';
 import { parseVnDateTime } from '../../appointments/slots/slot-lock.js';
 import {
@@ -12,7 +13,11 @@ import {
 } from '../../notification/branch-change-email.query.js';
 import { BRANCH_CHANGE_EVENTS } from '../../notification/branch-change-events.js';
 import { BranchChangeNotifier } from '../../notification/branch-change-notifier.js';
-import { joinWithinLimit } from '../../notification/branch-change-text.js';
+import { toSingleLine } from '../../mail/mail-safety.js';
+import {
+  joinWithinLimit,
+  THONG_BAO_MAX_LENGTH,
+} from '../../notification/branch-change-text.js';
 import type { AdminScope } from '../../rbac/admin-scope.js';
 import { BranchAccessPolicy } from '../../rbac/branch-access.policy.js';
 import { capped, type Capped } from '../branches/branch.service.js';
@@ -253,7 +258,7 @@ export class BranchChangeRequestService {
         taiKhoanId: request.nguoiDeXuatId,
         event: { type: BRANCH_CHANGE_EVENTS.RESULT },
         // [đề xuất] (Trung chốt 22/11/2026), đối chiếu Figma 689:2 ở F6b/X1. Thư in tên chi nhánh ở bảng, chi tiết là câu này.
-        noiDung: `Yêu cầu thay đổi lịch hoạt động của chi nhánh ${request.tenChiNhanh} gửi lúc ${humanTime(request.thoiDiemTao)} đã bị từ chối. Lý do: ${lyDo}.`,
+        noiDung: `Yêu cầu thay đổi lịch hoạt động của chi nhánh ${request.tenChiNhanh} gửi lúc ${humanTime(request.thoiDiemTao)} đã bị từ chối. Lý do: ${endSentence(toSingleLine(lyDo, THONG_BAO_MAX_LENGTH))}`,
         now,
       });
       await this.audit.record(manager, {

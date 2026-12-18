@@ -19,6 +19,16 @@ import type { RequestDetail } from './request-types';
 const dateTime = (iso: string) =>
   `${formatVietnamWeekdayDate(iso)}, ${formatVietnamTime(iso)}`;
 
+// Cùng dáng với `StatusChip`; riêng `DaDoiLich` không thuộc các trạng thái chip đó biết
+function RescheduledChip() {
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-100 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-gray-700">
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
+      {REQUEST_TEXT.rescheduledAppointment}
+    </span>
+  );
+}
+
 // Thẻ đầu: mã lịch, trạng thái yêu cầu và người khám
 export function RequestSummary({ detail }: { detail: RequestDetail }) {
   return (
@@ -46,15 +56,24 @@ export function RequestSummary({ detail }: { detail: RequestDetail }) {
 
 export function OriginalAppointmentCard({ detail }: { detail: RequestDetail }) {
   const { rows } = REQUEST_TEXT;
+  const rescheduled = detail.trangThaiLichGoc === 'DaDoiLich';
+  const timeLabel =
+    detail.trangThai !== 'ChoDuyet' || rescheduled
+      ? rows.timeAtRequest
+      : rows.time;
   return (
     <DetailCard icon={Calendar} title={REQUEST_TEXT.sections.appointment}>
       <DetailFacts>
         <DetailFact label={rows.person}>{detail.nguoiKham.hoTen}</DetailFact>
         <DetailFact label={rows.doctor}>{detail.bacSi.hoTen}</DetailFact>
         <DetailFact label={rows.branch}>{detail.chiNhanh.ten}</DetailFact>
-        <DetailFact label={rows.time}>{dateTime(detail.thoiGianCu)}</DetailFact>
+        <DetailFact label={timeLabel}>{dateTime(detail.thoiGianCu)}</DetailFact>
         <DetailFact label={rows.appointmentStatus}>
-          <StatusChip status={detail.trangThaiLichGoc} />
+          {rescheduled ? (
+            <RescheduledChip />
+          ) : (
+            <StatusChip status={detail.trangThaiLichGoc} />
+          )}
         </DetailFact>
       </DetailFacts>
     </DetailCard>
@@ -87,9 +106,12 @@ export function DesiredSlotCard({ detail }: { detail: RequestDetail }) {
         <p className="text-sm font-semibold text-gray-900">
           {dateTime(detail.thoiGianMongMuon)}
         </p>
-        <p className="pt-1 text-sm text-gray-600">
-          {slotStateMessage(detail.khungGioMongMuon.trangThai)}
-        </p>
+        {/* Trạng thái khung giờ chỉ có nghĩa khi còn phải quyết định */}
+        {detail.trangThai === 'ChoDuyet' && (
+          <p className="pt-1 text-sm text-gray-600">
+            {slotStateMessage(detail.khungGioMongMuon.trangThai)}
+          </p>
+        )}
       </div>
     </DetailCard>
   );

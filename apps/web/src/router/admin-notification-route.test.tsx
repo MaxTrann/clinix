@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
-import { createMemoryRouter } from 'react-router';
+import { createMemoryRouter, matchRoutes } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import {
   resetAuthForTest,
@@ -7,6 +7,7 @@ import {
 } from '../features/auth/auth-session';
 import { setAuthState } from '../features/auth/auth-store';
 import { AdminHeader } from '../features/admin/components/admin-header';
+import { ADMIN_BRANCH_CHANGES_PATH } from '../shared/routes/clinic-info-paths';
 import { ADMIN_NOTIFICATIONS_PATH } from '../shared/routes/notification-paths';
 import { createFakeAuthApi } from '../test/fake-auth-api';
 import { createAppRoutes } from './routes';
@@ -159,4 +160,10 @@ describe('khung Quản trị viên: chuông và mục "Thông báo" (WTB-15)', (
     expect(screen.queryByRole('link')).toBeNull();
     expect(document.querySelector('[aria-live]')).toBeNull();
   });
+});
+
+// Sửa UI trước demo, mục 2: đích của nút "Xem chi nhánh" là route đã đăng ký trong khu Quản trị viên, không phải trang 404 (`*`)
+it('WTB-11 đích "Xem chi nhánh" là trang Thông tin phòng khám có thật', () => {
+  const matches = matchRoutes(createAppRoutes(), ADMIN_BRANCH_CHANGES_PATH);
+  expect(matches?.at(-1)?.route.path).toBe('thong-tin-phong-kham');
 });

@@ -352,6 +352,18 @@ describe('B21 rút và hủy yêu cầu thay đổi chi nhánh — MySQL thật'
   });
 
   describe('hủy (Q47)', () => {
+    it('CN-93 lý do đã kết thúc bằng dấu câu ⇒ thông báo cho người đề xuất không thêm dấu chấm', async () => {
+      const w = await world();
+      const id = await w.approved();
+      await stops.cancel(system, w.sysId, id, 'Bác sĩ đã đổi ý!');
+      const toProposer = (await notifications()).find(
+        (n) =>
+          n.taiKhoanId === w.proposer.account.taiKhoanId &&
+          n.loai.startsWith('HuyThayDoiChiNhanh'),
+      );
+      expect(toProposer?.noiDung).toMatch(/Lý do: Bác sĩ đã đổi ý!$/);
+    });
+
     it('CN-93, CN-105, CN-106, CN-99, CN-97 hủy DaDuyet: DaHuy + người, thời điểm, lý do; thư báo thay đổi còn chờ ⇒ BoQua, DaGui giữ nguyên; bệnh nhân đã được báo nhận "đã hủy" (không lý do); người đề xuất nhận câu có lý do; audit', async () => {
       const w = await world();
       const id = await w.approved();
