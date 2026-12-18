@@ -171,7 +171,7 @@ Cột "Nguyên văn" chép từ 2.4 (Phụ lục A). "Hiện trạng" là kết 
 | L11 | Phạm vi 27/11, nhóm F-5: "Trang Tổng quan cho từng vai trò (chỉ đọc)", **Cam kết**; mục 9: ba trang đứng đầu danh sách cắt | PLAN bản nháp 1: Lễ tân "cắt được, ngoài cam kết" (Q14), Bác sĩ và Bệnh nhân "không làm". Bản nháp 2: cả ba **Cam kết, đứng đầu danh sách cắt**, 5 task 11,5 giờ | LỆCH (với PLAN cũ; KHỚP với Phạm vi) | Phạm vi 27/11; Q15 đến Q21 | Q14 thay (4.2); mục 6, 10 |
 | L12 | 2.4 (hai file Word) **không có use case "Tổng quan"** cho Lễ tân, Bác sĩ, Bệnh nhân (tìm "Tổng quan" ở mọi đoạn và ô bảng: 0 kết quả; 76 use case, số 2.4.1 đến 2.4.78) | thêm ba use case chỉ đọc | THIẾU Ở TÀI LIỆU | Phạm vi 27/11 | `[ĐỒNG BỘ TL]` **trước 01/12/2026** (Đại): nháp ở Phụ lục C |
 | L13 | patient Q21e: "chuyển hướng tới Hồ sơ người khám (BN) và Tra cứu bệnh nhân (LT) **cho tới khi có Tổng quan**"; doctor Q35: "chưa có Tổng quan ⇒ chuyển tới Lịch làm việc" | bỏ ba chuyển hướng, Tổng quan là trang mở đầu (Q18) | KHỚP với ý của hai Q (chúng ghi rõ "tạm") | patient Q21e, doctor Q35, Q18 | sửa test cùng PR (`[ĐỤNG auth]` `[ĐỤNG patient]`); **báo Đại** để sửa Q21e ở PLAN patient (PR này không sửa) |
-| L14 | Figma Make của ba vai trò: lịch sử khám 6 tháng và theo chuyên khoa (Bệnh nhân), hồ sơ người thân và lượt hoàn thành (Bệnh nhân), "Việc cần chú ý" và lịch 7 ngày tới (Bác sĩ), danh sách lịch hôm nay có nút tiếp đón (Lễ tân) | không làm; chỉ thẻ số, danh sách ngắn, liên kết | LỆCH (Figma là phác thảo) | Q15 đến Q17, 6.5 | không đồng bộ Figma |
+| L14 | Figma Make của ba vai trò: lịch sử khám 6 tháng và theo chuyên khoa (Bệnh nhân), hồ sơ người thân và lượt hoàn thành (Bệnh nhân), "Việc cần chú ý" và lịch 7 ngày tới (Bác sĩ), danh sách lịch hôm nay có nút tiếp đón (Lễ tân) | không làm; chỉ thẻ số, danh sách ngắn, liên kết | LỆCH (Figma là phác thảo) | Q15 đến Q17, 6.5 | không đồng bộ Figma *(lịch 7 ngày tới của Bác sĩ: 18/12/2026 làm thành khối, xem 5.17)* |
 | L15 | Phạm vi 27/11 mục 8: F-5 xong "kế hoạch nội bộ 21/12/2026" | cả scope do Trung làm (Q22): phần Quản trị viên chủ yếu ở Iteration 9, phần ba vai trò ở Iteration 10; hạn 21/12 | KHỚP | Q11, Q21 | — |
 
 ### 3.4 Chỗ mơ hồ còn lại (đã chọn mặc định `[đề xuất]`; Đại đổi được lúc review, không chặn task)
@@ -620,13 +620,19 @@ Phác hoạ để review; hiệu năng ở 5.20 (không chỉ mục mới khi ch
 > **Cập nhật 16/12/2026 (Đại chốt sau khi xem phác thảo trước và sau; Trung đồng ý theo lời Đại; PR 2/3). Phần nào khác đoạn dưới hay 5.15, 5.20 thì theo phần này. Chỉ sửa web, không đổi API hay DB.**
 > - **Bốn thẻ số:** "Lịch hôm nay", "Đã tiếp đón", "Đã hoàn thành hôm nay", "Đã khám, chưa ghi hồ sơ" (lịch `HoanThanh` có `coHoSoKham = false`). Ba số đầu lấy `demTheoTrangThai` của máy chủ, không đếm độ dài mảng.
 > - **Khối "Đã tiếp đón"** (viền nổi): giờ, tên, chuyên khoa, nhãn "Đã ghi hồ sơ" hay "Chưa có hồ sơ", nút **"Mở ca khám"** tới chi tiết lịch. Ghi "Đã tiếp đón", **không** ghi "Chờ khám" (bệnh nhân có thể đang được khám).
-> - **Khối "Còn lại trong ngày (chưa đến tiếp đón)":** lịch `DaXacNhan` hôm nay với "Xem chi tiết" và "Xem tất cả". Dưới đó một dòng "N lịch trong 7 ngày tới. Xem lịch hẹn" (lỗi thì hiện lỗi và "Thử lại").
+> - **Khối "Còn lại trong ngày (chưa đến tiếp đón)":** lịch `DaXacNhan` hôm nay với "Xem chi tiết" và "Xem tất cả". Dưới đó một dòng "N lịch trong 7 ngày tới. Xem lịch hẹn" (lỗi thì hiện lỗi và "Thử lại"). *(Bị thay thế 18/12/2026: dòng này thành khối "Lịch 7 ngày tới", xem "Cập nhật 18/12/2026" ngay dưới.)*
 > - **Cột phải** giữ "Ca làm việc hôm nay" và "Việc cần chú ý"; mục đầu đổi thành "N ca đã khám chưa ghi hồ sơ".
 > - **Bỏ** thẻ "Lịch sắp tới 7 ngày", "Hoàn thành tuần này", "Tin nhắn chưa đọc"; bỏ khối "Lịch sắp tới" và "Yêu cầu nghỉ gần nhất" cùng hàm gọi API của chúng. Số hội thoại chưa đọc vẫn hiện ở "Việc cần chú ý".
 > - **Lỗi:** **mọi** nguồn đều hỏng vì hệ thống hay mất kết nối thì một màn lỗi lớn trong vùng nội dung (`shared/ui/page-load-error.tsx`; một "Thử lại" gọi lại tất cả); còn một nguồn chạy được hay lỗi nghiệp vụ (theo `maLoi`) thì giữ hộp nhỏ tại chỗ.
 > - **Figma:** phần này **khác** frame `454:2` (và mã Make `DoctorDashboard`) đã bám ngày 01/12/2026. Bản chuẩn là phác thảo đã duyệt 16/12/2026; chưa sửa Figma.
 > - **Số lời gọi mỗi lần tải:** 5 (lịch hôm nay, đếm 7 ngày tới, ca làm việc, nghỉ phép chờ, hội thoại chưa đọc), thay dòng "Bác sĩ 3" ở 5.15.
 > - Use case nháp ở Phụ lục C và Word 2.4 **chưa** theo thay đổi này.
+
+> **Cập nhật 18/12/2026 (góp ý của Trung khi kiểm tay; Đại duyệt bố cục qua ảnh 18/12/2026; chỉ sửa web, không đổi API hay DB). Phần nào khác bản 16/12/2026 ở trên thì theo phần này.**
+> - **Dòng "N lịch trong 7 ngày tới" thành khối "Lịch 7 ngày tới"** (`RemoteBlock variant="card"`, cùng kiểu hai khối "Đã tiếp đón" và "Còn lại trong ngày", đặt ngay dưới "Còn lại trong ngày" ở cột trái). Vẫn là `GET /doctor/appointments` với cùng khoảng ngày (từ ngày mai đến hôm nay cộng 7; ngày thứ 7 tính, ngày thứ 8 không) và `trangThai=DaXacNhan`; đổi `pageSize` từ 1 thành 5 và thêm `sapXep=CuNhat` (sớm trước, như "Còn lại trong ngày"). Hàm `countUpcomingAppointments` (chỉ đọc `total`) thay bằng `getDoctorUpcoming` trả `{ total, items }`, dùng lại bộ đọc dòng của `getDoctorToday`.
+> - **Mỗi dòng:** ngày/tháng và giờ (giờ Việt Nam), họ tên người khám, chuyên khoa, "Xem chi tiết"; không chip trạng thái (cả khối chỉ có lịch đã xác nhận). Góc phải khối: "Xem tất cả (N)" tới Lịch hẹn, N là `total` của máy chủ (không đếm lại `items`), chỉ hiện khi N lớn hơn 0. Rỗng: "Bạn chưa có lịch hẹn nào trong 7 ngày tới."
+> - **Lỗi:** nguồn này hỏng thì chỉ khối này báo lỗi kèm "Thử lại" (như hai khối kia); cách xếp loại màn lỗi lớn (mọi nguồn đều hỏng) giữ nguyên. Số lời gọi mỗi lần tải vẫn là 5.
+> - Mã test: DBS-13 (đổi theo khối), DBS-05, DBS-06 (đổi chữ của nguồn 7 ngày tới); xem 7.11.
 
 Mỗi khối một nguồn, `useRemote` riêng (T15); `H` tính bằng `todayVn()` của `shared/schedule/week.ts` (T16); dòng ngày bằng `formatWeekdayDate`. Một `<h1>` "Tổng quan" và dòng "Hôm nay, {thứ}, {dd/MM/yyyy}".
 
@@ -641,12 +647,19 @@ Ba nguồn độc lập: một nguồn lỗi thì chỉ khối của nó hiện 
 
 > **Cập nhật 16/12/2026 (Đại chốt; Trung đồng ý theo lời Đại; PR 2/3). Phần nào khác đoạn dưới hay 5.15, 5.20 thì theo phần này. Chỉ sửa web, không đổi API hay DB.**
 > - **Sửa lỗi nhắc cọc:** trước đây chỉ nhìn ba lịch sắp tới đầu tiên nên lịch chờ thanh toán đứng thứ tư trở đi không được nhắc. Nay gọi riêng `GET /patient/appointments?nhom=SapToi&trangThai=ChoThanhToan&pageSize=100` (API đã nhận sẵn hai bộ lọc) rồi web chọn lịch có **hạn sớm nhất**. Lời gọi này lỗi thì trang nói "Chưa kiểm tra được lịch đang chờ thanh toán." kèm "Thử lại", không im lặng.
-> - **Bỏ bốn thẻ số.** "Lịch khám gần nhất" là một thẻ lớn (có "Thanh toán ngay" khi đang chờ cọc); các lịch còn lại trong ba lịch đầu là dòng gọn "Lịch khác"; "Xem tất cả (N)" hiện khi có lịch.
+> - **Bỏ bốn thẻ số.** "Lịch khám gần nhất" là một thẻ lớn (có "Thanh toán ngay" khi đang chờ cọc); các lịch còn lại trong ba lịch đầu là dòng gọn "Lịch khác"; "Xem tất cả (N)" hiện khi có lịch. *(Phần "dòng gọn" bị thay thế 18/12/2026: "Lịch khác" là dòng thu gọn bấm mở ra, xem "Cập nhật 18/12/2026" ngay dưới.)*
 > - **"Lối tắt":** "Ví CLINIX" (số dư khả dụng; dòng "Đang giữ …" khi khác 0), "Hồ sơ người khám" (N người thân), "Lịch sử khám" (N lượt). Màn hẹp: một cột, lối tắt nằm dưới.
 > - **Lỗi:** như 5.17; màn lỗi lớn có thêm "Về trang chủ".
 > - **Figma:** phần này **khác** frame `408:2` (và mã Make `PatientOverview`) đã bám ngày 01/12/2026. Chưa sửa Figma.
 > - **Số lời gọi mỗi lần tải:** 5 (lịch sắp tới, lịch chờ thanh toán, ví, lịch sử, người thân), thay dòng "Bệnh nhân 2" ở 5.15.
 > - Use case nháp ở Phụ lục C và Word 2.4 **chưa** theo thay đổi này.
+
+> **Cập nhật 18/12/2026 (góp ý của Trung khi kiểm tay; Đại đồng ý đảo quyết định 16/12/2026 "Lịch khác dạng dòng" và duyệt bố cục qua ảnh 18/12/2026; chỉ sửa web, không đổi API hay DB). Phần nào khác bản 16/12/2026 ở trên thì theo phần này.**
+> - **"Lịch khám gần nhất" giữ nguyên, luôn mở.** Mỗi lịch ở "Lịch khác" là **một dòng thu gọn bấm mở ra**: giờ ngày, "bác sĩ · người khám", chip trạng thái và mũi tên (xoay khi mở). Cả dòng là **một nút** (`aria-expanded`, `aria-controls`, cao tối thiểu `min-h-11`, tức 41,25 px ở gốc `html` 15 px, nếp của repo); bấm thì mở phần thân **giống thẻ gần nhất** (ngày, giờ, bác sĩ · chuyên khoa, người khám · quan hệ, giá khám và cọc, hạn thanh toán, mã lịch, "Thanh toán ngay" khi chờ cọc, "Chi tiết").
+> - **Lý do đảo:** tag trạng thái của dòng "Lịch khác" (chữ thường) chưa đồng bộ với chip của thẻ "Lịch khám gần nhất" (góp ý của Trung). Chip trạng thái và thân thẻ tách thành `patient/status-chip.tsx` và `patient/appointment-body.tsx`, dùng chung cho thẻ và dòng; màu chip của Bệnh nhân (xanh dương "Đã xác nhận", cam "Chờ thanh toán", tím "Đã tiếp đón", mã lạ xám) vẫn tách khỏi `StatusBadge` dùng chung như trước.
+> - Mặc định mọi dòng thu gọn; mở được **nhiều dòng cùng lúc**; trạng thái mở nằm ở state của trang, **không ghi lên URL** (tải lại là thu gọn). Bàn phím: Enter và Space (nút thật). Khung vàng nhắc cọc, "Xem tất cả (N)", trạng thái rỗng: không đổi. Màn hẹp: dòng thu gọn xuống hai dòng, phần mở ra một cột.
+> - **"Chi tiết" mang state "quay lại"** (`backFrom: TongQuan`) để trang chi tiết bấm "Quay lại" về Tổng quan (booking TRACKING mục 18).
+> - Mã test: DBN-16 đến DBN-19 (mới), DBN-01, DBN-08 (đổi theo); xem 7.12.
 
 Hai nguồn, `useRemote` riêng. Một `<h1>` "Tổng quan", dòng "Hôm nay, {thứ}, {dd/MM/yyyy}", nút chính **"Đặt lịch khám"** (liên kết tới `BOOKING_PATH`).
 
@@ -1057,6 +1070,8 @@ DKT-01 Toàn hệ thống: đối chiếu ba số (lịch khám hôm nay, nghỉ
 
 > **16/12/2026 (5.17):** DBS-01 đến DBS-04, DBS-06, DBS-09 đổi theo bố cục mới; DBS-02 nay là khối "Đã tiếp đón" (không còn quy tắc "ca kế tiếp"); thêm DBS-12 đến DBS-15 và MLB-01 đến MLB-03 ở cuối bảng. DBS-10, DBS-11 (`[đề xuất]` ngày 01/12, cho hai khối đã bỏ) đã xoá cùng khối, không dùng lại mã.
 
+> **18/12/2026 (5.17):** DBS-13 (bản 16/12/2026 ghi "dòng 7 ngày tới") bị thay thế bởi DBS-13 bản 18/12/2026 ở cuối bảng; DBS-05 (lỗi của nguồn 7 ngày tới thành lỗi của khối) và DBS-06 (câu rỗng "Bạn chưa có lịch hẹn nào trong 7 ngày tới.", không còn "Xem tất cả (0)") đổi chữ theo.
+
 | Mã | Loại | Kịch bản | Kết quả mong đợi |
 |---|---|---|---|
 | DBS-01 | U, W | Lịch hôm nay: `demTheoTrangThai` đủ sáu khoá, có số ở `ChoThanhToan` và `DaHuy` | tổng = Đã xác nhận + Đã tiếp đón + Hoàn thành + Vắng mặt; hai trạng thái kia **không** vào; bốn số nhỏ đúng; lời gọi có `tuNgay` = `denNgay` = hôm nay Việt Nam, `trangThai=DaTiepDon,DaXacNhan`, `sapXep=CuNhat`, `pageSize=100` |
@@ -1069,9 +1084,10 @@ DKT-01 Toàn hệ thống: đối chiếu ba số (lịch khám hôm nay, nghỉ
 | DBS-08 | W | quét các lời gọi và kho trình duyệt; đăng xuất rồi vai khác đăng nhập | chỉ ba route của Bác sĩ; **không** `bacSiId`, `benhNhanId`, `chiNhanhId`; không `localStorage`, `sessionStorage`, `console`; không còn số cũ |
 | DBS-09 | W | 375 px; bàn phím | không tràn ngang; mọi liên kết tới được bằng Tab, vùng bấm tối thiểu 44 px; thẻ là danh sách có tiêu đề; mỗi khối có tên truy cập |
 | DBS-12 | W | "Còn lại trong ngày" `[đề xuất]` | chỉ lịch đã xác nhận; có "Xem chi tiết" và "Xem tất cả" |
-| DBS-13 | W | dòng 7 ngày tới `[đề xuất]` | "N lịch trong 7 ngày tới. Xem lịch hẹn"; `tuNgay` là ngày mai, `denNgay` là hôm nay cộng 7, `trangThai=DaXacNhan` |
+| DBS-13 | W | dòng 7 ngày tới `[đề xuất]` | "N lịch trong 7 ngày tới. Xem lịch hẹn"; `tuNgay` là ngày mai, `denNgay` là hôm nay cộng 7, `trangThai=DaXacNhan` *(bị thay thế 18/12/2026 bởi DBS-13 bản 18/12/2026)* |
 | DBS-14 | W | có lịch trong ngày nhưng không còn ai chờ tiếp đón `[đề xuất]` | "Không còn lịch nào chờ tiếp đón." |
 | DBS-15 | W | các thẻ, khối đã bỏ `[đề xuất]` | không hiện và không gọi nguồn của chúng |
+| DBS-13 (bản 18/12/2026) | W | khối "Lịch 7 ngày tới" `[đề xuất]`; máy chủ trả 14 lịch nhưng chỉ 5 dòng | nằm SAU "Còn lại trong ngày"; lời gọi `tuNgay` là ngày mai, `denNgay` là hôm nay cộng 7, `trangThai=DaXacNhan`, `sapXep=CuNhat`, `pageSize=5`; mỗi dòng có ngày/tháng và giờ, người khám, chuyên khoa, "Xem chi tiết"; không chip; "Xem tất cả (14)" lấy `total` của máy chủ (không đếm `items`); không lộ SĐT, ngày sinh, lý do khám |
 | MLB-01 | W | mọi nguồn lỗi hệ thống hay mất mạng `[đề xuất]` | một màn lỗi trong vùng nội dung, còn lời chào và menu; "Thử lại" gọi lại mọi nguồn |
 | MLB-02 | W | còn một nguồn chạy được `[đề xuất]` | không có màn lỗi lớn |
 | MLB-03 | W | mọi nguồn lỗi nghiệp vụ (403) `[đề xuất]` | giữ các hộp nhỏ, không màn lỗi lớn |
@@ -1081,6 +1097,8 @@ DKT-01 Toàn hệ thống: đối chiếu ba số (lịch khám hôm nay, nghỉ
 ### 7.12 Web Bệnh nhân (DBN) — F5 (mức GỌN; dữ liệu giả theo hình dạng thật, tự viết trong `dashboard`)
 
 > **16/12/2026 (5.18):** DBN-01, DBN-02, DBN-04 đến DBN-09 đổi theo bố cục mới (không còn thẻ số); thêm DBN-13 đến DBN-15, MLB-04, MLB-05 ở cuối bảng.
+
+> **18/12/2026 (5.18):** DBN-01, DBN-08 đổi theo "Lịch khác" thu gọn bấm mở (đảo "dòng gọn" của 16/12/2026; ca cũ phải mở dòng trước khi đọc liên kết "Chi tiết"); thêm DBN-16 đến DBN-19 sau DBN-15.
 
 | Mã | Loại | Kịch bản | Kết quả mong đợi |
 |---|---|---|---|
@@ -1095,6 +1113,10 @@ DKT-01 Toàn hệ thống: đối chiếu ba số (lịch khám hôm nay, nghỉ
 | DBN-13 | W | lịch chờ thanh toán đứng thứ tư `[đề xuất]` | vẫn được nhắc cọc |
 | DBN-14 | W | nhiều lịch chờ cọc `[đề xuất]` | nhắc lịch có hạn sớm nhất; bỏ mục không có hạn |
 | DBN-15 | W | bốn thẻ số đã bỏ `[đề xuất]` | không còn hiện |
+| DBN-16 | W | "Lịch khác" khi mới tải `[đề xuất]` | mỗi lịch là MỘT nút thật (`aria-expanded` false, `aria-controls`, cao tối thiểu `min-h-11`); chưa dựng phần mở (chưa có giá, mã lịch, liên kết); "Lịch khám gần nhất" luôn mở |
+| DBN-17 | W | bấm một dòng, bấm tiếp dòng thứ hai, bấm lại dòng đầu `[đề xuất]` | mở thân giống thẻ lớn (ngày, giờ, bác sĩ · chuyên khoa, người khám · quan hệ, giá · cọc, hạn, mã, "Thanh toán ngay", "Chi tiết lịch <mã>"); `aria-controls` trỏ đúng thân; mở được NHIỀU dòng cùng lúc; bấm lại thì đóng; URL không đổi |
+| DBN-18 | W | chip của dòng thu gọn theo từng trạng thái (`Đã xác nhận`, `Chờ thanh toán`, `Đã tiếp đón`, mã lạ) `[đề xuất]` | đúng màu chip của thẻ lớn (xanh dương, cam, tím; mã lạ xám) |
+| DBN-19 | W | bấm "Chi tiết" ở thẻ lớn và ở dòng đã mở `[đề xuất]` | liên kết mang state `{ backFrom: TongQuan, backSearch: "" }` để trang chi tiết "Quay lại" về Tổng quan |
 | MLB-04 | W | mọi nguồn lỗi hệ thống hay mất mạng `[đề xuất]` | một màn lỗi, có "Về trang chủ"; "Thử lại" gọi lại cả năm nguồn |
 | MLB-05 | W | còn một nguồn chạy được `[đề xuất]` | không có màn lỗi lớn |
 

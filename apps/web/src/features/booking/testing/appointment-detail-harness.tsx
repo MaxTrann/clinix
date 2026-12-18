@@ -34,6 +34,8 @@ export const CANCEL_API_PATH = `${DETAIL_API_PATH}/cancel`;
 export interface DetailHarnessOptions {
   // Đường dẫn lúc dựng (mặc định: chi tiết của `DETAIL_CODE`)
   path?: string;
+  // `location.state` lúc vào trang (nơi bấm vào gửi `backFrom` hay `listSearch` cho "Quay lại")
+  state?: unknown;
   // Phần tử thêm vào trong router (ví dụ liên kết để đổi mã lịch hẹn trên URL ở LCT-10)
   extra?: ReactNode;
   // Chạy sau khi API giả đã có và trước khi render: đặt dữ liệu, giữ hay làm lỗi yêu cầu đầu tiên
@@ -49,7 +51,10 @@ export function renderDetailPage(options: DetailHarnessOptions = {}) {
   const view = render(
     <MemoryRouter
       initialEntries={[
-        options.path ?? patientAppointmentDetailPath(DETAIL_CODE),
+        {
+          pathname: options.path ?? patientAppointmentDetailPath(DETAIL_CODE),
+          state: options.state,
+        },
       ]}
     >
       <Routes>

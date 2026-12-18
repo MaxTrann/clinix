@@ -699,7 +699,7 @@ Mức W (`css: false`): khoá LỚP CSS và nội dung, không đo bố cục; s
 
 | ID | Kịch bản | Mong đợi | Phủ | Loại |
 |---|---|---|---|---|
-| UIS-01 | Khung nội dung: hằng khung, không file mã nào còn lớp viết theo gốc 16 px, mỗi trang dùng đúng hằng | 1200 px đệm 30 px; Đặt lịch bước 1–3 840 px đệm 15 px, đệm dọc 37,5 px | Figma `257:8`, `444:66` | C |
+| UIS-01 | Khung nội dung: hằng khung, không file mã nào còn lớp viết theo gốc 16 px, mỗi trang dùng đúng hằng | 1200 px đệm 30 px; Đặt lịch bước 1–3 840 px đệm 15 px, đệm dọc 37,5 px *(bị thay thế 18/12/2026: đệm trên 37,5 px, đệm dưới 60 px, xem 7.15)* | Figma `257:8`, `444:66` | C |
 | UIS-02 | Menu: khung, logo, mục một dòng (chưa đăng nhập và đã đăng nhập) | Cao 60 px; logo 30, biểu tượng và chữ 18,75; mục và ba nút hành động `whitespace-nowrap shrink-0`; hàng hành động `min-w-0 gap-3`; bộ chọn chi nhánh tối đa 150 px; dưới 1280 px dùng nút menu (M5) | `257:6` | C |
 | UIS-03 | Hero: hai vòng tròn đặc; chip gợi ý | Hai vòng trắng 8% (270 px, 180 px sát đáy); chip = hai nhóm đầu đang cung cấp rồi "Chuyên khoa"; lỗi, rỗng hay chỉ nhóm sắp triển khai ⇒ chỉ chip tĩnh; nhãn số liệu sát ngay dưới số (không khe) | `257:54`, `257:55`, `257:81`…`257:85` | C |
 | UIS-04 | Ô tìm hero | Ô nhập chữ 15 px (cao 52,5 px), nút `px-7`, không viền trái | `257:68` | C |
@@ -760,6 +760,18 @@ Góp ý G7 (17/11/2026; kế hoạch, câu hỏi và kết quả ở TRACKING m�
 | UIB-08 | Kiến trúc | `features/search` không import `features/booking`; `shared/ui/booking-stepper.tsx` và `wizard-steps.ts` không import `features/`; có đối chứng bắt mẫu xấu và không báo nhầm mẫu lành (BWZ-08 chỉ khoá chiều ngược lại) | T3 | C |
 | UIB-09 | Hình học thanh bước theo Figma (khoá tên lớp) | Năm mục đầu `flex-[147_0_0]`, mục cuối 75 px; ô vòng và nhãn 75 px; vòng `size-9`, đang chọn viền 1,6 px và vành là bóng `shadow-[0_0_0_4px_var(--color-cyan-100)]` (không dùng `ring-*`: FG-05 cấm); nhãn `text-[13px]` dòng 16,25, đang chọn đậm `text-cyan-800`; đường nối `bg-brand` khi đã qua, `bg-gray-200` khi chưa; không có đường nối ở mục cuối | Đại chọn B, Figma `444:67`, `446:67` | C |
 | BWZ-03, WZ-14 | Thanh bước (booking F3) | GIỮ NGUYÊN 5 ca, chỉ chuyển file sang `shared/ui/booking-stepper.test.tsx` | booking F3 | C |
+
+### 7.15 Trang thông tin: nút quay lại và nổi bật mục theo `#`; đệm và giữ chỗ khi tải ở đặt lịch bước 1 đến 3 (TTI, UIS) — góp ý của Trung 18/12/2026, Đại duyệt bố cục qua ảnh; mã `TTI-07`, `TTI-08`, `UIS-34` là `[đề xuất]`; chỉ web
+
+**Đảo một phần quyết định 07/12/2026** (TRACKING mục 15: trang thông tin cuộn tới `#mã`): nay trang luôn mở ở ĐẦU (trừ Quay lại bằng nút Back của trình duyệt, `POP`, để trình duyệt giữ vị trí); mục theo `#mã` được **tô nổi bật** thay vì cuộn tới. Trang có thêm nút quay lại ở đầu bài. Mức W/C (`css: false`); số đo thật ở TRACKING mục 20.
+
+| ID | Kịch bản | Mong đợi | Loại |
+|---|---|---|---|
+| TTI-05 (đổi) | tới `/dieu-khoan-su-dung#vi` (từ liên kết trong ứng dụng hay mở thẳng) | trang ở đầu (`scrollTo(0, 0)`), KHÔNG `scrollIntoView` tới mục "3. Ví CLINIX"; nút Back (không `#`) không tự cuộn | W |
+| TTI-07 | mở đường dẫn có `#mã`; `#` lạ, sai chữ hoa, trang khác, không `#`; đổi sang không `#` | đúng MỘT mục tô nổi bật (nền nhạt, vạch trái 4 px màu thương hiệu, `aria-current="location"`); các trường hợp còn lại không mục nào; bỏ `#` thì bỏ tô | W |
+| TTI-08 | nút quay lại ở đầu bài | đứng TRƯỚC tiêu đề; có lịch sử ⇒ "Quay lại" và lùi một trang; mở thẳng ⇒ "Về trang chủ" tới `/`; Ctrl hay Cmd + bấm không lùi; vùng bấm cao tối thiểu `min-h-11`; không thêm liên kết nào khác vào nội dung bài | W |
+| UIS-01 (đổi) | hằng `PUBLIC_STEP_CONTAINER` của Đặt lịch bước 1 đến 3 | `mx-auto max-w-4xl px-4 pt-10 pb-16`: 840 px, đệm trái phải 15 px, đệm trên 37,5 px, đệm dưới 60 px | C |
+| UIS-34 | bước 1, 2, 3 đang tải, tải xong, lỗi tải | vùng danh sách có `min-h-[70svh]` (hằng `STEP_LOADING_MIN_HEIGHT`) CHỈ khi đang tải, để chân trang không nổi giữa màn hình; tải xong hay lỗi thì bỏ; bước 3 chỉ giữ chỗ khi đang tải DANH SÁCH BÁC SĨ (không khi chỉ dịch vụ còn tải); mọi trang dùng hằng, không chép chuỗi lớp | W, C |
 
 ## 8. Gom cụm (nhóm đồng ý 03/11/2026; cụm 4 xếp sau cùng)
 

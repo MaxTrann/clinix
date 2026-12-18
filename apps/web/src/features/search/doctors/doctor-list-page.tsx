@@ -18,7 +18,7 @@ import {
 } from './doctor-results';
 import { useDoctorSearch } from './use-doctor-search';
 import { useUrlSlotDate } from './use-url-slot-date';
-import { PUBLIC_STEP_CONTAINER } from '../layout';
+import { PUBLIC_STEP_CONTAINER, STEP_LOADING_MIN_HEIGHT } from '../layout';
 import { rememberChosenService } from '../services/chosen-service';
 
 export const SERVICE_NOT_FOUND_MESSAGE = 'Không tìm thấy dịch vụ này.';
@@ -106,7 +106,14 @@ export function DoctorListPage() {
               onChange={slotDate.setDate}
             />
           </div>
-          <div className="mt-6">
+          {/* Đang tải danh sách bác sĩ: giữ vùng cao để chân trang không nổi lên giữa màn hình (phiếu 18/12/2026); pha tải dịch vụ chỉ là một dòng trên đầu trang nên không giữ chỗ */}
+          <div
+            className={
+              search.doctors.state.status === 'loading'
+                ? `mt-6 ${STEP_LOADING_MIN_HEIGHT}`
+                : 'mt-6'
+            }
+          >
             <DoctorResults
               state={search.doctors.state}
               retry={() => {

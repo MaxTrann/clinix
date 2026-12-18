@@ -14,16 +14,16 @@ import {
 } from '../../../shared/schedule/shift-labels';
 import { formatWeekdayDate, todayVn } from '../../../shared/schedule/week';
 import { pageFailureOf } from '../../../shared/ui/error-variant';
-import { ErrorState } from '../../../shared/ui/error-state';
 import { OfflineBanner } from '../../../shared/ui/offline-banner';
 import { PageLoadError } from '../../../shared/ui/page-load-error';
 import {
   countPendingLeaves,
   countUnreadConversations,
-  countUpcomingAppointments,
   type DoctorToday,
+  type DoctorUpcoming,
   getDoctorToday,
   getDoctorTodayShifts,
+  getDoctorUpcoming,
   TODAY_STATES,
   type TodayAppointment,
   type TodayShift,
@@ -36,12 +36,13 @@ import {
 import { OverviewHeading } from '../common/overview-heading';
 import { RemoteBlock } from '../common/remote-block';
 import { StatusBadge } from '../common/status-badge';
-import { formatCount, formatVnTime } from '../format';
+import { formatCount, formatVnTime, formatVnTimeDayMonth } from '../format';
 import { TEXT } from './overview-text';
 
 // Trang Tổng quan của BÁC SĨ tại `/bac-si-portal`, trang mở đầu của khung Bác sĩ (dashboard F4; PLAN 5.17, 5.20; Q16, Q18, MH11, MH13; T15 đến T20).
-// Làm lại theo việc cần làm (chốt 16/12/2026): bốn thẻ số của HÔM NAY, khối "Đã tiếp đón" (ca đang chờ bác sĩ), danh sách còn lại chưa đến tiếp đón, dòng
-// lịch 7 ngày tới; cột phải "Ca làm việc hôm nay" và "Việc cần chú ý". Bốn thẻ, hai danh sách và mục "chưa ghi hồ sơ" chung MỘT nguồn. Mỗi nguồn một
+// Làm lại theo việc cần làm (chốt 16/12/2026): bốn thẻ số của HÔM NAY, khối "Đã tiếp đón" (ca đang chờ bác sĩ), danh sách còn lại chưa đến tiếp đón, khối
+// "Lịch 7 ngày tới" (18/12/2026: từ một dòng chữ có số thành khối cùng kiểu hai khối trên, 5 lịch sớm nhất kèm "Xem tất cả (N)"; góp ý của Trung);
+// cột phải "Ca làm việc hôm nay" và "Việc cần chú ý". Bốn thẻ, hai danh sách và mục "chưa ghi hồ sơ" chung MỘT nguồn. Mỗi nguồn một
 // `useRemote`: một nguồn lỗi chỉ làm phần của nó hiện lỗi và "Thử lại"; MỌI nguồn lỗi hệ thống hay mất mạng thì một màn lỗi lớn. "Hôm nay" là
 // `todayVn()` (giờ Việt Nam; T16). Không tự làm mới, không `setInterval`.
 
@@ -82,7 +83,7 @@ export function DoctorOverviewPage() {
     [today],
   );
   const upcoming = useRemote(
-    (signal) => countUpcomingAppointments(today, signal),
+    (signal) => getDoctorUpcoming(today, signal),
     [today],
   );
   const unread = useRemote(
@@ -175,7 +176,26 @@ export function DoctorOverviewPage() {
               >
                 {(data) => <LaterList data={data} />}
               </RemoteBlock>
-              <UpcomingLine state={upcoming.state} onRetry={upcoming.retry} />
+              <RemoteBlock
+                id="doctor-overview-upcoming"
+                title={TEXT.upcoming}
+                variant="card"
+                action={
+                  upcoming.state.status === 'ready' &&
+                  upcoming.state.data.total > 0 ? (
+                    <Link
+                      to={DOCTOR_APPOINTMENTS_PATH}
+                      className={CARD_ACTION_CLASS}
+                    >
+                      {`Xem tất cả (${formatCount(upcoming.state.data.total)})`}
+                    </Link>
+                  ) : undefined
+                }
+                state={upcoming.state}
+                onRetry={upcoming.retry}
+              >
+                {(data) => <UpcomingList data={data} />}
+              </RemoteBlock>
             </div>
             <div className="flex min-w-0 flex-col gap-5">
               <RemoteBlock
@@ -245,20 +265,26 @@ function KpiCard({
 
 /**
  * Một dòng lịch: giờ | người khám, chuyên khoa; phần phải (`children`: chip, nút). Đủ chỗ thì một hàng, hẹp (điện thoại, hai cột) thì phần phải
- * xuống dòng riêng nên không tràn ngang và tên không bị ép còn vài chữ.
+ * xuống dòng riêng nên không tràn ngang và tên không bị ép còn vài chữ. `withDate`: cột đầu là "giờ ngày/tháng" (khối "Lịch 7 ngày tới", nhiều ngày) thay vì chỉ giờ.
  */
 function AppointmentRow({
   item,
+  withDate = false,
   children,
 }: {
   item: TodayAppointment;
+  withDate?: boolean;
   children: ReactNode;
 }) {
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-[15px] py-3">
       <div className="flex min-w-[200px] flex-1 items-center gap-4">
-        <span className="w-14 shrink-0 text-sm font-semibold text-gray-700 tabular-nums">
-          {formatVnTime(item.thoiGian)}
+        <span
+          className={`${withDate ? 'w-28' : 'w-14'} shrink-0 text-sm font-semibold text-gray-700 tabular-nums`}
+        >
+          {withDate
+            ? formatVnTimeDayMonth(item.thoiGian)
+            : formatVnTime(item.thoiGian)}
         </span>
         <span className="flex min-w-0 flex-1 flex-col border-l border-gray-200 pl-4">
           <span className="text-sm font-medium break-words text-text-primary">
@@ -342,26 +368,23 @@ function LaterList({ data }: { data: DoctorToday }) {
   );
 }
 
-/** "N lịch trong 7 ngày tới. Xem lịch hẹn"; nguồn lỗi thì báo lỗi kèm "Thử lại", không im lặng. */
-function UpcomingLine({
-  state,
-  onRetry,
-}: {
-  state: RemoteState<number>;
-  onRetry: () => void;
-}) {
-  if (state.status === 'error')
-    return <ErrorState error={state.error} onRetry={onRetry} />;
+/** Lịch đã xác nhận của 7 ngày tới (từ ngày mai), tối đa vài dòng đầu; còn lại xem ở "Xem tất cả (N)". Nguồn lỗi do `RemoteBlock` báo kèm "Thử lại". */
+function UpcomingList({ data }: { data: DoctorUpcoming }) {
+  if (data.items.length === 0) return <EmptyLine text={TEXT.upcomingEmpty} />;
   return (
-    <p className="text-sm text-gray-600">
-      {`${state.status === 'ready' ? formatCount(state.data) : '…'} lịch trong 7 ngày tới. `}
-      <Link
-        to={DOCTOR_APPOINTMENTS_PATH}
-        className="inline-flex min-h-11 items-center font-medium text-brand-strong underline"
-      >
-        Xem lịch hẹn
-      </Link>
-    </p>
+    <ul className="-m-[15px] flex flex-col divide-y divide-gray-100">
+      {data.items.map((item) => (
+        <AppointmentRow key={item.maLichHen} item={item} withDate>
+          <Link
+            to={doctorAppointmentDetailPath(item.maLichHen)}
+            className={CARD_ACTION_CLASS}
+            aria-label={`${TEXT.viewDetail} lịch ${formatVnTimeDayMonth(item.thoiGian)} của ${item.hoTen}`}
+          >
+            {TEXT.viewDetail}
+          </Link>
+        </AppointmentRow>
+      ))}
+    </ul>
   );
 }
 

@@ -285,21 +285,21 @@ describe('cuộn trang', () => {
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
   });
 
-  it('TTI-05 tới #vi thì cuộn đúng mục "3. Ví CLINIX", không kéo lên đầu', async () => {
+  // Đổi 18/12/2026 (góp ý của Trung): `#vi` mở ở ĐẦU trang và tô nổi bật mục, không cuộn tới mục như trước (07/12/2026)
+  it('TTI-05 tới #vi thì lên đầu trang, KHÔNG cuộn tới mục "3. Ví CLINIX"', async () => {
     const router = renderAt('/chi-nhanh');
     scrollTo.mockClear();
 
     await act(() => router.navigate(TERMS_WALLET_PATH));
 
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('vi'));
-    expect(scrollTo).not.toHaveBeenCalled();
+    expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it('TTI-05 mở thẳng đường dẫn có #vi cũng cuộn tới mục đó', () => {
+  it('TTI-05 mở thẳng đường dẫn có #vi cũng không cuộn tới mục (trang mở ở đầu)', () => {
     renderAt(TERMS_WALLET_PATH);
 
-    expect(scrollIntoView.mock.contexts[0]).toBe(document.getElementById('vi'));
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
   it('TTI-05 quay lại (nút Back, không có hash) thì không tự cuộn: để trình duyệt giữ vị trí', async () => {
@@ -311,5 +311,124 @@ describe('cuộn trang', () => {
 
     expect(h1()).toHaveTextContent('Về chúng tôi');
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+});
+
+// Góp ý của Trung (18/12/2026): mục được tô nổi bật theo `#mã` và có nút quay lại ở đầu bài. Mã TTI-07, TTI-08 là [đề xuất].
+const highlighted = () =>
+  Array.from(main().querySelectorAll('section')).filter(
+    (section) => section.getAttribute('aria-current') === 'location',
+  );
+
+describe('mục được nhắc tới trên URL (#vi)', () => {
+  it('TTI-07 /dieu-khoan-su-dung#vi: đúng MỘT mục được tô nổi bật, là mục "3. Ví CLINIX" (nền nhạt, vạch trái, `aria-current`)', () => {
+    renderAt(TERMS_WALLET_PATH);
+
+    const marked = highlighted();
+    expect(marked).toHaveLength(1);
+    expect(marked[0]).toBe(document.getElementById('vi'));
+    expect(
+      within(marked[0] as HTMLElement).getByRole('heading', { level: 2 }),
+    ).toHaveTextContent('3. Ví CLINIX');
+    expect(marked[0]).toHaveClass(
+      'bg-brand-soft',
+      'border-l-4',
+      'border-brand',
+    );
+  });
+
+  it.each([
+    ['không có #', TERMS_PATH],
+    ['# lạ', `${TERMS_PATH}#khong-co-muc-nay`],
+    ['#vi nhưng ở trang không có mục đó', `${ABOUT_PATH}#vi`],
+    ['# viết hoa (mã mục phân biệt hoa thường)', `${TERMS_PATH}#VI`],
+  ])(
+    'TTI-07 %s ⇒ không mục nào được tô nổi bật, các mục giữ nguyên lớp',
+    (_label, path) => {
+      renderAt(path);
+
+      expect(highlighted()).toHaveLength(0);
+      for (const section of main().querySelectorAll('section'))
+        expect(section.className).not.toMatch(/bg-brand-soft|border-l-4/);
+    },
+  );
+
+  it('TTI-07 đổi từ #vi sang không có # (cùng trang) ⇒ bỏ tô nổi bật', async () => {
+    const router = renderAt(TERMS_WALLET_PATH);
+    expect(highlighted()).toHaveLength(1);
+
+    await act(() => router.navigate(TERMS_PATH));
+
+    expect(highlighted()).toHaveLength(0);
+  });
+});
+
+describe('nút quay lại ở đầu bài', () => {
+  const back = () => within(main()).getAllByRole('link')[0] as HTMLElement;
+
+  it.each(PAGES)(
+    'TTI-08 mở thẳng %s (không có lịch sử) ⇒ liên kết đầu bài ghi "Về trang chủ", trỏ "/", đứng TRƯỚC tiêu đề; bấm thì sang trang chủ',
+    async (path, title) => {
+      const router = renderAt(path);
+
+      const link = back();
+      expect(link).toHaveTextContent('Về trang chủ');
+      expect(link).toHaveAttribute('href', '/');
+      expect(
+        link.compareDocumentPosition(
+          screen.getByRole('heading', { level: 1, name: title }),
+        ) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(link.closest('article')).not.toBeNull();
+
+      await act(async () => fireEvent.click(link));
+
+      expect(router.state.location.pathname).toBe('/');
+    },
+  );
+
+  it.each(PAGES)(
+    'TTI-08 đi tới %s từ chân trang của trang khác ⇒ ghi "Quay lại", bấm thì lùi về ĐÚNG trang vừa ở (không về trang chủ)',
+    async (path, title) => {
+      const router = renderAt('/chi-nhanh');
+      await act(async () =>
+        fireEvent.click(within(footer()).getByRole('link', { name: title })),
+      );
+      expect(router.state.location.pathname).toBe(path);
+
+      const link = back();
+      expect(link).toHaveTextContent('Quay lại');
+      expect(link).not.toHaveTextContent('Về trang chủ');
+      await act(async () => fireEvent.click(link));
+
+      expect(router.state.location.pathname).toBe('/chi-nhanh');
+    },
+  );
+
+  it('TTI-08 từ liên kết "Điều khoản" trong Ví (đi vào #vi) rồi bấm "Quay lại" ⇒ về lại trang trước đó của Ví', async () => {
+    const router = renderAt('/chi-nhanh');
+    await act(() => router.navigate(TERMS_WALLET_PATH));
+
+    await act(async () => fireEvent.click(back()));
+
+    expect(router.state.location.pathname).toBe('/chi-nhanh');
+  });
+
+  it('TTI-08 Ctrl hay Cmd + bấm "Quay lại" không lùi trang đang đứng (để trình duyệt mở liên kết nơi khác)', async () => {
+    const router = renderAt('/chi-nhanh');
+    await act(() => router.navigate(ABOUT_PATH));
+
+    fireEvent.click(back(), { ctrlKey: true });
+    fireEvent.click(back(), { metaKey: true });
+
+    expect(router.state.location.pathname).toBe(ABOUT_PATH);
+  });
+
+  it('TTI-08 vùng bấm của nút cao tối thiểu `min-h-11`, chỉ một liên kết ngoài nội dung bài thêm vào đầu bài', () => {
+    renderAt(ABOUT_PATH);
+
+    expect(back().className).toMatch(/(^|\s)min-h-11(\s|$)/);
+    // Liên kết đầu tiên của `main` là nút quay lại; tiêu đề h1 vẫn là MỘT
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 });

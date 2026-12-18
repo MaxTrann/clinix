@@ -1,7 +1,14 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { createMemoryRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { createAppRoutes } from '../../../../../router/routes';
+import { appointmentBackState } from '../../../../../shared/routes/appointment-back';
 import {
   PATIENT_APPOINTMENTS_PATH,
   patientAppointmentDetailPath,
@@ -86,6 +93,56 @@ describe('route chi tiết lịch hẹn', () => {
       within(main).getByRole('link', { name: DETAIL_TEXT.backToList }),
     ).toHaveAttribute('href', PATIENT_APPOINTMENTS_PATH);
   });
+
+  // Góp ý của Trung (18/12/2026): "Quay lại" về đúng nơi đã bấm vào, qua ứng dụng thật (khung, route, lazy). Mã QLD-nn là [đề xuất]
+  it.each([
+    ['TongQuan', '', 'Tổng quan', '/benh-nhan', ''],
+    [
+      'HoSoKham',
+      '?ca=CP20261020001',
+      'Hồ sơ khám bệnh',
+      '/benh-nhan/ho-so-kham-benh',
+      '?ca=CP20261020001',
+    ],
+    [
+      'ThongBao',
+      '?loc=chua-doc&trang=2',
+      'Thông báo',
+      '/benh-nhan/thong-bao',
+      '?loc=chua-doc&trang=2',
+    ],
+  ] as const)(
+    'QLD-14 vào từ %s qua state ⇒ "Quay lại" ghi đúng nhãn, bấm thì tới đúng trang kèm search (không về "Lịch hẹn của tôi")',
+    async (from, search, label, pathname, expectedSearch) => {
+      signedInAs('BenhNhan');
+      const router = createMemoryRouter(createAppRoutes(), {
+        initialEntries: [
+          '/',
+          { pathname: DETAIL_PATH, state: appointmentBackState(from, search) },
+        ],
+        initialIndex: 1,
+      });
+      // Ghi lại mọi lần đổi vị trí: trang đích có thể tự chỉnh URL sau khi dựng (Hồ sơ khám bệnh bỏ `?ca=` không có trong dữ liệu), nên đo lúc ĐẾN
+      const arrivals: string[] = [];
+      router.subscribe((state) =>
+        arrivals.push(`${state.location.pathname}${state.location.search}`),
+      );
+      render(<RouterProvider router={router} />);
+
+      await screen.findByRole('region', { name: DETAIL_TEXT.summary });
+      const main = screen.getByRole('main');
+      expect(
+        within(main).queryByRole('link', { name: DETAIL_TEXT.backToList }),
+      ).toBeNull();
+      fireEvent.click(within(main).getByRole('link', { name: label }));
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe(pathname),
+      );
+      expect(
+        arrivals.find((location) => location.split('?')[0] === pathname),
+      ).toBe(`${pathname}${expectedSearch}`);
+    },
+  );
 
   it('LCT-07 mã lịch hẹn có ký tự đặc biệt ⇒ URL mã hoá, trang giải mã đúng và gọi API với mã đã mã hoá (không thoát khỏi đoạn đường)', async () => {
     signedInAs('BenhNhan');

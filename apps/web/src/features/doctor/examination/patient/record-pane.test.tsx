@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { createRef } from 'react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import {
   ApiError,
@@ -389,6 +389,46 @@ describe('doctor-exam F5 — ngăn phải: chưa có hồ sơ và liên kết', 
     expect(link).toHaveClass('text-brand-strong');
     expect(link).toHaveClass('underline');
   });
+
+  // Góp ý của Trung (18/12/2026): "Quay lại" của chi tiết lịch hẹn về đúng ca đang xem. Mã QLD-nn là [đề xuất]
+  function Probe() {
+    const { pathname, search, state } = useLocation();
+    return (
+      <output data-testid="at">
+        {JSON.stringify({ pathname, search, state })}
+      </output>
+    );
+  }
+  const at = () => JSON.parse(screen.getByTestId('at').textContent ?? '{}');
+
+  it.each([
+    ['?ca=CLX-20260610-001', '?ca=CLX-20260610-001'],
+    ['?ca=CLX-20260610-001&x=%C3%A1', '?ca=CLX-20260610-001&x=%C3%A1'],
+    ['', ''],
+  ])(
+    'QLD-10 bấm "Xem chi tiết lịch hẹn →" ở %j ⇒ state `{ backFrom: HoSoKham, backSearch: %j }` (search của trang hiện tại, đúng hai khoá)',
+    (search, expected) => {
+      render(
+        <MemoryRouter initialEntries={[`/benh-nhan/ho-so-kham-benh${search}`]}>
+          <RecordPane
+            caseCode="CLX-20260610-001"
+            detail={ready(detail())}
+            onRetry={vi.fn()}
+            paneRef={createRef<HTMLElement>()}
+          />
+          <Probe />
+        </MemoryRouter>,
+      );
+      fireEvent.click(
+        within(pane()).getByRole('link', { name: 'Xem chi tiết lịch hẹn →' }),
+      );
+      expect(at()).toEqual({
+        pathname: '/benh-nhan/lich-hen-cua-toi/CLX-20260610-001',
+        search: '',
+        state: { backFrom: 'HoSoKham', backSearch: expected },
+      });
+    },
+  );
 
   it.each([
     ['A/B', '/benh-nhan/lich-hen-cua-toi/A%2FB'],

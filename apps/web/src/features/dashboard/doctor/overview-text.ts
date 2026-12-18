@@ -14,6 +14,9 @@ export const TEXT = {
   statUnavailable: 'Không tải được số liệu',
   received: 'Đã tiếp đón',
   later: 'Còn lại trong ngày (chưa đến tiếp đón)',
+  // Khối thay dòng "N lịch trong 7 ngày tới" (góp ý của Trung, 18/12/2026); tên khối là [đề xuất]
+  upcoming: 'Lịch 7 ngày tới',
+  upcomingEmpty: 'Bạn chưa có lịch hẹn nào trong 7 ngày tới.',
   viewDetail: 'Xem chi tiết',
   openCase: 'Mở ca khám',
   recorded: 'Đã ghi hồ sơ',

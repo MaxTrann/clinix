@@ -1,8 +1,9 @@
 import { Bell, CheckCheck } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { useMediaQuery } from '../../../shared/hooks/use-media-query';
 import { useRemote } from '../../../shared/hooks/use-remote';
+import { appointmentBackState } from '../../../shared/routes/appointment-back';
 import { isSystemFailure } from '../../../shared/ui/error-variant';
 import { PageLoadError } from '../../../shared/ui/page-load-error';
 import { useAuth } from '../../auth';
@@ -54,6 +55,7 @@ function parsePage(value: string | null): number {
 export function NotificationCenterPage() {
   const { user } = useAuth();
   const [params, setParams] = useSearchParams();
+  const { search } = useLocation();
   const filter = parseFilter(params.get('loc'));
   const page = parsePage(params.get('trang'));
   const wide = useMediaQuery(WIDE_QUERY);
@@ -199,6 +201,12 @@ export function NotificationCenterPage() {
         user.vaiTro,
         selected.loai,
       )}
+      // Chi tiết lịch hẹn của Bệnh nhân "Quay lại" về đây, giữ `?loc=&trang=` (góp ý của Trung, 18/12/2026). Chỉ gắn cho đúng liên kết đó: các liên kết khác không có nơi nhận state
+      linkState={
+        user.vaiTro === 'BenhNhan' && selected.lienKet?.kieu === 'LichHen'
+          ? appointmentBackState('ThongBao', search)
+          : undefined
+      }
       markFailed={markFailedId === selected.id}
       onBack={wide ? undefined : close}
       headingRef={headingRef}

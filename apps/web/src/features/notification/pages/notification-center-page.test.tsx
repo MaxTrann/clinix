@@ -287,6 +287,71 @@ describe('mở chi tiết (WTB-08, WTB-11, WTB-12)', () => {
     );
   });
 
+  // Góp ý của Trung (18/12/2026): chi tiết lịch hẹn của Bệnh nhân "Quay lại" về Thông báo, giữ `?loc=&trang=`. Mã QLD-nn là [đề xuất]
+  it.each([
+    ['', ''],
+    ['?loc=chua-doc', '?loc=chua-doc'],
+    ['?loc=da-doc&trang=1', '?loc=da-doc&trang=1'],
+  ])(
+    'QLD-11 Bệnh nhân bấm "Xem lịch hẹn" ở %j ⇒ state `{ backFrom: ThongBao, backSearch: %j }`',
+    async (search, expected) => {
+      api.inbox.push(
+        notice({
+          id: '9',
+          daDoc: search === '?loc=chua-doc' ? false : search !== '',
+          lienKet: { kieu: 'LichHen', maLichHen: 'CP1' },
+          nhom: 'LichHen',
+        }),
+      );
+      const router = renderPage(`${PATH}${search}`);
+      fireEvent.click((await rows())[0]!);
+      fireEvent.click(screen.getByRole('link', { name: 'Xem lịch hẹn' }));
+      await screen.findByText('Trang đích');
+      expect(router.state.location.pathname).toBe(
+        patientAppointmentDetailPath('CP1'),
+      );
+      expect(router.state.location.state).toEqual({
+        backFrom: 'ThongBao',
+        backSearch: expected,
+      });
+    },
+  );
+
+  it('QLD-12 liên kết KHÁC chi tiết lịch hẹn (Bệnh nhân, đổi chi nhánh ⇒ danh sách lịch) không mang state "quay lại"', async () => {
+    api.inbox.push(
+      notice({
+        id: '9',
+        lienKet: { kieu: 'ThayDoiChiNhanh' },
+        nhom: 'LichHen',
+      }),
+    );
+    const router = renderPage();
+    fireEvent.click((await rows())[0]!);
+    fireEvent.click(screen.getByRole('link'));
+    await screen.findByText('Trang đích');
+    expect(router.state.location.state).toBeNull();
+  });
+
+  it.each(['LeTan', 'BacSi', 'QuanTriVien'] as const)(
+    'QLD-13 %s bấm liên kết lịch hẹn ⇒ KHÔNG mang state của Bệnh nhân (chi tiết của họ không đọc nó)',
+    async (vaiTro) => {
+      signedInAs(vaiTro);
+      api.inbox.push(
+        notice({
+          id: '9',
+          lienKet: { kieu: 'LichHen', maLichHen: 'CP1' },
+          nhom: 'LichHen',
+        }),
+      );
+      // Trang không phân biệt vai trò (vai trò lấy từ kho xác thực), nên dựng ở đường dẫn của test
+      const router = renderPage();
+      fireEvent.click((await rows())[0]!);
+      fireEvent.click(screen.getByRole('link'));
+      await screen.findByText('Trang đích');
+      expect(router.state.location.state).toBeNull();
+    },
+  );
+
   it.each([
     ['RutTienChoDuyet', 'Xem yêu cầu rút', '/admin/yeu-cau-rut-tien'],
     [
