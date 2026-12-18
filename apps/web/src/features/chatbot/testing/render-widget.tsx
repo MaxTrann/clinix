@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from '@testing-library/react';
 import { createMemoryRouter, Outlet } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
@@ -104,10 +105,6 @@ export function openWidget(): void {
   fireEvent.click(launcher());
 }
 
-export function acceptConsent(): void {
-  fireEvent.click(screen.getByRole('button', { name: 'Tôi hiểu' }));
-}
-
 export function typeQuestion(text: string): void {
   fireEvent.change(composer(), { target: { value: text } });
 }
@@ -120,14 +117,31 @@ export function pressKey(
   fireEvent.keyDown(element, { key, ...init });
 }
 
-// Mở khung, bấm "Tôi hiểu", gõ và gửi một câu
+// Mở khung, gõ và gửi một câu
 export function openAndAsk(text: string): void {
   openWidget();
-  acceptConsent();
   askQuestion(text);
 }
 
 export function askQuestion(text: string): void {
   typeQuestion(text);
   fireEvent.click(sendButton());
+}
+
+// Nút ở đầu khung; chỉ có khi đã có ít nhất một lượt hỏi
+export const newChatButton = () =>
+  screen.getByRole('button', { name: 'Trò chuyện mới' });
+export const queryNewChatButton = () =>
+  screen.queryByRole('button', { name: 'Trò chuyện mới' });
+// Bảng hỏi lại ở đáy khung
+export const newChatSheet = () =>
+  screen.getByRole('alertdialog', { name: 'Bắt đầu cuộc trò chuyện mới?' });
+export const queryNewChatSheet = () => screen.queryByRole('alertdialog');
+export const sheetButton = (name: 'Trò chuyện mới' | 'Tiếp tục cuộc này') =>
+  within(newChatSheet()).getByRole('button', { name });
+
+// Bấm nút ở đầu khung rồi xác nhận trong bảng
+export function startNewChat(): void {
+  fireEvent.click(newChatButton());
+  fireEvent.click(sheetButton('Trò chuyện mới'));
 }

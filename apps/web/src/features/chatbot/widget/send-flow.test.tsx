@@ -18,7 +18,6 @@ import {
   composer,
   openAndAsk,
   openWidget,
-  acceptConsent,
   pressKey,
   renderWidget,
   resetWidgetTest,
@@ -267,7 +266,6 @@ describe('một lời gọi mỗi lần gửi (WTL-08)', () => {
     const fake = createFakeChatbotApi({ answers: [pending.promise] });
     renderWidget({ fake });
     openWidget();
-    acceptConsent();
     typeQuestion('Hỏi một lần');
 
     act(() => {
@@ -284,7 +282,6 @@ describe('một lời gọi mỗi lần gửi (WTL-08)', () => {
     });
     renderWidget({ fake });
     openWidget();
-    acceptConsent();
     typeQuestion('Hỏi một lần');
 
     act(() => {
@@ -301,7 +298,6 @@ describe('một lời gọi mỗi lần gửi (WTL-08)', () => {
     });
     renderWidget({ fake });
     openWidget();
-    acceptConsent();
     typeQuestion('Đang gõ dở');
 
     act(() => {
@@ -370,7 +366,6 @@ describe('một lời gọi mỗi lần gửi (WTL-08)', () => {
     });
     renderWidget({ fake });
     openWidget();
-    acceptConsent();
     for (const n of [1, 2, 3, 4, 5, 6]) {
       askQuestion(`Hỏi ${n}`);
       await waitFor(() => expect(fake.calls).toHaveLength(n));
@@ -401,7 +396,6 @@ describe('một lời gọi mỗi lần gửi (WTL-08)', () => {
     });
     renderWidget({ fake });
     openWidget();
-    acceptConsent();
 
     askQuestion('Chưa chọn');
     await screen.findByText('a');
@@ -441,7 +435,6 @@ describe('đầu vào hợp lệ (WTL-08, WTL-09)', () => {
     const fake = createFakeChatbotApi();
     renderWidget({ fake });
     openWidget();
-    acceptConsent();
 
     expect(sendButton()).toBeDisabled();
     typeQuestion('   \n ');
@@ -456,7 +449,6 @@ describe('đầu vào hợp lệ (WTL-08, WTL-09)', () => {
     const fake = createFakeChatbotApi();
     renderWidget({ fake });
     openWidget();
-    acceptConsent();
 
     typeQuestion('a'.repeat(501));
     expect(sendButton()).toBeDisabled();

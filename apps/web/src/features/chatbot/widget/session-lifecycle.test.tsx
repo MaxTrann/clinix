@@ -4,7 +4,6 @@ import type { ChatbotReply } from '../api/chatbot-types';
 import { createFakeChatbotApi, deferred } from '../testing/fake-chatbot-api';
 import { traLoi } from '../testing/reply-fixtures';
 import {
-  acceptConsent,
   askQuestion,
   composer,
   launcher,
@@ -16,10 +15,12 @@ import {
   renderWidget,
   resetWidgetTest,
   setTestAuth,
+  startNewChat,
+  queryNewChatButton,
   typeQuestion,
 } from '../testing/render-widget';
 
-// Chatbot F1, WTL-07: giữ lịch sử khi đổi trang, đóng mở; xoá khi "Xoá hội thoại" hay đăng xuất (và lời gọi đang chờ bị huỷ, kết quả muộn bị bỏ).
+// Chatbot F1, WTL-07: giữ lịch sử khi đổi trang, đóng mở; xoá khi "Trò chuyện mới" hay đăng xuất (và lời gọi đang chờ bị huỷ, kết quả muộn bị bỏ).
 afterEach(resetWidgetTest);
 
 function logout() {
@@ -43,7 +44,7 @@ describe('giữ lịch sử (WTL-07)', () => {
     expect(screen.getByText('Đáp A')).toBeInTheDocument();
   });
 
-  it('WTL-07 sang trang đăng nhập (nút ẩn) rồi quay lại: khung đã đóng nhưng hội thoại và "Tôi hiểu" còn nguyên', async () => {
+  it('WTL-07 sang trang đăng nhập (nút ẩn) rồi quay lại: khung đã đóng nhưng hội thoại còn nguyên', async () => {
     const { router } = renderWidget({
       fake: createFakeChatbotApi({ answers: [traLoi('Đáp A')] }),
     });
@@ -60,7 +61,6 @@ describe('giữ lịch sử (WTL-07)', () => {
     openWidget();
     expect(screen.getByText('Câu A')).toBeInTheDocument();
     expect(screen.getByText('Đáp A')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Tôi hiểu' })).toBeNull();
   });
 
   it('WTL-07 đóng rồi mở lại giữ cả hội thoại lẫn bản nháp đang gõ dở', async () => {
@@ -110,12 +110,11 @@ describe('giữ lịch sử (WTL-07)', () => {
 
     expect(screen.getByText('Câu A')).toBeInTheDocument();
     expect(screen.getByText('Đáp A')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Tôi hiểu' })).toBeNull();
   });
 });
 
-describe('xoá hội thoại (WTL-07)', () => {
-  it('WTL-07 "Xoá hội thoại" xoá lượt và bản nháp; lần gửi kế tiếp có `lichSu` rỗng', async () => {
+describe('trò chuyện mới (WTL-07)', () => {
+  it('WTL-07 "Trò chuyện mới" xoá lượt và bản nháp; lần gửi kế tiếp có `lichSu` rỗng', async () => {
     const fake = createFakeChatbotApi({
       answers: [traLoi('Đáp A'), traLoi('Đáp B')],
     });
@@ -124,14 +123,12 @@ describe('xoá hội thoại (WTL-07)', () => {
     await screen.findByText('Đáp A');
     typeQuestion('Nháp');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Xoá hội thoại' }));
+    startNewChat();
 
     expect(screen.queryByText('Câu A')).toBeNull();
     expect(screen.queryByText('Đáp A')).toBeNull();
     expect(composer()).toHaveValue('');
-    expect(
-      screen.getByRole('button', { name: 'Xoá hội thoại' }),
-    ).toBeDisabled();
+    expect(queryNewChatButton()).toBeNull();
     askQuestion('Câu B');
     await screen.findByText('Đáp B');
     expect(fake.calls[1]!.body.lichSu).toBeUndefined();
@@ -146,7 +143,7 @@ describe('xoá hội thoại (WTL-07)', () => {
     openAndAsk('Câu A');
     expect(screen.getByText('Đang trả lời…')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Xoá hội thoại' }));
+    startNewChat();
 
     expect(fake.calls[0]!.signal.aborted).toBe(true);
     expect(screen.queryByText('Đang trả lời…')).toBeNull();
@@ -169,7 +166,7 @@ describe('xoá hội thoại (WTL-07)', () => {
     });
     renderWidget({ fake });
     openAndAsk('Câu A');
-    fireEvent.click(screen.getByRole('button', { name: 'Xoá hội thoại' }));
+    startNewChat();
     askQuestion('Câu B');
     expect(fake.calls).toHaveLength(2);
 
@@ -184,8 +181,8 @@ describe('xoá hội thoại (WTL-07)', () => {
 
     expect(fake.calls[1]!.body.lichSu).toBeUndefined();
 
-    // Phản hồi muộn của A không được làm mất dấu lượt B: "Xoá hội thoại" lần nữa vẫn phải huỷ được lời gọi của B
-    fireEvent.click(screen.getByRole('button', { name: 'Xoá hội thoại' }));
+    // Phản hồi muộn của A không được làm mất dấu lượt B: "Trò chuyện mới" lần nữa vẫn phải huỷ được lời gọi của B
+    startNewChat();
     expect(fake.calls[1]!.signal.aborted).toBe(true);
     await act(async () => pendingB.resolve(traLoi('Đáp B muộn')));
     expect(screen.queryByText('Đáp B muộn')).toBeNull();
@@ -194,7 +191,7 @@ describe('xoá hội thoại (WTL-07)', () => {
 });
 
 describe('đăng xuất và hết phiên (WTL-07)', () => {
-  it('WTL-07 đăng xuất: xoá hội thoại, bản nháp, đóng khung và hỏi lại "Tôi hiểu"', async () => {
+  it('WTL-07 đăng xuất: xoá hội thoại, bản nháp, đóng khung; mở lại là khung mới, gõ được ngay', async () => {
     renderWidget({
       role: 'BenhNhan',
       fake: createFakeChatbotApi({ answers: [traLoi('Đáp A')] }),
@@ -211,10 +208,8 @@ describe('đăng xuất và hết phiên (WTL-07)', () => {
     expect(screen.queryByText('Câu A')).toBeNull();
     expect(screen.queryByText('Đáp A')).toBeNull();
     expect(composer()).toHaveValue('');
-    expect(composer()).toBeDisabled();
-    expect(
-      screen.getByRole('button', { name: 'Tôi hiểu' }),
-    ).toBeInTheDocument();
+    expect(composer()).toBeEnabled();
+    expect(queryNewChatButton()).toBeNull();
   });
 
   it('WTL-07 đăng xuất khi đang chờ: lời gọi bị huỷ, kết quả muộn bị bỏ, người kế tiếp hỏi được và `lichSu` rỗng', async () => {
@@ -232,7 +227,6 @@ describe('đăng xuất và hết phiên (WTL-07)', () => {
     expect(screen.queryByText('Đáp muộn của người trước')).toBeNull();
 
     openWidget();
-    acceptConsent();
     askQuestion('Câu người sau');
     await screen.findByText('Đáp mới');
     expect(screen.queryByText('Câu của người trước')).toBeNull();

@@ -13,7 +13,7 @@ import { FLOATING_PANEL_WIDE_POSITION } from '../../../shared/ui/floating-panels
 interface FrameProps {
   id: string;
   label: string;
-  // Phần tử nhận tiêu điểm đầu khi mở: nút "Tôi hiểu" hay ô nhập (do khối bên trong gắn)
+  // Phần tử nhận tiêu điểm đầu khi mở: ô nhập (do khối bên trong gắn)
   focusRef: RefObject<HTMLElement | null>;
   onClose: () => void;
   children: ReactNode;

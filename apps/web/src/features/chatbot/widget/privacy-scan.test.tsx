@@ -15,6 +15,7 @@ import {
   openWidget,
   renderWidget,
   resetWidgetTest,
+  startNewChat,
 } from '../testing/render-widget';
 
 // Chatbot F1, WTL-10 (PLAN 5.9, Q3): câu hỏi và câu trả lời CHỈ ở bộ nhớ: không localStorage, sessionStorage, IndexedDB, cookie, URL,
@@ -126,7 +127,7 @@ describe('quét kho trình duyệt, URL, tiêu đề, console (WTL-10)', () => {
     expectNothingKept(router);
   });
 
-  it('WTL-10 sau "Xoá hội thoại" và sau đăng xuất: chuỗi dấu không còn trên màn hình lẫn các chỗ lưu', async () => {
+  it('WTL-10 sau "Trò chuyện mới" và sau đăng xuất: chuỗi dấu không còn trên màn hình lẫn các chỗ lưu', async () => {
     const { router } = renderWidget({
       role: 'BenhNhan',
       fake: createFakeChatbotApi({
@@ -136,7 +137,7 @@ describe('quét kho trình duyệt, URL, tiêu đề, console (WTL-10)', () => {
     openAndAsk(`Hỏi ${MARKER}-1`);
     await screen.findByText(`Đáp ${MARKER}-1`);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Xoá hội thoại' }));
+    startNewChat();
     expect(document.body.textContent).not.toContain(MARKER);
     expectNothingKept(router);
 
@@ -153,7 +154,6 @@ describe('quét kho trình duyệt, URL, tiêu đề, console (WTL-10)', () => {
   it('WTL-10 bản nháp đang gõ cũng không được lưu đâu cả', () => {
     const { router } = renderWidget();
     openWidget();
-    fireEvent.click(screen.getByRole('button', { name: 'Tôi hiểu' }));
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: `Nháp ${MARKER}` },
     });

@@ -5,10 +5,11 @@ export const CHATBOT_TEXT = {
   launcher: 'Trợ lý AI',
   title: 'Trợ lý AI CLINIX',
   close: 'Đóng Trợ lý AI',
-  // b1 của 2.4.7 (đặc tả ghi: "chỉ tư vấn sơ bộ, không chẩn đoán, không kê đơn, không thay thế khám trực tiếp")
-  bannerLine1:
-    'Trợ lý AI chỉ tư vấn sơ bộ, không chẩn đoán, không kê đơn, không thay thế khám trực tiếp.',
-  bannerLine2: 'Cấp cứu: gọi 115.',
+  // b1 của 2.4.7 (đặc tả ghi: "chỉ tư vấn sơ bộ, không chẩn đoán, không kê đơn, không thay thế khám trực tiếp"): đủ bốn ý, bỏ chữ "Trợ lý AI"
+  // ở đầu câu vì tiêu đề khung đã có; câu cấp cứu đứng cùng đoạn (Đại chốt 17/12/2026)
+  bannerText:
+    'Chỉ tư vấn sơ bộ, không chẩn đoán, không kê đơn, không thay thế khám trực tiếp.',
+  bannerEmergency: 'Cấp cứu: 115.',
   greeting:
     'Xin chào! Tôi là trợ lý AI của CLINIX. Bạn cần tư vấn về chuyên khoa, bác sĩ hay lịch khám?',
   quickQuestions: [
@@ -16,15 +17,17 @@ export const CHATBOT_TEXT = {
     'Giờ nhận khám của phòng khám là mấy giờ?',
     'Tôi muốn khám tổng quát, nên chọn chuyên khoa nào?',
   ],
-  // Thông báo trước câu đầu (Q5)
-  consentNotice:
-    'Nội dung bạn nhập được gửi tới dịch vụ AI bên thứ ba (Groq, Google). Đừng nhập họ tên, số điện thoại, CCCD hay hồ sơ bệnh. Trợ lý dành cho người từ 18 tuổi.',
-  consentAccept: 'Tôi hiểu',
   log: 'Hội thoại với Trợ lý AI',
   inputLabel: 'Nhập câu hỏi của bạn',
+  // Chữ mờ thay cho thông báo quyền riêng tư cũ (Q5 đã đảo ngày 17/12/2026); máy chủ vẫn che email, số điện thoại, CCCD, mã lịch
+  inputPlaceholder: 'Nhập câu hỏi (đừng ghi thông tin cá nhân)',
   send: 'Gửi',
   typing: 'Đang trả lời…',
-  clear: 'Xoá hội thoại',
+  // "Trò chuyện mới": nút ở đầu khung và bảng hỏi lại (`new-chat-sheet.tsx`)
+  newChat: 'Trò chuyện mới',
+  newChatTitle: 'Bắt đầu cuộc trò chuyện mới?',
+  newChatText: 'Các tin nhắn đang có sẽ được xoá.',
+  newChatKeep: 'Tiếp tục cuộc này',
   retry: 'Gửi lại',
   // Đọc cho trình đọc màn hình (chỉ `sr-only`)
   srUser: 'Bạn: ',

@@ -57,16 +57,16 @@ export function MessageList({
   onRetry,
 }: {
   exchanges: readonly Exchange[];
-  // Gợi ý nhanh bị khoá tới khi người dùng bấm "Tôi hiểu"
+  // Gợi ý nhanh chỉ khoá khi đang chờ trả lời
   quickEnabled: boolean;
   onQuick: (question: string) => void;
   onRetry: () => void;
 }) {
   const logRef = useRef<HTMLDivElement>(null);
-  // Tin mới luôn cuộn vào tầm nhìn
+  // Có lượt thì cuộn xuống tin mới. Chưa có lượt nào (vừa mở khung, vừa "Trò chuyện mới") thì ở đầu, kẻo lời chào bị che ở khung thấp
   useEffect(() => {
     const log = logRef.current;
-    if (log) log.scrollTop = log.scrollHeight;
+    if (log) log.scrollTop = exchanges.length === 0 ? 0 : log.scrollHeight;
   }, [exchanges]);
 
   return (

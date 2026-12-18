@@ -1,47 +1,31 @@
 import { Send } from 'lucide-react';
-import {
-  useEffect,
-  useId,
-  useRef,
-  type KeyboardEvent,
-  type RefObject,
-} from 'react';
+import { useId, type KeyboardEvent, type RefObject } from 'react';
 import { MAX_QUESTION_LENGTH } from '../api/chatbot-types';
 import { countCodePoints, questionProblem } from '../state/question';
 import { CHATBOT_TEXT, counterText } from './chatbot-text';
 
+// Số đếm ký tự chỉ hiện khi sắp chạm trần 500, ngày thường không chiếm chỗ `[đề xuất]`
+const COUNTER_FROM = 400;
+
 export function Composer({
   draft,
-  consented,
   busy,
-  canClear,
   focusRef,
   onDraftChange,
   onSend,
-  onClear,
 }: {
   draft: string;
-  // Chưa bấm "Tôi hiểu" thì ô nhập và nút gửi bị khoá
-  consented: boolean;
   busy: boolean;
-  canClear: boolean;
-  // Phần tử nhận tiêu điểm đầu khi mở khung: ô nhập (khi đã đồng ý)
+  // Phần tử nhận tiêu điểm đầu khi mở khung: ô nhập
   focusRef: RefObject<HTMLElement | null>;
   onDraftChange: (value: string) => void;
   onSend: () => void;
-  onClear: () => void;
 }) {
   const errorId = useId();
   const problem = questionProblem(draft);
   const tooLong = problem === 'tooLong';
-  const sendDisabled = !consented || busy || problem !== null;
-
-  // Vừa bấm "Tôi hiểu" thì nút đó biến mất: đưa tiêu điểm vào ô nhập
-  const wasConsented = useRef(consented);
-  useEffect(() => {
-    if (!wasConsented.current && consented) focusRef.current?.focus();
-    wasConsented.current = consented;
-  }, [consented, focusRef]);
+  const sendDisabled = busy || problem !== null;
+  const length = countCodePoints(draft.trim());
 
   function handleKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key !== 'Enter' || event.shiftKey) return;
@@ -56,13 +40,12 @@ export function Composer({
       <div className="flex items-end gap-2">
         <textarea
           ref={(node) => {
-            if (consented) focusRef.current = node;
+            focusRef.current = node;
           }}
           aria-label={CHATBOT_TEXT.inputLabel}
-          placeholder={CHATBOT_TEXT.inputLabel}
+          placeholder={CHATBOT_TEXT.inputPlaceholder}
           rows={2}
           value={draft}
-          disabled={!consented}
           aria-invalid={tooLong}
           aria-describedby={tooLong ? errorId : undefined}
           onChange={(event) => onDraftChange(event.target.value)}
@@ -86,19 +69,13 @@ export function Composer({
           {CHATBOT_TEXT.errorInvalid}
         </p>
       )}
-      <div className="mt-2 flex items-center justify-between gap-2 text-xs text-gray-600">
-        <button
-          type="button"
-          disabled={!canClear}
-          onClick={onClear}
-          className="font-medium text-brand-strong underline disabled:opacity-50"
+      {length >= COUNTER_FROM && (
+        <p
+          className={`mt-1 text-right text-xs ${tooLong ? 'font-medium text-danger' : 'text-gray-600'}`}
         >
-          {CHATBOT_TEXT.clear}
-        </button>
-        <span className={tooLong ? 'font-medium text-danger' : undefined}>
-          {counterText(countCodePoints(draft.trim()), MAX_QUESTION_LENGTH)}
-        </span>
-      </div>
+          {counterText(length, MAX_QUESTION_LENGTH)}
+        </p>
+      )}
     </div>
   );
 }
