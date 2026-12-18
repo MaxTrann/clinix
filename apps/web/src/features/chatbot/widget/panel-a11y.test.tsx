@@ -2,7 +2,6 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { createFakeChatbotApi } from '../testing/fake-chatbot-api';
 import { reply, chu, thucThe, traLoi } from '../testing/reply-fixtures';
 import {
-  acceptConsent,
   composer,
   launcher,
   openAndAsk,
@@ -39,19 +38,13 @@ describe('hộp thoại màn rộng (từ 640 px)', () => {
   it('WTL-09 không bẫy Tab: Tab ở phần tử cuối không bị chặn (trang phía sau vẫn dùng được)', () => {
     renderWidget({ width: 1024 });
     openWidget();
-    const notPrevented = fireEvent.keyDown(
-      screen.getByRole('button', { name: 'Tôi hiểu' }),
-      {
-        key: 'Tab',
-      },
-    );
+    const notPrevented = fireEvent.keyDown(composer(), { key: 'Tab' });
     expect(notPrevented).toBe(true);
   });
 
   it('WTL-09 `Esc` đóng khung và trả tiêu điểm về nút mở', () => {
     renderWidget({ width: 1024 });
     openWidget();
-    acceptConsent();
     expect(document.activeElement).toBe(composer());
 
     pressKey(composer(), 'Escape');
@@ -73,10 +66,10 @@ describe('hộp thoại màn rộng (từ 640 px)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('WTL-09 mở lại khi đã đồng ý thì tiêu điểm vào thẳng ô nhập', () => {
+  it('WTL-09 mở khung và mở lại thì tiêu điểm vào thẳng ô nhập', () => {
     renderWidget({ width: 1024 });
     openWidget();
-    acceptConsent();
+    expect(document.activeElement).toBe(composer());
     pressKey(composer(), 'Escape');
 
     openWidget();
@@ -97,7 +90,6 @@ describe('ô nhập (WTL-09)', () => {
     const fake = createFakeChatbotApi();
     renderWidget({ fake });
     openWidget();
-    acceptConsent();
     typeQuestion('Dòng một');
 
     const newLine = fireEvent.keyDown(composer(), {
@@ -117,7 +109,6 @@ describe('ô nhập (WTL-09)', () => {
     const fake = createFakeChatbotApi();
     renderWidget({ fake });
     openWidget();
-    acceptConsent();
     typeQuestion('Xin chao');
 
     fireEvent.keyDown(composer(), { key: 'Enter', isComposing: true });
@@ -131,28 +122,46 @@ describe('ô nhập (WTL-09)', () => {
     const fake = createFakeChatbotApi();
     renderWidget({ fake });
     openWidget();
-    acceptConsent();
     typeQuestion('abc');
     for (const key of ['a', 'Tab', ' ', 'ArrowUp']) pressKey(composer(), key);
     expect(fake.calls).toHaveLength(0);
   });
 
-  it('WTL-09 bộ đếm theo điểm mã; quá 500 thì ô nhập báo không hợp lệ và trỏ tới chữ báo (`aria-describedby`)', () => {
+  it('WTL-09 số đếm chỉ hiện từ 400 ký tự, đếm theo điểm mã sau khi cắt trắng', () => {
     renderWidget();
     openWidget();
-    acceptConsent();
-    expect(screen.getByText('0/500')).toBeInTheDocument();
+    const counter = () => screen.queryByText(/^\d+\/500$/);
+    expect(counter()).toBeNull();
+
+    typeQuestion('a'.repeat(399));
+    expect(counter()).toBeNull();
+    // 399 ký tự và khoảng trắng hai đầu vẫn là 399
+    typeQuestion(`  ${'a'.repeat(399)}  `);
+    expect(counter()).toBeNull();
+
+    typeQuestion('a'.repeat(400));
+    expect(counter()).toHaveTextContent('400/500');
+
+    // Một biểu tượng cảm xúc là MỘT điểm mã (hai đơn vị UTF-16): 200 biểu tượng chưa tới ngưỡng
+    typeQuestion('😀'.repeat(200));
+    expect(counter()).toBeNull();
+    typeQuestion('😀'.repeat(400));
+    expect(counter()).toHaveTextContent('400/500');
+  });
+
+  it('WTL-09 quá 500 thì ô nhập báo không hợp lệ, trỏ tới chữ báo (`aria-describedby`) và vẫn hiện số đếm', () => {
+    renderWidget();
+    openWidget();
     expect(composer()).toHaveAttribute('aria-invalid', 'false');
 
-    typeQuestion('abc');
-    expect(screen.getByText('3/500')).toBeInTheDocument();
-
     typeQuestion('a'.repeat(501));
+
     expect(composer()).toHaveAttribute('aria-invalid', 'true');
     const describedBy = composer().getAttribute('aria-describedby')!;
     expect(document.getElementById(describedBy)).toHaveTextContent(
       'Câu hỏi cần từ 1 đến 500 ký tự.',
     );
+    expect(screen.getByText('501/500')).toBeInTheDocument();
   });
 
   it('WTL-09 vùng tin có `role="log"`, đọc tin mới (`aria-live="polite"`) và có tên', async () => {
@@ -197,16 +206,15 @@ describe('hộp thoại màn hẹp (dưới 640 px)', () => {
     renderWidget({ width: 375 });
     openWidget();
     const close = screen.getByRole('button', { name: 'Đóng Trợ lý AI' });
-    const accept = screen.getByRole('button', { name: 'Tôi hiểu' });
-    expect(document.activeElement).toBe(accept);
+    expect(document.activeElement).toBe(composer());
 
-    // `Tôi hiểu` là phần tử nhận Tab cuối (các nút còn lại bị khoá), "Đóng" là đầu
-    expect(fireEvent.keyDown(accept, { key: 'Tab' })).toBe(false);
+    // Ô nhập là phần tử nhận Tab cuối (nút gửi bị khoá khi chưa gõ gì), "Đóng" là đầu
+    expect(fireEvent.keyDown(composer(), { key: 'Tab' })).toBe(false);
     expect(document.activeElement).toBe(close);
     expect(fireEvent.keyDown(close, { key: 'Tab', shiftKey: true })).toBe(
       false,
     );
-    expect(document.activeElement).toBe(accept);
+    expect(document.activeElement).toBe(composer());
   });
 
   it('WTL-09 `Esc` đóng, trả tiêu điểm về nút nổi, gỡ `inert` và khoá cuộn', () => {
@@ -287,7 +295,6 @@ describe('thao tác xung quanh ô nhập', () => {
   it('F1-12 bấm nút gửi bằng chuột giữ tiêu điểm ở ô nhập (mousedown không cướp tiêu điểm)', () => {
     renderWidget();
     openWidget();
-    acceptConsent();
     typeQuestion('abc');
     const accepted = fireEvent.mouseDown(sendButton());
     expect(accepted).toBe(false);

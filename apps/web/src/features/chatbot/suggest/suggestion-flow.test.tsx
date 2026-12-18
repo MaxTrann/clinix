@@ -2,7 +2,11 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { Suggestion } from '../api/chatbot-types';
 import { NetworkError } from '../../../shared/api/errors';
 import { deferred } from '../testing/fake-chatbot-api';
-import { openWidget, resetWidgetTest } from '../testing/render-widget';
+import {
+  openWidget,
+  resetWidgetTest,
+  startNewChat,
+} from '../testing/render-widget';
 import { doctor, suggestion } from '../testing/suggestion-fixtures';
 import {
   chooseSpecialty,
@@ -219,7 +223,7 @@ describe('vòng đời của thẻ (WTL-12, F2-14)', () => {
     expect(fake.specialtyCalls[0]!.signal.aborted).toBe(true);
   });
 
-  it('WTL-12 "Xoá hội thoại" gỡ thẻ và huỷ lời gọi đang chờ', async () => {
+  it('WTL-12 "Trò chuyện mới" gỡ thẻ và huỷ lời gọi đang chờ', async () => {
     const pending = deferred<Suggestion>();
     const { fake } = await showCard({
       ignoreAbort: true,
@@ -227,7 +231,7 @@ describe('vòng đời của thẻ (WTL-12, F2-14)', () => {
     });
     chooseSpecialty();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Xoá hội thoại' }));
+    startNewChat();
 
     expect(fake.suggestCalls[0]!.signal.aborted).toBe(true);
     expect(

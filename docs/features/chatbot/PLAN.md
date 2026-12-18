@@ -8,7 +8,7 @@
 >
 > **Bốn điều phải đọc trước khi chốt phạm vi ngày 27/11:**
 > 1. **Hai model mà use case 2.4.76 ghi đều đã ngừng:** `gemini-2.0-flash` tắt ngày 01/06/2026, `llama-3.1-8b-instant` tắt ngày 16/08/2026 (mục 3.4). Tên model nằm trong cấu hình.
-> 2. **Điều khoản nhà cung cấp xung đột một phần với mục đích:** gói miễn phí Gemini dùng nội dung để cải thiện sản phẩm, có người đọc, dặn không gửi thông tin nhạy cảm; điều khoản của Google và Groq đều nói dịch vụ không dùng để tư vấn y khoa và đòi người dùng API từ 18 tuổi. Đại chọn giữ gói miễn phí **kèm thông báo đầy đủ và che định danh** (Q5); rủi ro còn lại ghi ở 3.6 R3 và nháp nợ.
+> 2. **Điều khoản nhà cung cấp xung đột một phần với mục đích:** gói miễn phí Gemini dùng nội dung để cải thiện sản phẩm, có người đọc, dặn không gửi thông tin nhạy cảm; điều khoản của Google và Groq đều nói dịch vụ không dùng để tư vấn y khoa và đòi người dùng API từ 18 tuổi. Đại chọn giữ gói miễn phí **kèm thông báo đầy đủ và che định danh** (Q5); rủi ro còn lại ghi ở 3.6 R3 và nháp nợ. **Đổi 17/12/2026 (Đại chốt, đảo Q5):** bỏ thông báo bên thứ ba, dòng "từ 18 tuổi" và nút "Tôi hiểu"; còn che định danh ở máy chủ và chữ mờ trong ô nhập. **Xung đột điều khoản ở trên vẫn còn**, và người dùng không còn được báo trước rằng nội dung đi tới bên thứ ba.
 > 3. **Phạm vi tinh giản (Q9):** 9 task, **37,5 giờ** (cao hơn mốc 25 đến 35 giờ phiên kiểm chuyển lời; lý do và cách cắt ở 6.4). Không streaming, không bảng mới, không embedding, không lưu hội thoại, không dữ liệu tài khoản.
 > 4. **Ảnh hưởng tới metric P1 của bản cam kết:** nếu cam kết chatbot mà tính chung vào P1 ở mốc 07/12 thì có thể tụt dưới 90 phần trăm (phép tính ở 6.4); nên ghi mốc riêng cho chatbot khi chốt.
 
@@ -30,7 +30,7 @@
 
 | Use case | Tác nhân | Việc chính của scope | Đường vào |
 |---|---|---|---|
-| **2.4.7 Trò chuyện với Trợ lý AI (hỏi – đáp & gợi ý đặt lịch)** | Khách vãng lai, Bệnh nhân | Banner và đồng ý; hỏi – đáp trên dữ liệu công khai; chặn khẩn cấp và ngoài phạm vi; đối chiếu trước khi hiển thị; gợi ý chuyên khoa, bác sĩ, khung giờ trống thật; chuyển sang Đặt lịch khám | nút nổi "Trợ lý AI" ở trang công khai và cổng Bệnh nhân |
+| **2.4.7 Trò chuyện với Trợ lý AI (hỏi – đáp & gợi ý đặt lịch)** | Khách vãng lai, Bệnh nhân | Banner (bước đồng ý đã bỏ 17/12/2026); hỏi – đáp trên dữ liệu công khai; chặn khẩn cấp và ngoài phạm vi; đối chiếu trước khi hiển thị; gợi ý chuyên khoa, bác sĩ, khung giờ trống thật; chuyển sang Đặt lịch khám | nút nổi "Trợ lý AI" ở trang công khai và cổng Bệnh nhân |
 | **2.4.76 Trả lời câu hỏi cho Trợ lý AI Hỏi – đáp** | Dịch vụ AI | Cổng nhà cung cấp; chuỗi `Groq → Gemini → câu dựng sẵn`; thời gian chờ, thử lại, cooldown | nội bộ (API chatbot gọi) |
 | **2.4.77 Ánh xạ nhu cầu sang chuyên khoa cho gợi ý đặt lịch** | Dịch vụ AI | Cùng một lời gọi có cấu trúc (T1); lọc theo chuyên khoa đang hoạt động | nội bộ |
 
@@ -178,7 +178,7 @@ Cột "Nguyên văn" chép từ file 2.4 gốc (Phụ lục A). "Hiện trạng"
 | L10 | Trọng số do Quản trị viên chỉnh | Phân loại, 2.4.42 | đã có mã ở admin | **KHỚP** |
 | L11 | Ánh xạ trả "tên chuyên khoa" | 2.4.77 b2, b3 | T1: mô hình trả id trong danh sách đã gửi | **KHỚP mục đích** (chắc hơn so khớp tên); ghi ở `[ĐỒNG BỘ TL]` |
 | L12 | Câu cấp cứu | 2.4.7 A1/4b: bác sĩ, cơ sở gần nhất, nhắn lễ tân | Q6: thêm gọi 115 | **LỆCH đã quyết** (bổ sung an toàn); `[ĐỒNG BỘ TL]` |
-| L13 | Điều khoản nhà cung cấp | mục đích "tư vấn sơ bộ", người dùng bất kỳ | Google, Groq: không dùng cho tư vấn y khoa; người dùng API từ 18 tuổi; gói miễn phí Gemini dùng dữ liệu | **MÂU THUẪN một phần**; Q5: thông báo, che định danh, từ chối chẩn đoán và kê đơn; ghi nợ |
+| L13 | Điều khoản nhà cung cấp | mục đích "tư vấn sơ bộ", người dùng bất kỳ | Google, Groq: không dùng cho tư vấn y khoa; người dùng API từ 18 tuổi; gói miễn phí Gemini dùng dữ liệu | **MÂU THUẪN một phần**; Q5: thông báo, che định danh, từ chối chẩn đoán và kê đơn; ghi nợ. **17/12/2026 đảo Q5:** bỏ thông báo và nút đồng ý; còn che định danh, chữ mờ "đừng ghi thông tin cá nhân", banner và từ chối chẩn đoán, kê đơn. **Rủi ro vẫn còn** |
 | L14 | SOW 3.2.6 "Dữ liệu đầu vào gửi đến AI phải được kiểm soát" | SOW | che định danh, không gửi dữ liệu tài khoản, không lưu | **KHỚP** (giới hạn của che định danh ở 5.9) |
 | L15 | Tên tác nhân | 2.1_2.2: "Dịch vụ AI (Gemini / Groq / Ollama)" | Q2: Groq, Gemini | `[ĐỒNG BỘ TL]` |
 | L16 | Khung chat Figma | `SupportWidget` gộp AI, lễ tân, bác sĩ một khung, có trả lời giả | Q14: khung chỉ cho Trợ lý; chat có trang riêng | **LỆCH Figma** (không đồng bộ lại) |
@@ -211,7 +211,7 @@ Các địa chỉ `ai.google.dev` chuyển hướng 301 sang `aistudio.google.co
 ### 3.5 Chỗ mơ hồ còn lại (đã chọn mặc định `[đề xuất]`; Đại đổi được lúc review)
 
 - **MH1** Khung chat hiện khi chưa đăng nhập hoặc vai Bệnh nhân; ẩn với Bác sĩ, Lễ tân, Quản trị viên và ở các trang đăng nhập, đăng ký, xác minh, quên mật khẩu, kích hoạt tài khoản.
-- **MH2** Đồng ý "Tôi hiểu" và lịch sử chỉ ở bộ nhớ: tải lại trang thì hỏi lại và mất lịch sử.
+- **MH2** Lịch sử chỉ ở bộ nhớ: tải lại trang thì mất lịch sử. (Trước 17/12/2026 còn hỏi lại "Tôi hiểu"; bước đó đã bỏ.)
 - **MH3** Câu hỏi 1 đến 500 điểm mã; gửi kèm tối đa 6 lượt gần nhất, mỗi lượt tối đa 800 điểm mã; câu trả lời của mô hình tối đa 800.
 - **MH4** Gợi ý tối đa 3 chuyên khoa, 5 bác sĩ, 6 ô giờ mỗi bác sĩ; cửa sổ 7 ngày như trang tra cứu.
 - **MH5** Bác sĩ dưới 5 lượt đánh giá dùng điểm trung bình toàn hệ thống (1.2.1); hệ thống chưa có đánh giá nào thì điểm đánh giá chuẩn hoá bằng 0 cho mọi người.
@@ -223,7 +223,7 @@ Các địa chỉ `ai.google.dev` chuyển hướng 301 sang `aistudio.google.co
 
 - **R1 Model và API đổi nhanh:** cả hai model của đặc tả đã ngừng trong sáu tháng. Xử lý: tên model, địa chỉ ở cấu hình; lỗi 4xx ghi cảnh báo "kiểm tra cấu hình hoặc model đã ngừng"; X1 kiểm lại trang trước khi viết mã.
 - **R2 Hạn mức miễn phí nhỏ** (Groq 8.000 token/phút ở bảng Developer; gói miễn phí chưa biết): ước 2.500 đến 3.000 token mỗi lời gọi (**chưa đo**) thì chỉ 2 đến 3 câu mỗi phút. Xử lý: ngữ cảnh có trần, trần toàn cục, rơi sang lớp sau, câu dựng sẵn; buổi demo nên thử trước.
-- **R3 Điều khoản và quyền riêng tư** (L13): gói miễn phí Gemini dùng dữ liệu và có người đọc; che định danh không bắt được mọi họ tên, địa chỉ; ứng dụng đặt lịch có thể được người dưới 18 dùng, dòng "từ 18 tuổi" không xác minh được. Xử lý: Q5; ghi nợ; **phải xem lại trước khi mở công khai** (gói trả phí, rà quy định bảo vệ dữ liệu cá nhân hiện hành `[cần điền]`).
+- **R3 Điều khoản và quyền riêng tư** (L13): gói miễn phí Gemini dùng dữ liệu và có người đọc; che định danh không bắt được mọi họ tên, địa chỉ; ứng dụng đặt lịch có thể được người dưới 18 dùng, dòng "từ 18 tuổi" không xác minh được. **Đổi 17/12/2026 (Đại chốt, đảo Q5):** dòng đó, thông báo bên thứ ba và nút "Tôi hiểu" đã bỏ; người dùng gõ được ngay, chỉ còn chữ mờ "đừng ghi thông tin cá nhân". Rủi ro điều khoản và quyền riêng tư **vẫn còn**, không còn bước nào báo người dùng trước khi dữ liệu đi tới nhà cung cấp. Xử lý: che định danh ở máy chủ; ghi nợ; **phải xem lại trước khi mở công khai** (gói trả phí, rà quy định bảo vệ dữ liệu cá nhân hiện hành `[cần điền]`).
 - **R4 Đối chiếu loại nhầm câu đúng** (dương tính giả) làm tăng tỉ lệ dự phòng: đo M6 với tiêu chí đặt trước; nới bằng ngoại lệ có kiểm chứng, không bỏ luật.
 - **R5 Đối chiếu bỏ lọt:** luật tất định không bắt được khẳng định định tính không chứa từ khoá (ví dụ mô tả sai chuyên môn). Xử lý: lời nhắc hệ thống, chỗ giữ bắt buộc cho dữ liệu xác định, chấm tay bộ câu hỏi chuẩn; ghi giới hạn.
 - **R6 Luật khẩn cấp theo từ khoá** có âm tính giả (diễn đạt lạ, sai chính tả) và dương tính giả. Xử lý: danh sách do nhóm duyệt, thiên về bắt thừa; mô hình gắn `khanCap` là lưới thứ hai; banner luôn có "Cấp cứu: gọi 115".
@@ -253,7 +253,7 @@ Các địa chỉ `ai.google.dev` chuyển hướng 301 sang `aistudio.google.co
 | **Q2★** | Ollama đưa vào thế nào? | **KHÁC đề xuất: bỏ** (đề xuất là tuỳ chọn, mặc định tắt) | không `profiles`, không đo RAM mô hình |
 | Q3 | Lưu hội thoại? | Theo đề xuất: **không lưu**; lịch sử ở bộ nhớ trình duyệt, gửi kèm ≤ 6 lượt; log không nội dung | không bảng, không migration |
 | Q4 | Dữ liệu tài khoản của Bệnh nhân? | Theo đề xuất: **chỉ liên kết tới trang** | L7 |
-| Q5 | Gói miễn phí và riêng tư? | Theo đề xuất: **miễn phí kèm thông báo đầy đủ** (bên thứ ba, không nhập thông tin định danh, từ 18 tuổi, bấm "Tôi hiểu"), máy chủ che email, SĐT, CCCD, mã lịch; ghi nợ | L13; R3; 5.9 |
+| Q5 | Gói miễn phí và riêng tư? | Theo đề xuất: **miễn phí kèm thông báo đầy đủ** (bên thứ ba, không nhập thông tin định danh, từ 18 tuổi, bấm "Tôi hiểu"), máy chủ che email, SĐT, CCCD, mã lịch; ghi nợ. **ĐẢO 17/12/2026 (Đại chốt):** bỏ thông báo, dòng 18 tuổi và nút "Tôi hiểu"; giữ gói miễn phí và việc che ở máy chủ, thêm chữ mờ trong ô nhập | L13; R3; 5.9 |
 | Q6 | Câu cấp cứu? | Theo đề xuất: **gọi 115 hoặc đến cơ sở y tế gần nhất**, kèm địa chỉ chi nhánh và liên kết nhắn lễ tân ghi rõ không trực cấp cứu; nhóm duyệt danh sách từ khoá | L12; 5.8 |
 | Q7 | Giới hạn theo IP? | Theo đề xuất: **5 câu mỗi phút, 50 mỗi ngày mỗi IP**; trần toàn cục mỗi nhà cung cấp; ≤ 3 lời gọi AI đồng thời | 5.10 |
 | Q8 | Thời gian, cooldown? | Theo đề xuất: **trần tổng 20 giây**, mỗi lần thử ≤ 8 giây và chỉ dùng thời gian còn lại; **cooldown 60 giây chỉ sau khi lớp lỗi** | L4; 5.5 |
@@ -475,16 +475,16 @@ type ProviderFailure =
 
 **Chèn lệnh và lộ lời nhắc:** (1) mô hình **không có công cụ**, không đọc dữ liệu riêng, không ghi gì; (2) câu hỏi, lịch sử và dữ liệu danh mục đặt trong khối **dữ liệu** có đánh dấu, lời nhắc nói rõ không làm theo chỉ dẫn trong khối; lịch sử (kể cả lượt "Trợ lý" do client gửi lên, giả được) đi như dữ liệu trích dẫn, không đóng vai trợ lý thật; (3) lời nhắc không chứa bí mật; mã chim mồi sinh ngẫu nhiên mỗi lần khởi động; (4) đầu ra bị ép lược đồ rồi đối chiếu V1 đến V9; (5) giới hạn độ dài (MH3).
 
-**Banner** (b1) luôn hiện, thêm dòng "Cấp cứu: gọi 115." `[đề xuất]`.
+**Banner** (b1) luôn hiện, một đoạn: "Chỉ tư vấn sơ bộ, không chẩn đoán, không kê đơn, không thay thế khám trực tiếp. Cấp cứu: 115." (đổi 17/12/2026, Đại chốt: đủ bốn ý của b1, bỏ chữ "Trợ lý AI" đầu câu vì tiêu đề khung đã có).
 
 ### 5.9 Quyền riêng tư, giảm dữ liệu, log (B1, B3; Q3, Q5; SOW 3.2.6)
 
 - **Gửi cho nhà cung cấp, chỉ:** lời nhắc hệ thống, ngữ cảnh công khai, tối đa 6 lượt lịch sử và câu hỏi **đã che**. **Không bao giờ:** họ tên tài khoản, email, SĐT, id, token, IP, lịch hẹn, ví, hồ sơ.
-- **Che (thay bằng "[đã ẩn]")** trên bản gửi đi: email; số điện thoại Việt Nam (có khoảng trắng, chấm, gạch, `+84`); mọi dãy từ 9 chữ số liền (CMND, CCCD, số tài khoản); mã lịch `CLX-yyyyMMdd-XXXXX`; ngày dạng dd/mm/yyyy; tên theo mẫu tự giới thiệu ("tôi tên là …", "tên em là …"). **Không bắt được** mọi họ tên, địa chỉ, mô tả bệnh sử: vì vậy có thông báo trước câu đầu tiên (Q5).
+- **Che (thay bằng "[đã ẩn]")** trên bản gửi đi: email; số điện thoại Việt Nam (có khoảng trắng, chấm, gạch, `+84`); mọi dãy từ 9 chữ số liền (CMND, CCCD, số tài khoản); mã lịch `CLX-yyyyMMdd-XXXXX`; ngày dạng dd/mm/yyyy; tên theo mẫu tự giới thiệu ("tôi tên là …", "tên em là …"). **Không bắt được** mọi họ tên, địa chỉ, mô tả bệnh sử. Tới 17/12/2026 có thông báo trước câu đầu tiên (Q5); nay Đại chốt bỏ, chỉ còn chữ mờ trong ô nhập "Nhập câu hỏi (đừng ghi thông tin cá nhân)".
 - Web vẫn hiện nguyên câu người dùng đã gõ.
 - **Log API:** chỉ `lop`, `ketQua`, `loai`, `thoiGianMs`, mã luật bị chặn (CHƯA có `soLanThu`: `FallbackChain` không trả số lần thử, chatbot B3 D4, TRACKING 3.10). **Không** log câu hỏi, câu trả lời, ngữ cảnh, thân yêu cầu hay thân lỗi của nhà cung cấp (có thể lặp lại đầu vào).
 - **Không** ghi DB, thông báo, email, nhật ký hành động.
-- **Trình duyệt:** lịch sử chỉ trong bộ nhớ; không `localStorage`, `sessionStorage`, URL, `document.title`, `console`; xoá khi bấm "Xoá hội thoại", đăng xuất hoặc đổi tài khoản.
+- **Trình duyệt:** lịch sử chỉ trong bộ nhớ; không `localStorage`, `sessionStorage`, URL, `document.title`, `console`; xoá khi xác nhận "Trò chuyện mới", đăng xuất hoặc đổi tài khoản.
 - **Máy chủ:** địa chỉ IP trong bộ đếm giữ tối đa 24 giờ ở bộ nhớ, không log.
 - nginx ghi URL và IP vào log truy cập như mọi API; câu hỏi nằm ở thân `POST` nên không vào đó; `chuyenKhoaId` của API gợi ý nằm ở query (nếp tra cứu công khai; ghi nợ).
 
@@ -558,9 +558,10 @@ Bí mật: chỉ ở `.env` cục bộ hay biến của server; bộ che log đ�
 
 - **Mở khung:** nút nổi góc dưới phải "Trợ lý AI" ở trang công khai và cổng Bệnh nhân (MH1); không che nút chính của trang ở 375 px. **Đổi 17/12/2026 (Đại chốt; đổi quyết định 29/11 của Trung là nút có chữ từ 640 px, chờ Trung review):** hai nút "Trợ lý AI" và "Tin nhắn" ở mọi cỡ màn là nút tròn 48 px chỉ có biểu tượng (giữ tên truy cập, thêm `title` `[đề xuất]`, huy hiệu chưa đọc giữ nguyên). Cùng ẩn khi cuộn xuống; hiện khi cuộn lên, ở đầu trang, ở cuối trang; trang không cuộn được thì luôn hiện; không ẩn khi một bảng đang mở; Tab tới nút đang ẩn thì nút hiện; lúc ẩn không bắt chuột; `prefers-reduced-motion` thì không chuyển động. Một hook chung ở `shared/ui/floating-panels.ts`.
 - **Khung:** màn rộng là hộp không chặn trang (`role="dialog"`); dưới 640 px chiếm toàn màn hình, giữ tiêu điểm trong hộp. `Esc` đóng, tiêu điểm về nút mở. Đóng rồi mở lại và chuyển trang vẫn giữ lịch sử.
-- **Thứ tự lần đầu:** banner (chữ b1 và "Cấp cứu: gọi 115.") → khối thông báo quyền riêng tư và độ tuổi với nút "Tôi hiểu" → ô nhập (khoá tới khi bấm).
+- **Thứ tự (đổi 17/12/2026, Đại chốt; đảo Q5):** tiêu đề (nút "Trò chuyện mới", biểu tượng bút, bên trái nút đóng; chỉ có khi đã hỏi ít nhất một lượt) → banner một đoạn, không biểu tượng, "Cấp cứu: 115." đậm đỏ; một dòng ở khung 520 px, được hai dòng ở 375 px → danh sách tin (chưa có lượt thì nằm ở đầu để lời chào không bị che) → ô nhập dùng được ngay và nhận tiêu điểm đầu. Không còn khối thông báo và nút "Tôi hiểu".
+- **Trò chuyện mới (17/12/2026):** bấm nút ở đầu khung thì nền khung mờ, bảng ở đáy khung (không che ngoài khung chat) hỏi "Bắt đầu cuộc trò chuyện mới?", "Các tin nhắn đang có sẽ được xoá.", nút "Trò chuyện mới" (màu chính, không đỏ) và "Tiếp tục cuộc này". Xác nhận: xoá lượt và bản nháp, huỷ lời gọi đang chờ, tiêu điểm về ô nhập. "Tiếp tục cuộc này", bấm vùng mờ hay `Esc`: giữ hội thoại, tiêu điểm về nút ở đầu khung; `Esc` lúc này không đóng khung chat. Bảng mở thì phần còn lại của khung `inert`, tiêu điểm đầu ở "Tiếp tục cuộc này"; màn hẹp Tab đi vòng trong bảng. Đóng khung hay đăng xuất thì bảng không còn.
 - **Hội thoại:** lời chào; gợi ý nhanh (3 câu `[đề xuất]`); danh sách tin (`role="log"`, đọc tin mới); đoạn chữ giữ xuống dòng, thực thể là liên kết; **không** `dangerouslySetInnerHTML`.
-- **Ô nhập:** `Enter` gửi, `Shift+Enter` xuống dòng, đếm 500 ký tự; khoá nút khi rỗng hay đang chờ (một lời gọi mỗi lần); hiện "Đang trả lời…"; nút "Xoá hội thoại".
+- **Ô nhập:** `Enter` gửi, `Shift+Enter` xuống dòng; tối đa 500 ký tự, số đếm hiện từ 400 ký tự `[đề xuất]`; chữ mờ "Nhập câu hỏi (đừng ghi thông tin cá nhân)"; khoá nút khi rỗng hay đang chờ (một lời gọi mỗi lần); hiện "Đang trả lời…". Đường dẫn "Xoá hội thoại" dưới ô nhập đã bỏ (17/12/2026).
 - **Lỗi:** `DuPhong` (câu A3, câu dựng sẵn, "Gửi lại"; lượt đó không gửi kèm lần sau); 429, 503, mất mạng, quá giờ (`LONG_TIMEOUT_MS`) giữ nội dung để gửi lại; `KhanCap` nổi bật, nút gọi `tel:115`, địa chỉ chi nhánh.
 - **Gợi ý (F2):** thẻ chuyên khoa ("Chọn chuyên khoa này", "Chọn chuyên khoa khác" mở danh sách công khai); dải 7 ngày và ba nút ca (bỏ chọn được); thẻ bác sĩ (chức danh, tên, chi nhánh, giá, điểm) với ô giờ là liên kết đặt lịch; A4, A5; chưa đăng nhập thì ghi "Đăng nhập để đặt lịch".
 - **Kênh lễ tân:** khi trang Tin nhắn chưa có, nút hiện đường dây nóng của phòng khám (nếu có) thay cho liên kết `[CHỜ chat]`.
@@ -628,7 +629,8 @@ N6 và CB1 đo hành vi của hệ thống; N6 vẫn phụ thuộc mô hình v�
 | `DuPhong` | 200 | A3, 2.4.76 A1 | "Trợ lý AI hiện không phản hồi, vui lòng thử lại sau" rồi "Trợ lý AI không chẩn đoán, không kê đơn. Trong lúc này bạn có thể tra cứu bác sĩ và lịch khám hoặc nhắn lễ tân." |
 | `KhongCoChuyenKhoa` | 200 | A4 | "Chưa xác định được chuyên khoa phù hợp. Hãy mô tả rõ hơn hoặc tự chọn chuyên khoa ở Tra cứu bác sĩ và lịch khám." |
 | (gợi ý rỗng) | 200 | A5 | "Hiện chưa có khung giờ trống phù hợp. Thử ngày hoặc ca khác, hoặc chọn chuyên khoa khác." |
-| Thông báo trước câu đầu | — | Q5 | "Nội dung bạn nhập được gửi tới dịch vụ AI bên thứ ba (Groq, Google). Đừng nhập họ tên, số điện thoại, CCCD hay hồ sơ bệnh. Trợ lý dành cho người từ 18 tuổi." Nút "Tôi hiểu". |
+| Chữ mờ trong ô nhập | — | Đại chốt 17/12/2026 (thay thông báo trước câu đầu của Q5) | "Nhập câu hỏi (đừng ghi thông tin cá nhân)" |
+| Bảng "Trò chuyện mới" | — | Đại chốt 17/12/2026 | "Bắt đầu cuộc trò chuyện mới?" · "Các tin nhắn đang có sẽ được xoá." · nút "Trò chuyện mới", "Tiếp tục cuộc này" |
 
 ## 6. Kế hoạch task
 
@@ -657,7 +659,7 @@ Nhánh gợi ý : B2 (PR nhỏ export search merge trước) → B4 (API gợi �
 | **X1** | Đo M1 đến M7 (5.15) trên nhà cung cấp thật bằng dữ liệu mẫu; script đo không commit khoá; ghi TRACKING mục 6 | P1, B2 | R1, R2, R4 | — (số đo) | `[CHỜ Đại]` | 3 | — |
 | **B3** | Điều phối theo 5.4, lời nhắc hệ thống, `POST /chatbot/messages`, e2e | P1, B1, B2; X1 | 2.4.7 b2 đến b7, A1 đến A4; 2.4.76; 2.4.77; Q3, Q13 | TLA-01…TLA-13, ANX-04, RTU-06, RTU-07, CPI-01, CPI-02, GHT-06 | `[ĐỒNG BỘ TL]` | 3,5 | ĐB |
 | **B4** | `GET /chatbot/suggestions`: xếp hạng w1/w2, ngày sớm nhất, ca, khung giờ trống, học vị chỉ phía máy chủ | B2 | 2.4.7 b9, b10, A5; 2.4.60; 1.2.1; Q10 | GOI-01…GOI-10 | `[ĐỒNG BỘ TL]` | 3,5 | THƯỜNG |
-| **F1** | Khung chat: nút nổi, ẩn theo vai và trang, banner, đồng ý, tin và đoạn, ô nhập, lỗi, khẩn cấp, liên kết, 375 px, bàn phím; gắn ở `root-layout` | B3 (`[SOẠN TRƯỚC]`) | 2.4.7 b1, b2, b6, A1, A3; Q4, Q5, Q6, Q13, Q14 | WTL-01…WTL-10 | `[ĐỤNG router]` `[CHỜ chat]` | 5,5 | GỌN |
+| **F1** | Khung chat: nút nổi, ẩn theo vai và trang, banner, đồng ý (bỏ 17/12/2026), tin và đoạn, ô nhập, lỗi, khẩn cấp, liên kết, 375 px, bàn phím; gắn ở `root-layout` | B3 (`[SOẠN TRƯỚC]`) | 2.4.7 b1, b2, b6, A1, A3; Q4, Q5, Q6, Q13, Q14 | WTL-01…WTL-10 | `[ĐỤNG router]` `[CHỜ chat]` | 5,5 | GỌN |
 | **F2** | Gợi ý trong khung: thẻ chuyên khoa, ngày và ca, thẻ bác sĩ và ô giờ, chuyển Đặt lịch, A4, A5 | F1; B4 (`[SOẠN TRƯỚC]`) | 2.4.7 b8 đến b11, A4 đến A6; T9 | WTL-11…WTL-14 | `[ĐỒNG BỘ TL]` | 3,5 | GỌN |
 | **X2** | Bộ 30 câu và script chạy tay, kiểm tay trình duyệt, đột biến lô, đồng bộ PLAN, TRACKING, `docs/TRACKING.md`, nháp nợ, tổng kết | mọi task | 5.15; mục 10 | KTL-01…KTL-08 | `[CHỜ Đại]` `[CHỜ staging]` `[ĐỒNG BỘ TL]` | 4,5 | ĐB |
 
@@ -700,7 +702,7 @@ Nhánh gợi ý : B2 (PR nhỏ export search merge trước) → B4 (API gợi �
 |---|---|
 | Task | P1, B1, B2, B3, B4, F1, F2, X1, X2 (9 task) |
 | Giờ | **37,5** (cắt còn 34 theo 6.4) |
-| Có | khung chat công khai và cổng Bệnh nhân; banner và đồng ý; luật khẩn cấp trước AI; từ chối chẩn đoán, kê đơn; che định danh; Groq → Gemini → câu dựng sẵn; đối chiếu tất định; ánh xạ chuyên khoa; gợi ý bác sĩ và giờ trống thật theo công thức, chuyển Đặt lịch; giới hạn tốc độ; bộ 30 câu và metric N6, CB1, CB2 |
+| Có | khung chat công khai và cổng Bệnh nhân; banner (đồng ý bỏ 17/12/2026); luật khẩn cấp trước AI; từ chối chẩn đoán, kê đơn; che định danh; Groq → Gemini → câu dựng sẵn; đối chiếu tất định; ánh xạ chuyên khoa; gợi ý bác sĩ và giờ trống thật theo công thức, chuyển Đặt lịch; giới hạn tốc độ; bộ 30 câu và metric N6, CB1, CB2 |
 | Bị cắt | Ollama; streaming; lưu hội thoại; dữ liệu tài khoản; bài viết; embedding; thống kê; nhiều tiến trình; chạy bộ câu hỏi tự động trong CI |
 | Rủi ro chính | R2 (hạn mức), R3 (điều khoản), R4 và R5 (đối chiếu), R11 (lịch) |
 | Cam kết đề xuất | N6 100%, CB1 100%, CB2 100%; mốc 14/12 |
@@ -880,12 +882,12 @@ Loại: **U** đơn vị (không DB), **I** tích hợp trên MySQL thật (`*.i
 | Mã | Task | Kịch bản | Kết quả mong đợi |
 |---|---|---|---|
 | WTL-01 | F1 | khách, Bệnh nhân; Bác sĩ, Lễ tân, Quản trị viên; trang đăng nhập, đăng ký | nút hiện đúng nhóm đầu, ẩn nhóm sau |
-| WTL-02 | F1 | mở lần đầu | banner đúng chữ, thông báo, ô nhập khoá tới khi bấm "Tôi hiểu" |
+| WTL-02 | F1 | mở lần đầu | banner một đoạn đúng chữ, không khối đồng ý, ô nhập và ba câu gợi ý dùng được ngay, danh sách tin ở đầu |
 | WTL-03 | F1 | gửi câu, nhận đoạn có thực thể | hiện đang tải rồi chữ và liên kết đúng đích; không chèn HTML |
 | WTL-04 | F1 | `DuPhong`, rồi gửi câu khác | câu A3, "Gửi lại"; lượt lỗi không nằm trong `lichSu` |
 | WTL-05 | F1 | `KhanCap`, `TaiKhoan`, `NgoaiPhamVi` | `tel:115`, địa chỉ, liên kết đúng; kênh lễ tân theo trạng thái chat |
 | WTL-06 | F1 | 429, 503, mất mạng, quá giờ | chữ đúng `maLoi`; giữ nội dung để gửi lại |
-| WTL-07 | F1 | đổi trang, đóng mở, đăng xuất, "Xoá hội thoại" | giữ khi đổi trang; xoá khi đăng xuất hay bấm xoá |
+| WTL-07 | F1 | đổi trang, đóng mở, đăng xuất, "Trò chuyện mới" | giữ khi đổi trang; xoá khi đăng xuất hay xác nhận "Trò chuyện mới"; "Tiếp tục cuộc này" thì giữ |
 | WTL-08 | F1 | bấm gửi hai lần nhanh; kiểm lời gọi | một lời gọi; `skipAuthToken`, `LONG_TIMEOUT_MS`, `lichSu` ≤ 6 |
 | WTL-09 | F1 | bàn phím, trình đọc màn hình, 375 px | `Enter`, `Shift+Enter`, `Esc`, tiêu điểm trả về nút; toàn màn hình, không tràn ngang |
 | WTL-10 | F1 | quét kho trình duyệt, URL, tiêu đề, console | không có câu hỏi hay câu trả lời |

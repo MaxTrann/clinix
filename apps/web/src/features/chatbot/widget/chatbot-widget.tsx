@@ -27,7 +27,7 @@ export interface ChatbotWidgetProps {
 }
 
 // Khung chat Trợ lý AI (chatbot F1). Gắn MỘT lần ở `router/root-layout.tsx`, nên không bị gỡ khi đổi trang và giữ được lịch sử.
-// Lịch sử, bản nháp, việc đã bấm "Tôi hiểu" chỉ nằm ở state React của component này (PLAN 5.9): tải lại trang là mất.
+// Lịch sử và bản nháp chỉ nằm ở state React của component này (PLAN 5.9): tải lại trang là mất.
 export function ChatbotWidget({ api = httpChatbotApi }: ChatbotWidgetProps) {
   const { status, user } = useAuth();
   const { pathname, key } = useLocation();
@@ -40,7 +40,6 @@ export function ChatbotWidget({ api = httpChatbotApi }: ChatbotWidgetProps) {
 
   // `openKey` = khoá của vị trí (`location.key`) lúc mở khung; null = đóng
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const [consented, setConsented] = useState(false);
   const [draft, setDraft] = useState('');
   const conversation = useConversation(api);
   const { clear } = conversation;
@@ -66,10 +65,9 @@ export function ChatbotWidget({ api = httpChatbotApi }: ChatbotWidgetProps) {
   const openPanel = useExclusiveFloatingPanel('chatbot', open, closeSilently);
   const hiddenByScroll = useLauncherHiddenByScroll(pathname, openPanel);
 
-  // Đăng xuất hay hết phiên: xoá lịch sử, bản nháp, và hỏi lại "Tôi hiểu" (người kế tiếp phải đọc thông báo; Đ2)
+  // Đăng xuất hay hết phiên: xoá lịch sử, bản nháp và đóng khung, để người kế tiếp không thấy gì của người trước
   const resetAll = useCallback(() => {
     clear();
-    setConsented(false);
     setDraft('');
     setOpenKey(null);
   }, [clear]);
@@ -81,7 +79,7 @@ export function ChatbotWidget({ api = httpChatbotApi }: ChatbotWidgetProps) {
     if (conversation.send(draft)) setDraft('');
   }
 
-  // "Xoá hội thoại" xoá cả bản nháp nhưng KHÔNG hỏi lại "Tôi hiểu" (Đ2)
+  // "Trò chuyện mới": xoá các lượt, huỷ lời gọi đang chờ và xoá cả bản nháp
   function handleClear() {
     conversation.clear();
     setDraft('');
@@ -90,10 +88,9 @@ export function ChatbotWidget({ api = httpChatbotApi }: ChatbotWidgetProps) {
   const panel = (
     <ChatbotPanel
       conversation={conversation}
-      consented={consented}
       draft={draft}
       focusRef={focusRef}
-      onAccept={() => setConsented(true)}
+      trapTab={!wide}
       onDraftChange={setDraft}
       onSend={handleSend}
       // Bấm câu gợi ý nhanh là gửi ngay (Đ4); bản nháp đang gõ được giữ nguyên
