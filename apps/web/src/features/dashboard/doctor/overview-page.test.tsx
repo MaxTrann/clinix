@@ -27,7 +27,7 @@ import {
 import { TEXT } from './overview-text';
 
 // dashboard F4 — trang Tổng quan Bác sĩ qua ROUTER THẬT (khung Bác sĩ, `RequireAuth`, `lazy`) với API giả: DBS-01…DBS-09, DNV-02, DNV-04, DNV-06, DNV-07
-// (PLAN dashboard 7.10, 7.11, mức GỌN). Làm lại theo việc cần làm (chốt 16/12/2026): DBS-12…DBS-15 và MLB (màn lỗi lớn) là `[đề xuất]`. Dữ liệu
+// (PLAN dashboard 7.10, 7.11, mức GỌN). Làm lại theo việc cần làm (chốt 16/12/2026): DBS-12…DBS-15 và MLB (màn lỗi lớn) là `[đề xuất]`. Khối "Lịch 7 ngày tới" (góp ý của Trung, Đại đồng ý 18/12/2026): DBS-13, DBS-05, DBS-06 đổi theo. Dữ liệu
 // giả theo ĐÚNG hình dạng của các API thật, tự viết ở đây. `/doctor/appointments` được gọi hai lần (hôm nay, 7 ngày tới) nên bộ `fetch` giả phân luồng
 // theo THAM SỐ. Đồng hồ giả chỉ thay `Date`: "bây giờ" là 04/12/2026 10:00 giờ Việt Nam (Thứ 6). DNV-05 phủ ở `features/auth` (LP-78, AU-74).
 
@@ -105,6 +105,26 @@ const ITEMS = [
     nguoiKham: person('Bùi Văn Vắng'),
   }),
 ];
+// Lịch 7 ngày tới (từ 05/12): số dòng CỐ Ý khác `total` (14) để "Xem tất cả (N)" phải lấy số của máy chủ; mỗi dòng có SĐT, ngày sinh, lý do khám mà trang không được hiện
+const UPCOMING_ITEMS = [
+  item({
+    maLichHen: 'LH101',
+    thoiGian: vn('2026-12-05', '08:00'),
+    nguoiKham: person('Nguyễn Văn Sau'),
+  }),
+  item({
+    maLichHen: 'LH102',
+    thoiGian: vn('2026-12-06', '09:30'),
+    nguoiKham: person('Hoàng Thị Mai'),
+    chuyenKhoa: 'Tim mạch',
+  }),
+  item({
+    maLichHen: 'LH103',
+    thoiGian: vn('2026-12-11', '14:15'),
+    nguoiKham: person('Lý Văn Ba'),
+    chuyenKhoa: 'Nhi',
+  }),
+];
 const page = (
   items: unknown[],
   total = items.length,
@@ -167,7 +187,7 @@ const KINDS = ['today', 'upcoming', 'schedule', 'pending', 'unread'] as const;
 type Kind = (typeof KINDS)[number];
 const DEFAULTS: Record<Kind, Reply> = {
   today: () => json(page(ITEMS)),
-  upcoming: () => json(page([], 14, 1)),
+  upcoming: () => json(page(UPCOMING_ITEMS, 14, 5)),
   schedule: () => json(SCHEDULE),
   pending: () => json(leaves(2)),
   unread: () => json({ soHoiThoaiChuaDoc: 4 }),
@@ -372,12 +392,14 @@ describe('dashboard F4 — thẻ số và danh sách', () => {
         pageSize: '100',
       },
     ]);
+    // 7 ngày tới: ngày mai (05/12) đến hôm nay + 7 (11/12, ngày thứ 7 tính, 12/12 không); CHỈ đã xác nhận; sớm trước; 5 dòng đầu
     expect(callsOf('upcoming')).toEqual([
       {
         tuNgay: '2026-12-05',
         denNgay: '2026-12-11',
         trangThai: 'DaXacNhan',
-        pageSize: '1',
+        sapXep: 'CuNhat',
+        pageSize: '5',
       },
     ]);
     expect(callsOf('pending')).toEqual([
@@ -423,15 +445,35 @@ describe('dashboard F4 — thẻ số và danh sách', () => {
     ).toHaveAttribute('href', DOCTOR_APPOINTMENTS_PATH);
   });
 
-  it('DBS-13 [đề xuất]: dòng "N lịch trong 7 ngày tới" với "Xem lịch hẹn"', async () => {
+  it('DBS-13 [đề xuất]: khối "Lịch 7 ngày tới" cùng kiểu hai khối trên, nằm SAU "Còn lại trong ngày": giờ ngày/tháng, người khám, chuyên khoa, "Xem chi tiết"; "Xem tất cả (N)" lấy N của máy chủ', async () => {
     await signIn();
     renderAt('/bac-si-portal');
     await ready();
-    const link = screen.getByRole('link', { name: 'Xem lịch hẹn' });
-    expect(link).toHaveAttribute('href', DOCTOR_APPOINTMENTS_PATH);
-    expect(link.parentElement).toHaveTextContent(
-      '14 lịch trong 7 ngày tới. Xem lịch hẹn',
-    );
+    const list = rows(TEXT.upcoming);
+    expect(list.map((row) => row.textContent)).toEqual([
+      '08:00 05/12Nguyễn Văn SauNộiXem chi tiết',
+      '09:30 06/12Hoàng Thị MaiTim mạchXem chi tiết',
+      '14:15 11/12Lý Văn BaNhiXem chi tiết',
+    ]);
+    // Chỉ có nút tới chi tiết, không chip trạng thái (toàn đã xác nhận)
+    expect(
+      within(list[1]).getByRole('link', {
+        name: 'Xem chi tiết lịch 09:30 06/12 của Hoàng Thị Mai',
+      }),
+    ).toHaveAttribute('href', doctorAppointmentDetailPath('LH102'));
+    expect(within(list[0]).queryByText('Đã xác nhận')).toBeNull();
+    const seeAll = within(region(TEXT.upcoming)).getByRole('link', {
+      name: 'Xem tất cả (14)',
+    });
+    expect(seeAll).toHaveAttribute('href', DOCTOR_APPOINTMENTS_PATH);
+    // Cùng cột trái, ngay sau "Còn lại trong ngày"
+    const left = region(TEXT.later).parentElement;
+    expect(left).toBe(region(TEXT.upcoming).parentElement);
+    expect(left?.lastElementChild).toBe(region(TEXT.upcoming));
+    expect(region(TEXT.later).nextElementSibling).toBe(region(TEXT.upcoming));
+    // Dòng chữ cũ đã bỏ
+    expect(screen.queryByText(/lịch trong 7 ngày tới\./)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Xem lịch hẹn' })).toBeNull();
   });
 
   it('DBS-03: mỗi ca một dòng đúng chữ (ca, chi nhánh, giờ, số lịch, trạng thái nghỉ); giờ không xác định không vỡ trang', async () => {
@@ -466,7 +508,7 @@ describe('dashboard F4 — thẻ số và danh sách', () => {
   it('DBS-06: cả ngày không có lịch, mọi nguồn rỗng ⇒ câu rỗng đúng chữ, số 0, không lỗi', async () => {
     await signIn();
     base.today = () => json(page([], 0, 100, EMPTY_COUNTS));
-    base.upcoming = () => json(page([], 0, 1, EMPTY_COUNTS));
+    base.upcoming = () => json(page([], 0, 5, EMPTY_COUNTS));
     base.schedule = () => json({ ...SCHEDULE, ca: [] });
     base.pending = () => json(leaves(0));
     base.unread = () => json({ soHoiThoaiChuaDoc: 0 });
@@ -490,9 +532,14 @@ describe('dashboard F4 — thẻ số và danh sách', () => {
       TEXT.statNoRecord,
     ])
       expect(kpi(label)).toBe('0');
+    // 7 ngày tới rỗng: câu rỗng đúng chữ, không còn "Xem tất cả (0)"
     expect(
-      screen.getByRole('link', { name: 'Xem lịch hẹn' }).parentElement,
-    ).toHaveTextContent('0 lịch trong 7 ngày tới.');
+      within(region(TEXT.upcoming)).getByText(TEXT.upcomingEmpty),
+    ).toBeInTheDocument();
+    expect(TEXT.upcomingEmpty).toBe(
+      'Bạn chưa có lịch hẹn nào trong 7 ngày tới.',
+    );
+    expect(within(region(TEXT.upcoming)).queryByRole('link')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -576,25 +623,32 @@ describe('dashboard F4 — lỗi từng nguồn (DBS-05)', () => {
       expect(within(region(name)).getByRole('alert')).toBeInTheDocument();
     for (const label of [TEXT.statToday, TEXT.statNoRecord])
       expect(kpi(label)).toBe('—' + TEXT.statUnavailable);
+    // Nguồn 7 ngày tới độc lập với lịch hôm nay: vẫn hiện đủ dòng và "Xem tất cả (14)"
+    expect(rows(TEXT.upcoming)).toHaveLength(3);
     expect(
-      screen.getByRole('link', { name: 'Xem lịch hẹn' }).parentElement,
-    ).toHaveTextContent('14 lịch');
+      within(region(TEXT.upcoming)).getByRole('link', {
+        name: 'Xem tất cả (14)',
+      }),
+    ).toBeInTheDocument();
     expect(bigError()).toBeNull();
   });
 
-  it('nguồn 7 ngày tới lỗi ⇒ có lỗi kèm "Thử lại" (không im lặng), bấm thì hiện lại dòng', async () => {
+  it('nguồn 7 ngày tới lỗi ⇒ CHỈ khối đó báo lỗi kèm "Thử lại" (không im lặng), bấm thì hiện lại khối', async () => {
     await signIn();
     once('upcoming', serverError);
     renderAt('/bac-si-portal');
     await ready();
-    expect(screen.queryByRole('link', { name: 'Xem lịch hẹn' })).toBeNull();
-    const alert = screen.getByRole('alert');
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    const alert = within(region(TEXT.upcoming)).getByRole('alert');
+    expect(within(region(TEXT.upcoming)).queryByRole('list')).toBeNull();
+    expect(within(region(TEXT.later)).queryByRole('alert')).toBeNull();
     fireEvent.click(within(alert).getByRole('button', { name: 'Thử lại' }));
-    await waitFor(() =>
-      expect(
-        screen.getByRole('link', { name: 'Xem lịch hẹn' }).parentElement,
-      ).toHaveTextContent('14 lịch trong 7 ngày tới.'),
-    );
+    await waitFor(() => expect(rows(TEXT.upcoming)).toHaveLength(3));
+    expect(
+      within(region(TEXT.upcoming)).getByRole('link', {
+        name: 'Xem tất cả (14)',
+      }),
+    ).toBeInTheDocument();
     expect(callsOf('upcoming')).toHaveLength(2);
     expect(callsOf('today')).toHaveLength(1);
   });
@@ -619,6 +673,13 @@ describe('dashboard F4 — lỗi từng nguồn (DBS-05)', () => {
       'Ca làm việc hôm nay',
     ],
     ['`total` thiếu của nghỉ phép', 'pending', { items: [] }, 'Việc cần chú ý'],
+    ['`items` thiếu của 7 ngày tới', 'upcoming', { total: 3 }, TEXT.upcoming],
+    [
+      'dòng 7 ngày tới thiếu `nguoiKham`',
+      'upcoming',
+      page([item({ nguoiKham: undefined })], 1, 5),
+      TEXT.upcoming,
+    ],
   ] as const)(
     'thiếu hay sai kiểu khoá cần (%s) ⇒ lỗi của khối đó, phần khác vẫn hiện',
     async (_case, kind, body, blockName) => {
@@ -632,12 +693,19 @@ describe('dashboard F4 — lỗi từng nguồn (DBS-05)', () => {
     },
   );
 
-  it('`total` của 7 ngày tới là chuỗi ⇒ lỗi của dòng đó', async () => {
+  it('`total` của 7 ngày tới là chuỗi ⇒ lỗi của khối đó', async () => {
     await signIn();
-    once('upcoming', () => json({ ...page([], 0, 1), total: '3' }));
+    once('upcoming', () => json({ ...page([], 0, 5), total: '3' }));
     renderAt('/bac-si-portal');
     await ready();
-    expect(screen.queryByRole('link', { name: 'Xem lịch hẹn' })).toBeNull();
+    expect(
+      within(region(TEXT.upcoming)).getByRole('alert'),
+    ).toBeInTheDocument();
+    expect(
+      within(region(TEXT.upcoming)).queryByRole('link', {
+        name: /^Xem tất cả/,
+      }),
+    ).toBeNull();
     expect(screen.getAllByRole('alert')).toHaveLength(1);
   });
 
@@ -658,23 +726,23 @@ describe('dashboard F4 — lỗi từng nguồn (DBS-05)', () => {
     renderAt('/bac-si-portal');
     await ready();
     const line = () =>
-      screen.getByRole('link', { name: 'Xem lịch hẹn' }).parentElement;
+      within(region(TEXT.upcoming)).getByRole('link', { name: /^Xem tất cả/ });
     let releaseOld: (() => void) | undefined;
     once(
       'upcoming',
       () =>
         new Promise<Response>((resolve) => {
-          releaseOld = () => resolve(json(page([], 50, 1)));
+          releaseOld = () => resolve(json(page(UPCOMING_ITEMS, 50, 5)));
         }),
     );
     fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
     await waitFor(() => expect(callsOf('upcoming')).toHaveLength(2));
-    once('upcoming', () => json(page([], 9, 1)));
+    once('upcoming', () => json(page(UPCOMING_ITEMS, 9, 5)));
     fireEvent.click(screen.getByRole('button', { name: 'Tải lại' }));
-    await waitFor(() => expect(line()).toHaveTextContent('9 lịch'));
+    await waitFor(() => expect(line()).toHaveTextContent('Xem tất cả (9)'));
     releaseOld?.();
     await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(line()).toHaveTextContent('9 lịch');
+    expect(line()).toHaveTextContent('Xem tất cả (9)');
   });
 });
 

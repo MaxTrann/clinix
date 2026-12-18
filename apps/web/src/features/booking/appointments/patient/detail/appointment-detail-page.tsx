@@ -1,6 +1,5 @@
 import { useRef, type ReactNode } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
-import { PATIENT_APPOINTMENTS_PATH } from '../../../../../shared/routes/booking-paths';
 import { ErrorState } from '../../../../../shared/ui/error-state';
 import { MainLoadError } from '../../../../../shared/ui/page-load-error';
 import { LoadingState } from '../../../../../shared/ui/loading-state';
@@ -10,11 +9,11 @@ import {
   type DetailErrorKind,
 } from '../../common/error-kinds';
 import { LIST_TEXT } from '../list-messages';
-import { readListSearch } from '../../common/list-search';
 import { useOneShotNotice } from '../../common/reschedule-notice-state';
 import { RESCHEDULE_TEXT } from '../../common/reschedule-text';
 import { CancelSection } from './cancel-section';
 import { DetailColumns, DetailPageFrame } from '../../common/detail-frame';
+import { type DetailBack, detailBackOf } from './detail-back';
 import { StatusTimeline } from '../../common/status-timeline';
 import { buildStepNotes } from '../../common/status-notes';
 import { DetailCostCard } from './detail-cost';
@@ -38,12 +37,12 @@ function Notice({ children }: { children: ReactNode }) {
   );
 }
 
-// Lỗi tải chi tiết, chọn theo `maLoi` (F2-J). `notFound`: MỘT màn cho mọi lý do không xem được, kèm liên kết về danh sách.
+// Lỗi tải chi tiết, chọn theo `maLoi` (F2-J). `notFound`: MỘT màn cho mọi lý do không xem được, kèm liên kết quay lại (cùng đích với liên kết ở khung trang).
 function LoadFailure({
   kind,
   error,
   onRetry,
-  backSearch,
+  back,
   reload,
 }: {
   kind: DetailErrorKind;
@@ -51,8 +50,8 @@ function LoadFailure({
   onRetry: () => void;
   // Tải lại sau khi đã có dữ liệu: giữ hộp nhỏ
   reload: boolean;
-  // Bộ lọc và trang của danh sách để quay về (cùng giá trị với liên kết ở khung trang), '' = danh sách trần
-  backSearch: string;
+  // Nơi quay về: danh sách (kèm bộ lọc và trang) hay Tổng quan, Hồ sơ khám bệnh, Thông báo, theo nơi đã bấm vào
+  back: DetailBack;
 }) {
   if (kind === 'notFound') {
     return (
@@ -60,11 +59,8 @@ function LoadFailure({
         <p>{DETAIL_TEXT.notFound}</p>
         {/* reschedule F2 (WDH-42): lịch cũ sau khi đổi là 404 cùng thân với mọi lý do khác, nên dòng gợi ý là MỘT chữ cố định cho mọi 404 (không lộ lịch có tồn tại hay không) */}
         <p>{RESCHEDULE_TEXT.replacedHint}</p>
-        <Link
-          to={{ pathname: PATIENT_APPOINTMENTS_PATH, search: backSearch }}
-          className="mt-2 block font-medium underline"
-        >
-          {DETAIL_TEXT.backToList}
+        <Link to={back.to} className="mt-2 block font-medium underline">
+          {back.label}
         </Link>
       </Notice>
     );
@@ -87,13 +83,14 @@ function AppointmentDetail({ maLichHen }: { maLichHen: string }) {
   // Thông báo MỘT lần sau khi đổi lịch hay gửi yêu cầu (reschedule F2, WDH-41): đọc từ `location.state` ở lần gắn đầu rồi xoá, nên tải lại không hiện lại
   const notice = useOneShotNotice(['DaDoi', 'DaGuiYeuCau']);
   const location = useLocation();
-  // Đi từ danh sách thì `state.listSearch` mang bộ lọc và trang về (Đại chốt 14/12/2026); mở thẳng (email, thông báo, không có state) thì về danh sách trần
-  const listSearch = readListSearch(location.state);
+  // "Quay lại" về đúng nơi đã bấm vào (Đại duyệt 18/12/2026, góp ý của Trung): Tổng quan, Hồ sơ khám bệnh, Thông báo gửi `state.backFrom`; đi từ danh sách thì `state.listSearch`
+  // mang bộ lọc và trang về (Đại chốt 14/12/2026); mở thẳng (email, không có state) hay state lạ thì về danh sách trần
+  const back = detailBackOf(location.state);
 
   return (
     <DetailPageFrame
-      backTo={{ pathname: PATIENT_APPOINTMENTS_PATH, search: listSearch }}
-      backLabel={DETAIL_TEXT.backToList}
+      backTo={back.to}
+      backLabel={back.label}
       title={DETAIL_TEXT.title}
       headingRef={headingRef}
     >
@@ -111,7 +108,7 @@ function AppointmentDetail({ maLichHen }: { maLichHen: string }) {
           error={view.error}
           reload={view.reload}
           onRetry={reload}
-          backSearch={listSearch}
+          back={back}
         />
       )}
       {view.kind === 'ready' && (

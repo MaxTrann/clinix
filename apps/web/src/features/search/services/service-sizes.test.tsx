@@ -378,6 +378,9 @@ describe('Đặt lịch bước 3 "Bác sĩ" theo Figma 446:2 (UIS-11)', () => {
     expect(
       screen.getByRole('search', { name: 'Bộ lọc bác sĩ' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('main')).toHaveClass('max-w-4xl', 'px-4', 'py-10');
+    // Đệm dưới 60 px thay cho 37,5 px (góp ý của Trung, 18/12/2026; UIS-01)
+    const main = screen.getByRole('main');
+    expect(main).toHaveClass('max-w-4xl', 'px-4', 'pt-10', 'pb-16');
+    expect(main).not.toHaveClass('py-10');
   });
 });

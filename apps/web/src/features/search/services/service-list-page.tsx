@@ -9,7 +9,7 @@ import type { ServiceItem } from '../api/search-types';
 import { formatMoney, isNoDeposit } from '../format/money';
 import { BOOKING_PATH, doctorListPath } from '../search-paths';
 import { useRemote } from '../../../shared/hooks/use-remote';
-import { PUBLIC_STEP_CONTAINER } from '../layout';
+import { PUBLIC_STEP_CONTAINER, STEP_LOADING_MIN_HEIGHT } from '../layout';
 import { SpecialtyImage } from '../specialties/specialty-image';
 import { chosenServiceIn } from './chosen-service';
 
@@ -137,7 +137,14 @@ export function ServiceListPage() {
       <p className="mt-1 text-gray-600">
         Chọn dịch vụ khám cụ thể bạn muốn đặt
       </p>
-      <div className="mt-6">
+      {/* Đang tải: vùng danh sách giữ chỗ để chân trang không nổi giữa màn hình (UIS-34, 18/12/2026) */}
+      <div
+        className={
+          services.state.status === 'loading'
+            ? `mt-6 ${STEP_LOADING_MIN_HEIGHT}`
+            : 'mt-6'
+        }
+      >
         {services.state.status === 'loading' && <LoadingState />}
         {services.state.status === 'error' && (
           <MainLoadError

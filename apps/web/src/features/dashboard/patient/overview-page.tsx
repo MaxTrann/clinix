@@ -1,16 +1,14 @@
 import {
-  CalendarCheck,
   ChevronRight,
   CircleCheck,
   Clock,
   Plus,
   RefreshCw,
-  Stethoscope,
-  User,
   Users,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { doctorNameWithTitle } from '../../../shared/format/doctor-title';
 import { useMediaQuery } from '../../../shared/hooks/use-media-query';
@@ -21,7 +19,6 @@ import {
   bookingPaymentPath,
   PATIENT_APPOINTMENTS_PATH,
   PATIENT_PROFILE_PATH,
-  patientAppointmentDetailPath,
 } from '../../../shared/routes/booking-paths';
 import { PATIENT_WALLET_PATH } from '../../../shared/routes/wallet-paths';
 import { formatWeekdayDate, todayVn } from '../../../shared/schedule/week';
@@ -38,7 +35,6 @@ import {
   type UpcomingAppointment,
   type UpcomingPage,
 } from '../api/patient-overview-api';
-import { appointmentStateLabel } from '../common/labels';
 import { LOADING_TEXT } from '../common/loading-text';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import { OverviewHeading } from '../common/overview-heading';
@@ -47,8 +43,9 @@ import {
   formatVnDate,
   formatVnTime,
   formatVnTimeDayMonth,
-  formatVnWeekdayDate,
 } from '../format';
+import { AppointmentBody } from './appointment-body';
+import { CollapsibleAppointment } from './collapsible-appointment';
 import {
   heldNote,
   PATIENT_TEXT as TEXT,
@@ -57,8 +54,10 @@ import {
 } from './overview-text';
 
 // Trang Tổng quan của BỆNH NHÂN tại `/benh-nhan`, trang mở đầu của khung Bệnh nhân (dashboard F5; PLAN 5.18, 5.20; Q17, Q18, MH12, MH13; T15 đến T20).
-// Làm lại theo việc cần làm (chốt 16/12/2026): lời chào, khung vàng nhắc lịch chờ cọc, "Lịch khám gần nhất" (thẻ lớn), "Lịch khác" (dạng dòng) và
-// "Lối tắt" (ví, hồ sơ người khám, lịch sử khám); bỏ dãy bốn thẻ số. Không đếm ngược hạn cọc (DBN-02); không nút "Hủy lịch" trên thẻ (luồng hủy ở
+// Làm lại theo việc cần làm (chốt 16/12/2026): lời chào, khung vàng nhắc lịch chờ cọc, "Lịch khám gần nhất" (thẻ lớn, luôn mở), "Lịch khác" và
+// "Lối tắt" (ví, hồ sơ người khám, lịch sử khám); bỏ dãy bốn thẻ số. "Lịch khác" 18/12/2026 (góp ý của Trung, Đại đồng ý, đảo "dạng dòng" của 16/12): mỗi lịch là
+// một dòng thu gọn có chip trạng thái, bấm mở ra thân giống thẻ gần nhất (`collapsible-appointment.tsx`, `appointment-body.tsx`), mở được nhiều dòng cùng lúc,
+// trạng thái mở ở state của trang. Không đếm ngược hạn cọc (DBN-02); không nút "Hủy lịch" trên thẻ (luồng hủy ở
 // trang chi tiết, module booking). Khung nhắc cọc lấy từ nguồn lọc RIÊNG nên thấy cả lịch giữ chỗ đứng sau ba lịch đầu.
 // NĂM nguồn độc lập, mỗi nguồn một `useRemote`: lỗi một nguồn chỉ làm hỏng phần của nó; "Thử lại" từng phần; "Tải lại" gọi lại tất cả; MỌI nguồn
 // lỗi hệ thống hay mất mạng thì một màn lỗi lớn. Hạn thanh toán chỉ hiện mốc giờ (không `setInterval`); không tự làm mới. Nút "Đặt lịch khám" dẫn vào
@@ -70,10 +69,6 @@ const PRIMARY_CLASS = `${PRIMARY_BASE} min-h-11`;
 // Điện thoại: nút chính ở đầu trang rộng hết hàng, cao 45 px (Make `w-full sm:w-auto`; TQ-06). Mốc 640 px là `sm` của Tailwind.
 const PRIMARY_FULL_ROW_CLASS = `${PRIMARY_BASE} min-h-12 w-full`;
 const HEADER_ROW_QUERY = '(min-width: 640px)';
-const OUTLINE_CLASS =
-  'inline-flex min-h-11 flex-1 items-center justify-center rounded-[9px] border border-gray-300 bg-white px-3 text-[13px] font-semibold text-gray-700 hover:bg-gray-50';
-const FILLED_CLASS =
-  'inline-flex min-h-11 flex-1 items-center justify-center rounded-[9px] bg-brand px-3 text-[13px] font-semibold text-white hover:bg-brand-hover';
 
 export function PatientOverviewPage() {
   const today = todayVn();
@@ -243,7 +238,10 @@ function PendingNotice({ item }: { item: UpcomingAppointment }) {
 const SECTION_TITLE_CLASS =
   'text-[16.875px] leading-[26px] font-semibold text-text-primary';
 
-/** Lịch khám gần nhất (thẻ lớn) và các lịch còn lại (dạng dòng). "Xem tất cả (N)" đứng ở khối "Lịch khác", không có khối đó thì ở khối trên. */
+/**
+ * Lịch khám gần nhất (thẻ lớn, luôn mở) và các lịch còn lại (dòng thu gọn bấm mở). "Xem tất cả (N)" đứng ở khối "Lịch khác", không có khối đó thì ở khối
+ * trên. Dòng nào đang mở là state của trang (mã lịch hẹn), mặc định đều thu gọn, mở được nhiều dòng cùng lúc; không lên URL.
+ */
 function Appointments({
   state,
   onRetry,
@@ -251,6 +249,13 @@ function Appointments({
   state: RemoteState<UpcomingPage>;
   onRetry: () => void;
 }) {
+  const [openCodes, setOpenCodes] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (maLichHen: string) =>
+    setOpenCodes((current) => {
+      const updated = new Set(current);
+      if (!updated.delete(maLichHen)) updated.add(maLichHen);
+      return updated;
+    });
   const data = state.status === 'ready' ? state.data : undefined;
   const [next, ...others] = data?.items ?? [];
   const seeAll =
@@ -303,40 +308,17 @@ function Appointments({
           </div>
           <ul className="divide-y divide-gray-100 rounded-[15px] border border-gray-200 bg-white">
             {others.map((item) => (
-              <AppointmentRow key={item.maLichHen} item={item} />
+              <CollapsibleAppointment
+                key={item.maLichHen}
+                item={item}
+                open={openCodes.has(item.maLichHen)}
+                onToggle={() => toggle(item.maLichHen)}
+              />
             ))}
           </ul>
         </section>
       )}
     </div>
-  );
-}
-
-/** Một lịch dạng dòng: giờ ngày, bác sĩ · người khám, trạng thái, "Chi tiết". Hẹp thì phần sau xuống dòng. */
-function AppointmentRow({ item }: { item: UpcomingAppointment }) {
-  return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
-      <span className="shrink-0 text-[13px] font-semibold text-text-primary tabular-nums">
-        {formatVnTimeDayMonth(item.thoiGian)}
-      </span>
-      <span className="min-w-0 flex-1 basis-40 text-[13px] break-words text-gray-700">
-        {`${doctorNameWithTitle(item.chucDanhBacSi, item.bacSi)} · ${item.nguoiKham.hoTen}`}
-      </span>
-      <span className="ml-auto flex items-center gap-3">
-        <span
-          className={`text-xs font-medium whitespace-nowrap ${item.trangThai === 'ChoThanhToan' ? 'text-amber-800' : 'text-gray-600'}`}
-        >
-          {appointmentStateLabel(item.trangThai)}
-        </span>
-        <Link
-          to={patientAppointmentDetailPath(item.maLichHen)}
-          className="inline-flex min-h-11 items-center text-[13px] font-medium text-brand-strong hover:underline"
-          aria-label={`${TEXT.detail} lịch ${item.maLichHen}`}
-        >
-          {TEXT.detail}
-        </Link>
-      </span>
-    </li>
   );
 }
 
@@ -413,105 +395,11 @@ function Shortcut<T>({
   );
 }
 
-// Màu nhãn trạng thái (Figma StatusBadge): xanh dương "Đã xác nhận", cam "Chờ thanh toán", tím "Đã tiếp đón"
-const BADGE_CLASS = new Map<string, [string, string]>([
-  ['DaXacNhan', ['bg-blue-100 text-blue-700', 'bg-blue-500']],
-  ['ChoThanhToan', ['bg-orange-100 text-orange-700', 'bg-orange-500']],
-  ['DaTiepDon', ['bg-violet-100 text-violet-700', 'bg-violet-500']],
-]);
-const BADGE_FALLBACK: [string, string] = [
-  'bg-gray-100 text-gray-700',
-  'bg-gray-400',
-];
-
-/** Thẻ một lịch sắp tới (Figma 408:257 AppointmentCard). */
+/** Thẻ một lịch sắp tới (Figma 408:257 AppointmentCard): luôn mở, thân dùng chung với phần mở của dòng "Lịch khác". */
 function AppointmentCard({ item }: { item: UpcomingAppointment }) {
-  const [badge, dot] = BADGE_CLASS.get(item.trangThai) ?? BADGE_FALLBACK;
-  const waiting = item.trangThai === 'ChoThanhToan';
   return (
-    <li className="flex flex-col rounded-[15px] border border-gray-200 bg-white p-[18px]">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="flex items-center gap-2 text-[15px] font-semibold text-text-primary">
-            <CalendarCheck
-              aria-hidden="true"
-              className="size-4 text-gray-500"
-            />
-            {formatVnWeekdayDate(item.thoiGian)}
-          </p>
-          <p className="flex items-center gap-2 text-[15px] text-gray-800">
-            <Clock aria-hidden="true" className="size-4 text-gray-500" />
-            {formatVnTime(item.thoiGian)}
-          </p>
-        </div>
-        <span
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.25px] font-medium ${badge}`}
-        >
-          <span aria-hidden="true" className={`size-1.5 rounded-full ${dot}`} />
-          {appointmentStateLabel(item.trangThai)}
-        </span>
-      </div>
-      <div className="mt-3 flex flex-col gap-1.5 text-[13px]">
-        <p className="flex items-start gap-2 break-words">
-          <Stethoscope
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0 text-gray-500"
-          />
-          <span>
-            <span className="font-medium text-text-primary">
-              {doctorNameWithTitle(item.chucDanhBacSi, item.bacSi)}
-            </span>
-            <span className="text-gray-600">{` · ${item.chuyenKhoa}`}</span>
-          </span>
-        </p>
-        <p className="flex items-start gap-2 break-words">
-          <User
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0 text-gray-500"
-          />
-          <span>
-            <span className="font-medium text-text-primary">
-              {item.nguoiKham.hoTen}
-            </span>
-            <span className="text-gray-600">{` · ${item.nguoiKham.laBanThan ? TEXT.self : TEXT.relative}`}</span>
-          </span>
-        </p>
-        <p className="flex items-start gap-2">
-          <Wallet
-            aria-hidden="true"
-            className="mt-0.5 size-4 shrink-0 text-gray-500"
-          />
-          <span>
-            <span className="text-gray-700">{`Giá khám ${formatVnd(item.giaSnapshot)}`}</span>
-            <span className="text-gray-600">{` · Cọc yêu cầu ${formatVnd(item.tienCoc)}`}</span>
-          </span>
-        </p>
-        {waiting && item.hanThanhToan !== null && (
-          <p className="font-medium text-amber-800">
-            {`Chờ thanh toán trước ${formatVnTimeDayMonth(item.hanThanhToan)}`}
-          </p>
-        )}
-      </div>
-      <p className="mt-4 border-t border-gray-100 pt-3 font-mono text-[11.25px] text-gray-600">
-        {item.maLichHen}
-      </p>
-      <div className="mt-3 flex gap-2">
-        {waiting && (
-          <Link
-            to={bookingPaymentPath(item.maLichHen)}
-            className={FILLED_CLASS}
-          >
-            {TEXT.payNow}
-          </Link>
-        )}
-        <Link
-          to={patientAppointmentDetailPath(item.maLichHen)}
-          className={OUTLINE_CLASS}
-          aria-label={`${TEXT.detail} lịch ${item.maLichHen}`}
-        >
-          {TEXT.detail}
-        </Link>
-      </div>
+    <li className="rounded-[15px] border border-gray-200 bg-white p-[18px]">
+      <AppointmentBody item={item} withStatus />
     </li>
   );
 }

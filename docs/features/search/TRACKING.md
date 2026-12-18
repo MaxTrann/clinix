@@ -1330,6 +1330,7 @@ Không đổi API, DB, thư viện, `package.json`. `PLAN.md` không sửa. Mụ
 - `shared/routes/info-paths.ts` giữ bốn đường dẫn và `#vi` (search không được import booking, ví và router cùng đọc được).
 - `search/info/`: `info-content.ts` (chữ), `info-page-layout.tsx` (khung chung; câu hỏi dùng `<details>/<summary>` của trình duyệt), `info-pages.tsx`.
 - react-router giữ vị trí cuộn khi đổi route. Khung trang thông tin cuộn tới `#...` nếu có, ngược lại lên đầu, trừ khi Quay lại hay tải lại (`POP`). Liên kết chân trang cuộn lên đầu khi bấm chuột trái không kèm phím (mở tab mới thì trang đang xem đứng yên).
+- *(Bị thay thế 18/12/2026 ở ý "cuộn tới `#...`" phía trên: trang thông tin luôn lên đầu kể cả khi có `#mã`, mục theo `#mã` được tô nổi bật; xem mục 20.)*
 - `system-config-params.ts`: `HIDDEN_KEYS` ghi rõ hai khoá không hiện; `PARAMS` giữ nguyên nên tab Lịch sử vẫn đọc được lần sửa cũ; thân PUT không gửi hai khoá (test chứng minh).
 - Ngăn kéo lịch làm việc dùng chung: liên kết chỉ dựng khi `withAppointments`; chân ngăn kéo bỏ khoảng cách dưới của phần tử cuối.
 
@@ -1364,9 +1365,9 @@ Vite `127.0.0.1:5304`, proxy trỏ cổng chết, `/api` giả bằng `page.rout
 | Bốn trang, tràn ngang `scrollWidth − clientWidth` (câu hỏi đo cả lúc mở đủ 6 câu) | 0 px từ 390; 15 px ở 320 |
 | "Liên hệ" (ngăn kéo dưới 1280, menu ngang từ 1280) | mở `/chi-nhanh`, cuộn 0, ngăn kéo đã đóng |
 | Liên kết chân trang, bấm từ cuối trang (cuộn tới 1.893 px) | đúng trang, cuộn về 0, ở cả 7 bề rộng; kể cả bấm lại trang đang đứng và liên kết "Chuyên khoa" có sẵn |
-| "Điều khoản sử dụng ví" (cao 800 và 560) | tới `#vi`; đỉnh mục cách mép trên 14,6 đến 15,3 px, mục nằm trọn trong khung nhìn |
+| "Điều khoản sử dụng ví" (cao 800 và 560) | tới `#vi`; đỉnh mục cách mép trên 14,6 đến 15,3 px, mục nằm trọn trong khung nhìn *(bị thay thế 18/12/2026: không cuộn tới mục, xem mục 20)* |
 | "Bảo mật tài khoản", "Câu hỏi thường gặp" ở Ví | đúng trang, cuộn 0 |
-| Mở thẳng `/dieu-khoan-su-dung#vi` (1440×800) | cuộn 355, đỉnh mục 15 px |
+| Mở thẳng `/dieu-khoan-su-dung#vi` (1440×800) | cuộn 355, đỉnh mục 15 px *(bị thay thế 18/12/2026: cuộn 0, xem mục 20)* |
 | Menu Admin | Toàn hệ thống 16 liên kết, Chi nhánh 12; 0 nút; 0 mục đã gỡ |
 | Hàng lọc phụ Admin Lịch hẹn | 5 cột một hàng từ 1024 (không hở mép phải), 2 cột ba hàng ở 640, 1 cột ở 320, 390 |
 | Ngăn kéo lịch làm việc | Admin: 0 liên kết "Quản lý lịch hẹn"; Lễ tân: 1 ở cả hai ngăn; khoảng đệm đáy 15 px ở mọi trường hợp |
@@ -1456,3 +1457,33 @@ Vite `127.0.0.1:5304`, proxy trỏ cổng chết, `/api` giả bằng `page.rout
 - **Kết quả kiểm tra 16/12/2026:** full web `npm test -- --maxWorkers=4 --testTimeout=15000` chạy đủ 664 file, 11.445 phép kiểm: ban đầu 11.434 đạt, 11 lỗi, cộng một file không nạp được vì thiếu nguồn API trong container. Đồng bộ các kỳ vọng cũ AU-72/AU-73, PL-09, WS-50, WTL-01 và fixture phiên của App/router; giữ Bệnh nhân Back về `/`, Lễ tân Back về `/le-tan`.
 - Bổ sung vào **container test** hai file có sẵn của API (password vectors, system-config-params), không sửa nguồn API. Lượt xác nhận cuối nạp sẵn module lazy qua setup/cấu hình tạm để tách thời gian biên dịch Docker khỏi thời gian chờ UI: **17 file, 331/331 đạt**, gồm tất cả file từng lỗi, RHN-01…06, 403/404/500, RoleShell và quay lại Ví. File setup tạm trong checkout đã gỡ; không đổi vite.config.ts hay thời gian chờ test trong repo.
 - TypeScript, ESLint và `npm run build` đạt; có cảnh báo act trong test và cảnh báo chunk/dynamic import của Vite. Chỉ xác nhận tự động local, chưa có CI/PR; chờ Đại tự test local rồi mới mở PR.
+
+## 20. Trang thông tin và đệm bước 1 đến 3 theo góp ý của Trung (18/12/2026; Đại duyệt bố cục qua ảnh; Claude Code (Claude Sonnet 5.5) viết; nhánh `fix/web-sua-gop-y-trung-18-12` trên `origin/main` `8cf3d94`; chỉ web, không đổi API, DB; chờ Đại commit và mở PR, Trung review)
+
+Bản đầy đủ của PR (kiểm ở máy, đột biến, ca kiểm tay bị ảnh hưởng) ở booking TRACKING mục 18. Mục này chỉ ghi phần search. PLAN: 7.15.
+
+### 20.1 Quyết định
+
+- **Bốn trang thông tin (đảo một phần mục 15, 07/12/2026):** (1) nút quay lại ở ĐẦU bài, trước tiêu đề, dùng lại `BackToListLink` của trang chi tiết (không thêm thuộc tính): có lịch sử ⇒ "Quay lại" (lùi một trang), mở thẳng ⇒ "Về trang chủ"; (2) liên kết `#vi` ("Điều khoản sử dụng ví" ở Ví): trang mở ở ĐẦU, không cuộn tới mục; mục "3. Ví CLINIX" được tô nổi bật (nền nhạt, vạch trái 4 px màu thương hiệu, `aria-current="location"`). Bỏ `scroll-mt-4` và `scrollIntoView`.
+- **Đặt lịch bước 1 đến 3:** (1) `PUBLIC_STEP_CONTAINER` từ `py-10` thành `pt-10 pb-16` (đệm trên 37,5 px, dưới 60 px); (2) khi đang tải, vùng danh sách giữ chỗ cao tối thiểu 70% chiều cao màn hình nhỏ (`min-h-[70svh]`, hằng `STEP_LOADING_MIN_HEIGHT`) để chân trang không nổi lên giữa màn hình rồi tụt xuống. `shared/ui/loading-state` không đổi. **Bước 4 đến 6 chưa sửa** (chỉ đo, booking TRACKING 18.2).
+
+### 20.2 Mã
+
+`search/info/info-page-layout.tsx` (`useScrollToTop`: lên đầu trừ `POP`; `Section` nhận `highlighted`; `BackToListLink` ở đầu bài), `search/info/info-content.ts` và `shared/routes/info-paths.ts` (chỉ chú thích); `search/layout.ts` (`PUBLIC_STEP_CONTAINER`, `STEP_LOADING_MIN_HEIGHT`); `search/services/service-group-page.tsx`, `service-list-page.tsx`, `search/doctors/doctor-list-page.tsx`. Test: `info-pages.test.tsx` (TTI-05 đổi, TTI-07, TTI-08 mới), `layout.test.ts` (UIS-01 đổi, UIS-34), `services/service-sizes.test.tsx` (đệm mới), `services/step-loading.test.tsx` (UIS-34, mới).
+
+### 20.3 Số đo (Chrome thật, DPR 1, `/api` giả bằng `page.route`, giờ giả 18/12/2026 10:00; "đỉnh chân trang" tính từ đầu trang, đơn vị px)
+
+| Màn hình | Bước | Trước: đang tải → xong | Sau: đang tải → xong |
+|---|---|---|---|
+| 1440×800 | 1 | 424 → 600 | 901 → 622,5 |
+| 1440×800 | 2 | 424 → 972,9 | 953,5 → 995,4 |
+| 1440×800 | 3 (danh sách bác sĩ) | 828,9 → 2.130,4 | 1.368,1 → 2.152,9 |
+| 390×844 | 1 | 384,3 → 1.089,6 | 954,3 → 1.112,1 |
+| 390×844 | 2 | 414,3 → 1.638,6 | 984,3 → 1.661,1 |
+| 390×844 | 3 (danh sách bác sĩ) | 782,6 → 2.833,1 | 1.352,7 → 2.855,6 |
+
+- **Trước:** ở bước 1 và 2, chân trang lúc đang tải nằm giữa màn hình (424 px khi cao 800; 384 và 414 px khi cao 844), rồi nhảy xuống khi tải xong. **Sau:** ở mọi cỡ đo, chân trang lúc đang tải nằm dưới khung nhìn (không thấy được). Đo thêm 1366×768, 1920×1080, 768×1024: mọi ca đang tải đều nằm từ chiều cao màn hình trở xuống (sát nhất: bước 1 ở 1920×1080 là 1.097 px so với 1.080).
+- Đã tải xong: chân trang xuống thêm đúng 22,5 px ở mọi ca (đệm dưới 37,5 px thành 60 px), như quyết định.
+- **Chưa sửa, chỉ đo:** bước 4 đến 6 (cổng điều kiện đặt lịch đang tải): chân trang ở 424 px khi cao 800 và 283 px khi cao 844.
+- **Trang thông tin, `/dieu-khoan-su-dung#vi`:** cuộn 0; mục "3. Ví CLINIX" cách đầu trang 423 px ở 1440×800 và 496 px ở 390×844, nền nhạt (cyan-50), vạch trái 4 px màu thương hiệu, `aria-current="location"`; nút quay lại cao 41,3 px (`min-h-11`, 41,25 px ở gốc 15 px); không tràn ngang.
+- Ảnh và JSON số đo nằm ngoài repo (thư mục tạm của phiên làm việc, không giao kèm).

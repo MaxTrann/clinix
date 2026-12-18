@@ -2297,3 +2297,18 @@ Chi tiết lịch hẹn Lễ tân hiển thị thẻ Trạng thái lịch hẹn 
 | GY-08 | Chi tiết lịch của Bệnh nhân ngay sau khi gửi yêu cầu đổi lịch: thông báo một lần chỉ còn "Đã gửi yêu cầu đổi lịch." vì câu "lịch giữ nguyên tới khi Lễ tân xử lý" đã có ở banner "Đang chờ duyệt"; banner, thông báo đổi thành công và API giữ nguyên | W |
 
 Kiểu hộp ở GY-02, GY-05 theo mẫu `mau_sua_lai.png` Đại duyệt 17/12/2026 (ngoài repo; phiên kiểm chuyển lời). Cùng ngày Đại đổi hai nút nổi "Trợ lý AI", "Tin nhắn" thành nút tròn tự ẩn khi cuộn xuống: PLAN chatbot mục 5.14.
+
+### Góp ý kiểm tay 18/12/2026: "Quay lại" về đúng nơi ở chi tiết lịch hẹn của Bệnh nhân (Đại chốt 18/12/2026)
+
+Góp ý của Trung khi kiểm tay; Đại duyệt bố cục qua ảnh. Chỉ web, không đổi API, DB. Mã ca `QL-01`…`QL-07`, `QLD-01`…`QLD-14` là `[đề xuất]`.
+
+**Mở rộng quyết định 14/12/2026** (TRACKING mục 14: chi tiết đi từ danh sách thì về danh sách kèm bộ lọc, mở thẳng thì về danh sách trần; **giữ nguyên**). Thêm ba nơi nguồn: **Tổng quan**, **Hồ sơ khám bệnh**, **Thông báo**. Vào chi tiết từ đó thì liên kết đầu trang (và liên kết ở màn "Không tìm thấy") ghi "Tổng quan", "Hồ sơ khám bệnh" hay "Thông báo" và đưa về đúng nơi đó; nơi nào có query (Hồ sơ khám `?ca=`, Thông báo `?loc=&trang=`) thì về đúng query. State là `{ backFrom, backSearch }`, không bao giờ mang đường dẫn: đọc theo danh sách trắng ba khoá, `backSearch` chỉ nhận chuỗi rỗng hay chuỗi bắt đầu bằng `?`, hỏng thì coi như không có state (về danh sách). Thông báo chỉ gắn state cho Bệnh nhân và chỉ cho liên kết tới chi tiết lịch hẹn; không nhớ dòng thông báo đang chọn. **Chưa sửa** (chờ Đại): chuông thông báo; "Quay lại" ở chi tiết của Bác sĩ, Lễ tân, Quản trị viên (luôn về danh sách của vai đó).
+
+| Mã | Kịch bản | Mong đợi | Loại |
+|---|---|---|---|
+| QL-01…QL-07 | `shared/routes/appointment-back.ts`: danh sách trắng ba khoá; dựng rồi đọc lại; `backSearch` vắng, rỗng, không bắt đầu bằng `?`; state không phải object, mảng, khoá lạ; khoá thừa như `pathname`, `to`; `listSearch` đi cùng | đọc nghiêm, hỏng ⇒ `null`; state chỉ có hai khoá, không đường dẫn | U |
+| QLD-01…QLD-03 | bảng đích `DETAIL_BACK_TARGETS` và `detailBackOf` | mỗi khoá có đích và nhãn, không trùng; đích bằng đúng hằng đường dẫn của trang đó; không state ⇒ danh sách trần, có `listSearch` ⇒ danh sách kèm bộ lọc | U |
+| QLD-04…QLD-09 | trang chi tiết Bệnh nhân với state `TongQuan`, `HoSoKham`, `ThongBao`, `listSearch`, không state, state giả hay hỏng; màn "Không tìm thấy" | nhãn và đích đúng; bấm thì tới đúng nơi kèm query; state hỏng không dẫn tới nơi lạ; 404 dùng cùng đích | W |
+| QLD-10 | Hồ sơ khám bệnh: "Xem chi tiết lịch hẹn →" | state `{ backFrom: HoSoKham, backSearch }` với search hiện tại (`?ca=…`) | W |
+| QLD-11…QLD-13 | Thông báo: "Xem lịch hẹn"; liên kết khác (đổi chi nhánh); vai trò khác Bệnh nhân | Bệnh nhân mang state `ThongBao` kèm `?loc=&trang=`; liên kết khác và vai khác KHÔNG mang state | W |
+| QLD-14 | router thật: Tổng quan, Hồ sơ khám bệnh, Thông báo bấm tới chi tiết rồi "Quay lại" | tới đúng trang, đúng query (so ở lần tới đầu tiên, vì trang đích có thể chuẩn hoá URL) | W |

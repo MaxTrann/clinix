@@ -25,6 +25,7 @@ import { createFakeAuthApi } from '../../../test/fake-auth-api';
 import { fakeMatchMedia } from '../../../test/fake-match-media';
 import { resetAuthForTest, restoreSession } from '../../auth/auth-session';
 import type { VaiTro } from '../../auth';
+import { appointmentStateLabel } from '../common/labels';
 import {
   createFakeProfileApi,
   type FakeRelative,
@@ -33,7 +34,7 @@ import { PATIENT_TEXT as TEXT } from './overview-text';
 
 // dashboard F5 — trang Tổng quan Bệnh nhân qua ROUTER THẬT (khung Bệnh nhân, `RequireAuth`, `lazy`) với API giả: DBN-01…DBN-08, DNV-03, DNV-04, DNV-06…DNV-08
 // (PLAN dashboard 7.10, 7.12, mức GỌN). Làm lại theo việc cần làm (chốt 16/12/2026): DBN-09, DBN-10, DBN-13, DBN-14, DBN-15 và MLB (màn lỗi lớn) là
-// `[đề xuất]`. Dữ liệu giả theo ĐÚNG hình dạng của các API thật (13 khoá một lịch, 7 khoá ví, 7 khoá một người thân), tự viết ở đây.
+// `[đề xuất]`. "Lịch khác" thu gọn bấm mở (góp ý của Trung, Đại đồng ý 18/12/2026): DBN-16, DBN-17, DBN-18 là `[đề xuất]`, DBN-01 và DBN-08 sửa theo. Dữ liệu giả theo ĐÚNG hình dạng của các API thật (13 khoá một lịch, 7 khoá ví, 7 khoá một người thân), tự viết ở đây.
 // Đồng hồ giả chỉ thay `Date`: 04/12/2026 10:00 giờ Việt Nam (Thứ 6). DNV-05 phủ ở `features/auth` (LP-78, AU-74, BRT-08).
 
 const NOW = new Date('2026-12-04T10:00:00+07:00');
@@ -376,16 +377,24 @@ describe('dashboard F5 — lịch hẹn sắp tới', () => {
         expect(
           screen.queryByRole('region', { name: TEXT.othersTitle }),
         ).toBeNull();
-      else
+      else {
+        // Dòng "Lịch khác" thu gọn nên chưa có liên kết nào: mở từng dòng rồi mới đọc "Chi tiết"
+        for (const row of otherRows()) {
+          expect(within(row).queryByRole('link')).toBeNull();
+          fireEvent.click(within(row).getByRole('button'));
+        }
         expect(
           otherRows().map((row) =>
-            within(row).getByRole('link').getAttribute('href'),
+            within(row)
+              .getByRole('link', { name: /^Chi tiết lịch / })
+              .getAttribute('href'),
           ),
         ).toEqual(
           THREE.slice(1, shown).map((item) =>
             patientAppointmentDetailPath(item.maLichHen),
           ),
         );
+      }
       const seeAll = screen.getByRole('link', {
         name: `Xem tất cả (${total})`,
       });
@@ -415,11 +424,12 @@ describe('dashboard F5 — lịch hẹn sắp tới', () => {
       'LH-A1',
     ])
       expect(card).toHaveTextContent(text);
+    // Dòng thu gọn (18/12/2026): giờ ngày, bác sĩ · người khám, chip trạng thái; chưa có "Chi tiết" (nằm trong phần mở)
     expect(otherRows().map((row) => row.textContent)).toEqual([
-      '09:00 06/12BS.CKII Trần Thị Bình · Bé NaĐã tiếp đónChi tiết',
-      '14:00 04/12ThS.BS Nguyễn Văn An · Bệnh nhân mẫuChờ thanh toánChi tiết',
+      '09:00 06/12BS.CKII Trần Thị Bình · Bé NaĐã tiếp đón',
+      '14:00 04/12ThS.BS Nguyễn Văn An · Bệnh nhân mẫuChờ thanh toán',
     ]);
-    // Dòng không có nút trả tiền; nút đó ở khung nhắc cọc
+    // Dòng thu gọn không có nút trả tiền; nút đó ở khung nhắc cọc và (khi mở dòng) ở phần mở
     expect(
       within(region(TEXT.othersTitle)).queryByRole('link', {
         name: TEXT.payNow,
@@ -430,6 +440,154 @@ describe('dashboard F5 — lịch hẹn sắp tới', () => {
     for (const hidden of ['Chi nhánh A', 'Khám tổng quát'])
       expect(text).not.toContain(hidden);
   });
+
+  it('DBN-16 [đề xuất]: "Lịch khác" mặc định THU GỌN; mỗi dòng là MỘT nút thật (`aria-expanded` false, `aria-controls`, cao tối thiểu `min-h-11`), chưa dựng phần mở, chưa có giá, mã lịch, liên kết', async () => {
+    await signIn();
+    answer({ appointments: upcoming(3, [THREE[1], THREE[2], THREE[0]]) });
+    renderAt('/benh-nhan');
+    await ready();
+    const rows = otherRows();
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      const button = within(row).getByRole('button');
+      expect(button.tagName).toBe('BUTTON');
+      expect(button).toHaveAttribute('type', 'button');
+      expect(button).toHaveAttribute('aria-expanded', 'false');
+      expect(button.className).toMatch(/(^|\s)min-h-11(\s|$)/);
+      // Cả dòng là MỘT nút: không liên kết lồng trong dòng khi thu gọn
+      expect(within(row).queryByRole('link')).toBeNull();
+      expect(row).not.toHaveTextContent('Giá khám');
+      expect(row).not.toHaveTextContent('Cọc yêu cầu');
+      expect(
+        document.getElementById(button.getAttribute('aria-controls') ?? ''),
+      ).toBeNull();
+    }
+    // Mã lịch của hai dòng khác chỉ hiện khi mở; thẻ lớn vẫn mở sẵn
+    expect(screen.queryByText('LH-C3')).toBeNull();
+    expect(screen.queryByText('LH-P1')).toBeNull();
+    expect(nextCard()).toHaveTextContent('LH-A1');
+  });
+
+  it('DBN-17 [đề xuất]: bấm dòng ⇒ mở thân giống thẻ lớn (ngày, giờ, bác sĩ · chuyên khoa, người khám · quan hệ, giá · cọc, hạn, mã, "Thanh toán ngay", "Chi tiết lịch <mã>"); `aria-controls` trỏ đúng thân; bấm lại thì đóng; mở được NHIỀU dòng cùng lúc; không đổi URL', async () => {
+    await signIn();
+    answer({ appointments: upcoming(3, [THREE[1], THREE[2], THREE[0]]) });
+    const router = renderAt('/benh-nhan');
+    await ready();
+    const toggle = (index: number) =>
+      within(otherRows()[index]).getByRole('button');
+    fireEvent.click(toggle(0));
+    expect(toggle(0)).toHaveAttribute('aria-expanded', 'true');
+    const body = document.getElementById(
+      toggle(0).getAttribute('aria-controls') ?? '',
+    );
+    expect(body).not.toBeNull();
+    expect(otherRows()[0]).toContainElement(body);
+    for (const text of [
+      'CN, 06/12/2026',
+      '09:00',
+      'BS.CKII Trần Thị Bình · Nhi',
+      'Bé Na · Người thân',
+      'Giá khám 300.000đ · Cọc yêu cầu 50.000đ',
+      'LH-C3',
+    ])
+      expect(body).toHaveTextContent(text);
+    // Đã tiếp đón: không nút trả tiền, không dòng hạn; chip nằm trên dòng thu gọn nên thân không lặp lại
+    expect(
+      within(body as HTMLElement).queryByRole('link', { name: TEXT.payNow }),
+    ).toBeNull();
+    expect(body).not.toHaveTextContent('Chờ thanh toán trước');
+    expect(within(body as HTMLElement).queryByText('Đã tiếp đón')).toBeNull();
+    expect(
+      within(body as HTMLElement).getByRole('link', {
+        name: 'Chi tiết lịch LH-C3',
+      }),
+    ).toHaveAttribute('href', patientAppointmentDetailPath('LH-C3'));
+    // Dòng thứ hai (đang chờ thanh toán) mở thêm, dòng đầu vẫn mở
+    fireEvent.click(toggle(1));
+    expect(toggle(0)).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle(1)).toHaveAttribute('aria-expanded', 'true');
+    const pendingBody = otherRows()[1];
+    expect(pendingBody).toHaveTextContent('Chờ thanh toán trước 10:15 04/12');
+    expect(pendingBody).toHaveTextContent('LH-P1');
+    expect(
+      within(pendingBody).getByRole('link', { name: TEXT.payNow }),
+    ).toHaveAttribute('href', bookingPaymentPath('LH-P1'));
+    expect(
+      within(pendingBody).getByRole('link', { name: 'Chi tiết lịch LH-P1' }),
+    ).toHaveAttribute('href', patientAppointmentDetailPath('LH-P1'));
+    // Bấm lại: đóng đúng dòng đó, dòng kia giữ nguyên
+    fireEvent.click(toggle(0));
+    expect(toggle(0)).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText('LH-C3')).toBeNull();
+    expect(toggle(1)).toHaveAttribute('aria-expanded', 'true');
+    // Trạng thái mở nằm ở trang, không lên URL
+    expect(router.state.location.pathname).toBe('/benh-nhan');
+    expect(router.state.location.search).toBe('');
+    expect(router.state.location.hash).toBe('');
+  });
+
+  it.each([
+    ['thẻ lớn', 'LH-A1', false],
+    ['phần mở của dòng "Lịch khác"', 'LH-C3', true],
+  ])(
+    'DBN-19 [đề xuất]: "Chi tiết" ở %s gửi state `{ backFrom: TongQuan, backSearch: "" }` để trang chi tiết "Quay lại" về Tổng quan',
+    async (_where, code, fromRow) => {
+      await signIn();
+      answer({ appointments: upcoming(3, [THREE[1], THREE[2], THREE[0]]) });
+      const router = renderAt('/benh-nhan');
+      await ready();
+      let scope = nextCard();
+      if (fromRow) {
+        scope = otherRows()[0];
+        fireEvent.click(within(scope).getByRole('button'));
+      }
+      fireEvent.click(
+        within(scope).getByRole('link', { name: `Chi tiết lịch ${code}` }),
+      );
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe(
+          patientAppointmentDetailPath(code),
+        ),
+      );
+      expect(router.state.location.state).toEqual({
+        backFrom: 'TongQuan',
+        backSearch: '',
+      });
+    },
+  );
+
+  // Máy chủ trả tối đa ba lịch (một thẻ lớn và hai dòng), nên mỗi ca dựng một dòng thu gọn cạnh thẻ lớn "Đã xác nhận"
+  it.each([
+    ['DaXacNhan', 'Đã xác nhận', 'bg-blue-100 text-blue-700'],
+    ['ChoThanhToan', 'Chờ thanh toán', 'bg-orange-100 text-orange-700'],
+    ['DaTiepDon', 'Đã tiếp đón', 'bg-violet-100 text-violet-700'],
+    [
+      'TrangThaiLa',
+      appointmentStateLabel('TrangThaiLa'),
+      'bg-gray-100 text-gray-700',
+    ],
+  ])(
+    'DBN-18 [đề xuất]: chip của dòng thu gọn trạng thái %s đúng màu của thẻ lớn (xanh dương, cam, tím; mã lạ xám)',
+    async (trangThai, label, colors) => {
+      await signIn();
+      answer({
+        appointments: upcoming(2, [
+          THREE[1],
+          appointment({ maLichHen: 'LH-X2', trangThai }),
+        ]),
+      });
+      renderAt('/benh-nhan');
+      await ready();
+      const chip = within(otherRows()[0]).getByText(label);
+      expect(chip.className).toContain(colors);
+      expect(chip.className).toContain('rounded-full');
+      // Cùng một thành phần với thẻ lớn: cùng trạng thái thì cùng từng lớp
+      if (trangThai === 'DaXacNhan')
+        expect(chip.className).toBe(
+          within(nextCard()).getByText('Đã xác nhận').className,
+        );
+    },
+  );
 
   it('UICD-09: thẻ lớn của người thân ghi "Người thân"', async () => {
     await signIn();
@@ -902,13 +1060,17 @@ describe('dashboard F5 — riêng tư và trợ năng', () => {
     // Lưới lịch và lối tắt: một cột ở màn hẹp, hai cột từ `lg`
     const grid = region(TEXT.shortcutsTitle).parentElement;
     expect(grid?.className).toMatch(/(^|\s)grid-cols-1(\s|$)/);
-    const controls = [
+    const controlsOf = () => [
       ...within(main).getAllByRole('link'),
-      screen.getByRole('button', { name: 'Tải lại' }),
+      ...within(main).getAllByRole('button'),
     ];
-    // Đặt lịch khám, khung nhắc cọc, thẻ lớn (Thanh toán ngay + Chi tiết), Xem tất cả, hai dòng "Chi tiết", ba lối tắt, Tải lại
-    expect(controls).toHaveLength(11);
-    for (const control of controls) {
+    // Thu gọn: liên kết (Đặt lịch khám, khung nhắc cọc, thẻ lớn (Thanh toán ngay + Chi tiết), Xem tất cả, ba lối tắt) và nút (Tải lại, hai dòng "Lịch khác")
+    expect(controlsOf()).toHaveLength(11);
+    // Mở hai dòng: thêm hai liên kết "Chi tiết" trong phần mở
+    for (const row of otherRows())
+      fireEvent.click(within(row).getByRole('button'));
+    expect(controlsOf()).toHaveLength(13);
+    for (const control of controlsOf()) {
       // `min-h-14` (lối tắt) cao hơn mức tối thiểu `min-h-11`
       expect(control.className).toMatch(/(^|\s)min-h-(11|14)(\s|$)/);
       control.focus();

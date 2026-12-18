@@ -16,7 +16,7 @@ import { formatMoney } from '../format/money';
 import { GuestLoginBanner } from '../guest-login-banner';
 import { serviceListPath } from '../search-paths';
 import { useRemote } from '../../../shared/hooks/use-remote';
-import { PUBLIC_STEP_CONTAINER } from '../layout';
+import { PUBLIC_STEP_CONTAINER, STEP_LOADING_MIN_HEIGHT } from '../layout';
 
 export const SERVICE_GROUP_EMPTY_MESSAGE = 'Chưa có nhóm dịch vụ nào.';
 export const COMING_SOON_LABEL = 'Sắp triển khai';
@@ -130,7 +130,14 @@ export function ServiceGroupPage() {
       <p className="mt-1 text-gray-600">
         Chọn nhóm dịch vụ phù hợp với nhu cầu của bạn
       </p>
-      <div className="mt-6">
+      {/* Đang tải: vùng danh sách giữ chỗ để chân trang không nổi giữa màn hình (UIS-34, 18/12/2026) */}
+      <div
+        className={
+          state.status === 'loading'
+            ? `mt-6 ${STEP_LOADING_MIN_HEIGHT}`
+            : 'mt-6'
+        }
+      >
         {state.status === 'loading' && <LoadingState />}
         {state.status === 'error' && (
           <MainLoadError error={state.error} onRetry={retry} />

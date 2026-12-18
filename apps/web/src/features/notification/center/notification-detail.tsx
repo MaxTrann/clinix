@@ -21,6 +21,7 @@ export function NotificationDetail({
   item,
   vaiTro,
   linkPath,
+  linkState,
   markFailed,
   onBack,
   headingRef,
@@ -28,6 +29,8 @@ export function NotificationDetail({
   item: NotificationItem;
   vaiTro: VaiTro;
   linkPath: string | null;
+  // `state` của liên kết (nơi gọi quyết định): chi tiết lịch hẹn của Bệnh nhân dùng nó để "Quay lại" về Thông báo
+  linkState?: unknown;
   markFailed: boolean;
   onBack?: () => void;
   headingRef?: Ref<HTMLHeadingElement>;
@@ -101,6 +104,7 @@ export function NotificationDetail({
         <div className="flex justify-end pt-[22.5px]">
           <Link
             to={linkPath}
+            state={linkState}
             className="inline-flex h-[37.5px] items-center gap-[7.5px] rounded-[9.375px] bg-brand-strong px-[15px] text-[13.125px] font-semibold text-white hover:bg-cyan-800"
           >
             {linkLabelFor(item.lienKet.kieu, vaiTro, item.loai)}

@@ -1,7 +1,8 @@
 import { ClipboardList } from 'lucide-react';
 import type { RefObject } from 'react';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import type { RemoteState } from '../../../../shared/hooks/use-remote';
+import { appointmentBackState } from '../../../../shared/routes/appointment-back';
 import { patientAppointmentDetailPath } from '../../../../shared/routes/booking-paths';
 import { LoadingState } from '../../../../shared/ui/loading-state';
 import type { ExamDetail } from '../api/patient-exam-types';
@@ -38,6 +39,8 @@ export function RecordPane({
   onRetry: () => void;
   paneRef: RefObject<HTMLElement | null>;
 }) {
+  // `location.search` (`?ca=` của ca đang xem) đi theo liên kết để "Quay lại" của chi tiết lịch hẹn về ĐÚNG ca này (góp ý của Trung, 18/12/2026)
+  const { search } = useLocation();
   const loading = caseCode !== null && detail.status === 'loading';
   let content;
   if (caseCode === null) {
@@ -60,6 +63,7 @@ export function RecordPane({
         <div className="flex py-4">
           <Link
             to={patientAppointmentDetailPath(data.maLichHen)}
+            state={appointmentBackState('HoSoKham', search)}
             className="text-xs leading-[15px] font-medium text-brand-strong underline"
           >
             {PATIENT_TEXT.detailLink}

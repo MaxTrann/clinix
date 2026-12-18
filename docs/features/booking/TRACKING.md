@@ -6062,6 +6062,7 @@ Nửa "Lịch hẹn của tôi" của PR 2 trên 3. Nửa Chuyên khoa, Chi nhá
 - **Giá trị bậy trên URL** (sửa tay, liên kết hỏng): từng giá trị được kiểm riêng, sai thì bỏ như không có: `trangThai` phải là một trong bảy trạng thái; `hoSoNguoiThanId` là `BanThan` hay id `^[1-9][0-9]{0,18}$` (giữ chuỗi, không `Number`); `bacSiId`, `chuyenKhoaId` cùng dạng id; ngày phải có thật, `denNgay` trước `tuNgay` thì bỏ cả hai; `trang` 1 đến 5 chữ số. Khoá lạ (`q`, `pageSize`, ...) không bao giờ được đọc. API không bao giờ nhận giá trị lạ; trang không lỗi; URL bậy không bị ghi đè cho tới khi người dùng đổi một bộ lọc. `trang` vượt cuối (`trang=99`) thì tự về trang cuối như trước (`useListView`).
 - **Giá trị ĐÚNG DẠNG nhưng không còn trong ô chọn** (bác sĩ đã nghỉ, id lạ): **giữ trên URL và gửi đi như Admin** (danh sách ô chọn có thể lỗi hay bị rút gọn nên không đủ căn cứ để bỏ; máy chủ quyết định). Hệ quả đã đo ở app thật: danh sách rỗng "Không có lịch hẹn nào khớp bộ lọc." và ô `Bác sĩ` hiện "Tất cả" dù bộ lọc đang áp dụng (`SelectField` dùng chung chọn mục đầu khi giá trị không khớp mục nào); huy hiệu và "Xóa bộ lọc" vẫn phản ánh đúng. **Giới hạn đã biết, không sửa** vì `SelectField` dùng chung Admin và Lễ tân (ngoài phạm vi); có test (LHL-26).
 - **Trang chi tiết:** đi từ danh sách thì liên kết `Lịch hẹn của tôi` ở khung trang (và ở màn "Không tìm thấy") về đúng bộ lọc và trang; Back của trình duyệt cũng về đúng danh sách (URL đã mang bộ lọc). Mở thẳng chi tiết (email, thông báo, dán liên kết: không có `state`) thì về danh sách TRẦN. `state.listSearch` chỉ nhận chuỗi rỗng hay bắt đầu bằng `?` (giá trị khác bị bỏ).
+- *(Mở rộng 18/12/2026, mục 18: chi tiết còn nhận state `{ backFrom, backSearch }` từ Tổng quan, Hồ sơ khám bệnh, Thông báo và về đúng nơi đó; `listSearch` và "mở thẳng thì về danh sách trần" giữ nguyên.)*
 - **Đăng nhập và vai trò (LHL-35):** khách chưa đăng nhập dán URL có bộ lọc → `/dang-nhap` bằng `replace`, không gọi API, `state.from` giữ URL đã lọc (chỉ chứa lựa chọn không nhạy cảm) nên sau đăng nhập về đúng bộ lọc; Lễ tân, Bác sĩ, Quản trị viên → 404, không gọi API; người thứ hai mở đường dẫn trần không nhận bộ lọc của người trước.
 - **Mã test** [đề xuất]: `list-url-state.test.ts` (46 ca, mới: LHL-25 đọc, ghi, giá trị bậy, biên `trang` 1/99999/100000, ngày sai thứ tự, khoá lạ kể cả `q`, vòng ghi đọc); `appointment-list-url.test.tsx` (29 ca, mới: LHL-26 mở thẳng URL kể cả `BanThan` và id lạ, LHL-27 giá trị bậy, LHL-28 thứ tự khoá, mặc định không ghi, đổi lọc về trang 1, LHL-29 mọi lần đổi là `replace`, LHL-30 ngày sai thứ tự, LHL-31 `q` không lên URL, LHL-32 "Xóa bộ lọc", LHL-33 chọn lọc, vào chi tiết, quay lại bằng nút, bằng Back, tải lại, màn hẹp 390 px và màn "không tìm thấy", LHL-34 mở thẳng chi tiết về danh sách trần); `appointment-list-routing.test.tsx` (thêm 5 ca LHL-35); `list-query-state.test.ts` (viết lại, 11 ca: LHL-04, LHL-09). **Đổi nghĩa ca cũ:** LHL-19 (`appointment-list-page.test.tsx`: bộ lọc nằm trên URL, gõ và áp dụng `q` KHÔNG đổi URL, không ghi `localStorage`, `sessionStorage`, cookie).
 - **Kiểm ở máy (14/12/2026):** `tsc -p tsconfig.app.json --noEmit`, `eslint`, `prettier --check --end-of-line auto` (file đã đổi) sạch; `npm run build` đạt; cả bộ web một worker chia 5 nhóm thư mục: **660 file, 11391/11391 ca đạt**; sau đó thêm một ca (LHL-33, màn "không tìm thấy") và sửa nhỏ liên kết ở màn đó, rồi chạy lại `booking` và `search` (221 file, 3764/3764 ca đạt); không có một lượt đủ bộ sau thay đổi cuối nên tổng hợp là 11392 ca. Ca chập chờn đã biết (nợ 444): HHL-12 đỏ MỘT lần khi chạy thử nhóm nhỏ cùng `patient/detail`, chạy riêng đạt 30/30 và các lượt đủ bộ không thấy; không ghi TECH_DEBT.
@@ -6118,3 +6119,63 @@ Chín góp ý `GY-01`…`GY-09` `[đề xuất]` (GY-09 ở TRACKING dashboard);
 - Không gửi: lịch chờ thanh toán (kể cả hết hạn giữ chỗ), lịch vắng mặt bị chuyển "Đã hủy", hủy do chính đơn nghỉ phép của Bác sĩ, Bác sĩ ngừng hoạt động.
 - Ca mới: TBN-02, TBN-03 (`docs/features/notification/PLAN.md` mục 7.10).
 - Ca cũ đổi kỳ vọng vì có thêm dòng thông báo (đỏ ở lượt chạy đầu, đã sửa): CNL-04, CNL-07, CNL-08, CNL-09, HL-01, HL-06, HL-10, HL-11, HL-12, HCC-09, HDT-08, CG-03, CRF-10, CRF-12, NTF-01, NTF-07, NTF-11, NTF-12, TB-01, DL-01, DT-06, DT-07, CT-01, CT-12, CT-13, CT-14, CT-20, OVR-11, OVR-13, OVR-15, OBX-10.
+
+## 18. Sửa góp ý giao diện của Trung ngày 18/12/2026: "Quay lại" về đúng nơi, khối Tổng quan, trang thông tin, đệm bước 1 đến 3 (chưa có issue; phiếu `prompt_sua_gop_y_trung_2026-12-18.md`; Đại duyệt bố cục cả 5 mục qua ảnh 18/12/2026; Claude Code (Claude Sonnet 5.5) viết; nhánh `fix/web-sua-gop-y-trung-18-12` trên `origin/main` `8cf3d94`; chỉ web, không đổi API, DB; chờ Đại commit và mở PR, Trung review)
+
+Mục này là bản đầy đủ của PR (kiểm ở máy, đột biến, ca kiểm tay bị ảnh hưởng). Phần Tổng quan ở dashboard PLAN 5.17, 5.18 và TRACKING; trang thông tin và đệm bước 1 đến 3 ở search TRACKING mục 20.
+
+### 18.1 "Quay lại" ở chi tiết lịch hẹn của Bệnh nhân
+
+- **Trước:** liên kết đầu trang chi tiết luôn về "Lịch hẹn của tôi" (kèm bộ lọc nếu vào từ danh sách, mục 14). **Nay:** vào từ Tổng quan, Hồ sơ khám bệnh hay Thông báo thì ghi đúng "Tổng quan", "Hồ sơ khám bệnh", "Thông báo" và về đúng nơi đó (kèm `?ca=` của Hồ sơ khám, `?loc=&trang=` của Thông báo); vào từ danh sách hay mở thẳng như cũ. Màn "Không tìm thấy" dùng cùng đích.
+- **Mã:** `shared/routes/appointment-back.ts` (danh sách trắng `TongQuan`, `HoSoKham`, `ThongBao`; `appointmentBackState`, `readAppointmentBack` đọc nghiêm: khoá ngoài danh sách, `backSearch` không phải chuỗi rỗng hay bắt đầu bằng `?`, state không phải object ⇒ `null`; state không bao giờ mang đường dẫn nên không dựng được chuyển hướng ra ngoài); `shared/routes` không import `features/`. Đích và nhãn ở `detail-messages.ts` (`DETAIL_BACK_TARGETS`, lấy từ hằng đường dẫn của từng trang, nên đổi đường dẫn thì đích đi theo); `detail-back.ts` (`detailBackOf`); `appointment-detail-page.tsx` dùng cho liên kết đầu trang và màn 404.
+- **Ba nơi gửi state:** `dashboard/patient/appointment-body.tsx` ("Chi tiết" ở thẻ gần nhất và dòng đã mở), `doctor/examination/patient/record-pane.tsx` (kèm search đang xem), `notification/pages/notification-center-page.tsx` qua prop mới `linkState` của `notification-detail.tsx` (chỉ Bệnh nhân, chỉ liên kết `LichHen`). Bộ dựng test của chi tiết (`testing/appointment-detail-harness.tsx`) nhận thêm `state`.
+- **Mã test** (`[đề xuất]`, PLAN booking cuối file): QL-01…QL-07 (`appointment-back.test.ts`), QLD-01…QLD-09 (`appointment-detail-back.test.tsx`, mới), QLD-10 (`record-pane.test.tsx`), QLD-11…QLD-13 (`notification-center-page.test.tsx`), QLD-14 (`appointment-detail-routing.test.tsx`, router thật), DBN-19 (Tổng quan, dashboard PLAN 7.12).
+- **Mã test trùng đã đổi trước khi giao:** lúc viết ca mới trùng hai mã có sẵn (`TTI-06` của Ví, `UIS-12` của trang Chi nhánh) nên đổi thành `TTI-07`, `TTI-08` (trang thông tin) và `UIS-34` (giữ chỗ khi tải); chỉ đổi tên ca, ba file chạy lại 64/64 và năm ca đột biến liên quan chạy lại sau đổi.
+
+### 18.2 Chưa sửa (có chủ ý, chờ Đại quyết; chỉ ghi nhận)
+
+- **Chuông thông báo** (`notification-bell.tsx`) mở chi tiết lịch của Bệnh nhân không kèm state ⇒ "Quay lại" về danh sách. **Trang Thông báo** nhớ `?loc=&trang=` nhưng không nhớ dòng đang chọn.
+- **Chi tiết của Bác sĩ, Lễ tân, Quản trị viên:** "Quay lại" luôn về danh sách của vai đó. Nơi dẫn vào gồm Tổng quan Bác sĩ (kể cả khối "Lịch 7 ngày tới" mới), thẻ lịch hẹn của Lễ tân, hộp ca làm việc của Bác sĩ (`schedule/shift-detail-dialog`) và liên kết thông báo.
+- **Bước 4 đến 6 của đặt lịch:** chân trang vẫn nổi lên giữa màn hình khi cổng điều kiện đặt lịch đang tải (đo 424 px ở 1440×800, 283 px ở 390×844; `WizardFrame` đệm `py-10`, không có `<main>`).
+- **Nút nổi "Trợ lý AI"** che liên kết "Xem tất cả (3)" của Tổng quan Bệnh nhân ở 390 px.
+
+### 18.3 Kiểm ở máy (18/12/2026; một worker, mỗi lệnh một tiến trình)
+
+| Lệnh | Kết quả |
+|---|---|
+| `tsc -p tsconfig.app.json --noEmit`, `eslint` file đã đổi, Prettier (so với bản chuẩn hoá LF, 0 lệch trên 33 file), kiểu xuống dòng (đếm byte, không file lẫn kiểu) | đạt |
+| `npm run lint` (cả web), `npm run build` | đạt (cảnh báo gói trên 500 kB và `INEFFECTIVE_DYNAMIC_IMPORT` của payment có từ trước) |
+| Cả bộ web `--maxWorkers=1`, chia 5 nhóm thư mục | **673 file, 11.747/11.747 ca đạt:** booking 173 file 3.192; doctor và admin 161 file 3.155; article, search, patient, chatbot 189 file 3.032; auth, chat, payment, wallet, dashboard, notification, staff-activation, shared, router 146 file 2.329; `App` và `styles` 4 file 39 |
+| Nhiễu | một dòng `AbortError: signal is aborted` ở `booking/wizard` (thư mục không đụng tới, chưa đối chứng với `main`); không ca đỏ |
+
+### 18.4 Đột biến (bộ chạy ngoài repo, mỗi ca một lượt vitest một worker `--testTimeout 30000`; khôi phục byte gốc, kiểm SHA-256 và `git diff HEAD` trước/sau giống nhau; RAM trống thấp nhất 6.685 MB)
+
+**18/18 bị bắt, không ca nào đỏ vì hết giờ.** M12 đến M16 chạy lại sau khi đổi mã trùng, kết quả như cũ.
+
+| Ca | Đổi | Bắt bởi |
+|---|---|---|
+| M01 | khối 7 ngày tới lấy 8 ngày | DBS-01 (1) |
+| M02 | bỏ lọc chỉ `DaXacNhan` | DBS-01 (1) |
+| M03 | "Xem tất cả" hiện cả khi `total` = 0 | DBS-06 (1) |
+| M04 | "Lịch khác" chỉ mở được một dòng | DBN-01, DBN-08, DBN-17 (4) |
+| M05 | `aria-expanded` luôn `true` | DBN-16, DBN-17 (2) |
+| M06 | chip "Đã tiếp đón" đổi màu | DBN-18 (1) |
+| M07 | Tổng quan gửi sai khoá nơi nguồn | DBN-19 (2) |
+| M08 | `backSearch` không còn bị kiểm dấu `?` | QL-05 (7) |
+| M09 | đích Hồ sơ khám bệnh trỏ nhầm Tổng quan | QLD-01…QLD-04 (6) |
+| M10 | Thông báo gắn state cho mọi vai trò | QLD-13 (3) |
+| M11 | Hồ sơ khám bệnh quên giữ `?ca=` | QLD-10 (2) |
+| M12 | mục nào có `id` cũng nổi bật | TTI-07 (4) |
+| M13 | `#mã` lại cuộn tới mục | TTI-05 (2) |
+| M14 | "Về trang chủ" trỏ sai | TTI-08 (4) |
+| M15 | bước 1 mất vùng giữ chỗ khi tải | UIS-34 (2) |
+| M16 | bước 3 mất vùng giữ chỗ khi tải | UIS-34 (1) |
+| M17 | đệm dưới bước 1 đến 3 về `py-10` | UIS-01 (1) |
+| M18 | quay lại danh sách mất `listSearch` | QLD-03, QLD-05 (2) |
+
+### 18.5 Ca kiểm tay bị ảnh hưởng (chỉ liệt kê; file Excel và HTML không sửa trong PR này)
+
+- `DASHDOC_001`…`DASHDOC_003` (Tổng quan Bác sĩ: khối "Lịch 7 ngày tới", ranh giới 7 ngày, rỗng, lỗi) và dòng 14 của mục lục.
+- `DASHPAT_001` (Tổng quan Bệnh nhân: "Lịch khác" nay thu gọn bấm mở) và dòng 15 của mục lục.
+- `WALLET_001`, bước "Điều khoản sử dụng ví": mở ở đầu trang, mục "3. Ví CLINIX" được tô nổi bật, không còn cuộn tới mục.
+- **Dòng AI log, nợ kỹ thuật cần cập nhật** (Đại hay phiên kiểm làm; PR này không sửa `AI_USAGE_LOG.md`, `TRUNG_AI_USAGE_LOG.md`, `TECH_DEBT.md`): một dòng AI log cho đợt này; nợ mới nếu Đại chốt để lại bốn điểm chưa sửa ở 18.2.

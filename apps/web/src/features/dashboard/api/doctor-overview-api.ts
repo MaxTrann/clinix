@@ -12,7 +12,7 @@ import {
 import { addDays } from '../../../shared/schedule/week';
 
 // Các nguồn của trang Tổng quan BÁC SĨ (dashboard F4; PLAN 5.15 dòng 7 đến 10, 5.17; T15, Q19): chỉ GHÉP API đã có, không route mới.
-// Làm lại theo việc cần làm (chốt 16/12/2026): lịch hôm nay, số lịch 7 ngày tới, ca làm việc, yêu cầu nghỉ chờ duyệt và hội thoại chưa đọc
+// Làm lại theo việc cần làm (chốt 16/12/2026): lịch hôm nay, lịch 7 ngày tới (từ 18/12/2026 là vài dòng đầu kèm tổng, trước đó chỉ số), ca làm việc, yêu cầu nghỉ chờ duyệt và hội thoại chưa đọc
 // (`GET /chat/unread-count`, cùng nguồn với huy hiệu menu).
 // Mỗi hàm gọi qua client chung `request`, chỉ gửi bộ lọc của chính trang (KHÔNG `bacSiId`, `chiNhanhId`: chủ sở hữu lấy từ token ở máy chủ, W5),
 // chỉ đọc đúng các khoá cần (thiếu hay sai kiểu ⇒ lỗi của khối đó; khoá thừa bỏ qua) và chỉ GIỮ các trường trang hiện, nên SĐT, ngày sinh, lý do khám
@@ -176,24 +176,39 @@ export async function countPendingLeaves(signal: AbortSignal): Promise<number> {
   return body.total;
 }
 
-// ── Số lịch trong 7 ngày tới: `GET /doctor/appointments` (ngày mai tới hôm nay + 7, chỉ `DaXacNhan`) ──
+// ── Lịch 7 ngày tới: `GET /doctor/appointments` (ngày mai tới hôm nay + 7, chỉ `DaXacNhan`) ──
 
-/** Trang chỉ hiện một dòng "N lịch trong 7 ngày tới" nên chỉ cần `total`: `pageSize=1` để máy chủ trả ít dòng nhất. */
-export async function countUpcomingAppointments(
+/** Số dòng hiện ở khối "Lịch 7 ngày tới"; xem hết ở trang Lịch hẹn qua "Xem tất cả (N)". */
+export const UPCOMING_PREVIEW_SIZE = 5;
+
+export interface DoctorUpcoming {
+  /** Tổng số lịch trong 7 ngày tới (của máy chủ, không phải độ dài `items`) */
+  total: number;
+  /** Tối đa `UPCOMING_PREVIEW_SIZE` lịch, sớm trước */
+  items: TodayAppointment[];
+}
+
+/**
+ * Khối "Lịch 7 ngày tới" (chốt 18/12/2026, thay dòng chỉ có số): cùng bộ lọc cũ (ngày mai đến hôm nay + 7, ngày thứ 7 tính, thứ 8 không; chỉ `DaXacNhan`),
+ * lấy thêm vài dòng đầu theo `sapXep=CuNhat` như `getDoctorToday`. Dòng đọc bằng `parseItem` nên chỉ giữ các trường trang hiện.
+ */
+export async function getDoctorUpcoming(
   today: string,
   signal: AbortSignal,
-): Promise<number> {
+): Promise<DoctorUpcoming> {
   const body = await request<unknown>('/doctor/appointments', {
     query: {
       tuNgay: addDays(today, 1),
       denNgay: addDays(today, 7),
       trangThai: 'DaXacNhan',
-      pageSize: 1,
+      sapXep: 'CuNhat',
+      pageSize: UPCOMING_PREVIEW_SIZE,
     },
     signal,
   });
-  if (!isRecord(body) || !isCount(body.total)) fail();
-  return body.total;
+  if (!isRecord(body) || !isCount(body.total) || !Array.isArray(body.items))
+    fail();
+  return { total: body.total, items: body.items.map(parseItem) };
 }
 
 // ── Tin nhắn chưa đọc: `GET /chat/unread-count` (số HỘI THOẠI có tin chưa đọc, trần 100; cùng số với huy hiệu menu) ──

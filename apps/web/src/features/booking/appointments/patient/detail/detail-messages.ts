@@ -8,6 +8,10 @@ import {
   TimeoutError,
   UnexpectedResponseError,
 } from '../../../../../shared/api/errors';
+import type { AppointmentBackSource } from '../../../../../shared/routes/appointment-back';
+import { PATIENT_NOTIFICATIONS_PATH } from '../../../../../shared/routes/notification-paths';
+import { ROLE_HOME_PATHS } from '../../../../auth';
+import { PATIENT_EXAM_RECORDS_PATH } from '../../../../doctor';
 import { BOOKING_ERROR_CODES } from '../../../api/booking-errors';
 import {
   BUSY_MESSAGE,
@@ -63,6 +67,17 @@ export const DETAIL_TEXT = {
   timelineTitle: 'Trạng thái lịch hẹn',
   cancelButton: 'Hủy lịch hẹn',
 } as const;
+
+// "Quay lại" về đúng nơi đã bấm vào (góp ý của Trung, 18/12/2026): nơi nguồn chỉ gửi KHOÁ (`shared/routes/appointment-back.ts`), đích và nhãn tra ở BẢNG TRẮNG này nên một state giả
+// hay cũ không dẫn được tới nơi lạ. `Record` theo khoá nên thêm một nơi nguồn mới mà quên đích thì không biên dịch được. Tổng quan là trang chủ của khung Bệnh nhân.
+export const DETAIL_BACK_TARGETS: Record<
+  AppointmentBackSource,
+  { pathname: string; label: string }
+> = {
+  TongQuan: { pathname: ROLE_HOME_PATHS.BenhNhan, label: 'Tổng quan' },
+  HoSoKham: { pathname: PATIENT_EXAM_RECORDS_PATH, label: 'Hồ sơ khám bệnh' },
+  ThongBao: { pathname: PATIENT_NOTIFICATIONS_PATH, label: 'Thông báo' },
+};
 
 export const CANCEL_TEXT = {
   title: 'Xác nhận hủy lịch hẹn?',

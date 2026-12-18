@@ -4,7 +4,7 @@ import { TERMS_WALLET_HASH } from '../../../shared/routes/info-paths';
 // Đổi luật nghiệp vụ (đặt, huỷ, đổi lịch, vắng mặt, ví, dữ liệu gửi AI) thì sửa chữ ở đây theo. Cố ý không ghi các con số Admin cấu hình được.
 
 export interface InfoSection {
-  // Neo cuộn tới mục (chỉ mục "Ví CLINIX" cần)
+  // Mã neo `#<id>` của mục: trang mở ở đầu và TÔ NỔI BẬT mục này, không cuộn tới (chỉ mục "Ví CLINIX" cần; góp ý của Trung, 18/12/2026)
   id?: string;
   heading?: string;
   paragraphs?: string[];
