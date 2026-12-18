@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { runReadOnly } from '../../common/transaction/read-only-tx.js';
 import { dayBounds, intersectStates } from './list-query.rules.js';
-import { toItem } from './patient-appointment.mapper.js';
+import { toListItem } from './patient-appointment.mapper.js';
 import {
   NHOM_STATES,
   PATIENT_VISIBLE_STATES,
@@ -87,7 +87,7 @@ export class PatientAppointmentsService {
             )
           : [];
       return {
-        items: rows.map(toItem),
+        items: rows.map(toListItem),
         total,
         page: query.page,
         pageSize: query.pageSize,

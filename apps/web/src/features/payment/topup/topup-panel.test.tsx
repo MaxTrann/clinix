@@ -210,3 +210,94 @@ describe('TopupPanel (payment F2)', () => {
     expect(posts(api)).toHaveLength(2);
   });
 });
+
+// Góp ý khảo sát 18/12/2026 (G2 nhẹ): ô "Số tiền nạp" điền sẵn từ số còn thiếu. Luật chọn số ở `topup-form.test.ts` (TPF-10); ở đây kiểm trên màn hình. Mã ca TPF-nn là [đề xuất].
+describe('TopupPanel điền sẵn số còn thiếu (TPF-20)', () => {
+  function renderWith(initialAmount?: string) {
+    const navigate = vi.fn();
+    const view = render(
+      <TopupPanel
+        limits={LIMITS}
+        gateways={['VNPay', 'MoMo']}
+        initialAmount={initialAmount}
+        navigate={navigate}
+      />,
+    );
+    return { navigate, ...view };
+  }
+
+  it('TPF-20 số trong hạn mức ⇒ điền đúng số, không mức nhanh nào được chọn, gửi đúng số đó', async () => {
+    const api = installFakeTopupApi();
+    api.handlers.create = () => ({
+      status: 201,
+      body: { maGiaoDich: '42', redirectUrl: SANDBOX_URL },
+    });
+    const { navigate } = renderWith('70000');
+    expect(amountInput()).toHaveValue('70.000');
+    for (const button of screen
+      .getAllByRole('button')
+      .filter((b) => b.hasAttribute('aria-pressed')))
+      expect(button).toHaveAttribute('aria-pressed', 'false');
+    // chưa gõ gì: chưa có lỗi
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith(SANDBOX_URL));
+    expect(posts(api)).toEqual([
+      {
+        method: 'POST',
+        path: '/patient/wallet/topups',
+        body: { soTien: '70000', phuongThuc: 'VNPay' },
+      },
+    ]);
+  });
+
+  it('TPF-20 số trùng một mức nhanh ⇒ mức đó hiện đang chọn', () => {
+    renderWith('200000');
+    expect(amountInput()).toHaveValue('200.000');
+    expect(screen.getByRole('button', { name: '200.000đ' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('TPF-20 dưới tối thiểu ⇒ điền tối thiểu 50.000đ (mức nhanh 50.000đ đang chọn); đúng bằng tối thiểu và tối đa giữ nguyên', () => {
+    const first = renderWith('20000');
+    expect(amountInput()).toHaveValue('50.000');
+    expect(screen.getByRole('button', { name: '50.000đ' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    first.unmount();
+    const second = renderWith('2000000');
+    expect(amountInput()).toHaveValue('2.000.000');
+    second.unmount();
+    renderWith('50000');
+    expect(amountInput()).toHaveValue('50.000');
+  });
+
+  it.each([
+    ['trên tối đa', '2000001'],
+    ['bằng 0', '0'],
+    ['rỗng', ''],
+    ['không phải chữ số', '70.000đ'],
+    ['vắng', undefined],
+  ])('TPF-20 %s ⇒ ô để trống như trước, chưa có lỗi', (_name, initial) => {
+    renderWith(initial);
+    expect(amountInput()).toHaveValue('');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('TPF-20 người dùng sửa tiếp được; đổi prop về sau KHÔNG ghi đè số đã sửa (chỉ đọc ở lần dựng đầu)', () => {
+    const { rerender } = renderWith('70000');
+    fireEvent.change(amountInput(), { target: { value: '120000' } });
+    expect(amountInput()).toHaveValue('120.000');
+    rerender(
+      <TopupPanel
+        limits={LIMITS}
+        gateways={['VNPay', 'MoMo']}
+        initialAmount="300000"
+      />,
+    );
+    expect(amountInput()).toHaveValue('120.000');
+  });
+});

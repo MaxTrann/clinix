@@ -73,6 +73,7 @@ const ITEM_KEYS = [
   'choPhepHuy',
   'chucDanhBacSi',
   'chuyenKhoa',
+  'daDanhGia',
   'dichVu',
   'giaSnapshot',
   'hanThanhToan',
@@ -168,7 +169,7 @@ describe('GET /patient/appointments', () => {
     ).toStrictEqual([w.mine[1]?.maLichHen]);
   });
 
-  it('LSH-14, LSH-19 quét JSON: đúng năm khoá ở gốc và mười ba khoá mỗi item; không khoá nào kết thúc bằng Id, không email, SĐT, băm; giá trị nhạy cảm của bác sĩ và Bệnh nhân không xuất hiện', async () => {
+  it('LSH-14, LSH-19 quét JSON: đúng năm khoá ở gốc và mười bốn khoá mỗi item (GKS-04: thêm `daDanhGia`); không khoá nào kết thúc bằng Id, không email, SĐT, băm; giá trị nhạy cảm của bác sĩ và Bệnh nhân không xuất hiện', async () => {
     const w = await world();
     const res = await get('', w.token);
     expect(Object.keys(res.body as object).sort()).toStrictEqual(ROOT_KEYS);

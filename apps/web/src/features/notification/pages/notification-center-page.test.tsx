@@ -332,25 +332,54 @@ describe('mở chi tiết (WTB-08, WTB-11, WTB-12)', () => {
     expect(router.state.location.state).toBeNull();
   });
 
-  it.each(['LeTan', 'BacSi', 'QuanTriVien'] as const)(
-    'QLD-13 %s bấm liên kết lịch hẹn ⇒ KHÔNG mang state của Bệnh nhân (chi tiết của họ không đọc nó)',
-    async (vaiTro) => {
+  // ĐẢO ca QLD-13 cũ (18/12/2026, góp ý khảo sát mục 4): trước đây Lễ tân, Bác sĩ, Quản trị viên bấm liên kết lịch hẹn thì KHÔNG mang state vì chi tiết của họ không đọc; nay chi tiết của cả ba đọc `backFrom`
+  // (bảng trắng riêng của mỗi vai trò, `booking/appointments/<vai trò>/detail/detail-messages.ts`), nên cả bốn vai trò đều mang state "Quay lại về Thông báo"
+  it.each([
+    ['LeTan', '', ''],
+    ['BacSi', '', ''],
+    ['QuanTriVien', '', ''],
+    ['LeTan', '?loc=chua-doc', '?loc=chua-doc'],
+    ['BacSi', '?loc=da-doc&trang=1', '?loc=da-doc&trang=1'],
+    ['QuanTriVien', '?loc=da-doc&trang=1', '?loc=da-doc&trang=1'],
+  ] as const)(
+    'SBK-50 %s bấm liên kết lịch hẹn ở %j ⇒ state `{ backFrom: ThongBao, backSearch: %j }`',
+    async (vaiTro, search, expected) => {
       signedInAs(vaiTro);
       api.inbox.push(
         notice({
           id: '9',
+          daDoc: search !== '' && search !== '?loc=chua-doc',
           lienKet: { kieu: 'LichHen', maLichHen: 'CP1' },
           nhom: 'LichHen',
         }),
       );
       // Trang không phân biệt vai trò (vai trò lấy từ kho xác thực), nên dựng ở đường dẫn của test
-      const router = renderPage();
+      const router = renderPage(`${PATH}${search}`);
       fireEvent.click((await rows())[0]!);
       fireEvent.click(screen.getByRole('link'));
       await screen.findByText('Trang đích');
-      expect(router.state.location.state).toBeNull();
+      expect(router.state.location.state).toEqual({
+        backFrom: 'ThongBao',
+        backSearch: expected,
+      });
     },
   );
+
+  it('SBK-51 Lễ tân bấm liên kết YÊU CẦU đổi lịch (kiểu khác `LichHen`) ⇒ KHÔNG mang state "quay lại" (trang chi tiết yêu cầu đổi lịch không đọc, không đổi)', async () => {
+    signedInAs('LeTan');
+    api.inbox.push(
+      notice({
+        id: '9',
+        lienKet: { kieu: 'YeuCauDoiLich', yeuCauId: '41' },
+        nhom: 'LichHen',
+      }),
+    );
+    const router = renderPage();
+    fireEvent.click((await rows())[0]!);
+    fireEvent.click(screen.getByRole('link'));
+    await screen.findByText('Trang đích');
+    expect(router.state.location.state).toBeNull();
+  });
 
   it.each([
     ['RutTienChoDuyet', 'Xem yêu cầu rút', '/admin/yeu-cau-rut-tien'],

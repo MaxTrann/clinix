@@ -204,3 +204,10 @@ Môi trường: MySQL 8.4.13 trong Docker Desktop (Windows 11), buffer pool 128 
 - **Nhãn và milestone** `module:notification`, `notification` chưa có trên GitHub: Đại đã đồng ý tên (Q18); **phiên kiểm độc lập có script tự tạo cả hai**.
 - **Waitlist, chat:** chừa chỗ ở danh mục; khi có mã chạy lại DMS-13 và cập nhật `MAIL_EVENTS`.
 - **Báo cáo (module sau):** không dùng `thong_bao`; nhắc lịch không có `thong_bao` nên không vào số liệu thông báo.
+
+## 18/12/2026 — Liên kết "Xem lịch hẹn" mang nơi nguồn cho cả bốn vai; câu thông báo hoàn thành đổi (góp ý khảo sát; chỉ ghi chú, không đổi API hay DB)
+
+- **Câu `LichHenHoanThanh` đổi:** "… đánh giá bác sĩ ngay trong chi tiết lịch hẹn." (thay "trong mục Hồ sơ khám bệnh"); thông báo đã lưu giữ chữ cũ. Chi tiết ở doctor-exam TRACKING mục 34.
+- **Trang Thông báo** (`notification/pages/notification-center-page.tsx`): liên kết kiểu `LichHen` mang `state` `{ backFrom: 'ThongBao', backSearch }` cho **mọi vai** (Bệnh nhân, Bác sĩ, Lễ tân, Quản trị viên), để "Quay lại" ở chi tiết lịch hẹn về đúng Thông báo kèm `?loc=&trang=`. **Thay thế** kết luận 18/12/2026 trước đó ("chỉ Bệnh nhân", ca QLD-13) và đổi ca đó thành SBK-50. Liên kết kiểu khác (`Vi`, `YeuCauDoiLich`, đổi chi nhánh…) **không** mang state (SBK-51); trang chi tiết yêu cầu đổi lịch không đổi.
+- **Giới hạn** (đã đo): "Quay lại" giữ `?loc=&trang=` nhưng không giữ dòng đang chọn; ở tab "Chưa đọc" thông báo vừa đọc không còn trong danh sách (tab "Tất cả" giữ nguyên số dòng).
+- Mã ca và đo ở TRACKING booking mục 19.

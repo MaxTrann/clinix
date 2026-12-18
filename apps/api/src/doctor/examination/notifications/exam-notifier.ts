@@ -26,13 +26,14 @@ export interface CompletedNotification {
 }
 
 /**
- * `noi_dung` của thông báo hoàn thành: một dòng, ≤ `NOTIFICATION_MAX_LENGTH`. Chữ `[đề xuất]` của PLAN 5.12. Mã đi qua `toSingleLine` TRƯỚC khi ghép vào câu; cả câu qua `toSingleLine`
+ * `noi_dung` của thông báo hoàn thành: một dòng, ≤ `NOTIFICATION_MAX_LENGTH`. Chữ `[đề xuất]` của PLAN 5.12; từ 18/12/2026 (góp ý khảo sát) câu chỉ chỗ đánh giá là "chi tiết lịch hẹn", vì trang Hồ sơ khám bệnh
+ * không có phần đánh giá (thẻ đánh giá nằm ở chi tiết lịch hẹn). Thông báo đã lưu trước đó GIỮ chữ cũ (không có migration). Mã đi qua `toSingleLine` TRƯỚC khi ghép vào câu; cả câu qua `toSingleLine`
  * một lần nữa để chắc chắn một dòng và không quá dài.
  */
 export function buildCompletedText(maLichHen: string): string {
   const ma = toSingleLine(maLichHen, 20);
   return toSingleLine(
-    `Lịch hẹn ${ma} đã hoàn thành. Bạn có thể xem hồ sơ khám bệnh và đánh giá bác sĩ trong mục Hồ sơ khám bệnh.`,
+    `Lịch hẹn ${ma} đã hoàn thành. Bạn có thể xem hồ sơ khám bệnh và đánh giá bác sĩ ngay trong chi tiết lịch hẹn.`,
     NOTIFICATION_MAX_LENGTH,
   );
 }

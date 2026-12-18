@@ -11,6 +11,8 @@ export {
   type DepositPaymentPanelProps,
 } from './deposit/deposit-payment-panel';
 export type { DepositPaymentResult } from './deposit/deposit-api';
+// Câu "vì sao phải có ví" dùng chung với hộp "Ví còn thiếu" của Bước 5 đặt lịch (18/12/2026)
+export { WALLET_REASON_TEXT } from './deposit/deposit-text';
 // TT-07 và đường quay lại đặt lịch (13/12/2026): hai khối ở trang ví của `features/wallet` (qua file này, như hai thành phần nạp ví ở trên): dải "quay lại đặt lịch" (trên tiêu đề, khi không có lịch giữ chỗ)
 // và liên kết quay lại thanh toán lịch đang giữ chỗ (dưới tiêu đề); `useWalletResume` hỏi MỘT lần cho cả hai. `ResumePaymentLink` không còn xuất ra ngoài: chỉ trang ví (qua `WalletHeldLink`)
 // và trang kết quả nạp dùng nó.

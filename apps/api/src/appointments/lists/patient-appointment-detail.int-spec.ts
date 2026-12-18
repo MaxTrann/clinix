@@ -156,18 +156,21 @@ describe('LSH-10 chi tiết: đủ hai mươi mốt khoá, hai cổng Noop dựn
       thoiGianMayChu: T0.toISOString(),
     });
     expect(detail.thoiGian).toBe(booked.thoiGian.toISOString());
-    // Cùng hàm ánh xạ với danh sách: mười ba khoá của chi tiết = dòng danh sách của chính lịch đó, riêng `nguoiKham` của chi tiết có thêm `moiQuanHe` (UI6-05)
-    const [item] = (
+    // Cùng hàm ánh xạ với danh sách: mười ba khoá của chi tiết = dòng danh sách của chính lịch đó TRỪ `daDanhGia` (cờ chỉ của danh sách, góp ý khảo sát 18/12/2026, GKS-03: chi tiết không có), riêng `nguoiKham`
+    // của chi tiết có thêm `moiQuanHe` (UI6-05)
+    const [listItem] = (
       await listService.list(s.patientId, {
         page: 1,
         pageSize: 20,
         offset: 0,
       })
     ).items;
+    expect(listItem).toBeDefined();
+    const { daDanhGia, ...item } = listItem as NonNullable<typeof listItem>;
+    expect(daDanhGia).toBe(false);
+    expect(Object.keys(detail)).not.toContain('daDanhGia');
     const shared = Object.fromEntries(
-      Object.entries(detail).filter(([key]) =>
-        Object.keys(item ?? {}).includes(key),
-      ),
+      Object.entries(detail).filter(([key]) => Object.keys(item).includes(key)),
     );
     expect(Object.keys(shared)).toHaveLength(13);
     expect({ ...shared, nguoiKham: undefined }).toStrictEqual({
@@ -175,7 +178,7 @@ describe('LSH-10 chi tiết: đủ hai mươi mốt khoá, hai cổng Noop dựn
       nguoiKham: undefined,
     });
     expect(detail.nguoiKham).toStrictEqual({
-      ...item?.nguoiKham,
+      ...item.nguoiKham,
       moiQuanHe: null,
     });
   });

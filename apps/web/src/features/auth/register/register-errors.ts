@@ -41,8 +41,10 @@ export const REGISTER_FIELDS = [
 export type RegisterField = (typeof REGISTER_FIELDS)[number];
 export type RegisterFieldErrors = Partial<Record<RegisterField, string>>;
 
+// `local: true` = lỗi do biểu mẫu tự kiểm trước khi gửi (`validateRegisterForm`); thiếu = lỗi do máy chủ trả về. Ô mật khẩu cần phân biệt: lỗi tự kiểm chỉ tô đỏ các dòng của danh sách điều kiện (G4, 18/12/2026),
+// còn lỗi của máy chủ vẫn hiện câu như trước.
 export type RegisterFailure =
-  | { kind: 'fields'; fields: RegisterFieldErrors }
+  | { kind: 'fields'; fields: RegisterFieldErrors; local?: true }
   | { kind: 'message'; message: string }
   | { kind: 'emailTaken'; message: string }
   | { kind: 'tooSoon'; seconds: number }

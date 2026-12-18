@@ -647,3 +647,13 @@ số dưới đây của e2e được lọc lại từ chính `coverage-summary.
 - **Kết quả kiểm tra 16/12/2026:** full web `npm test -- --maxWorkers=4 --testTimeout=15000` chạy đủ 664 file, 11.445 phép kiểm: ban đầu 11.434 đạt, 11 lỗi, cộng một file không nạp được vì thiếu nguồn API trong container. Đồng bộ các kỳ vọng cũ AU-72/AU-73, PL-09, WS-50, WTL-01 và fixture phiên của App/router; giữ Bệnh nhân Back về `/`, Lễ tân Back về `/le-tan`.
 - Bổ sung vào **container test** hai file có sẵn của API (password vectors, system-config-params), không sửa nguồn API. Lượt xác nhận cuối nạp sẵn module lazy qua setup/cấu hình tạm để tách thời gian biên dịch Docker khỏi thời gian chờ UI: **17 file, 331/331 đạt**, gồm tất cả file từng lỗi, RHN-01…06, 403/404/500, RoleShell và quay lại Ví. File setup tạm trong checkout đã gỡ; không đổi vite.config.ts hay thời gian chờ test trong repo.
 - TypeScript, ESLint và `npm run build` đạt; có cảnh báo act trong test và cảnh báo chunk/dynamic import của Vite. Chỉ xác nhận tự động local, chưa có CI/PR; chờ Đại tự test local rồi mới mở PR.
+
+## 18/12/2026 — Danh sách điều kiện mật khẩu ở biểu mẫu Đăng ký (góp ý khảo sát; Đại chốt; Claude Code (Claude Sonnet 5.5) viết; nhánh `fix/sua-gop-y-khao-sat-18-12` trên `origin/main` `43cc2cf`; chỉ web, không đổi API, DB; chờ Đại commit và mở PR)
+
+Quyết định ở PLAN auth, mục cuối ("Danh sách điều kiện mật khẩu ở biểu mẫu Đăng ký"). Bản đầy đủ của PR (số đo, đột biến, ca kiểm tay bị ảnh hưởng) ở TRACKING booking mục 19.
+
+- **Mới:** `validation/password-checklist-rules.ts` (hàm thuần `evaluatePasswordChecklist`, ba trạng thái `pending`, `met`, `violated`; `isChecklistComplete`), `validation/password-checklist.tsx`. **Sửa:** `register/register-field.tsx` (hai prop tuỳ chọn `invalid`, `describedBy`; không truyền thì như cũ nên ba biểu mẫu khác không bị ảnh hưởng), `register/register-errors.ts` (lỗi mật khẩu cục bộ mang cờ `local`), `register/register-form.tsx` (`passwordRulesFlagged`).
+- **Mã ca** `[đề xuất]`: PCL-01…PCL-07, PCL-10…PCL-12, PCL-20…PCL-26, PCL-30, PCL-31 (chi tiết ở PLAN). RG-22 giữ mã (nay khẳng định danh sách gắn với ô và không còn câu gợi ý một dòng).
+- **Chứng minh đỏ trước, xanh sau:** đảo ba file mã (`register-form`, `register-field`, `register-errors`) về `origin/main` thì 11 trên 72 ca của nhóm đỏ; khôi phục thì đạt. **Đột biến** M01…M05 (biên 64 ký tự, ô trống không được là "đạt" ở dòng ký tự, chữ số `[1-9]`, bỏ điều kiện `local`, `invalid={false}`): 5/5 bị bắt (PCL-02, PCL-06, PCL-24, PCL-01, PCL-11, PCL-03, PCL-26, PCL-22, PCL-23).
+- **Ảnh duyệt:** 74 ảnh Chromium (1440 và 390 px) của cả đợt, Đại duyệt 18/12/2026, không đổi gì.
+- **Còn lại:** ba biểu mẫu mật khẩu khác chưa dùng danh sách (xem PLAN). Dòng nợ kỹ thuật và AI log do Đại ghi.

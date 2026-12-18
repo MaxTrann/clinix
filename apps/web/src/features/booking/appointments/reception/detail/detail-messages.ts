@@ -1,9 +1,18 @@
+import { RECEPTION_NOTIFICATIONS_PATH } from '../../../../../shared/routes/notification-paths';
+import { ROLE_HOME_PATHS } from '../../../../auth';
 import { COMMON_ACTION_TEXT } from '../../common/action-text';
 import { COMMON_LIST_TEXT } from '../../common/list-text';
+import type { BackTargets } from '../../common/source-back';
 
 // Chữ của trang chi tiết lịch hẹn của Lễ tân (booking F8 viết cho NGĂN; F12b đổi thành TRANG, cùng khung và cùng tên khối với Quản trị viên và Bệnh nhân: UI-12, Đại 14/11/2026). Chữ của
 // Figma `488:2`, `495:2` đến `497:2` khi có (nhãn dòng, tên nút); tên khối ba khối chữ HOA của Figma `488:2` đổi sang kiểu thẻ của F12a (lệch có chủ ý, PLAN L38); còn lại là [đề xuất], chờ nhóm
 // duyệt (Figma chưa có frame cho `Đã hủy`, `Vắng mặt`, `Chờ thanh toán`, lỗi, đang tải: PLAN 4.5). Đã bỏ `Email` (API không trả, Q32) và `Kênh đặt` (Q37).
+// "Quay lại" về đúng nơi đã bấm vào (góp ý khảo sát 18/12/2026): bảng trắng của Lễ tân (Tổng quan, Thông báo); khoá khác ⇒ về danh sách như cũ. Không đổi trang chi tiết YÊU CẦU đổi lịch và đường đi sau khi đổi lịch hộ.
+export const DETAIL_BACK_TARGETS: BackTargets = {
+  TongQuan: { pathname: ROLE_HOME_PATHS.LeTan, label: 'Tổng quan' },
+  ThongBao: { pathname: RECEPTION_NOTIFICATIONS_PATH, label: 'Thông báo' },
+};
+
 export const DETAIL_TEXT = {
   back: 'Quay lại danh sách',
   title: 'Chi tiết lịch hẹn',

@@ -741,3 +741,77 @@ describe('trang Ví của tôi — dải quay lại đặt lịch (QLN-25)', () 
     expect(screen.queryByText(/Nạp tiền vào ví, sau đó/)).toBeNull();
   });
 });
+
+// Góp ý khảo sát 18/12/2026 (G2 nhẹ): đi từ hộp "Ví còn thiếu" (Bước 5) hay trang thanh toán cọc, `location.state` mang số còn thiếu và ô "Số tiền nạp" được điền sẵn. Luật đọc state: `shared/routes/topup-prefill.test.ts`
+// (TPF-01, TPF-02); luật chọn số: `payment/topup/topup-form.test.ts` (TPF-10). Mã ca TPF-nn là [đề xuất].
+describe('trang Ví điền sẵn số tiền nạp từ state (TPF-30)', () => {
+  function renderWithState(state: unknown) {
+    return render(
+      <MemoryRouter initialEntries={[{ pathname: PATIENT_WALLET_PATH, state }]}>
+        <WalletPage />
+        <UrlProbe />
+      </MemoryRouter>,
+    );
+  }
+  const amount = () => screen.findByLabelText('Số tiền nạp');
+
+  it('TPF-30 state đúng dạng ⇒ ô điền đúng phần nguyên đồng của số còn thiếu (70000.00 ⇒ 70.000)', async () => {
+    installFakeWalletApi();
+    renderWithState({ soTienThieu: '70000.00' });
+    expect(await amount()).toHaveValue('70.000');
+  });
+
+  it('TPF-30 số còn thiếu dưới tối thiểu ⇒ điền tối thiểu của máy chủ (50.000); trên tối đa ⇒ để trống', async () => {
+    installFakeWalletApi();
+    const first = renderWithState({ soTienThieu: '1500.00' });
+    expect(await amount()).toHaveValue('50.000');
+    first.unmount();
+    renderWithState({ soTienThieu: '999999999.00' });
+    expect(await amount()).toHaveValue('');
+  });
+
+  it.each([
+    ['không có state', undefined],
+    ['state rỗng', {}],
+    ['khoá lạ', { amount: '70000' }],
+    ['giá trị không phải chuỗi', { soTienThieu: 70000 }],
+    ['chuỗi hỏng', { soTienThieu: '70.000đ' }],
+    ['thừa khoá', { soTienThieu: '70000.00', thua: true }],
+    ['số âm', { soTienThieu: '-70000.00' }],
+    ['bằng 0', { soTienThieu: '0.00' }],
+  ])('TPF-30 %s ⇒ ô để trống như trước', async (_name, state) => {
+    installFakeWalletApi();
+    renderWithState(state);
+    expect(await amount()).toHaveValue('');
+  });
+
+  it('TPF-30 ★ điền sẵn KHÔNG ghi gì vào URL, localStorage, sessionStorage, console (WVI-06 giữ nguyên)', async () => {
+    localStorage.clear();
+    sessionStorage.clear();
+    const logs = (['log', 'info', 'warn', 'error', 'debug'] as const).map(
+      (method) => vi.spyOn(console, method),
+    );
+    installFakeWalletApi();
+    renderWithState({ soTienThieu: '70000.00' });
+    expect(await amount()).toHaveValue('70.000');
+    await screen.findByRole('table');
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
+    for (const log of logs) expect(log).not.toHaveBeenCalled();
+    expect(screen.getByTestId('url').textContent).toBe(PATIENT_WALLET_PATH);
+  });
+
+  it('TPF-30 tải số dư lỗi rồi "Thử lại" ⇒ tab nạp dựng lại và vẫn được điền sẵn (state còn trong lịch sử)', async () => {
+    const api = installFakeWalletApi();
+    let fail = true;
+    api.handlers.overview = () => (fail ? serverError() : { body: OVERVIEW });
+    renderWithState({ soTienThieu: '120000.00' });
+    const retry = within((await screen.findAllByRole('alert'))[0]).getByRole(
+      'button',
+      { name: 'Thử lại' },
+    );
+    fail = false;
+    fireEvent.click(retry);
+    expect(await amount()).toHaveValue('120.000');
+  });
+});

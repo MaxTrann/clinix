@@ -32,10 +32,12 @@ import {
   findIndexAndLockViolations,
   findHealthRecordTableViolations,
   findInternalWriteViolations,
+  findRatingTableViolations,
   findRouteRoleViolations,
   findWriteViolations,
   HEALTH_RECORD_READER,
   INTERNAL_WRITE_RULES,
+  RATING_TABLE_READER,
   type SourceFile,
 } from './testing/architecture-rules.js';
 
@@ -45,6 +47,7 @@ import {
 // Task B12 — AR-02 cho route đổi trạng thái của Lễ tân; AR-06 thêm mẫu `UPDATE benh_nhan` chỉ ở state/ (TRACKING 3.26 câu (i)).
 // Task B4 — AR-02 cho hai route đọc của Quản trị viên; AR-08 (bảng `nhat_ky_hanh_dong` của audit/ chỉ được ĐỌC ở MỘT file, không câu ghi nào; TRACKING 3.33 B4-E).
 // Task B3 (doctor-exam) — AR-09 (bảng `ho_so_kham` của doctor/ chỉ được ĐỌC ở MỘT file, không câu ghi nào; TRACKING doctor-exam 17).
+// Góp ý khảo sát 18/12/2026 (G5 mục 3b) — AR-10 (bảng `danh_gia_bac_si` của doctor/ chỉ được ĐỌC ở MỘT file, `lists/patient-appointments.repository.ts`, không câu ghi nào; TRACKING booking 19).
 // Bộ quét dùng lại hàm của doctor (TECH_DEBT dòng 88); luật riêng ở testing/architecture-rules.ts, nhận `{ path, source }[]` nên test bằng dữ liệu tổng hợp.
 const SRC_DIR = fileURLToPath(new URL('..', import.meta.url));
 
@@ -614,6 +617,83 @@ describe('AR-09 bảng ho_so_kham của doctor/: trong appointments/ chỉ ĐỌ
           'INSERT INTO ho_so_kham (lich_hen_id) VALUES (1)',
         ),
         file(reader, "q('SELECT 1 FROM x LEFT JOIN ho_so_kham hk ON 1 = 1')"),
+      ]),
+    ).toEqual([]);
+  });
+});
+
+describe('AR-10 bảng danh_gia_bac_si của doctor/: trong appointments/ chỉ ĐỌC ở MỘT file, không câu ghi nào', () => {
+  const reader = RATING_TABLE_READER;
+
+  it('cây src/ thật đạt, và bộ quét THẤY câu đọc thật (đổi nơi được phép thì lộ đúng patient-appointments.repository.ts)', () => {
+    expect(findRatingTableViolations(files)).toEqual([]);
+    expect(files.some((f) => f.path === reader)).toBe(true);
+    const exposed = findRatingTableViolations(files, 'appointments/khac.ts');
+    expect(exposed).toHaveLength(1);
+    expect(exposed[0]).toMatch(
+      /^appointments\/lists\/patient-appointments\.repository\.ts: đọc danh_gia_bac_si/,
+    );
+  });
+
+  it.each([
+    ['INSERT INTO', 'INSERT INTO danh_gia_bac_si (lich_hen_id) VALUES (1)'],
+    ['INSERT IGNORE INTO', 'INSERT IGNORE INTO `danh_gia_bac_si` () VALUES ()'],
+    ['REPLACE INTO', 'REPLACE INTO danh_gia_bac_si () VALUES ()'],
+    ['UPDATE', 'UPDATE danh_gia_bac_si SET bi_an = 1'],
+    ['DELETE FROM', 'DELETE FROM danh_gia_bac_si WHERE 1 = 1'],
+    ['TRUNCATE', 'TRUNCATE TABLE danh_gia_bac_si'],
+    ['manager.insert(DanhGiaBacSi', 'await manager.insert(DanhGiaBacSi, {})'],
+    [
+      'getRepository(DanhGiaBacSi).save',
+      'em.getRepository(DanhGiaBacSi).save(x)',
+    ],
+  ])(
+    'đột biến: câu ghi "%s" bị bắt dù ở chính file được phép đọc',
+    (_name, sql) => {
+      const found = findRatingTableViolations([file(reader, `q(\`${sql}\`)`)]);
+      expect(found).toHaveLength(1);
+      expect(found[0]).toContain('doctor/');
+    },
+  );
+
+  it.each([
+    'FROM danh_gia_bac_si',
+    'JOIN `danh_gia_bac_si` dg ON 1 = 1',
+    // Hoa thường lẫn lộn vẫn bị bắt (cờ `i` như AR-08, AR-09): tên bảng MySQL có thể bị gõ hoa trên máy không phân biệt
+    'from DANH_GIA_BAC_SI dg',
+    'Join `Danh_Gia_Bac_Si` dg ON 1 = 1',
+  ])('đột biến: câu ĐỌC "%s" ở file khác bị bắt', (sql) => {
+    const found = findRatingTableViolations([
+      file(
+        'appointments/lists/admin-appointments.repository.ts',
+        `q('SELECT 1 ${sql}')`,
+      ),
+    ]);
+    expect(found).toHaveLength(1);
+    expect(found[0]).toContain(`chỉ ${reader} được đọc`);
+  });
+
+  it('không bắt nhầm: comment, tên bảng đứng một mình (lock-order), cột và bảng có tiền tố giống, file test, và nơi ngoài appointments/ (doctor/ ghi bảng của chính nó)', () => {
+    expect(
+      findRatingTableViolations([
+        file(
+          'appointments/a.ts',
+          '// SELECT FROM danh_gia_bac_si, INSERT INTO danh_gia_bac_si',
+        ),
+        file(
+          'appointments/locking/b.ts',
+          "const order = ['ho_so_kham', 'danh_gia_bac_si']",
+        ),
+        file('appointments/c.ts', 'SELECT dg.danh_gia_bac_si_id AS id'),
+        file('appointments/d.ts', 'SELECT 1 FROM danh_gia_bac_si_cu'),
+        file(
+          'doctor/rating/rating.repository.ts',
+          'INSERT INTO danh_gia_bac_si (lich_hen_id) VALUES (1)',
+        ),
+        file(
+          reader,
+          "q('SELECT 1 FROM lich_hen lh WHERE EXISTS (SELECT 1 FROM danh_gia_bac_si dg WHERE dg.lich_hen_id = lh.lich_hen_id)')",
+        ),
       ]),
     ).toEqual([]);
   });

@@ -902,3 +902,48 @@ describe('dashboard F4 — hôm nay, riêng tư, trợ năng', () => {
     }
   });
 });
+
+// Góp ý khảo sát 18/12/2026 (mục 4): mọi liên kết từ Tổng quan tới chi tiết ca khám mang `state` để trang chi tiết có nút "Quay lại" về Tổng quan (bảng đích ở
+// `booking/appointments/doctor/detail/doctor-detail-back.test.tsx`, SBK-2x). Mã SBK-6x là [đề xuất]. Router thật: bấm liên kết rồi đọc `location.state` sau khi điều hướng xong.
+describe('SBK-60 liên kết tới chi tiết ca khám mang state "quay lại về Tổng quan"', () => {
+  it.each([
+    [
+      'Đã tiếp đón',
+      () =>
+        within(rows(TEXT.received)[1]).getByRole('link', {
+          name: 'Mở ca khám lịch 10:30 của Đỗ Thị Chưa',
+        }),
+      'LH004',
+    ],
+    [
+      'Còn lại trong ngày',
+      () => within(rows(TEXT.later)[0]).getByRole('link'),
+      'LH001',
+    ],
+    [
+      'Lịch 7 ngày tới',
+      () =>
+        within(rows(TEXT.upcoming)[1]).getByRole('link', {
+          name: 'Xem chi tiết lịch 09:30 06/12 của Hoàng Thị Mai',
+        }),
+      'LH102',
+    ],
+  ])(
+    'SBK-60 bấm liên kết ở khối "%s" ⇒ tới chi tiết đúng mã với state `{ backFrom: TongQuan, backSearch: "" }`',
+    async (_block, link, code) => {
+      await signIn();
+      const router = renderAt('/bac-si-portal');
+      await ready();
+      fireEvent.click(link());
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe(
+          doctorAppointmentDetailPath(code),
+        ),
+      );
+      expect(router.state.location.state).toEqual({
+        backFrom: 'TongQuan',
+        backSearch: '',
+      });
+    },
+  );
+});

@@ -21,6 +21,7 @@ import type {
 } from '../api/reception-overview-api';
 import { LOADING_TEXT } from '../common/loading-text';
 import { StatusBadge } from '../common/status-badge';
+import { useOverviewBackState } from '../common/use-appointment-back-state';
 import { formatCount, formatVnTime } from '../format';
 import { arriveFromText, overLimitText, RECEPTION_TEXT } from './overview-text';
 import type { CheckInNotice } from './use-check-in';
@@ -449,9 +450,12 @@ function RowAction({
 }
 
 function DetailLink({ row }: { row: ReceptionRow }) {
+  // `state` để trang chi tiết có nút "Quay lại" về Tổng quan (góp ý khảo sát 18/12/2026)
+  const backState = useOverviewBackState();
   return (
     <Link
       to={receptionAppointmentDetailPath(row.maLichHen)}
+      state={backState}
       aria-label={`Chi tiết lịch ${formatVnTime(row.thoiGian)} của ${row.nguoiKham}`}
       className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl text-gray-500 hover:bg-gray-100 hover:text-gray-800"
     >

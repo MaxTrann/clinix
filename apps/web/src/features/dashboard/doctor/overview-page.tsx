@@ -36,6 +36,7 @@ import {
 import { OverviewHeading } from '../common/overview-heading';
 import { RemoteBlock } from '../common/remote-block';
 import { StatusBadge } from '../common/status-badge';
+import { useOverviewBackState } from '../common/use-appointment-back-state';
 import { formatCount, formatVnTime, formatVnTimeDayMonth } from '../format';
 import { TEXT } from './overview-text';
 
@@ -310,6 +311,8 @@ function EmptyLine({ text }: { text: string }) {
 
 /** Ca đang chờ bác sĩ: bệnh nhân đã tiếp đón. */
 function ReceivedList({ data }: { data: DoctorToday }) {
+  // Ba danh sách ca dưới đây gắn `state` để trang chi tiết có nút "Quay lại" về Tổng quan (góp ý khảo sát 18/12/2026)
+  const backState = useOverviewBackState();
   const items = data.items.filter((item) => item.trangThai === 'DaTiepDon');
   if (items.length === 0) return <EmptyLine text={TEXT.receivedEmpty} />;
   return (
@@ -328,6 +331,7 @@ function ReceivedList({ data }: { data: DoctorToday }) {
           {/* Nút dẫn tới trang chi tiết; không ghi "Ghi hồ sơ khám" vì nghe như ca đã khám xong */}
           <Link
             to={doctorAppointmentDetailPath(item.maLichHen)}
+            state={backState}
             className="inline-flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-cyan-200 bg-cyan-50 px-4 text-[13px] font-semibold whitespace-nowrap text-brand-strong transition-colors hover:border-brand-strong hover:bg-brand-strong hover:text-white"
             aria-label={`${TEXT.openCase} lịch ${formatVnTime(item.thoiGian)} của ${item.hoTen}`}
           >
@@ -342,6 +346,7 @@ function ReceivedList({ data }: { data: DoctorToday }) {
 
 /** Lịch đã xác nhận, bệnh nhân chưa đến tiếp đón. Cả ngày không có lịch thì nói thẳng là chưa có lịch nào. */
 function LaterList({ data }: { data: DoctorToday }) {
+  const backState = useOverviewBackState();
   const items = data.items.filter((item) => item.trangThai === 'DaXacNhan');
   if (items.length === 0) {
     const total = TODAY_STATES.reduce(
@@ -357,6 +362,7 @@ function LaterList({ data }: { data: DoctorToday }) {
           <StatusBadge state={item.trangThai} />
           <Link
             to={doctorAppointmentDetailPath(item.maLichHen)}
+            state={backState}
             className={CARD_ACTION_CLASS}
             aria-label={`${TEXT.viewDetail} lịch ${formatVnTime(item.thoiGian)} của ${item.hoTen}`}
           >
@@ -370,6 +376,7 @@ function LaterList({ data }: { data: DoctorToday }) {
 
 /** Lịch đã xác nhận của 7 ngày tới (từ ngày mai), tối đa vài dòng đầu; còn lại xem ở "Xem tất cả (N)". Nguồn lỗi do `RemoteBlock` báo kèm "Thử lại". */
 function UpcomingList({ data }: { data: DoctorUpcoming }) {
+  const backState = useOverviewBackState();
   if (data.items.length === 0) return <EmptyLine text={TEXT.upcomingEmpty} />;
   return (
     <ul className="-m-[15px] flex flex-col divide-y divide-gray-100">
@@ -377,6 +384,7 @@ function UpcomingList({ data }: { data: DoctorUpcoming }) {
         <AppointmentRow key={item.maLichHen} item={item} withDate>
           <Link
             to={doctorAppointmentDetailPath(item.maLichHen)}
+            state={backState}
             className={CARD_ACTION_CLASS}
             aria-label={`${TEXT.viewDetail} lịch ${formatVnTimeDayMonth(item.thoiGian)} của ${item.hoTen}`}
           >

@@ -10,6 +10,10 @@ interface RegisterFieldInputProps extends InputHTMLAttributes<HTMLInputElement> 
   error?: string;
   // Câu hướng dẫn dưới ô; có lỗi thì câu lỗi thay chỗ để không chồng hai câu
   hint?: string;
+  // Viền đỏ và `aria-invalid` mà KHÔNG có câu lỗi dưới ô (trang đăng ký, ô mật khẩu: danh sách điều kiện tự báo dòng nào đỏ; góp ý khảo sát 18/12/2026, G4)
+  invalid?: boolean;
+  // Id của khối mô tả thêm nằm ngay dưới ô (danh sách điều kiện mật khẩu), nối sau câu lỗi hoặc gợi ý trong `aria-describedby`
+  describedBy?: string;
   inputRef: RefObject<HTMLInputElement | null>;
   // Ô mật khẩu có nút hiện hoặc ẩn
   secret?: boolean;
@@ -22,6 +26,8 @@ export function RegisterFieldInput({
   icon: Icon,
   error,
   hint,
+  invalid,
+  describedBy,
   inputRef,
   secret,
   compact,
@@ -31,6 +37,9 @@ export function RegisterFieldInput({
   const iconSize = compact ? 'size-3.5' : 'size-4';
   const [shown, setShown] = useState(false);
   const noteId = error || hint ? `${id}-note` : undefined;
+  const flagged = Boolean(error) || invalid === true;
+  const describedIds =
+    [noteId, describedBy].filter(Boolean).join(' ') || undefined;
 
   return (
     <div>
@@ -53,11 +62,11 @@ export function RegisterFieldInput({
           id={id}
           type={secret ? (shown ? 'text' : 'password') : inputProps.type}
           required
-          aria-invalid={error ? true : undefined}
-          aria-describedby={noteId}
+          aria-invalid={flagged ? true : undefined}
+          aria-describedby={describedIds}
           className={`w-full ${compact ? 'py-2.5 pl-9' : 'py-3 pl-10'} ${
             secret ? (compact ? 'pr-9' : 'pr-10') : 'pr-4'
-          } ${error ? 'border-danger' : ''}`}
+          } ${flagged ? 'border-danger' : ''}`}
         />
         {secret && (
           <button

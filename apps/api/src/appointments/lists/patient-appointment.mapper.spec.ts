@@ -5,6 +5,7 @@ import {
   canPatientCancel,
   toDetail,
   toItem,
+  toListItem,
 } from './patient-appointment.mapper.js';
 
 // Task B2 — LSH-10, LSH-13, LSH-14, LSH-23 (PLAN booking 7.4; TRACKING 3.15.3): ánh xạ hàng thô thành JSON, không DB. Mã LSH-23 là [đề xuất].
@@ -99,6 +100,39 @@ describe('MOC-19 toDetail: khoá `moc` (booking B19)', () => {
       'tiepDon',
       'xacNhan',
     ]);
+  });
+});
+
+// Góp ý khảo sát 18/12/2026 (G5, mục 3b): cờ `daDanhGia` CHỈ ở dòng DANH SÁCH. `toItem` được chi tiết trải lại (`...item`), nên khoá mới nằm ở `toListItem` riêng: chi tiết vẫn đúng hai mươi mốt khoá.
+describe('GKS-03 toListItem: cờ `daDanhGia` chỉ của danh sách', () => {
+  it('GKS-03 đúng mười bốn khoá: mười ba khoá của toItem cộng `daDanhGia`; chi tiết KHÔNG có khoá này', () => {
+    const item = toListItem({ ...row(), daDanhGia: 1 });
+    expect(Object.keys(item).sort()).toStrictEqual(
+      [...ITEM_KEYS, 'daDanhGia'].sort(),
+    );
+    expect(Object.keys(item)).toHaveLength(14);
+    expect(toDetail(row(), NO_EXTRAS)).not.toHaveProperty('daDanhGia');
+    expect(toItem(row())).not.toHaveProperty('daDanhGia');
+  });
+
+  it.each([
+    [1, true],
+    ['1', true],
+    [0, false],
+    ['0', false],
+  ] as const)(
+    'GKS-03 cột %j ⇒ %s (driver trả số hay chuỗi đều đúng)',
+    (raw, expected) => {
+      expect(toListItem({ ...row(), daDanhGia: raw }).daDanhGia).toBe(expected);
+    },
+  );
+
+  it('GKS-03 mười ba khoá còn lại giống hệt toItem (không đổi, không thêm)', () => {
+    const { daDanhGia, ...rest } = toListItem({ ...row(), daDanhGia: 1 });
+    expect(daDanhGia).toBe(true);
+    expect(rest).toStrictEqual(toItem(row()));
+    // lichHenId của hàng thô không bao giờ ra ngoài (LSH-14)
+    expect(JSON.stringify(rest)).not.toContain('9001');
   });
 });
 

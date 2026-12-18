@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { useLocation } from 'react-router';
 import { useRemote } from '../../../shared/hooks/use-remote';
+import { readTopupPrefill } from '../../../shared/routes/topup-prefill';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { LoadingState } from '../../../shared/ui/loading-state';
 import {
@@ -23,7 +25,11 @@ import { WITHDRAW_TEXT } from './withdraw-text';
 // và thẻ "Thao tác ví" luôn hiện nên tab đang chọn không mất khi một bên lỗi (WVI-07). Không lưu số dư hay dữ liệu ví ở `localStorage`, URL, log (WVI-06).
 // payment F6: tab Rút tiền. Gửi thành công ⇒ tải lại số dư, khối "Yêu cầu rút gần nhất" và lịch sử từ API (WRT-01). Kết quả 201 giữ ở state CỦA TRANG nên màn
 // "Yêu cầu đã được ghi nhận!" không mất khi phần số dư đang tải lại (lần tải đó đưa số dư về trạng thái đang tải).
+// Góp ý khảo sát 18/12/2026 (G2 nhẹ): đi từ hộp "Ví còn thiếu" của Bước 5 hay trang thanh toán cọc thì `location.state` mang số còn thiếu; ô "Số tiền nạp" được điền sẵn (đọc nghiêm ở `shared/routes/topup-prefill.ts`,
+// so với hạn mức ở `TopupPanel`). Chỉ là `state` của liên kết: không ghi URL hay kho nào (WVI-06).
 export function WalletPage() {
+  const location = useLocation();
+  const topupPrefill = readTopupPrefill(location.state) ?? undefined;
   const { state: overview, retry } = useRemote(
     (signal) => getWalletOverview(signal),
     [],
@@ -91,6 +97,7 @@ export function WalletPage() {
               <TopupPanel
                 limits={overview.data.hanMucNap}
                 gateways={overview.data.congThanhToan}
+                initialAmount={topupPrefill}
               />
             ) : overview.status === 'loading' ? (
               <LoadingState message={WALLET_TEXT.topupLoading} />

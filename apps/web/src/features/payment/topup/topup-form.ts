@@ -65,6 +65,23 @@ export function amountProblem(
   return null;
 }
 
+/**
+ * Số điền sẵn vào ô "Số tiền nạp" từ số còn thiếu của đặt lịch hay trang thanh toán cọc (góp ý khảo sát 18/12/2026, G2 nhẹ). `shortfall` là phần nguyên đồng (chuỗi chữ số) do `readTopupPrefill` đọc từ `location.state`.
+ * Chỉ trả số mà `amountProblem` chấp nhận, hoặc '' (ô để trống như trước): vắng hay không phải chữ số hay bằng 0 ⇒ ''; dưới tối thiểu ⇒ nâng lên tối thiểu (nạp được ít nhất bằng ấy);
+ * trên tối đa ⇒ '' (không tự hạ xuống tối đa: khi đó khoản nạp không đủ bù thiếu mà người dùng không hay biết). So bằng chuỗi chữ số, không qua `Number`.
+ */
+export function prefillAmount(
+  shortfall: string | null | undefined,
+  limits: { toiThieu: string; toiDa: string },
+): string {
+  if (typeof shortfall !== 'string' || !/^\d+$/.test(shortfall)) return '';
+  const digits = shortfall.replace(/^0+(?=\d)/, '');
+  if (/^0+$/.test(digits)) return '';
+  if (compareDigits(digits, wholeDong(limits.toiDa)) > 0) return '';
+  const min = wholeDong(limits.toiThieu);
+  return compareDigits(digits, min) < 0 ? min : digits;
+}
+
 /** Mức nhanh nằm trong hạn mức (máy chủ hạ hạn mức thì mức vượt bị ẩn). */
 export function quickAmountsWithin(limits: {
   toiThieu: string;
