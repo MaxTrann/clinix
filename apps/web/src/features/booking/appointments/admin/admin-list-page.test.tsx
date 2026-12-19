@@ -390,7 +390,7 @@ describe('bốn ô chọn và Chi nhánh (QT-01)', () => {
       expect(Object.keys(query)).not.toContain('pageSize');
       expect(Object.keys(query)).not.toContain('thanhToan');
     }
-    // Sáu trạng thái như Lễ tân (không `Đã đổi lịch`), mục đầu là `Tất cả`
+    // Như Lễ tân: sáu trạng thái rồi `Đã đổi lịch` ở cuối, mục đầu là `Tất cả`
     expect(optionsOf(field('Trạng thái lịch'))).toEqual([
       'Tất cả',
       'Chờ thanh toán',
@@ -399,6 +399,7 @@ describe('bốn ô chọn và Chi nhánh (QT-01)', () => {
       'Hoàn thành',
       'Đã hủy',
       'Vắng mặt',
+      'Đã đổi lịch',
     ]);
   });
 

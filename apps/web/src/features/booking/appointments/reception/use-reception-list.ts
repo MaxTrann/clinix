@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useRemote } from '../../../../shared/hooks/use-remote';
 import { todayVn } from '../../../../shared/schedule/week';
-import type { AppointmentState } from '../common/appointment-status';
+import type { OperationsAppointmentState } from '../common/appointment-status';
 import { isDateRangeValid, type DateRange } from '../common/date-range';
 import type { ShiftFilter } from '../common/shift-filter';
 import { useKeywordBox } from '../common/use-keyword-box';
@@ -161,7 +161,8 @@ export function useReceptionList() {
       );
     },
     setShift: (value: ShiftFilter | null) => update({ shift: value }),
-    setStatus: (value: AppointmentState | null) => update({ status: value }),
+    setStatus: (value: OperationsAppointmentState | null) =>
+      update({ status: value }),
     setDoctor: (value: string) => update({ doctor: value }),
     setSpecialty: (value: string) => update({ specialty: value }),
     setFromDate: (value: string) => setDate('from', value),

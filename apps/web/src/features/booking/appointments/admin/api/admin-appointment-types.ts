@@ -1,4 +1,4 @@
-import type { AppointmentState } from '../../common/appointment-status';
+import type { OperationsAppointmentState } from '../../common/appointment-status';
 import type { ShiftFilter } from '../../common/shift-filter';
 import type { OperationsAppointmentDetail } from '../../common/operations-appointment';
 import type { RefundAmount } from '../../common/refund-types';
@@ -33,7 +33,7 @@ export interface AdminAppointmentDetail extends OperationsAppointmentDetail {
 // `Date`). `chiNhanhId` CHỈ do Quản trị viên Toàn hệ thống gửi (Chi nhánh bị ép theo chi nhánh được gán ở backend, nhưng web cũng KHÔNG gửi). KHÔNG có `pageSize` (mặc định 20 của
 // máy chủ) và KHÔNG có `thanhToan` (400 `TRUONG_KHONG_DUOC_PHEP`).
 export interface AdminListQuery {
-  trangThai?: AppointmentState;
+  trangThai?: OperationsAppointmentState;
   chiNhanhId?: string;
   chuyenKhoaId?: string;
   bacSiId?: string;

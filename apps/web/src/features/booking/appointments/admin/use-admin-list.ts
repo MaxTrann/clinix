@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { useRemote } from '../../../../shared/hooks/use-remote';
 import { todayVn } from '../../../../shared/schedule/week';
 import { useAdminScope } from '../../../admin';
-import type { AppointmentState } from '../common/appointment-status';
+import type { OperationsAppointmentState } from '../common/appointment-status';
 import { isDateRangeValid, type DateRange } from '../common/date-range';
 import type { ShiftFilter } from '../common/shift-filter';
 import { useKeywordBox } from '../common/use-keyword-box';
@@ -153,7 +153,8 @@ export function useAdminList() {
     // Chuỗi `search` hiện tại của danh sách (không có `q`): trang chi tiết dùng để khôi phục bộ lọc khi `Quay lại danh sách`
     listSearch: search === '' ? '' : `?${search}`,
     keyword,
-    setStatus: (value: AppointmentState | null) => update({ status: value }),
+    setStatus: (value: OperationsAppointmentState | null) =>
+      update({ status: value }),
     setBranch: (value: string) => update({ branch: value }),
     setSpecialty: (value: string) => update({ specialty: value }),
     setDoctor: (value: string) => update({ doctor: value }),

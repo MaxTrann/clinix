@@ -1,6 +1,6 @@
 import {
-  isAppointmentState,
-  type AppointmentState,
+  isOperationsAppointmentState,
+  type OperationsAppointmentState,
 } from '../common/appointment-status';
 import { isCalendarDate, isDateRangeValid } from '../common/date-range';
 import { readShiftFilter, type ShiftFilter } from '../common/shift-filter';
@@ -15,7 +15,7 @@ export { isCalendarDate };
 
 export interface AdminFilters {
   // null = `Tất cả` ở ô `Trạng thái lịch`
-  status: AppointmentState | null;
+  status: OperationsAppointmentState | null;
   // '' = `Tất cả`. `branch` CHỈ có nghĩa với Quản trị viên Toàn hệ thống (Chi nhánh bị bỏ khi đọc)
   branch: string;
   specialty: string;
@@ -68,7 +68,7 @@ export function readFilters(
   }
   const page = params.get('page') ?? '';
   return {
-    status: isAppointmentState(status) ? status : null,
+    status: isOperationsAppointmentState(status) ? status : null,
     branch: allowBranch ? id('chiNhanhId') : '',
     specialty: id('chuyenKhoaId'),
     doctor: id('bacSiId'),

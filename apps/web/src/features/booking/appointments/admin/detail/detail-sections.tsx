@@ -21,6 +21,7 @@ import {
 } from '../../common/detail-card';
 import { DetailHero } from '../../common/detail-frame';
 import type { OperationsAppointmentDetail } from '../../common/operations-appointment';
+import { OperationsStatusChip } from '../../common/status-chip';
 import { DETAIL_TEXT, historyWhen } from './detail-messages';
 
 // Thẻ đầu, hai thẻ thông tin và thẻ chi phí của trang chi tiết Quản trị viên (booking F10; F12 dựng lại theo khung chung của Bệnh nhân, UI-11, UI-12). Giá trị lấy từ MỘT nguồn là chi tiết. Tiền là chuỗi
@@ -35,6 +36,7 @@ export function AdminHero({ detail }: { detail: OperationsAppointmentDetail }) {
       ariaLabel={DETAIL_TEXT.summary}
       code={detail.maLichHen}
       status={detail.trangThai}
+      chip={OperationsStatusChip}
       title={detail.chuyenKhoa}
       cells={[
         { icon: Stethoscope, label: rows.doctor, value: detail.bacSi },

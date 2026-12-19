@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   APPOINTMENT_STATES,
   APPOINTMENT_STATE_LABELS,
+  isOperationsAppointmentState,
+  OPERATIONS_APPOINTMENT_STATES,
+  OPERATIONS_STATE_LABELS,
   UNKNOWN_STATE_LABEL,
   appointmentStateLabel,
   isAppointmentState,
@@ -58,6 +61,25 @@ describe('booking F1 — nhãn trạng thái lịch hẹn', () => {
   it('LHL-02 isAppointmentState nhận đúng sáu mã', () => {
     for (const code of APPOINTMENT_STATES) {
       expect(isAppointmentState(code)).toBe(true);
+    }
+  });
+
+  // Mã LDD là [đề xuất]: tập của Lễ tân, Quản trị viên (PLAN booking Q31)
+  it('LDD-01 Lễ tân, Quản trị viên: sáu trạng thái rồi `DaDoiLich` ở CUỐI; tập sáu trạng thái chung không đổi', () => {
+    expect(OPERATIONS_APPOINTMENT_STATES).toEqual([
+      ...APPOINTMENT_STATES,
+      'DaDoiLich',
+    ]);
+    expect(OPERATIONS_STATE_LABELS).toEqual({
+      ...APPOINTMENT_STATE_LABELS,
+      DaDoiLich: 'Đã đổi lịch',
+    });
+    expect(APPOINTMENT_STATES).not.toContain('DaDoiLich');
+    for (const code of OPERATIONS_APPOINTMENT_STATES) {
+      expect(isOperationsAppointmentState(code)).toBe(true);
+    }
+    for (const code of ['', 'dadoilich', 'MaLa', 'toString']) {
+      expect(isOperationsAppointmentState(code), code).toBe(false);
     }
   });
 });

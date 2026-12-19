@@ -4,7 +4,7 @@ import {
   formatVietnamShortDate,
   formatVietnamTime,
 } from '../common/appointment-format';
-import { StatusChip } from '../common/status-chip';
+import { OperationsStatusChip } from '../common/status-chip';
 import type { ReceptionAppointment } from './api/reception-appointment-types';
 import { bookedByLabel, detailButtonSuffix, LIST_TEXT } from './list-messages';
 
@@ -46,7 +46,7 @@ function AppointmentRow(props: {
         <p className="text-xs text-brand-strong">{appointment.chuyenKhoa}</p>
       </td>
       <td className={BODY_CELL}>
-        <StatusChip status={appointment.trangThai} />
+        <OperationsStatusChip status={appointment.trangThai} />
       </td>
       <td className={BODY_CELL}>
         {/* F12b: liên kết tới TRANG chi tiết (trước là nút mở ngăn), kèm `search` của danh sách để `Quay lại danh sách` khôi phục bộ lọc (không có `q`). Figma `#0092b8` chữ xanh trên trắng
