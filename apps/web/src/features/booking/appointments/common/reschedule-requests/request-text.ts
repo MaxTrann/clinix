@@ -74,8 +74,6 @@ export const REQUEST_TEXT = {
   relativePerson: 'Người thân',
   noLimitConfigured: 'chưa cấu hình số lần tối đa',
   waitingDecision: 'Yêu cầu đang chờ xử lý.',
-  // Lịch gốc `DaDoiLich`: chỉ thẻ "Lịch hẹn gốc" gọi tên này (nhãn trạng thái lịch dùng chung giữ nguyên)
-  rescheduledAppointment: 'Đã đổi lịch',
 } as const;
 
 // Dòng đếm ở góc tab: LUÔN là `total` của API, không đếm lại `items`

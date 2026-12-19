@@ -67,10 +67,19 @@ describe('readFilters', () => {
     });
   });
 
-  it('AQL-17 giá trị sai hay lạ bị bỏ như không có: trạng thái không có nhãn (kể cả `DaDoiLich`), id không phải số dương hoặc có số 0 đứng đầu, ngày sai, trang ngoài 1 đến 99999', () => {
+  // Mã LDD là [đề xuất]
+  it('LDD-03 `trangThai=DaDoiLich` được đọc và ghi lại nguyên (tải lại trang vẫn giữ)', () => {
+    expect(read('trangThai=DaDoiLich').status).toBe('DaDoiLich');
+    expect(
+      writeFilters({ ...EMPTY_FILTERS, status: 'DaDoiLich' }).toString(),
+    ).toBe('trangThai=DaDoiLich');
+    expect(read('trangThai=dadoilich').status).toBeNull();
+  });
+
+  it('AQL-17 giá trị sai hay lạ bị bỏ như không có: trạng thái không có nhãn, id không phải số dương hoặc có số 0 đứng đầu, ngày sai, trang ngoài 1 đến 99999', () => {
     expect(
       read(
-        'trangThai=DaDoiLich&chuyenKhoaId=0&bacSiId=1e3&dichVuKhamId=007&chiNhanhId=-1&tuNgay=2026-13-45&denNgay=abc&page=0',
+        'trangThai=MaLa&chuyenKhoaId=0&bacSiId=1e3&dichVuKhamId=007&chiNhanhId=-1&tuNgay=2026-13-45&denNgay=abc&page=0',
       ),
     ).toEqual(EMPTY_FILTERS);
     expect(read('page=-1').page).toBe(1);

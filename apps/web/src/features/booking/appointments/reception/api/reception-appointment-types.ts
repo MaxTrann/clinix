@@ -1,4 +1,4 @@
-import type { AppointmentState } from '../../common/appointment-status';
+import type { OperationsAppointmentState } from '../../common/appointment-status';
 import type {
   OperationsAppointment,
   OperationsAppointmentDetail,
@@ -35,7 +35,7 @@ export interface ReceptionAppointmentDetail extends OperationsAppointmentDetail 
 // `Date`). KHÔNG có `dichVuKhamId` (Figma không có ô lọc dịch vụ), `chiNhanhId` (Lễ tân bị ép theo chi nhánh của mình ở backend, tham số bị bỏ qua) và `pageSize`
 // (dùng mặc định 20 của máy chủ, đếm trang theo `pageSize` trả về).
 export interface ReceptionListQuery {
-  trangThai?: AppointmentState;
+  trangThai?: OperationsAppointmentState;
   chuyenKhoaId?: string;
   bacSiId?: string;
   ca?: ShiftFilter;

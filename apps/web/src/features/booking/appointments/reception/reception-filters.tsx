@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import {
-  APPOINTMENT_STATE_LABELS,
-  APPOINTMENT_STATES,
-  isAppointmentState,
+  isOperationsAppointmentState,
+  OPERATIONS_APPOINTMENT_STATES,
+  OPERATIONS_STATE_LABELS,
 } from '../common/appointment-status';
 import { FIELD_HEIGHT, fieldControl } from '../common/field-style';
 import {
@@ -138,16 +138,16 @@ export function ReceptionFilters({ list, options }: ReceptionFiltersProps) {
               value={list.status ?? ''}
               onChange={(event) =>
                 list.setStatus(
-                  isAppointmentState(event.target.value)
+                  isOperationsAppointmentState(event.target.value)
                     ? event.target.value
                     : null,
                 )
               }
             >
               <option value="">{LIST_TEXT.allOption}</option>
-              {APPOINTMENT_STATES.map((state) => (
+              {OPERATIONS_APPOINTMENT_STATES.map((state) => (
                 <option key={state} value={state}>
-                  {APPOINTMENT_STATE_LABELS[state]}
+                  {OPERATIONS_STATE_LABELS[state]}
                 </option>
               ))}
             </SelectBox>

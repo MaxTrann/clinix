@@ -5,8 +5,9 @@ import {
   formatVietnamTime,
   formatVietnamWeekdayDate,
 } from '../appointment-format';
+import { RESCHEDULED_STATE } from '../appointment-status';
 import { DetailCard, DetailFact, DetailFacts } from '../detail-card';
-import { StatusChip } from '../status-chip';
+import { OperationsStatusChip } from '../status-chip';
 import { RequestStatusChip } from './request-status-chip';
 import { notApprovableMessage, slotStateMessage } from './request-states';
 import { REQUEST_TEXT, selfChangesLabel } from './request-text';
@@ -18,16 +19,6 @@ import type { RequestDetail } from './request-types';
 
 const dateTime = (iso: string) =>
   `${formatVietnamWeekdayDate(iso)}, ${formatVietnamTime(iso)}`;
-
-// Cùng dáng với `StatusChip`; riêng `DaDoiLich` không thuộc các trạng thái chip đó biết
-function RescheduledChip() {
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-100 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-gray-700">
-      <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
-      {REQUEST_TEXT.rescheduledAppointment}
-    </span>
-  );
-}
 
 // Thẻ đầu: mã lịch, trạng thái yêu cầu và người khám
 export function RequestSummary({ detail }: { detail: RequestDetail }) {
@@ -56,7 +47,7 @@ export function RequestSummary({ detail }: { detail: RequestDetail }) {
 
 export function OriginalAppointmentCard({ detail }: { detail: RequestDetail }) {
   const { rows } = REQUEST_TEXT;
-  const rescheduled = detail.trangThaiLichGoc === 'DaDoiLich';
+  const rescheduled = detail.trangThaiLichGoc === RESCHEDULED_STATE;
   const timeLabel =
     detail.trangThai !== 'ChoDuyet' || rescheduled
       ? rows.timeAtRequest
@@ -69,11 +60,7 @@ export function OriginalAppointmentCard({ detail }: { detail: RequestDetail }) {
         <DetailFact label={rows.branch}>{detail.chiNhanh.ten}</DetailFact>
         <DetailFact label={timeLabel}>{dateTime(detail.thoiGianCu)}</DetailFact>
         <DetailFact label={rows.appointmentStatus}>
-          {rescheduled ? (
-            <RescheduledChip />
-          ) : (
-            <StatusChip status={detail.trangThaiLichGoc} />
-          )}
+          <OperationsStatusChip status={detail.trangThaiLichGoc} />
         </DetailFact>
       </DetailFacts>
     </DetailCard>

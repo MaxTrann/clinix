@@ -3,7 +3,10 @@ import { useLocation, useParams } from 'react-router';
 import { ADMIN_APPOINTMENTS_PATH } from '../../../../../shared/routes/booking-paths';
 import { LoadingState } from '../../../../../shared/ui/loading-state';
 import { ActionNotice } from '../../common/action-notice';
-import { appointmentStateLabel } from '../../common/appointment-status';
+import {
+  appointmentStateLabel,
+  RESCHEDULED_STATE,
+} from '../../common/appointment-status';
 import { DetailColumns, DetailPageFrame } from '../../common/detail-frame';
 import { DetailFailure } from '../../common/detail-failure';
 import { sourceBackOf } from '../../common/source-back';
@@ -104,12 +107,15 @@ export function AdminDetailPage({ maLichHen }: { maLichHen: string }) {
             side={
               <>
                 <AdminCostCard detail={ready.data} />
-                <StatusTimeline
-                  trangThai={ready.data.trangThai}
-                  title={DETAIL_TEXT.sections.timeline}
-                  unknown="upcoming"
-                  notes={buildStepNotes(ready.data.moc)}
-                />
+                {/* Lịch CŨ đã đổi không còn đi tiếp luồng khám: các bước "Chưa đến" sẽ làm tưởng còn đang chờ (Đại chốt 19/12/2026) */}
+                {ready.data.trangThai !== RESCHEDULED_STATE && (
+                  <StatusTimeline
+                    trangThai={ready.data.trangThai}
+                    title={DETAIL_TEXT.sections.timeline}
+                    unknown="upcoming"
+                    notes={buildStepNotes(ready.data.moc)}
+                  />
+                )}
                 <HistoryPanel entries={ready.data.lichSuTrangThai} />
                 <OverrideActions
                   detail={ready.data}

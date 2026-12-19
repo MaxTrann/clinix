@@ -1,6 +1,6 @@
 import {
-  isAppointmentState,
-  type AppointmentState,
+  isOperationsAppointmentState,
+  type OperationsAppointmentState,
 } from '../common/appointment-status';
 import {
   PRESET_SLUGS,
@@ -25,7 +25,7 @@ export interface ReceptionFilters {
   // null = `Cả ngày` ở ô `Ca khám`
   shift: ShiftFilter | null;
   // null = `Tất cả` ở ô `Trạng thái lịch`
-  status: AppointmentState | null;
+  status: OperationsAppointmentState | null;
   // '' = `Tất cả` ở ô `Bác sĩ`, `Chuyên khoa`
   doctor: string;
   specialty: string;
@@ -93,7 +93,7 @@ export function readFilters(params: URLSearchParams): ReceptionFilters {
     from,
     to,
     shift: readShiftFilter(params.get('ca')),
-    status: isAppointmentState(status) ? status : null,
+    status: isOperationsAppointmentState(status) ? status : null,
     doctor: id('bacSiId'),
     specialty: id('chuyenKhoaId'),
     page: PAGE.test(page) ? Number(page) : 1,

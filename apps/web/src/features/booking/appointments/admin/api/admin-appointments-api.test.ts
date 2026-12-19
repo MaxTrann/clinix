@@ -146,7 +146,7 @@ describe('parseOperationsAppointmentPage (dùng chung với Lễ tân)', () => {
     );
   });
 
-  it('AQL-11 mã trạng thái lạ (kể cả `DaDoiLich`) vẫn qua bộ đọc (giao diện hiện "Chưa xác định", không vỡ trang)', () => {
+  it('AQL-11 mã trạng thái ngoài sáu mã chung (`DaDoiLich`) vẫn qua bộ đọc nguyên văn, không vỡ trang', () => {
     const page = parseOperationsAppointmentPage({
       items: [makeAdminAppointment({ trangThai: 'DaDoiLich' })],
       total: 1,

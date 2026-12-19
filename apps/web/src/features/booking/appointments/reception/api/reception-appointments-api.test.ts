@@ -98,7 +98,7 @@ describe('parseReceptionAppointment', () => {
     }
   });
 
-  it('LTL-11 mã trạng thái lạ vẫn đi qua (hiện "Chưa xác định" ở giao diện), không làm vỡ phản hồi', () => {
+  it('LTL-11 mã trạng thái ngoài sáu mã chung (`DaDoiLich`) vẫn đi qua nguyên văn, không làm vỡ phản hồi', () => {
     expect(
       parseReceptionAppointment(
         makeReceptionAppointment({ trangThai: 'DaDoiLich' }),

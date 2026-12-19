@@ -70,6 +70,15 @@ describe('booking F12b — bộ lọc của Lễ tân trên URL', () => {
     ]).not.toContain('q');
   });
 
+  // Mã LDD là [đề xuất]
+  it('LDD-03 `trangThai=DaDoiLich` được đọc và ghi lại nguyên (tải lại trang vẫn giữ)', () => {
+    expect(read('trangThai=DaDoiLich').status).toBe('DaDoiLich');
+    expect(write({ ...EMPTY_FILTERS, status: 'DaDoiLich' })).toBe(
+      'trangThai=DaDoiLich',
+    );
+    expect(read('trangThai=dadoilich').status).toBeNull();
+  });
+
   it('UIF-16 ghi rồi đọc lại cho đúng bộ lọc cũ (bốn chip ngày, các ô lọc, trang)', () => {
     const cases: ReceptionFilters[] = [
       EMPTY_FILTERS,
