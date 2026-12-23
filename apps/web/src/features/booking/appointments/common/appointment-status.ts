@@ -35,3 +35,30 @@ export function appointmentStateLabel(code: string): string {
     ? APPOINTMENT_STATE_LABELS[code]
     : UNKNOWN_STATE_LABEL;
 }
+
+// `DaDoiLich`: lịch CŨ đã được đổi sang lịch khác. Chỉ Lễ tân và Quản trị viên được xem, và chỉ khi lọc đúng trạng thái này (PLAN booking Q31; API mặc định vẫn ẩn). KHÔNG thêm vào
+// `APPOINTMENT_STATES`: Bệnh nhân, Bác sĩ và thẻ đếm dùng hằng đó. Giao diện Lễ tân, Quản trị viên dùng các tên `OPERATIONS_…` bên dưới.
+export const RESCHEDULED_STATE = 'DaDoiLich';
+export const RESCHEDULED_STATE_LABEL = 'Đã đổi lịch';
+
+// Sáu trạng thái chung rồi `Đã đổi lịch` ở CUỐI (thứ tự của ô lọc)
+export const OPERATIONS_APPOINTMENT_STATES = [
+  ...APPOINTMENT_STATES,
+  RESCHEDULED_STATE,
+] as const;
+
+export type OperationsAppointmentState =
+  (typeof OPERATIONS_APPOINTMENT_STATES)[number];
+
+export const OPERATIONS_STATE_LABELS: Readonly<
+  Record<OperationsAppointmentState, string>
+> = {
+  ...APPOINTMENT_STATE_LABELS,
+  [RESCHEDULED_STATE]: RESCHEDULED_STATE_LABEL,
+};
+
+export function isOperationsAppointmentState(
+  code: string,
+): code is OperationsAppointmentState {
+  return (OPERATIONS_APPOINTMENT_STATES as readonly string[]).includes(code);
+}

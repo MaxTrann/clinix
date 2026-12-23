@@ -5,7 +5,7 @@ import {
   formatVietnamTime,
 } from '../common/appointment-format';
 import type { OperationsAppointment } from '../common/operations-appointment';
-import { StatusChip } from '../common/status-chip';
+import { OperationsStatusChip } from '../common/status-chip';
 import { bookedByLabel, detailLinkSuffix, LIST_TEXT } from './list-messages';
 import { paymentSummary, type PaymentSummary } from './payment-summary';
 
@@ -75,7 +75,7 @@ function AppointmentRow(props: {
       </td>
       <td className={`${BODY_CELL} text-gray-900`}>{appointment.dichVu}</td>
       <td className={BODY_CELL}>
-        <StatusChip status={appointment.trangThai} />
+        <OperationsStatusChip status={appointment.trangThai} />
       </td>
       <td className={BODY_CELL}>
         <PaymentCell

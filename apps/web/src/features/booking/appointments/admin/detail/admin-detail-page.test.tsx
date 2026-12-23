@@ -385,8 +385,8 @@ describe('thanh trạng thái của trang Quản trị viên (STL-16)', () => {
     expect(timeline.queryByRole('status')).toBeNull();
   });
 
-  it('STL-16 mã trạng thái lạ (kể cả DaDoiLich) ⇒ ba bước "Chưa đến" (thẻ không rỗng), không lộ mã thô', async () => {
-    await openAdminDetail({ trangThai: 'DaDoiLich', chuyenDuoc: [] });
+  it('STL-16 mã trạng thái lạ ⇒ ba bước "Chưa đến" (thẻ không rỗng), không lộ mã thô', async () => {
+    await openAdminDetail({ trangThai: 'MaLa', chuyenDuoc: [] });
     const steps = within(
       screen.getByRole('list', { name: TIMELINE }),
     ).getAllByRole('listitem');
@@ -395,7 +395,7 @@ describe('thanh trạng thái của trang Quản trị viên (STL-16)', () => {
       'Đã tiếp đónChưa đến',
       'Hoàn thànhChưa đến',
     ]);
-    expect(screen.queryByText('DaDoiLich')).toBeNull();
+    expect(screen.queryByText('MaLa')).toBeNull();
   });
 });
 

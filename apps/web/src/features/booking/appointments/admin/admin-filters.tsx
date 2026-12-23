@@ -1,8 +1,8 @@
 import { useId } from 'react';
 import {
-  APPOINTMENT_STATE_LABELS,
-  APPOINTMENT_STATES,
-  isAppointmentState,
+  isOperationsAppointmentState,
+  OPERATIONS_APPOINTMENT_STATES,
+  OPERATIONS_STATE_LABELS,
 } from '../common/appointment-status';
 import {
   DateRangeFields,
@@ -201,7 +201,7 @@ export function AdminFilters({ list, options }: AdminFiltersProps) {
           </SelectField>
         </FilterSelectCell>
 
-        {/* Sáu trạng thái như F8; không có `Đã đổi lịch` (đổi lịch ngoài phạm vi module) */}
+        {/* Như Lễ tân: sáu trạng thái rồi `Đã đổi lịch` ở cuối; `Tất cả` vẫn không gồm lịch đã đổi (API, PLAN booking Q31) */}
         <FilterSelectCell short>
           <Field label={LIST_TEXT.statusLabel} htmlFor={statusId}>
             <SelectBox
@@ -210,16 +210,16 @@ export function AdminFilters({ list, options }: AdminFiltersProps) {
               value={list.filters.status ?? ''}
               onChange={(event) =>
                 list.setStatus(
-                  isAppointmentState(event.target.value)
+                  isOperationsAppointmentState(event.target.value)
                     ? event.target.value
                     : null,
                 )
               }
             >
               <option value="">{LIST_TEXT.allStatuses}</option>
-              {APPOINTMENT_STATES.map((state) => (
+              {OPERATIONS_APPOINTMENT_STATES.map((state) => (
                 <option key={state} value={state}>
-                  {APPOINTMENT_STATE_LABELS[state]}
+                  {OPERATIONS_STATE_LABELS[state]}
                 </option>
               ))}
             </SelectBox>

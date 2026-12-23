@@ -7,6 +7,7 @@ import {
   formatVietnamShortDate,
   formatVietnamTime,
 } from '../../common/appointment-format';
+import { RESCHEDULED_STATE } from '../../common/appointment-status';
 import { DetailFailure } from '../../common/detail-failure';
 import { DetailColumns, DetailPageFrame } from '../../common/detail-frame';
 import { sourceBackOf } from '../../common/source-back';
@@ -115,12 +116,15 @@ export function ReceptionDetailPage({ maLichHen }: { maLichHen: string }) {
             side={
               <>
                 <ReceptionCostCard detail={ready.data} />
-                <StatusTimeline
-                  trangThai={ready.data.trangThai}
-                  title={DETAIL_TEXT.sections.timeline}
-                  unknown="upcoming"
-                  notes={buildStepNotes(ready.data.moc)}
-                />
+                {/* Lịch CŨ đã đổi không còn đi tiếp luồng khám: các bước "Chưa đến" sẽ làm tưởng còn đang chờ (Đại chốt 19/12/2026) */}
+                {ready.data.trangThai !== RESCHEDULED_STATE && (
+                  <StatusTimeline
+                    trangThai={ready.data.trangThai}
+                    title={DETAIL_TEXT.sections.timeline}
+                    unknown="upcoming"
+                    notes={buildStepNotes(ready.data.moc)}
+                  />
+                )}
                 <ReceptionActions
                   detail={ready.data}
                   handlers={actions.handlers}

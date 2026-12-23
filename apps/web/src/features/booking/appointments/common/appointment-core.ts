@@ -11,7 +11,7 @@ import {
 // `common/` ở F8 để hai bộ đọc cùng dùng MỘT chỗ (không chép lần hai). Mỗi trang cộng khoá riêng của mình: Bệnh nhân `hanThanhToan`, `choPhepHuy`; Lễ tân `nguoiDat`.
 export interface AppointmentCore {
   maLichHen: string;
-  // Mã trạng thái. Chỉ sáu mã trong `APPOINTMENT_STATES` có nhãn; mã lạ vẫn đi qua và hiện "Chưa xác định" (appointmentStateLabel)
+  // Mã trạng thái. Chỉ sáu mã trong `APPOINTMENT_STATES` có nhãn (Lễ tân, Quản trị viên thêm `DaDoiLich`); mã lạ vẫn đi qua và hiện "Chưa xác định" (appointmentStateLabel)
   trangThai: string;
   // ISO 8601 UTC: hiển thị qua `formatVietnam*`, không bao giờ theo múi giờ của máy
   thoiGian: string;

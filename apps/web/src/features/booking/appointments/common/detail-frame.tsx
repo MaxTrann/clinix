@@ -94,9 +94,12 @@ export function DetailHero(props: {
   ariaLabel: string;
   code: string;
   status: string;
+  // Chip vẽ `status`: mặc định `StatusChip`; Lễ tân, Quản trị viên truyền `OperationsStatusChip`
+  chip?: typeof StatusChip;
   title: string;
   cells: readonly HeroCellData[];
 }) {
+  const Chip = props.chip ?? StatusChip;
   return (
     <section
       aria-label={props.ariaLabel}
@@ -106,7 +109,7 @@ export function DetailHero(props: {
         <span className="rounded-lg bg-gray-100 px-2.5 py-1 font-mono text-xs tracking-wide text-gray-700">
           {props.code}
         </span>
-        <StatusChip status={props.status} />
+        <Chip status={props.status} />
       </div>
       <h2 className="pt-3 text-2xl font-bold break-words text-gray-900">
         {props.title}

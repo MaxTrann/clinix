@@ -359,7 +359,7 @@ describe('ô chọn chuyên khoa, bác sĩ, trạng thái', () => {
     }
   });
 
-  it('LTL-13 ba ô chọn có nhãn nhìn thấy, mục đầu là `Tất cả`; ô trạng thái có đủ sáu trạng thái, KHÔNG có "Đã đổi lịch"', async () => {
+  it('LTL-13 ba ô chọn có nhãn nhìn thấy, mục đầu là `Tất cả`; ô trạng thái có đủ sáu trạng thái rồi "Đã đổi lịch" ở cuối', async () => {
     renderReceptionPage({
       before: (fake) => {
         fake.doctors = DOCTORS;
@@ -384,6 +384,7 @@ describe('ô chọn chuyên khoa, bác sĩ, trạng thái', () => {
       'Hoàn thành',
       'Đã hủy',
       'Vắng mặt',
+      'Đã đổi lịch',
     ]);
     // Không có ô lọc dịch vụ (Figma không có)
     expect(screen.queryByRole('combobox', { name: /Dịch vụ/ })).toBeNull();

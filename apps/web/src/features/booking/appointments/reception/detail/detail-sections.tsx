@@ -20,6 +20,7 @@ import {
   DetailRow,
 } from '../../common/detail-card';
 import { DetailHero } from '../../common/detail-frame';
+import { OperationsStatusChip } from '../../common/status-chip';
 import type { ReceptionAppointmentDetail } from '../api/reception-appointment-types';
 import { DETAIL_TEXT, dateTimeLabel } from './detail-messages';
 
@@ -40,6 +41,7 @@ export function ReceptionHero({
       ariaLabel={DETAIL_TEXT.summary}
       code={detail.maLichHen}
       status={detail.trangThai}
+      chip={OperationsStatusChip}
       title={detail.chuyenKhoa}
       cells={[
         {

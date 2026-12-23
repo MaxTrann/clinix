@@ -4,7 +4,7 @@ import {
   APPOINTMENT_STATES,
   appointmentStateLabel,
 } from './appointment-status';
-import { StatusChip } from './status-chip';
+import { OperationsStatusChip, StatusChip } from './status-chip';
 
 // booking F1, phần chip của LHL-02 (PLAN booking mục 7.31 sau khi duyệt; ADR 0004, PLAN 4.4): chip luôn có chữ, không chỉ dựa vào màu. Tương phản chữ trên nền
 // KHÔNG kiểm được ở jsdom hay happy-dom: số đo từng cặp ghi ở TRACKING booking 3.25 (F1-Q) và chú thích đầu `status-chip.tsx`.
@@ -40,6 +40,26 @@ describe('booking F1 — chip trạng thái', () => {
       expect(container.textContent).toBe('Chưa xác định');
       if (code !== '') expect(container.textContent).not.toContain(code);
       unmount();
+    }
+  });
+
+  // Mã LDD là [đề xuất]: chip của Lễ tân, Quản trị viên; `StatusChip` (Bệnh nhân, Bác sĩ) giữ ca LHL-02 ở trên
+  it('LDD-02 chip Lễ tân, Quản trị viên: `DaDoiLich` ⇒ "Đã đổi lịch" trung tính; mã khác y như `StatusChip`', () => {
+    const html = (node: React.ReactElement) => {
+      const { container, unmount } = render(node);
+      const result = container.innerHTML;
+      unmount();
+      return result;
+    };
+    const rescheduled = html(<OperationsStatusChip status="DaDoiLich" />);
+    expect(rescheduled).toContain('Đã đổi lịch');
+    expect(rescheduled).toContain('bg-gray-100 text-gray-700');
+    expect(rescheduled).toContain('aria-hidden="true"');
+    expect(rescheduled).not.toContain('DaDoiLich');
+    for (const code of [...APPOINTMENT_STATES, 'MaLaXyz', '']) {
+      expect(html(<OperationsStatusChip status={code} />), code).toBe(
+        html(<StatusChip status={code} />),
+      );
     }
   });
 });
