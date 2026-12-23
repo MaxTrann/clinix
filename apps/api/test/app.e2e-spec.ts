@@ -4,8 +4,9 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from './../src/app.module.js';
 import { configureApp } from './../src/app.setup.js';
+import { expectErrorResponse } from './../src/common/testing/error-assertions.js';
 
-// Task P1/P3 — không có mã test case riêng trong plan auth.
+// Task P1/P3 — không có mã test case riêng trong plan auth. HLT-06, HLT-07: phiếu vận hành staging 23/12/2026 (mã [đề xuất]).
 // AppModule nay nối MySQL thật (DB test đã chạy migration ở globalSetup), nên chạy bằng `npm run test:e2e`.
 describe('Health (e2e)', () => {
   let app: NestExpressApplication;
@@ -23,9 +24,25 @@ describe('Health (e2e)', () => {
     await app.close();
   });
 
-  it('GET /health → 200 { status: "ok" }', async () => {
+  it('HLT-06: GET /health → 200 { status: "ok", db: "up" } khi MySQL trả lời SELECT 1', async () => {
     const res = await request(app.getHttpServer()).get('/health').expect(200);
-    expect(res.body).toEqual({ status: 'ok' });
+    expect(res.body).toEqual({ status: 'ok', db: 'up' });
+  });
+
+  it('HLT-07: CSDL lỗi → GET /health 503 thân chuẩn, không lộ thông điệp MySQL', async () => {
+    const secret = "Access denied for user 'clinix_app'@'10.1.2.3'";
+    // Từ chối đúng một lần (đủ cho một lượt /health); app.close() ở afterEach không dùng dataSource.query
+    const query = vi
+      .spyOn(app.get(DataSource), 'query')
+      .mockRejectedValueOnce(
+        Object.assign(new Error(secret), { code: 'ECONNREFUSED' }),
+      );
+    const res = await request(app.getHttpServer()).get('/health');
+    expectErrorResponse(res, 503, 'LOI_HE_THONG');
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(query).toHaveBeenCalledWith('SELECT 1');
+    expect(res.text).not.toContain('clinix_app');
+    expect(res.text).not.toContain('ECONNREFUSED');
   });
 
   it('không có global prefix: /api/health và / đều 404', async () => {

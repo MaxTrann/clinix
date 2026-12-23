@@ -1,7 +1,10 @@
 name: CD
 
-# Tự động: mỗi lần merge vào main -> build & push image (tag = SHA) -> deploy staging -> health check.
-# Rollback: chạy workflow này thủ công (Run workflow), nhập `tag` = SHA của bản cũ muốn quay lại.
+# Tự động: mỗi lần merge vào main -> build & push image (tag = SHA), song song với việc chờ CI của đúng commit đó
+#   -> CI xanh mới deploy staging -> health check (/health kiểm cả kết nối CSDL).
+#   CI đỏ hoặc hết giờ chờ: CD đỏ, không deploy. CI bị hủy vì có commit mới hơn: bỏ qua deploy (bản mới hơn sẽ được triển khai).
+# Rollback: chạy workflow này thủ công (Run workflow), nhập `tag` = SHA của bản cũ muốn quay lại; rollback KHÔNG chờ CI.
+# Chạy thủ công nhưng KHÔNG nhập `tag` (build bản mới) cũng phải chờ CI xanh của commit đó, nên không thể tay triển khai commit mà CI đỏ.
 on:
   push:
     branches: [main]
@@ -74,10 +77,34 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  # Chờ CI (ci.yml) của đúng commit này xanh; chạy song song với build-push nên không làm chậm việc build.
+  # Logic nằm ở .github/scripts/wait-ci.sh (thử được bằng bản gh giả). Rollback (có `tag`) bỏ qua job này.
+  # Chỉ dùng `gh` có sẵn trên runner; GITHUB_TOKEN chỉ cần quyền đọc Actions.
+  wait-ci:
+    needs: detect
+    if: needs.detect.outputs.ready == 'true' && inputs.tag == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      ok: ${{ steps.wait.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: wait
+        env:
+          SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash .github/scripts/wait-ci.sh
+
   deploy-staging:
-    needs: [detect, build-push]
-    # Chạy khi build xong (hoặc build bị bỏ qua do rollback) và đã cấu hình server staging.
-    if: ${{ always() && (needs.build-push.result == 'success' || inputs.tag != '') && vars.STAGING_HOST != '' }}
+    needs: [detect, build-push, wait-ci]
+    # Chạy khi: build xong (hoặc build bị bỏ qua do rollback), VÀ (là rollback, HOẶC CI của commit đã xanh), VÀ đã cấu hình server staging.
+    # always() là bắt buộc vì build-push/wait-ci bị bỏ qua khi rollback; vì thế phải tự kiểm wait-ci.outputs.ok:
+    # CI đỏ, bị hủy, hết giờ chờ hay job lỗi đều cho ok rỗng hoặc false -> không deploy.
+    if: ${{ always() && (needs.build-push.result == 'success' || inputs.tag != '') && (inputs.tag != '' || needs.wait-ci.outputs.ok == 'true') && vars.STAGING_HOST != '' }}
     runs-on: ubuntu-latest
     environment: staging
     env:

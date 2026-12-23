@@ -524,7 +524,7 @@ describe('@Public() và mặc định cần đăng nhập', () => {
   it('GET /health công khai: 200 không cần token (Docker HEALTHCHECK và bước kiểm sau CD)', async () => {
     const res = await call('/health');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: 'ok' });
+    expect(res.body).toEqual({ status: 'ok', db: 'up' });
   });
 
   it('route @Public không đọc token: không token và token rác đều 200', async () => {

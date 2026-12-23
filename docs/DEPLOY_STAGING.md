@@ -8,9 +8,11 @@ Tài liệu này **không** ghi mật khẩu, khoá hay địa chỉ IP: các gi
 ```
 Triển khai:  merge Pull Request vào main
              → workflow CD (GitHub Actions) build image api và web
+               (song song: job wait-ci chờ CI của đúng commit đó; CI xanh mới được triển khai)
              → đẩy lên GHCR, gắn thẻ 12 ký tự đầu của commit và "latest"
-             → SSH vào máy chủ: chép file cấu hình, docker compose pull, up -d
-             → gọi /api/health để xác nhận
+             → CI xanh: SSH vào máy chủ, chép file cấu hình, docker compose pull, up -d
+             → gọi /api/health để xác nhận cả kết nối CSDL (200 { "status": "ok", "db": "up" };
+               MySQL lỗi hoặc không trả lời trong 3 giây thì 503)
 
 Người dùng:  trình duyệt → https://<tên miền> → caddy (HTTPS)
              → web (nginx: file tĩnh, proxy /api) → api (NestJS) → db (MySQL 8.4)
@@ -88,7 +90,8 @@ Danh sách đầy đủ và chú thích ở `.env.example`. Giá trị khác má
 
 ## 6. Vận hành
 
-- **Triển khai tự động:** khoảng 4 đến 5 phút từ lúc merge (lần đầu ngày 26/11/2026: build 2 phút 11 giây, triển khai 2 phút 01 giây). Trong lúc khởi động lại web gián đoạn ngắn: tránh merge khi đang cho người dùng thử.
+- **Triển khai tự động:** bằng thời gian CI cộng khoảng 2 phút từ lúc merge (build chạy song song với lúc chờ CI; trước khi có bước chờ CI, lần đầu ngày 26/11/2026: build 2 phút 11 giây, triển khai 2 phút 01 giây). Trong lúc khởi động lại web gián đoạn ngắn: tránh merge khi đang cho người dùng thử.
+- **CD chỉ triển khai khi CI của đúng commit đó đã xanh:** job `wait-ci` (`.github/scripts/wait-ci.sh`) hỏi lượt CI của commit, tối đa 40 phút. CI xanh thì triển khai. CI bị hủy vì có commit mới hơn vào `main` thì bỏ qua triển khai (không phải lỗi; bản mới hơn sẽ được triển khai ở lượt CD của nó). CI đỏ, không thấy lượt CI hoặc hết giờ chờ thì job `wait-ci` đỏ, CD đỏ và **không triển khai**. Khi đó: mở đường dẫn lượt CI trong log của `wait-ci`, sửa lỗi rồi merge bản sửa; hoặc khi CI chỉ đỏ vì lỗi chập chờn thì chạy lại CI cho đến khi xanh, rồi Actions → CD → *Run workflow* (để trống `tag`) để build và chờ lại. Image của commit có CI đỏ vẫn được đẩy lên GHCR (kể cả thẻ `latest`), nhưng staging chạy đúng thẻ `TAG` do CD ghi vào `.env` nên không dùng nó.
 - **Migration:** chạy tự động trên dữ liệu staging. Migration xoá hay đổi kiểu dữ liệu phải nêu rõ trong Pull Request.
 - **Quay lại bản cũ (rollback):** Actions → CD → *Run workflow*, nhập `tag` = 12 ký tự đầu của commit muốn quay lại. Rollback **chỉ đổi image**: migration đã chạy không tự hoàn tác, và file cấu hình lấy từ `main` hiện tại.
 - **Kiểm tra trên máy chủ:**
@@ -129,7 +132,8 @@ MoMo để trống (phần tùy chọn).
 |---|---|
 | Job triển khai bị bỏ qua | biến `STAGING_HOST` ở cấp repository |
 | Bước SSH lỗi | secret `STAGING_SSH_KEY` (khoá không passphrase, xuống dòng LF), `authorized_keys`, máy chủ có đang bật |
-| Health check thất bại | `docker compose ps`, `docker compose logs api`: thường thiếu biến trong `.env` hoặc migration lỗi |
+| Job `wait-ci` đỏ hoặc hết giờ | log của job: "CI đỏ" kèm đường dẫn lượt CI thì sửa lỗi rồi merge bản sửa; "Không thấy lượt CI" thì kiểm `ci.yml` có chạy khi push vào `main`; "gh lỗi" thì kiểm quyền `actions: read` của job và trạng thái GitHub; "Hết giờ chờ" thì CI chạy quá 40 phút (xem job CI nào treo) |
+| Health check thất bại | `docker compose ps`, `docker compose logs api`: thường thiếu biến trong `.env`, migration lỗi, hoặc API không nối được MySQL (`/health` trả 503; log API ghi `Kiểm tra CSDL thất bại, mã lỗi: …`) |
 | Không có HTTPS | `docker compose logs caddy`; tên miền có trỏ đúng IP; cổng 80 và 443 có mở |
 | Không thấy thư OTP | kiểm thư rác |
 | Không thấy cổng nạp ví | đủ bốn biến `VNPAY_*`, đã `docker compose up -d` |
