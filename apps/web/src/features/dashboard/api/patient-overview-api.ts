@@ -14,7 +14,9 @@ const DECIMAL = /^-?\d+(?:\.\d+)?$/;
 const isDecimal = (value: unknown): value is string =>
   typeof value === 'string' && DECIMAL.test(value);
 
-// ── Lịch hẹn sắp tới: `GET /patient/appointments?nhom=SapToi&pageSize=3` ──
+// ── Lịch hẹn sắp tới: `GET /patient/appointments?nhom=SapToi&tuNgay=<hôm nay>&pageSize=3` ──
+// Nhóm `SapToi` lọc theo TRẠNG THÁI nên gồm cả lịch `DaTiepDon` từ ngày trước mà bác sĩ chưa bấm hoàn thành; `tuNgay` bỏ các lịch đó để chúng không
+// đứng đầu và chiếm chỗ của lịch sắp tới thật (#907). Lịch HÔM NAY đã qua giờ hẹn vẫn giữ: bệnh nhân có thể đang chờ khám.
 
 /** Số mục hiện tối đa (Q17). */
 export const UPCOMING_LIMIT = 3;
@@ -37,7 +39,7 @@ export interface UpcomingAppointment {
 }
 
 export interface UpcomingPage {
-  /** Tổng số lịch sắp tới (nhóm `SapToi`: chờ thanh toán, đã xác nhận, đã tiếp đón; gồm lịch người thân, MH12) */
+  /** Tổng số lịch sắp tới từ hôm nay (nhóm `SapToi`: chờ thanh toán, đã xác nhận, đã tiếp đón; gồm lịch người thân, MH12) */
   total: number;
   items: UpcomingAppointment[];
 }
@@ -85,10 +87,12 @@ function parseUpcoming(value: unknown): UpcomingAppointment {
 }
 
 export async function getUpcomingAppointments(
+  /** `yyyy-MM-dd`, giờ Việt Nam (`todayVn()`) */
+  today: string,
   signal: AbortSignal,
 ): Promise<UpcomingPage> {
   const body = await request<unknown>('/patient/appointments', {
-    query: { nhom: 'SapToi', pageSize: UPCOMING_LIMIT },
+    query: { nhom: 'SapToi', tuNgay: today, pageSize: UPCOMING_LIMIT },
     signal,
   });
   if (!isRecord(body) || !isCount(body.total) || !Array.isArray(body.items))

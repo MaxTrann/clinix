@@ -147,6 +147,8 @@ let urls: string[];
 // "Lịch sử" (`nhom=LichSu`) và "chờ thanh toán" (`trangThai=ChoThanhToan`) trả riêng: cùng đường dẫn với "Sắp tới" nên không xếp chung hàng `failNext`
 let answerHistory: Reply;
 let answerPending: Reply;
+// Khi khác `null`: danh sách "Sắp tới" trả theo tham số của lời gọi (DBN-20); `null` thì theo hàng `failNext`
+let answerUpcoming: ((query: URLSearchParams) => Response) | null;
 // Khi khác `null`: MỌI nguồn của trang đều trả cái này (cả hồ sơ người thân, vốn do bộ giả của patient trả)
 let outage: Reply | null;
 
@@ -162,6 +164,7 @@ async function signIn(vaiTro: VaiTro = 'BenhNhan') {
   urls = [];
   answerHistory = () => json(history(8));
   answerPending = () => json(pendingPage([THREE[0]]));
+  answerUpcoming = null;
   outage = null;
   // Hồ sơ người khám (DNV-07) và người thân gọi /api/profile, /api/patient/relatives: bọc bộ giả của patient quanh bộ giả auth
   const profile = createFakeProfileApi(api.fetch, {}, RELATIVES);
@@ -179,6 +182,8 @@ async function signIn(vaiTro: VaiTro = 'BenhNhan') {
           return Promise.resolve(answerHistory());
         if (searchParams.get('trangThai') === 'ChoThanhToan')
           return Promise.resolve(answerPending());
+        if (answerUpcoming)
+          return Promise.resolve(answerUpcoming(searchParams));
       }
       return profile.fetch(input, init);
     }),
@@ -273,6 +278,63 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('dashboard F5 — lịch treo từ ngày trước (#907)', () => {
+  // Máy chủ giả lọc `tuNgay` như API thật: theo NGÀY giờ Việt Nam của giờ hẹn
+  const serve = (items: ReturnType<typeof appointment>[]) => {
+    answerUpcoming = (query) => {
+      const from = query.get('tuNgay');
+      const kept = items.filter(
+        (item) =>
+          from === null ||
+          Date.parse(item.thoiGian) >= Date.parse(`${from}T00:00:00+07:00`),
+      );
+      return json(upcoming(kept.length, kept.slice(0, 3)));
+    };
+  };
+
+  it('DBN-20: ba lịch đã tiếp đón của hôm qua không được hoàn thành ⇒ không ở Tổng quan; lịch hôm nay ĐÃ QUA GIỜ vẫn hiện, đứng đầu', async () => {
+    await signIn();
+    answer({ pending: [] });
+    serve([
+      ...['LH-T1', 'LH-T2', 'LH-T3'].map((maLichHen) =>
+        appointment({
+          maLichHen,
+          trangThai: 'DaTiepDon',
+          thoiGian: vn('2026-12-03', '23:30'),
+        }),
+      ),
+      // Đang là 10:00: lịch 08:00 đã qua giờ hẹn, bệnh nhân có thể đang chờ khám
+      appointment({
+        maLichHen: 'LH-H1',
+        trangThai: 'DaTiepDon',
+        thoiGian: vn('2026-12-04', '08:00'),
+      }),
+      appointment({ maLichHen: 'LH-M1' }),
+    ]);
+    renderAt('/benh-nhan');
+    await ready();
+    expect(nextCard()).toHaveTextContent('LH-H1');
+    expect(otherRows()).toHaveLength(1);
+    expect(otherRows()[0]).toHaveTextContent('08:30 05/12');
+    expect(
+      screen.getByRole('link', { name: 'Xem tất cả (2)' }),
+    ).toBeInTheDocument();
+  });
+
+  it('DBN-21: 00:30 giờ Việt Nam (UTC còn là hôm trước) ⇒ tuNgay là ngày Việt Nam', async () => {
+    await signIn();
+    vi.setSystemTime(new Date('2026-12-05T00:30:00+07:00'));
+    answer();
+    renderAt('/benh-nhan');
+    await ready();
+    expect(callsTo('/patient/appointments')).toContainEqual({
+      nhom: 'SapToi',
+      tuNgay: '2026-12-05',
+      pageSize: '3',
+    });
+  });
+});
+
 describe('dashboard F5 — trang mở đầu và điều hướng', () => {
   it('DNV-03: Bệnh nhân vào /benh-nhan ⇒ ở lại (không replace), "Tổng quan" sáng, menu bảy mục (DMT-02) và "Về trang chủ", mỗi nguồn MỘT lời gọi', async () => {
     await signIn();
@@ -303,7 +365,7 @@ describe('dashboard F5 — trang mở đầu và điều hướng', () => {
     expect(appointmentCalls).toHaveLength(3);
     expect(appointmentCalls).toEqual(
       expect.arrayContaining([
-        { nhom: 'SapToi', pageSize: '3' },
+        { nhom: 'SapToi', tuNgay: '2026-12-04', pageSize: '3' },
         { nhom: 'SapToi', trangThai: 'ChoThanhToan', pageSize: '100' },
         { nhom: 'LichSu', pageSize: '1' },
       ]),
