@@ -272,9 +272,10 @@ export async function runEval(
               : null,
       });
     };
+    // Cùng thứ tự với nhà máy của sản phẩm (Gemini rồi Groq, BOTAI_001) để chạy khô mô phỏng đúng chuỗi thật
     providers = [
-      new DryRunProvider('groq', script, sink),
       new DryRunProvider('gemini', script, sink),
+      new DryRunProvider('groq', script, sink),
     ];
   } else {
     const nodeEnv = deps.nodeEnv ?? process.env.NODE_ENV;
@@ -613,7 +614,7 @@ function buildResults(
 const USAGE = [
   'Dùng: npm run chatbot:eval -- --out <thư mục NGOÀI repo> [tuỳ chọn]',
   '  --dry-run              chạy khô: nhà cung cấp giả, không khoá, không mạng (KHÔNG phải số đo)',
-  '  --only groq|gemini     chỉ một lớp (mặc định cả chuỗi Groq rồi Gemini)',
+  '  --only groq|gemini     chỉ một lớp (mặc định cả chuỗi Gemini rồi Groq)',
   '  --resume               chạy tiếp từ checkpoint trong --out',
   '  --retry-duphong        (kèm --resume) hỏi lại các câu mà lần cuối là DuPhong',
   '  --env-file <đường dẫn> tệp .env để đọc GROQ_API_KEY, GEMINI_API_KEY (mặc định <gốc repo>/.env nếu có)',
