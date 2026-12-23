@@ -36,7 +36,7 @@ npm create vite@latest web -- --template react-ts
 cd web && npm install && cd ..
 ```
 Sau đó:
-- API: thêm endpoint `GET /health` trả `{ "status": "ok" }` (ví dụ dùng `@nestjs/terminus`). Dockerfile, healthcheck và bước kiểm tra sau deploy đều gọi endpoint này.
+- API: thêm endpoint `GET /health` chạy `SELECT 1` và trả `{ "status": "ok", "db": "up" }`, hoặc 503 khi CSDL lỗi hay không trả lời trong 3 giây (mã hiện tại tự viết bằng `DataSource`, không dùng `@nestjs/terminus`). Dockerfile, healthcheck và bước kiểm tra sau deploy đều gọi endpoint này.
 - Web: cài Vitest (`npm i -D vitest @vitest/coverage-v8`) và thêm script `"test": "vitest"`; đảm bảo có script `lint` (template Vite đã có ESLint).
 - API: script `lint`, `build`, `test`, `start:dev` đã có sẵn trong template Nest.
 - Kiểm tra: `cp .env.example .env` rồi `docker compose up --build`.
