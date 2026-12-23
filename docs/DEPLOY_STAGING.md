@@ -1,6 +1,6 @@
 # Triển khai môi trường staging
 
-Dựng lần đầu ngày 26/11/2026. Địa chỉ: `https://clinix-staging.duckdns.org`. Chỉ chứa **dữ liệu mẫu**.
+Dựng lần đầu ngày 26/11/2026. Địa chỉ: `https://clinix-staging.duckdns.org`. Chủ yếu là **dữ liệu mẫu** cùng dữ liệu do người dùng thử nhập tay, có thể có email thật nên coi là dữ liệu cá nhân (xem mục 6, "Sao lưu và khôi phục").
 Tài liệu này **không** ghi mật khẩu, khoá hay địa chỉ IP: các giá trị đó chỉ nằm trên máy chủ, trong GitHub Secrets và ở ghi chú riêng của nhóm.
 
 ## 1. Kiến trúc
@@ -32,6 +32,8 @@ Người dùng:  trình duyệt → https://<tên miền> → caddy (HTTPS)
 |---|---|---|
 | `docker-compose.yml` | CD chép từ `docker-compose.staging.yml` | Đừng sửa trên máy chủ: lần triển khai sau ghi đè |
 | `docker-compose.override.yml`, `Caddyfile`, `00-realip.conf` | CD chép từ `deploy/staging/` | Như trên |
+| `backup.sh`, `restore-test.sh` | CD chép từ `deploy/staging/` | Sao lưu hằng ngày và thử khôi phục (mục 6). Chạy bằng `bash`, không cần bit thực thi |
+| `~/backups/` | `backup.sh` tạo | Các cặp tệp sao lưu và `backup.log`. Quyền `700`, không nằm trong Git |
 | `.env` | **Viết tay trên máy chủ**, quyền `600` | Không nằm trong Git. CD chỉ ghi lại hai dòng `TAG` và `GHCR_OWNER` |
 
 Vì sao cần `00-realip.conf`: API đứng sau hai lớp proxy (caddy rồi nginx) và chỉ tin một lớp (`trust proxy = 1`). Không có file này thì API thấy mọi người dùng chung IP của caddy, làm giới hạn OTP và khoá đăng nhập theo IP chặn nhầm.
@@ -117,6 +119,111 @@ Danh sách đầy đủ và chú thích ở `.env.example`. Giá trị khác má
 
 - **Dữ liệu mẫu** (chỉ thêm, không xoá; `DEV_SETUP.md` mục seed): chạy theo thứ tự `catalog`, `config-dev`, `dev-accounts`, `search-demo`, `doctor-demo`, `payment-demo` bằng `docker compose exec -T -e SEED_DEV_PASSWORD="$P" api node dist/database/seeds/seed.js <tên> </dev/null`. Tài khoản demo dùng chung một mật khẩu và có cả Quản trị viên toàn hệ thống, web lại công khai: **đặt mật khẩu mạnh**.
 
+### Sao lưu và khôi phục
+
+**Sao lưu cái gì.** Mỗi lượt, `backup.sh` tạo **hai tệp cùng dấu thời gian** `<STAMP>` (giờ Việt Nam, dạng `20261224-020001`) trong `~/backups/`:
+
+| Tệp | Nội dung |
+|---|---|
+| `clinix-db-<STAMP>.sql.gz` | `mysqldump` CSDL (volume `db-data`), có sẵn lệnh tạo CSDL |
+| `clinix-chat-<STAMP>.tar.gz` | toàn bộ `/data/chat` của `api` (volume `chat-files`) |
+
+Hai tệp là **một cặp**: tin nhắn trỏ tới tệp đính kèm bằng khoá, nên luôn khôi phục CSDL và tệp chat của **cùng một `<STAMP>`**. Script chỉ đọc (không ghi hay xoá gì trong CSDL và volume), không dừng dịch vụ; dump CSDL trước rồi mới lấy tệp chat, vì tệp thừa thì vô hại còn tin nhắn trỏ tới tệp chưa được sao lưu thì hỏng. Lượt lỗi không để lại tệp nào. Thư mục `~/backups/` quyền `700`, tệp quyền `600`. Giữ 7 ngày (biến `KEEP_DAYS`): dọn sau khi lượt mới thành công và không bao giờ dọn hết.
+
+**Lịch chạy.** Cron do người giữ máy chủ **cài bằng tay** (CD không cài). Máy chủ Azure mặc định chạy giờ UTC (xem bằng `timedatectl`), nên 02:00 giờ Việt Nam là 19:00 UTC:
+
+```bash
+bash ~/clinix/backup.sh    # chạy tay một lần trước: tạo ~/backups (chưa có thư mục thì cron không mở được tệp log và script không chạy)
+crontab -e                 # thêm dòng sau (máy chủ đặt múi giờ Việt Nam thì dùng "0 2" thay cho "0 19")
+0 19 * * * bash /home/clinix/clinix/backup.sh >> "$HOME/backups/backup.log" 2>&1
+```
+
+**Kiểm lượt sao lưu hôm nay thành công.**
+
+```bash
+tail -n 3 ~/backups/backup.log   # mỗi lượt đúng một dòng: OK <STAMP> db=<KB> chat=<KB> giu=<số cặp>
+ls -l ~/backups                  # có cặp tệp của hôm nay
+gzip -t ~/backups/clinix-db-<STAMP>.sql.gz && gzip -t ~/backups/clinix-chat-<STAMP>.tar.gz && echo gzip OK
+df -h /                          # đĩa còn trống
+```
+
+Dòng `LOI <STAMP> <lý do>`: lượt đó lỗi, không để lại tệp, các bản cũ vẫn còn. Hôm nay không có dòng nào: cron không chạy (`crontab -l`, `systemctl status cron`).
+
+**Thử khôi phục, không đụng staging.** `restore-test.sh` dựng một MySQL 8.4 tạm trong Docker (tên `clinixbk-restore-<STAMP>`, mật khẩu ngẫu nhiên, không mở cổng, dữ liệu trong `tmpfs`), nạp cặp tệp, in số bảng, số dòng bảng `migrations` và `COUNT(*)` từng bảng (bảng trọng tâm in riêng), giải nén tệp chat rồi kiểm mọi khoá `tin_nhan.tep_dinh_kem` có tệp. Xong hoặc lỗi đều dọn container và thư mục tạm. Chạy trên máy bất kỳ có Docker và Bash (Git Bash trên Windows).
+
+**Tạo tệp đối chiếu** (tùy chọn, nhưng nên có): trên máy chủ, **ngay sau một lượt `backup.sh` chạy tay** và lúc không ai dùng staging. Các lệnh này chỉ đọc. Chép cả khối rồi dán một lần:
+
+```bash
+cd ~/clinix
+docker compose exec -T db sh >doi-chieu.tsv <<'EOS'
+export MYSQL_PWD="$MYSQL_ROOT_PASSWORD"
+for t in $(mysql -N -B "$MYSQL_DATABASE" -e 'SHOW FULL TABLES WHERE Table_type = "BASE TABLE"' | cut -f1); do
+  printf '%s\t%s\n' "$t" "$(mysql -N -B "$MYSQL_DATABASE" -e "SELECT COUNT(*) FROM \`$t\`")"
+done
+EOS
+# số khoá chat trong tin_nhan không có tệp ngay trên staging (tệp có thể đã mất từ trước; xem bên dưới)
+T=$(mktemp -d)
+docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -N -B "$MYSQL_DATABASE" -e "SELECT DISTINCT tep_dinh_kem FROM tin_nhan WHERE tep_dinh_kem IS NOT NULL"' </dev/null | LC_ALL=C sort >"$T/khoa"
+docker compose exec -T api sh -c 'cd /data/chat && find . -type f | sed "s|^\./||"' </dev/null | LC_ALL=C sort >"$T/tep"
+printf '@chat_thieu\t%s\n' "$(LC_ALL=C comm -23 "$T/khoa" "$T/tep" | wc -l)" >>doi-chieu.tsv
+rm -rf "$T"
+```
+
+Rồi chạy `restore-test.sh`:
+
+1. Tải về máy cặp tệp cùng `<STAMP>` và `doi-chieu.tsv` (`scp 'clinix@<máy chủ>:backups/clinix-*-<STAMP>.*' .`, rồi `scp clinix@<máy chủ>:clinix/doi-chieu.tsv .`). Xoá `doi-chieu.tsv` trên máy chủ.
+2. Chạy (từ thư mục chứa các tệp; `restore-test.sh` có trong repo ở `deploy/staging/`):
+
+   ```bash
+   bash restore-test.sh clinix-db-<STAMP>.sql.gz clinix-chat-<STAMP>.tar.gz doi-chieu.tsv
+   ```
+
+3. **Phải thấy** dòng cuối `KHOI PHUC OK` (thoát mã 0): đã nạp được, có bảng, số dòng khớp tệp đối chiếu, khoá chat thiếu tệp bằng số trên staging. `KHOI PHUC LOI` kèm dòng `Ly do:` ngay trên đó thì thoát mã 1. Chụp màn hình kết quả làm minh chứng, rồi **xoá các tệp đã tải về máy**.
+
+Lưu ý khi đọc kết quả:
+
+- Tệp đối chiếu chỉ khớp khi staging không đổi giữa lúc sao lưu và lúc đếm. Job nền (nhắc lịch, gửi thư, làm mới phiên đăng nhập) vẫn có thể ghi vài bảng: bảng lệch ít dòng thì tạo lại tệp đối chiếu ngay sau một lượt sao lưu mới.
+- Khoá chat không có tệp: có thể đã thiếu từ trước trên staging (tệp mồ côi hoặc đã xoá), không phải lỗi sao lưu. Vì vậy `@chat_thieu` ghi số này của staging; **lệch so với số trên staging mới là lỗi sao lưu**. Không truyền tệp đối chiếu thì script coi mọi khoá thiếu là lỗi, vì không biết staging có thiếu từ trước không.
+- Không truyền tệp đối chiếu thì chỉ in, không so số dòng.
+
+**Khôi phục thật vào staging** (chỉ khi cần; tài liệu này chỉ hướng dẫn, nhóm **chưa chạy** thủ tục này trên staging thật).
+
+> **Cảnh báo: thủ tục này xoá CSDL hiện tại và ghi đè tệp chat bằng bản sao lưu.** Chỉ làm khi đã sao lưu trạng thái hiện tại (bước 2) và đã chạy `restore-test.sh` trên đúng cặp tệp định dùng, ra `KHOI PHUC OK`.
+
+1. Chọn `<STAMP>` của cặp tệp cần khôi phục, kiểm cả hai tệp còn nguyên:
+
+   ```bash
+   cd ~/clinix
+   S=<STAMP>
+   ls -l ~/backups/clinix-db-$S.sql.gz ~/backups/clinix-chat-$S.tar.gz
+   gzip -t ~/backups/clinix-db-$S.sql.gz && gzip -t ~/backups/clinix-chat-$S.tar.gz && echo gzip OK
+   ```
+
+2. Sao lưu trạng thái hiện tại: `bash ~/clinix/backup.sh`, phải ra dòng `OK <STAMP mới>`. Ghi lại `<STAMP mới>`: nếu bản khôi phục không đúng ý thì khôi phục lại bằng chính thủ tục này với STAMP đó.
+3. Dừng `web` và `api` (`api` có job nền ghi vào CSDL nên cũng phải dừng; `caddy` vẫn chạy và báo lỗi cho người dùng trong lúc này):
+
+   ```bash
+   docker compose stop web api
+   ```
+
+4. Nạp CSDL. Xoá CSDL cũ rồi nạp lại để không còn bảng của migration mới hơn bản sao lưu (tài khoản MySQL của ứng dụng giữ nguyên):
+
+   ```bash
+   docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "DROP DATABASE IF EXISTS \`$MYSQL_DATABASE\`"'
+   gzip -dc ~/backups/clinix-db-$S.sql.gz | docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot --default-character-set=utf8mb4'
+   ```
+
+5. Giải nén tệp chat vào volume `chat-files` (tệp có sẵn không bị xoá; tệp thừa vô hại):
+
+   ```bash
+   gzip -dc ~/backups/clinix-chat-$S.tar.gz | docker compose run --rm --no-deps -T api tar -xf - -C /data/chat
+   ```
+
+6. Bật lại: `docker compose up -d` (API tự chạy các migration mới hơn bản sao lưu, nếu có, vì `DB_MIGRATIONS_RUN=true`).
+7. Kiểm: `docker compose ps`; `curl -fsS https://<tên miền>/api/health`; đăng nhập thử; mở một hội thoại có tệp đính kèm.
+
+**Dữ liệu cá nhân.** Dữ liệu staging có cả phần người dùng thử nhập tay, có thể chứa email thật, nên **bản sao lưu là dữ liệu cá nhân**: **không đưa lên Drive chung, không đưa vào Git**. Sao chép ra máy khác để thử khôi phục thì **xoá sau khi xong**.
+
 ## 7. Cổng nạp ví VNPAY (sandbox)
 
 1. Đăng ký **một mã website riêng cho staging** tại `https://sandbox.vnpayment.vn/devreg/`: tên, địa chỉ website, email, **IPN URL** = `https://<tên miền>/api/payment/ipn/vnpay` (có `/api` vì đi qua nginx; máy dev dùng tunnel thì không có).
@@ -142,4 +249,9 @@ MoMo để trống (phần tùy chọn).
 
 - Chi phí tính theo giờ máy bật, không theo số lần triển khai: máy, đĩa và IP ước khoảng 40 USD một tháng, trừ vào tín dụng sinh viên. Hết việc thì **Stop (deallocate)** máy hoặc xoá cả resource group (mất toàn bộ dữ liệu).
 - GitHub Actions miễn phí với repo công khai; GHCR theo tài liệu GitHub hiện chưa tính phí.
-- Một máy duy nhất; **chưa sao lưu** volume `db-data` và `chat-files`; chưa giám sát; tên miền miễn phí; cổng SSH mở cho mọi địa chỉ, chỉ vào được bằng khoá.
+- Một máy duy nhất; chưa giám sát; tên miền miễn phí; cổng SSH mở cho mọi địa chỉ, chỉ vào được bằng khoá.
+- **Sao lưu:** `backup.sh` sao lưu `db-data` và `chat-files` mỗi ngày vào `~/backups/`, giữ 7 ngày (mục 6, "Sao lưu và khôi phục"). Mỗi ngày một bản nên sự cố có thể làm mất tối đa dữ liệu của một ngày.
+  - Trạng thái cron: `[cần điền: ngày bật]`.
+  - Thử khôi phục bằng `restore-test.sh`: `[cần điền: ngày, kết quả]`.
+- **Giới hạn của sao lưu: bản sao lưu nằm CÙNG đĩa với dữ liệu.** Nó chỉ chống được xoá nhầm, migration hỏng và lỗi phần mềm. **Không chống được** mất máy chủ, hỏng đĩa hay xoá resource group: khi đó mất cả dữ liệu lẫn bản sao lưu. Thủ tục khôi phục thật vào staging chưa từng được chạy trên máy chủ.
+- **Chưa có bản sao lưu ngoài máy** `[đề xuất, chờ Đại quyết]`: muốn chống mất máy chủ thì phải đưa cặp tệp mới nhất ra nơi khác, ví dụ tải về máy cá nhân bằng `scp` theo chu kỳ, hoặc dùng một kho lưu trữ ngoài (cần tài khoản và chi phí, nên chưa làm). Bản sao lưu là dữ liệu cá nhân: nơi nhận phải riêng tư, không phải Drive chung hay Git.

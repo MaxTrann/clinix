@@ -124,6 +124,7 @@ jobs:
           # Phần HTTPS của staging (Caddy, IP thật, giới hạn log); docker compose tự gộp file override
           scp -i ~/.ssh/id_deploy \
             deploy/staging/docker-compose.override.yml deploy/staging/Caddyfile deploy/staging/00-realip.conf \
+            deploy/staging/backup.sh deploy/staging/restore-test.sh \
             "${{ vars.STAGING_USER }}@${{ vars.STAGING_HOST }}:${{ vars.STAGING_PATH }}/"
       - name: Deploy
         run: |
