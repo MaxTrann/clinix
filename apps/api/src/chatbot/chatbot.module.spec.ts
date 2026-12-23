@@ -78,13 +78,13 @@ describe('ChatbotModule (chatbot P1)', () => {
     await moduleRef.close();
   });
 
-  it('CFG-03 (đối chứng): NODE_ENV=development kèm khoá ⇒ có hai provider thật đã cấu hình (chưa gọi mạng)', async () => {
+  it('CFG-03 (đối chứng): NODE_ENV=development kèm khoá ⇒ có hai provider thật đã cấu hình, Gemini rồi Groq (chưa gọi mạng)', async () => {
     const moduleRef = await compile({ NODE_ENV: 'development', ...KEYS });
 
     const providers = moduleRef.get<AiProvider[]>(AI_PROVIDERS);
     expect(providers.map((p) => [p.name, p.configured])).toEqual([
-      ['groq', true],
       ['gemini', true],
+      ['groq', true],
     ]);
     expect(fetchStub).not.toHaveBeenCalled();
     await moduleRef.close();

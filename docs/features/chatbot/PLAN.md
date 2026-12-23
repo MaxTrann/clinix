@@ -168,7 +168,7 @@ Cột "Nguyên văn" chép từ file 2.4 gốc (Phụ lục A). "Hiện trạng"
 |---|---|---|---|---|
 | L1 | Hai bản 2.4 | File gốc: 2.4.7, 2.4.76, 2.4.77 (76 use case; đề bài lập kế hoạch ghi 77, đếm bằng script ra 76 use case cộng một đề mục chương) | `Drive_Hien_Tai`: gộp hai use case hệ thống vào 2.4.7 thành b12 đến b17, A7 đến A9; b9 trỏ "Tra cứu bác sĩ" thay "Tính khung giờ" | **KHỚP nội dung**, khác cấu trúc; Q16: truy vết theo file gốc kèm bảng ánh xạ |
 | L2 | Tên model | 2.4.76, 1.2.1, Phân loại M18: `gemini-2.0-flash`, `llama-3.1-8b-instant` | cả hai đã ngừng (3.4) | **MÂU THUẪN với thực tế**; model nằm trong cấu hình; `[ĐỒNG BỘ TL]` |
-| L3 | Chuỗi dự phòng | 2.4.76: Gemini → Groq → Ollama → dựng sẵn | Q1, Q2: Groq → Gemini → dựng sẵn | **LỆCH đã quyết bởi Đại**; `[ĐỒNG BỘ TL]` |
+| L3 | Chuỗi dự phòng | 2.4.76: Gemini → Groq → Ollama → dựng sẵn | Q1, Q2: Groq → Gemini → dựng sẵn | **LỆCH đã quyết bởi Đại**; `[ĐỒNG BỘ TL]`. *Cập nhật 23/12/2026: thứ tự đảo lại thành Gemini → Groq → dựng sẵn (BOTAI_001), xem ADR 0007; phần còn lại của dòng là lịch sử.* |
 | L4 | Thời gian, thử lại, cooldown | "mỗi lớp timeout 6–8 giây, thử lại 1 lần, cooldown 60 giây kể từ lần dùng trước" (trường hợp xấu của ba lớp: 48 giây) | Q8: trần tổng 20 giây, cooldown sau lỗi; T10: 429 và lỗi cấu hình không thử lại | **LỆCH đã quyết**; `[ĐỒNG BỘ TL]` |
 | L5 | Khi mọi lớp lỗi | 2.4.7 A3: báo "không phản hồi" | 2.4.76 A1: trả câu dựng sẵn | **Hai chữ khác nhau trong cùng bộ đặc tả**; Q13: hiện cả hai, kèm "Gửi lại" |
 | L6 | Giữ lựa chọn khi chưa đăng nhập | 2.4.7 A6: `sessionStorage` | booking Q38, Q39: không kho trình duyệt, `state.from` | **KHỚP hành vi, LỆCH cơ chế**; T9; `[ĐỒNG BỘ TL]` |
@@ -249,7 +249,7 @@ Các địa chỉ `ai.google.dev` chuyển hướng 301 sang `aistudio.google.co
 
 | Q | Câu hỏi | Quyết định | Hệ quả, truy vết |
 |---|---|---|---|
-| **Q1★** | Chuỗi nhà cung cấp? (hai model cũ đã ngừng; điều khoản dữ liệu khác nhau) | **KHÁC đề xuất: `Groq → Gemini → câu dựng sẵn`, không Ollama** (đề xuất là Groq → Gemini → Ollama) | L3; mặc định `openai/gpt-oss-20b` rồi `gemini-3.5-flash-lite` `[đề xuất]`, chốt sau X1 |
+| **Q1★** | Chuỗi nhà cung cấp? (hai model cũ đã ngừng; điều khoản dữ liệu khác nhau) | **KHÁC đề xuất: `Groq → Gemini → câu dựng sẵn`, không Ollama** (đề xuất là Groq → Gemini → Ollama) | L3; mặc định `openai/gpt-oss-20b` rồi `gemini-3.5-flash-lite` `[đề xuất]`, chốt sau X1. *Cập nhật 23/12/2026: thứ tự chuỗi đã đảo thành Gemini → Groq (BOTAI_001), xem ADR 0007; quyết định "không Ollama" giữ nguyên.* |
 | **Q2★** | Ollama đưa vào thế nào? | **KHÁC đề xuất: bỏ** (đề xuất là tuỳ chọn, mặc định tắt) | không `profiles`, không đo RAM mô hình |
 | Q3 | Lưu hội thoại? | Theo đề xuất: **không lưu**; lịch sử ở bộ nhớ trình duyệt, gửi kèm ≤ 6 lượt; log không nội dung | không bảng, không migration |
 | Q4 | Dữ liệu tài khoản của Bệnh nhân? | Theo đề xuất: **chỉ liên kết tới trang** | L7 |

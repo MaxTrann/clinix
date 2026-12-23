@@ -32,6 +32,35 @@ describe('FallbackChain: hạn chót tổng (HDA-08)', () => {
     expect(clock.pendingCount).toBe(0);
   });
 
+  // BOTAI_001: thứ tự sản phẩm là Gemini rồi Groq. Trường hợp xấu nhất đổi chỗ: Gemini (8 giây mỗi lần) ăn 16 giây, Groq chỉ còn 4 giây cho MỘT lần thử.
+  it('HDA-08 (thứ tự Gemini rồi Groq): Gemini treo cả hai lần ⇒ 8 + 8 + 4 = 20 giây, Groq đúng một lần với 4 giây còn lại, rồi dự phòng', async () => {
+    const gemini = new FakeProvider('gemini', hangs());
+    const groq = new FakeProvider('groq', hangs());
+    const { chain, clock } = setup([gemini, groq]);
+
+    const result = await drive(clock, chain.run(request));
+
+    expect(result).toEqual({ kind: 'fallback' });
+    expect(clock.startedDelays).toEqual([8000, 8000, 4000]);
+    expect(clock.now()).toBe(20_000);
+    expect(gemini.calls).toBe(2);
+    expect(groq.calls).toBe(1); // lần thử lại của Groq không còn thời gian
+    expect(clock.pendingCount).toBe(0);
+  });
+
+  it('HDA-08 (thứ tự Gemini rồi Groq): Gemini treo cả hai lần mà Groq trả lời trong 4 giây còn lại ⇒ vẫn có câu của Groq, không phải dự phòng', async () => {
+    const gemini = new FakeProvider('gemini', hangs());
+    const groq = new FakeProvider('groq', [ok(GOOD)]);
+    const { chain, clock } = setup([gemini, groq]);
+
+    const result = await drive(clock, chain.run(request));
+
+    expect(result).toEqual(answerOf('groq'));
+    expect(clock.startedDelays).toEqual([8000, 8000, 4000]);
+    expect(gemini.calls).toBe(2);
+    expect(groq.calls).toBe(1);
+  });
+
   it('HDA-08: lần thử cuối chỉ chờ phần thời gian CÒN LẠI (7 + 7 giây rồi Gemini chỉ còn 6 giây, không phải 9)', async () => {
     const groq = new FakeProvider('groq', hangs());
     const gemini = new FakeProvider('gemini', hangs());

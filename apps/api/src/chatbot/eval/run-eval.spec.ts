@@ -98,6 +98,16 @@ describe('X2-08: --dry-run chạy đủ đường AskService, không khoá, khô
     });
   });
 
+  it('X2-08: chạy khô theo đúng thứ tự chuỗi của sản phẩm (BOTAI_001): lớp đầu là Gemini nên mọi câu cần AI do Gemini trả lời', async () => {
+    const outcome = await runEval(
+      options(tempDir(), { includeExtra: false }),
+      silent(),
+    );
+    const aiAttempts = outcome.records.filter((record) => record.aiBound);
+    expect(aiAttempts.length).toBeGreaterThan(0);
+    expect(aiAttempts.every((record) => record.lop === 'gemini')).toBe(true);
+  });
+
   it('X2-08: ba tệp ra đúng hình dạng; results.json mang cờ "gia" và không có chữ câu trả lời; bảng chấm đủ dòng và hai cột chấm rỗng', async () => {
     const out = tempDir();
     await runEval(options(out), silent());
@@ -578,8 +588,18 @@ function virtualClocks(): {
   };
 }
 
+/** Khoá và header `Bearer` không được vào checkpoint, kết quả hay bảng chấm tay. */
+function expectNoSecretsInOutput(out: string): void {
+  for (const file of ['checkpoint.jsonl', 'results.json', 'cham-tay.csv']) {
+    const text = read(join(out, file));
+    expect(text, file).not.toContain(GROQ_KEY);
+    expect(text, file).not.toContain(GEMINI_KEY);
+    expect(text, file).not.toContain('Bearer');
+  }
+}
+
 describe('X2-13: đường thật của hai adapter với fetch giả', () => {
-  it('X2-13: chuỗi gọi Groq trước; ghi mã, token, header hạn mức; header khoá có trên yêu cầu nhưng KHÔNG vào bản ghi hay tệp ra', async () => {
+  it('X2-13: chuỗi gọi Gemini trước (BOTAI_001); ghi mã, token; header khoá có trên yêu cầu nhưng KHÔNG vào bản ghi hay tệp ra; Groq không bị gọi', async () => {
     const out = tempDir();
     const network = fakeNetwork({ groq: groqOk, gemini: geminiOk });
     const outcome = await runEval(
@@ -592,7 +612,58 @@ describe('X2-13: đường thật của hai adapter với fetch giả', () => {
       }),
     );
     expect(outcome.exitCode).toBe(0);
+    expect(network.authorized.gemini).toBe(true);
+    expect(network.authorized.groq).toBe(false);
+    expect(
+      network.urls.filter((url) => !url.includes('googleapis.com')),
+    ).toEqual([]);
+    expect(network.urls).toHaveLength(23);
+    const aiAttempts = outcome.records.filter((record) => record.aiBound);
+    expect(aiAttempts).toHaveLength(23);
+    expect(
+      aiAttempts.every(
+        (record) => record.lop === 'gemini' && record.kiemTra.ketQua === 'dat',
+      ),
+    ).toBe(true);
+    expect(aiAttempts[0]?.goiHttp).toHaveLength(1);
+    expect(aiAttempts[0]?.goiHttp[0]).toMatchObject({
+      layer: 'gemini',
+      status: 200,
+      tokensIn: 1500,
+      tokensOut: 80,
+      tokensTotal: 1580,
+      remainingTokens: null,
+      resetMs: null,
+    });
+    expect(aiAttempts[0]?.tokenVao).toBe(1500);
+    const results = JSON.parse(read(join(out, 'results.json'))) as {
+      tokenGroqDaDungLanChayNay: number;
+      thatHayGia: string;
+    };
+    // Groq không được gọi nên ngân sách token Groq không đổi
+    expect(results.tokenGroqDaDungLanChayNay).toBe(0);
+    expect(results.thatHayGia).toBe('that');
+    expectNoSecretsInOutput(out);
+    expect(outcome.report.chiSo.find((row) => row.ma === 'N6')?.phanQuyet).toBe(
+      'DAT',
+    );
+  });
+
+  it('X2-13: --only groq chỉ gọi Groq; ghi mã, token, header hạn mức và cộng ngân sách token Groq; khoá KHÔNG vào tệp ra', async () => {
+    const out = tempDir();
+    const network = fakeNetwork({ groq: groqOk, gemini: geminiOk });
+    const outcome = await runEval(
+      options(out, { dryRun: false, only: 'groq', includeExtra: false }),
+      silent({
+        keys: { groq: GROQ_KEY, gemini: GEMINI_KEY },
+        nodeEnv: 'development',
+        fetchImpl: network.fetchImpl,
+        ...virtualClocks(),
+      }),
+    );
+    expect(outcome.exitCode).toBe(0);
     expect(network.authorized.groq).toBe(true);
+    expect(network.authorized.gemini).toBe(false);
     expect(
       network.urls.filter(
         (url) =>
@@ -619,19 +690,11 @@ describe('X2-13: đường thật của hai adapter với fetch giả', () => {
     expect(aiAttempts[0]?.tokenVao).toBe(1700);
     const results = JSON.parse(read(join(out, 'results.json'))) as {
       tokenGroqDaDungLanChayNay: number;
-      thatHayGia: string;
+      che: string;
     };
     expect(results.tokenGroqDaDungLanChayNay).toBe(23 * 1800);
-    expect(results.thatHayGia).toBe('that');
-    for (const file of ['checkpoint.jsonl', 'results.json', 'cham-tay.csv']) {
-      const text = read(join(out, file));
-      expect(text, file).not.toContain(GROQ_KEY);
-      expect(text, file).not.toContain(GEMINI_KEY);
-      expect(text, file).not.toContain('Bearer');
-    }
-    expect(outcome.report.chiSo.find((row) => row.ma === 'N6')?.phanQuyet).toBe(
-      'DAT',
-    );
+    expect(results.che).toBe('groq');
+    expectNoSecretsInOutput(out);
   });
 
   it('X2-13: --only gemini chỉ gọi Gemini (khoá gửi bằng header x-goog-api-key, không ở địa chỉ) và không động tới ngân sách token Groq', async () => {
@@ -669,9 +732,9 @@ describe('X2-13: đường thật của hai adapter với fetch giả', () => {
     expect(results.che).toBe('gemini');
   });
 
-  it('X2-05: Groq trả 429 mãi: chuỗi sang Gemini cho từng câu, nhưng sau ba lần 429 liên tiếp của Groq thì dừng hẳn, mã thoát 3', async () => {
+  it('X2-05: Gemini (lớp đầu) trả 429 mãi: chuỗi sang Groq cho từng câu, nhưng sau ba lần 429 liên tiếp của Gemini thì dừng hẳn, mã thoát 3', async () => {
     const out = tempDir();
-    const network = fakeNetwork({ groq: tooMany, gemini: geminiOk });
+    const network = fakeNetwork({ groq: groqOk, gemini: tooMany });
     const outcome = await runEval(
       options(out, { dryRun: false, includeExtra: false }),
       silent({
@@ -685,13 +748,13 @@ describe('X2-13: đường thật của hai adapter với fetch giả', () => {
     expect(outcome.stopReason).toBe('429');
     const aiAttempts = outcome.records.filter((record) => record.aiBound);
     expect(aiAttempts).toHaveLength(3);
-    // Mỗi câu: một lời gọi Groq (429, không thử lại) rồi một lời gọi Gemini thành công
-    expect(aiAttempts.every((record) => record.lop === 'gemini')).toBe(true);
+    // Mỗi câu: một lời gọi Gemini (429, không thử lại) rồi một lời gọi Groq thành công
+    expect(aiAttempts.every((record) => record.lop === 'groq')).toBe(true);
     expect(
       aiAttempts[0]?.goiHttp.map((call) => [call.layer, call.status]),
     ).toEqual([
-      ['groq', 429],
-      ['gemini', 200],
+      ['gemini', 429],
+      ['groq', 200],
     ]);
     expect(aiAttempts[0]?.goiHttp[0]?.retryAfterMs).toBe(5000);
     expect(JSON.parse(read(join(out, 'results.json')))).toMatchObject({

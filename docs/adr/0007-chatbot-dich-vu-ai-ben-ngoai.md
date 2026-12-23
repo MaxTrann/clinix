@@ -12,7 +12,7 @@ Trợ lý AI (scope #12) trả lời trên dữ liệu công khai của phòng k
 
 ## Quyết định
 
-- **Nhà cung cấp và thứ tự** (Q1):
+- **Nhà cung cấp và thứ tự** (Q1; **thứ tự đã đảo ngày 23/12/2026**, xem mục "Cập nhật 23/12/2026" bên dưới):
   1. Groq: `POST {GROQ_BASE_URL}/chat/completions`, mặc định `https://api.groq.com/openai/v1`, model `openai/gpt-oss-120b` (mặc định từ 28/11/2026, trước đó `openai/gpt-oss-20b`; TRACKING chatbot 3.12), `reasoning_effort` thấp, đầu ra `json_schema` có `strict: true`. Mỗi lần thử chờ tối đa 6 giây.
   2. Gemini: Interactions API `POST {GEMINI_BASE_URL}/interactions`, mặc định `https://generativelanguage.googleapis.com/v1beta`, model `gemini-3.5-flash-lite`, `store: false`, đầu ra JSON theo lược đồ. Mỗi lần thử chờ tối đa 8 giây.
   3. Câu dựng sẵn (không gọi AI): hằng của chatbot B1.
@@ -36,6 +36,26 @@ Trợ lý AI (scope #12) trả lời trên dữ liệu công khai của phòng k
   | Trần mỗi phút | theo từng nhà cung cấp (mặc định Groq 20, Gemini 10); chạm trần thì bỏ qua lớp, **không** cooldown |
 
 - **Dữ liệu gửi đi:** câu hỏi và tối đa 6 lượt gần nhất **đã che định danh** (email, số điện thoại, CCCD, mã lịch; việc của chatbot B1), lời nhắc hệ thống và ngữ cảnh dữ liệu **công khai** (chi nhánh, chuyên khoa, dịch vụ, bác sĩ, chính sách). **Không** gửi dữ liệu tài khoản của Bệnh nhân, không lưu hội thoại (Q3, Q4).
+
+### Cập nhật 23/12/2026: đảo thứ tự thành Gemini, rồi Groq, rồi câu dựng sẵn (BOTAI_001)
+
+Mục này **bổ sung**, không xoá các đoạn trên: từ ngày này thứ tự lớp là **Gemini, Groq, câu dựng sẵn** (trở lại đúng thứ tự của đặc tả 2.4.76, trước khi Q1 ngày 26/11/2026 đảo lại). Các chỗ viết "Groq rồi Gemini" ở trên là lịch sử của quyết định cũ.
+
+- **Quyết định:** Đại chốt đổi thứ tự (23/12/2026) sau lỗi BOTAI_001 ở đợt kiểm thử. Chỉ đổi thứ tự: mảng trả về của `createAiProviders` (`provider-factory.ts`) và danh sách nhà cung cấp giả của `--dry-run` (`eval/run-eval.ts`, để chạy khô mô phỏng đúng chuỗi sản phẩm). **Không đổi** lời nhắc hệ thống, model, thời gian chờ từng lớp, hạn chót tổng, trần mỗi phút, cooldown, luật đối chiếu V3 và tên biến môi trường.
+- **Lý do** (số đo của phiên kiểm ngày 18/12/2026; **mẫu nhỏ, chỉ cho các câu này, chưa đo bằng bộ đánh giá nội bộ X2**):
+  - BOTAI_001: hỏi 5 lần cùng một câu về giờ nhận khám và giá khám tổng quát của một chi nhánh mẫu: 4 lần Trợ lý trả "chưa có dữ liệu", 1 lần bị luật V3 loại; dữ liệu trong CSDL đủ.
+  - Chạy riêng từng lớp trên 11 câu: nhóm câu giá, giờ, bác sĩ (6 câu): Groq 0/6 ra giá, Gemini 6/6 đúng; 5 câu còn lại cả hai lớp 5/5. Riêng câu của BOTAI_001: Groq đúng 1/9, Gemini 5/5.
+  - Tăng `reasoning_effort` của Groq không sửa được (`low` 2/6, `medium` 3/6).
+  - Gemini trả lời trong 0,9 đến 5,5 giây nhưng hay trả HTTP 503 thoáng qua (ít nhất 4/16 câu); hai lần liền thì lớp vào cooldown 60 giây.
+- **Hệ quả về thời gian, trường hợp xấu nhất** (các con số không đổi; test HDA-08 giữ hành vi này): Gemini chờ tối đa 8 giây mỗi lần, hai lần là 16 giây; hạn chót tổng 20 giây; còn dưới 2 giây thì không thử nữa. Khi Gemini lỗi hay treo cả hai lần, Groq chỉ còn khoảng **4 giây** cho **một** lần thử (trước đây Groq chiếm 12 giây, Gemini còn 8 giây). Gemini lỗi nhanh (ví dụ 503) thì Groq vẫn có đủ thời gian của nó.
+- **Khi nào vẫn có thể gặp lại BOTAI_001:** Gemini chạm trần 10 lần mỗi phút (chuỗi bỏ qua lớp, không cooldown), đang cooldown sau lỗi hay chưa có khoá thì câu do Groq trả lời, mà ở lần đo 18/12 Groq không ra giá ở 0/6 câu. Vậy lỗi có thể tái hiện lúc tải cao hay khi Gemini trả 503; cần đo lại sau khi triển khai.
+- **Đánh đổi về dữ liệu** (nêu thẳng; đây **không** phải bảo đảm riêng tư):
+  - Gói miễn phí của Gemini dùng nội dung gửi đi và câu trả lời để cải thiện sản phẩm và có thể có người đọc (trích ở mục "Điều khoản của nhà cung cấp", đọc ngày 26/11/2026, **chưa đọc lại** ở lần cập nhật này). Groq cam kết không dùng để huấn luyện. Đổi thứ tự nghĩa là **mọi câu hỏi phải qua AI** (không bị luật khẩn cấp, tài khoản, ngoài phạm vi bắt trước) **giờ đi tới Gemini trước**, thay vì chỉ những câu Groq không trả lời được.
+  - Nội dung gửi đi đã được che: email, số điện thoại, ngày tháng, dãy từ 9 chữ số liền, mã lịch và tên theo mẫu tự giới thiệu. Bộ che **không** bắt được mọi họ tên, địa chỉ hay mô tả bệnh sử. `store: false` của Gemini không bảo đảm dữ liệu gói miễn phí không bị dùng.
+  - **Thông báo cho người dùng đã khác lúc chốt Q5:** từ 17/12/2026 (đảo Q5; TRACKING chatbot 6.12) hộp chat không còn khối đồng ý, không còn chữ Groq, Google và dòng "từ 18 tuổi". Hiện chỉ còn trang Thông tin (mục "Dịch vụ bên ngoài") nêu "Groq và Google" kèm lời dặn đừng nhập họ tên, số điện thoại, CCCD hay hồ sơ bệnh, và chữ mờ trong ô nhập. Khi Gemini gói miễn phí là lớp đầu, **không còn bước nào báo người dùng trước khi nội dung câu hỏi tới Gemini**.
+  - "Phải xem lại trước khi mở công khai" (mục "Đánh đổi và hệ quả") vẫn giữ nguyên.
+- **Câu hỏi còn mở cho Đại** (chưa làm, không tự chọn): (a) khôi phục thông báo bên thứ ba ở hộp chat, hay (b) dùng gói trả phí của Gemini, trước khi mở công khai; (c) nếu muốn giảm nguy cơ BOTAI_001 khi chuỗi rơi xuống Groq: cân nhắc "luật V3 loại câu trả lời của lớp này thì thử lớp kia" (đổi hành vi của chuỗi, cần phiếu riêng).
+- **Việc sau khi merge và triển khai:** điền khoá AI ở môi trường thử, chạy lại BOTAI_001 (5 lần) và đo lại M6 (P95 ≤ 10 giây) với chuỗi mới; số đo ghi vào TRACKING chatbot.
 
 ## Hình dạng yêu cầu: đã tra lại ngày 27/11/2026 (chỉ đọc trang, chưa gọi API)
 
@@ -62,7 +82,7 @@ Ghi chú vận hành cho người tạo khoá Gemini (trang `/docs/api-key`): «
 ## Phương án đã cân nhắc
 
 - **Ollama cục bộ** (đề xuất ban đầu): loại theo Q2. Cần thêm RAM, ảnh Docker khoảng 3,2 GB, `qwen2.5:3b` dưới giấy phép Qwen Research, thời gian khởi động chưa đo; máy nhỏ không GPU khó đạt 6 đến 8 giây.
-- **Gemini trước Groq** (đặc tả 2.4.76): đổi theo Q1; Groq cam kết không dùng đầu vào, đầu ra để huấn luyện, còn gói miễn phí Gemini dùng nội dung để cải thiện sản phẩm.
+- **Gemini trước Groq** (đặc tả 2.4.76): đổi theo Q1; Groq cam kết không dùng đầu vào, đầu ra để huấn luyện, còn gói miễn phí Gemini dùng nội dung để cải thiện sản phẩm. **Từ 23/12/2026 phương án này được chọn lại** (BOTAI_001), kèm đánh đổi: xem mục "Cập nhật 23/12/2026".
 - **SDK chính thức:** loại (T4): thêm phụ thuộc, che mất hình dạng yêu cầu thật, khó thay bằng transport giả.
 - **Streaming:** không (T3): Groq không hỗ trợ cùng đầu ra cấu trúc, và đối chiếu câu trả lời cần có trọn câu.
 - **Gói trả phí ngay:** Đại chọn gói miễn phí kèm thông báo đầy đủ (Q5); xem lại trước khi mở công khai.

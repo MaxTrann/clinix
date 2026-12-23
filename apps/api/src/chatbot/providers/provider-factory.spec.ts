@@ -42,7 +42,7 @@ describe('createAiProviders (chatbot P1)', () => {
   });
 
   it.each(['development', 'staging', 'production'])(
-    'CFG-03 (đối chứng): NODE_ENV=%s kèm khoá ⇒ có hai provider theo thứ tự Groq, Gemini, đều configured',
+    'CFG-03 (đối chứng): NODE_ENV=%s kèm khoá ⇒ có hai provider theo thứ tự Gemini, Groq (BOTAI_001), đều configured',
     (nodeEnv) => {
       const providers = createAiProviders({
         config: configFor(),
@@ -50,8 +50,8 @@ describe('createAiProviders (chatbot P1)', () => {
         transport: new FakeHttpTransport([]),
       });
       expect(providers.map((p) => [p.name, p.configured])).toEqual([
-        ['groq', true],
         ['gemini', true],
+        ['groq', true],
       ]);
     },
   );
@@ -83,8 +83,22 @@ describe('createAiProviders (chatbot P1)', () => {
       transport: new FakeHttpTransport([]),
     });
     expect(providers.map((p) => [p.name, p.configured])).toEqual([
-      ['groq', false],
       ['gemini', true],
+      ['groq', false],
+    ]);
+  });
+
+  it('chỉ có khoá Groq ⇒ Gemini (lớp đầu) chưa cấu hình, Groq vẫn trả lời được (BOTAI_001: đảo thứ tự không làm mất lớp còn lại)', () => {
+    const providers = createAiProviders({
+      config: readChatbotConfig(
+        validateEnv({ ...VALID, GROQ_API_KEY: KEYS.GROQ_API_KEY }),
+      ),
+      nodeEnv: 'development',
+      transport: new FakeHttpTransport([]),
+    });
+    expect(providers.map((p) => [p.name, p.configured])).toEqual([
+      ['gemini', false],
+      ['groq', true],
     ]);
   });
 });
