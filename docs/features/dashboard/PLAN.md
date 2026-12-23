@@ -189,7 +189,7 @@ Cột "Nguyên văn" chép từ 2.4 (Phụ lục A). "Hiện trạng" là kết 
 | MH9 | Chữ trên giao diện | bảng 5.8 |
 | MH10 | "Ca kế tiếp" của Bác sĩ | lịch **hôm nay** (giờ Việt Nam) có `DaTiepDon` (luôn đủ điều kiện: bệnh nhân đã đến, đang chờ) hoặc `DaXacNhan` có `thoiGian` **không trước bây giờ**; chọn sớm nhất theo `thoiGian`, hoà thì giữ thứ tự máy chủ trả; không có thì "Hôm nay không còn ca nào" (**phiên kiểm duyệt quy tắc này 28/11/2026**; giữ nhãn `[đề xuất]` vì là quy tắc hiển thị, Đại xem lúc review PR) |
 | MH11 | "Lịch hôm nay" của Bác sĩ | tổng bốn trạng thái `DaXacNhan`, `DaTiepDon`, `HoanThanh`, `VangMat` (cùng cách tính Q4 và B3); **không** gồm `ChoThanhToan` và `DaHuy`; ghi chú nhỏ dưới thẻ "chưa gồm lịch chờ thanh toán" |
-| MH12 | "Lịch sắp tới" của Bệnh nhân | đúng nhóm `SapToi` của "Lịch hẹn của tôi" (gồm `ChoThanhToan`, `DaXacNhan`, `DaTiepDon`; lịch của cả người thân do mình quản lý) để hai trang khớp nhau |
+| MH12 | "Lịch sắp tới" của Bệnh nhân | đúng nhóm `SapToi` của "Lịch hẹn của tôi" (gồm `ChoThanhToan`, `DaXacNhan`, `DaTiepDon`; lịch của cả người thân do mình quản lý) để hai trang khớp nhau. **Sửa 23/12/2026 (#907, Trung chọn; chờ Đại xác nhận):** chỉ lấy lịch từ HÔM NAY (`tuNgay`), nên số ở Tổng quan có thể nhỏ hơn nhóm `SapToi` của "Lịch hẹn của tôi" |
 | MH13 | Chữ trạng thái trên ba trang | dùng đúng nhãn của `APPOINTMENT_STATE_LABELS` (Đã xác nhận, Đã tiếp đón, Hoàn thành, Vắng mặt, Chờ thanh toán); riêng thẻ Lễ tân giữ chữ Q12 ("Chờ tiếp đón" cho `DaXacNhan`) |
 | MH14 | Số do nhiều lời gọi ghép ở web (Bác sĩ, Bệnh nhân) | không cùng một ảnh chụp: giữa hai thẻ có thể lệch một nhịp; chấp nhận, mỗi lần "Tải lại" gọi lại tất cả (R12) |
 
@@ -562,7 +562,7 @@ Nguyên tắc (Q15 đến Q20): **chỉ đọc**; mỗi trang **tối đa 4 đ�
 | 9 | Bác sĩ | Ca làm việc hôm nay | `ca[]`: ca (Sáng, Chiều), chi nhánh, `batDau`–`ketThuc`, `soLichHen`, `nghiPhep` | `GET /doctor/schedule?tuNgay=H&denNgay=H` (**ĐÃ CÓ**) | `@Roles('BacSi')` ở lớp; `bac_si_id` từ token; khoá lạ ⇒ 400 | **ĐỦ** |
 | 10 | Bác sĩ | Yêu cầu nghỉ phép đang chờ duyệt | `total` | `GET /doctor/leave-requests?trangThai=ChoDuyet&pageSize=1` (**ĐÃ CÓ**) | `@Roles('BacSi')`; chỉ yêu cầu của mình | **ĐỦ** |
 | 11 | Bác sĩ | Đường vào Lịch hẹn, Lịch làm việc, Nghỉ phép | liên kết | — | — | — |
-| 12 | Bệnh nhân | Lịch hẹn sắp tới (số, tối đa 3 lịch gần nhất) | `total` và `items` (tăng dần theo `thoi_gian`; gồm lịch của người thân do mình quản lý, MH12) | `GET /patient/appointments?nhom=SapToi&pageSize=3` (**ĐÃ CÓ**) | `@Roles('BenhNhan')`; chủ sở hữu từ token; `benhNhanId` gửi lên ⇒ 400; chỉ mục `lich_hen_index_9` | **ĐỦ** |
+| 12 | Bệnh nhân | Lịch hẹn sắp tới (số, tối đa 3 lịch gần nhất) | `total` và `items` (tăng dần theo `thoi_gian`; gồm lịch của người thân do mình quản lý, MH12) | `GET /patient/appointments?nhom=SapToi&tuNgay=<hôm nay>&pageSize=3` (**ĐÃ CÓ**) | `@Roles('BenhNhan')`; chủ sở hữu từ token; `benhNhanId` gửi lên ⇒ 400; chỉ mục `lich_hen_index_9` | **ĐỦ** |
 | 13 | Bệnh nhân | Nhắc chờ thanh toán | item `ChoThanhToan` có `hanThanhToan`; số lịch chờ thanh toán từ `demTheoTrangThai.ChoThanhToan` | cùng lời gọi | cùng | **ĐỦ** |
 | 14 | Bệnh nhân | Số dư ví khả dụng và đang giữ | `soDuKhaDung`, `soTienDangGiu` (chuỗi decimal) | `GET /patient/wallet` (**ĐÃ CÓ**) | `@Roles('BenhNhan')`; ví của chính mình | **ĐỦ** |
 | 15 | Bệnh nhân | "Đặt lịch khám", "Lịch hẹn của tôi", "Ví của tôi" | liên kết | — | — | — |
@@ -660,6 +660,8 @@ Ba nguồn độc lập: một nguồn lỗi thì chỉ khối của nó hiện 
 > - Mặc định mọi dòng thu gọn; mở được **nhiều dòng cùng lúc**; trạng thái mở nằm ở state của trang, **không ghi lên URL** (tải lại là thu gọn). Bàn phím: Enter và Space (nút thật). Khung vàng nhắc cọc, "Xem tất cả (N)", trạng thái rỗng: không đổi. Màn hẹp: dòng thu gọn xuống hai dòng, phần mở ra một cột.
 > - **"Chi tiết" mang state "quay lại"** (`backFrom: TongQuan`) để trang chi tiết bấm "Quay lại" về Tổng quan (booking TRACKING mục 18).
 > - Mã test: DBN-16 đến DBN-19 (mới), DBN-01, DBN-08 (đổi theo); xem 7.12.
+
+> **Cập nhật 23/12/2026 (#907; Trung chọn, chờ Đại xác nhận; chỉ sửa web):** lời gọi "Sắp tới" thêm `tuNgay` = hôm nay (giờ Việt Nam). Trước đây lịch `DaTiepDon` từ ngày trước mà bác sĩ chưa bấm hoàn thành đứng đầu "Lịch khám gần nhất" và chiếm chỗ của lịch sắp tới. Lịch hôm nay đã qua giờ hẹn **vẫn hiện** (bệnh nhân có thể đang chờ khám); lịch treo xem ở "Lịch hẹn của tôi". Mã test: DBN-20, DBN-21; DNV-03 đổi theo.
 
 Hai nguồn, `useRemote` riêng. Một `<h1>` "Tổng quan", dòng "Hôm nay, {thứ}, {dd/MM/yyyy}", nút chính **"Đặt lịch khám"** (liên kết tới `BOOKING_PATH`).
 
@@ -1117,6 +1119,8 @@ DKT-01 Toàn hệ thống: đối chiếu ba số (lịch khám hôm nay, nghỉ
 | DBN-17 | W | bấm một dòng, bấm tiếp dòng thứ hai, bấm lại dòng đầu `[đề xuất]` | mở thân giống thẻ lớn (ngày, giờ, bác sĩ · chuyên khoa, người khám · quan hệ, giá · cọc, hạn, mã, "Thanh toán ngay", "Chi tiết lịch <mã>"); `aria-controls` trỏ đúng thân; mở được NHIỀU dòng cùng lúc; bấm lại thì đóng; URL không đổi |
 | DBN-18 | W | chip của dòng thu gọn theo từng trạng thái (`Đã xác nhận`, `Chờ thanh toán`, `Đã tiếp đón`, mã lạ) `[đề xuất]` | đúng màu chip của thẻ lớn (xanh dương, cam, tím; mã lạ xám) |
 | DBN-19 | W | bấm "Chi tiết" ở thẻ lớn và ở dòng đã mở `[đề xuất]` | liên kết mang state `{ backFrom: TongQuan, backSearch: "" }` để trang chi tiết "Quay lại" về Tổng quan |
+| DBN-20 | W | ba lịch `DaTiepDon` của hôm qua, một lịch hôm nay đã qua giờ, một lịch ngày mai (#907) `[đề xuất]` | lịch hôm qua không hiện và không tính vào "Xem tất cả (N)"; lịch hôm nay đứng đầu, lịch ngày mai ở "Lịch khác" |
+| DBN-21 | W | mở trang lúc 00:30 giờ Việt Nam (#907) `[đề xuất]` | `tuNgay` là ngày theo giờ Việt Nam, không phải ngày UTC |
 | MLB-04 | W | mọi nguồn lỗi hệ thống hay mất mạng `[đề xuất]` | một màn lỗi, có "Về trang chủ"; "Thử lại" gọi lại cả năm nguồn |
 | MLB-05 | W | còn một nguồn chạy được `[đề xuất]` | không có màn lỗi lớn |
 

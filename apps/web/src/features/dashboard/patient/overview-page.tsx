@@ -72,7 +72,10 @@ const HEADER_ROW_QUERY = '(min-width: 640px)';
 
 export function PatientOverviewPage() {
   const today = todayVn();
-  const upcoming = useRemote((signal) => getUpcomingAppointments(signal), []);
+  const upcoming = useRemote(
+    (signal) => getUpcomingAppointments(today, signal),
+    [today],
+  );
   const pending = useRemote((signal) => getUrgentPayment(signal), []);
   const wallet = useRemote((signal) => getWalletBalance(signal), []);
   const completed = useRemote((signal) => getCompletedCount(signal), []);
