@@ -251,7 +251,7 @@ MoMo để trống (phần tùy chọn).
 - GitHub Actions miễn phí với repo công khai; GHCR theo tài liệu GitHub hiện chưa tính phí.
 - Một máy duy nhất; chưa giám sát; tên miền miễn phí; cổng SSH mở cho mọi địa chỉ, chỉ vào được bằng khoá.
 - **Sao lưu:** `backup.sh` sao lưu `db-data` và `chat-files` mỗi ngày vào `~/backups/`, giữ 7 ngày (mục 6, "Sao lưu và khôi phục"). Mỗi ngày một bản nên sự cố có thể làm mất tối đa dữ liệu của một ngày.
-  - Trạng thái cron: `[cần điền: ngày bật]`.
-  - Thử khôi phục bằng `restore-test.sh`: `[cần điền: ngày, kết quả]`.
+  - Trạng thái cron: đã bật. Chạy tay lần đầu lúc 23:58 ngày 23/12/2026 (`20261223-235826`), cài cron ngay sau đó; lượt tự động đầu tiên chạy lúc 02:00 ngày 24/12/2026 (`20261224-020001`, log `OK`, giữ 2 cặp tệp).
+  - Thử khôi phục bằng `restore-test.sh`: đã chạy ngày 24/12/2026 trên máy cá nhân với cặp tệp `20261223-235826` tải về từ máy chủ, kết quả `KHOI PHUC OK`: 47 bảng, số dòng khớp `doi-chieu.tsv` ở cả 47 bảng, 2 khoá tin nhắn đều có tệp, 0 khoá thiếu tệp.
 - **Giới hạn của sao lưu: bản sao lưu nằm CÙNG đĩa với dữ liệu.** Nó chỉ chống được xoá nhầm, migration hỏng và lỗi phần mềm. **Không chống được** mất máy chủ, hỏng đĩa hay xoá resource group: khi đó mất cả dữ liệu lẫn bản sao lưu. Thủ tục khôi phục thật vào staging chưa từng được chạy trên máy chủ.
 - **Chưa có bản sao lưu ngoài máy** `[đề xuất, chờ Đại quyết]`: muốn chống mất máy chủ thì phải đưa cặp tệp mới nhất ra nơi khác, ví dụ tải về máy cá nhân bằng `scp` theo chu kỳ, hoặc dùng một kho lưu trữ ngoài (cần tài khoản và chi phí, nên chưa làm). Bản sao lưu là dữ liệu cá nhân: nơi nhận phải riêng tư, không phải Drive chung hay Git.
